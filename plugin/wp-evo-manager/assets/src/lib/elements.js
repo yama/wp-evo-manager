@@ -45,3 +45,6 @@ export async function copyText(text) {
     return ok;
   }
 }
+
+/** この件数を超えるときだけ絞り込み欄を出す（数件なら一覧を見たほうが早い） */
+export const FILTER_THRESHOLD = 8;

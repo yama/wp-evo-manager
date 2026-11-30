@@ -2,7 +2,7 @@
  * 本文エディタの「エレメントを挿入」。ショートコード・パターン・フォームを選んで、カーソル位置に差し込む。
  */
 import { errorMessage } from '../lib/api';
-import { loadElements, groupByProvider } from '../lib/elements';
+import { loadElements, groupByProvider, FILTER_THRESHOLD } from '../lib/elements';
 import { Modal, Tabs, Spinner, Icon } from './ui';
 
 const { useState, useEffect } = window.wp.element;
@@ -28,7 +28,7 @@ export default function ElementPicker({ onPick, onClose }) {
 
   const item = (key, title, sub, code) => (
     <button key={key} type="button" className="wpem-picker__item" onClick={() => onPick(code)}>
-      <strong>{title}</strong>
+      {title && <strong>{title}</strong>}
       {sub && <span className="wpem-muted">{sub}</span>}
       <code>{code.length > 80 ? `${code.slice(0, 80)}…` : code}</code>
     </button>
@@ -47,13 +47,18 @@ export default function ElementPicker({ onPick, onClose }) {
               { id: 'shortcodes', label: 'ショートコード', badge: data.shortcodes.length || undefined },
             ]}
             active={tab}
-            onChange={setTab}
+            onChange={(id) => {
+              setTab(id);
+              setQ('');
+            }}
           />
           <div className="wpem-picker">
+            {data[tab].length > FILTER_THRESHOLD && (
             <div className="wpem-picker__search">
               <Icon name="search" />
               <input className="wpem-input" type="search" placeholder="絞り込み" value={q} onChange={(e) => setQ(e.target.value)} aria-label="絞り込み" />
             </div>
+            )}
             <div className="wpem-picker__list">
               {tab === 'forms' && (data.forms.length ? data.forms.filter((f) => match(f.title)).map((f) => item(`f${f.id}`, f.title, f.provider, f.code)) : <p className="wpem-muted">フォームはありません。</p>)}
               {tab === 'patterns' &&
@@ -66,7 +71,7 @@ export default function ElementPicker({ onPick, onClose }) {
                 groupByProvider(data.shortcodes.filter((s) => match(s.tag, s.provider.name))).map((g) => (
                   <div key={g.key} className="wpem-picker__group">
                     <div className="wpem-picker__group-title">{g.provider.name}</div>
-                    {g.items.map((s) => item(s.tag, s.tag, '', s.code))}
+                    {g.items.map((s) => item(s.tag, '', '', s.code))}
                   </div>
                 ))}
             </div>

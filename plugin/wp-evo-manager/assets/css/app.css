@@ -1816,18 +1816,22 @@ tr:focus-within .wpem-row-actions {
 }
 
 /* エレメントを挿入（本文エディタ） */
+.wpem-picker {
+  padding-top: 12px;
+}
 .wpem-picker__search {
   position: relative;
-  margin: 12px 0 8px;
+  margin: 0 0 8px;
 }
 .wpem-picker__search .dashicons {
   position: absolute;
-  left: 8px;
+  left: 9px;
   top: 8px;
+  z-index: 1;
   color: var(--wpem-muted);
 }
-#wpem-root .wpem-picker__search .wpem-input {
-  padding-left: 30px;
+#wpem-root .wpem-picker__search input[type="search"].wpem-input {
+  padding-left: 32px;
 }
 .wpem-picker__list {
   max-height: 52vh;

@@ -6,7 +6,7 @@
  */
 import { api, qs, errorMessage, formatDate } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
-import { loadElements, groupByProvider, copyText } from '../lib/elements';
+import { loadElements, groupByProvider, copyText, FILTER_THRESHOLD } from '../lib/elements';
 import { Button, Icon, ScreenHeader, Tabs, Spinner, EmptyState, StatusBadge } from '../components/ui';
 
 const { useState, useEffect, Fragment } = window.wp.element;
@@ -88,14 +88,19 @@ export default function Elements({ tab: initialTab }) {
       <Tabs
         tabs={TABS.map((t) => ({ id: t.id, label: t.label, badge: data ? data[t.id].length : undefined }))}
         active={tab}
-        onChange={(id) => app.navigate(href(`elements/${id}`))}
+        onChange={(id) => {
+          setFilter('');
+          app.navigate(href(`elements/${id}`));
+        }}
       />
       <div className="wpem-panel wpem-panel--flush">
         <div className="wpem-elements__head">
           <span className="wpem-muted">
             MODX の「{current.modx}」に近いものです。本文エディタの「エレメントを挿入」から、カーソル位置に差し込めます。
           </span>
-          <input type="search" className="wpem-input wpem-elements__filter" placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="絞り込み" />
+          {data && data[tab].length > FILTER_THRESHOLD && (
+            <input type="search" className="wpem-input wpem-elements__filter" placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="絞り込み" />
+          )}
         </div>
         {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
         {!data && !error && <Spinner />}
