@@ -129,6 +129,66 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			'<noscript><p>Evo 管理画面には JavaScript が必要です。<a href="%s">標準の管理画面に切り替える</a></p></noscript>',
 			esc_url( Mode::switch_url( 'classic' ) )
 		);
+		self::render_fallback();
+	}
+
+	/**
+	 * 起動の見張り。
+	 *
+	 * ビルド済みの JS（app.js）に依存しないインラインのスクリプトで、アプリが一定時間内に起動しない、
+	 * アプリの JS を読み込めない、起動前にエラーが起きた、のいずれかの場合に、標準の管理画面へ戻る
+	 * 手段を必ず表示する。他プラグインの JS によって画面が真っ白になっても、利用者が自力で戻れるようにする。
+	 * 当プラグインの CSS が読めない場合でも表示できるよう、スタイルはインラインで指定する。
+	 */
+	private static function render_fallback() {
+		$classic = Mode::switch_url( 'classic' );
+		$once    = admin_url( 'index.php?wpem_classic=1' );
+		$dir     = 'wp-content/plugins/' . dirname( plugin_basename( WPEM_FILE ) );
+		?>
+<div id="wpem-fallback" hidden style="position:fixed;inset:0;z-index:100000;align-items:center;justify-content:center;padding:20px;background:rgba(243,245,247,.97);font:14px/1.7 -apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',Meiryo,sans-serif;color:#2b3640">
+	<div role="alertdialog" aria-labelledby="wpem-fallback-title" style="max-width:640px;width:100%;padding:24px 28px;background:#fff;border:1px solid #dcdfe4;border-radius:8px;box-shadow:0 8px 28px rgba(16,24,40,.18)">
+		<h1 id="wpem-fallback-title" style="margin:0 0 8px;font-size:18px;color:#1f3445">Evo 管理画面を表示できませんでした</h1>
+		<p style="margin:0 0 12px">他のプラグインの JavaScript との競合や、通信の問題が考えられます。次の方法で WordPress 標準の管理画面を使えます。</p>
+		<p style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px">
+			<a href="<?php echo esc_url( $classic ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;background:#1d5f8a;color:#fff;text-decoration:none;font-weight:600">標準の管理画面に切り替える</a>
+			<a href="<?php echo esc_url( $once ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none">今回だけ標準画面で開く</a>
+			<a href="#" onclick="location.reload();return false;" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none">再読み込み</a>
+		</p>
+		<p id="wpem-fallback-detail" style="margin:0 0 12px;padding:8px 10px;background:#fdf1f0;color:#b42318;border-radius:4px;font-size:12px;word-break:break-all" hidden></p>
+		<p style="margin:0;font-size:12px;color:#6b7680">管理画面にまったく入れない場合は、FTP やファイルマネージャーで <code><?php echo esc_html( $dir ); ?></code> のフォルダー名を変更するか削除してください。WordPress が自動でプラグインを無効として扱います。</p>
+	</div>
+</div>
+<script>
+(function () {
+	var shown = false;
+	var firstError = '';
+	function show(reason) {
+		if (shown || window.wpemMounted) { return; }
+		shown = true;
+		var el = document.getElementById('wpem-fallback');
+		var detail = document.getElementById('wpem-fallback-detail');
+		if (reason || firstError) { detail.textContent = reason || firstError; detail.hidden = false; }
+		el.hidden = false;
+		el.style.display = 'flex';
+	}
+	window.wpemShowFallback = function (reason) { window.wpemMounted = false; show(reason); };
+	// アプリの JS 自体を読み込めない
+	window.addEventListener('error', function (e) {
+		var t = e.target;
+		if (t && t.tagName === 'SCRIPT' && t.src && t.src.indexOf('/wp-evo-manager/') !== -1) {
+			show('読み込めませんでした: ' + t.src.split('?')[0]);
+			return;
+		}
+		// 起動前のエラーは、少し待っても起動しなければ表示する（他プラグインの無害なエラーで誤表示しないため）
+		if (!window.wpemMounted && e.message) {
+			if (!firstError) { firstError = e.message + (e.filename ? ' (' + e.filename.split('?')[0] + ')' : ''); }
+			setTimeout(function () { show(); }, 3000);
+		}
+	}, true);
+	setTimeout(function () { show('一定時間内に起動しませんでした。'); }, <?php echo (int) apply_filters( 'wpem_boot_timeout', 15000 ); ?>);
+})();
+</script>
+		<?php
 	}
 
 	/**
@@ -180,8 +240,13 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			'taxonomies' => self::taxonomies(),
 			'roles'      => current_user_can( 'list_users' ) ? wp_roles()->get_names() : array(),
 			'menu'       => self::admin_menu(),
-			'setup'      => array(
-				'needed' => current_user_can( 'activate_plugins' ) && ! get_option( Setup::SETUP_DONE_OPTION ),
+			'welcome'    => array(
+				'needed' => Welcome::needed(),
+			),
+			'recovery'   => array(
+				'classicUrl'  => admin_url( '?wpem=classic' ),
+				'pluginDir'   => 'wp-content/plugins/' . dirname( plugin_basename( WPEM_FILE ) ),
+				'onceUrl'     => admin_url( 'index.php?wpem_classic=1' ),
 			),
 			'defaultMode' => Mode::get_default_mode(),
 		);
@@ -211,7 +276,7 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			$out[] = array(
 				'name'          => $type,
 				'label'         => 'post' === $type ? 'ブログ' : $obj->labels->name,
-				'singular'      => $obj->labels->singular_name,
+				'singular'      => self::singular_label( $obj ),
 				'hierarchical'  => (bool) $obj->hierarchical,
 				'restBase'      => $obj->rest_base ? $obj->rest_base : $type,
 				'restNamespace' => $obj->rest_namespace ? $obj->rest_namespace : 'wp/v2',
@@ -220,6 +285,7 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'templates'     => $templates,
 				'icon'          => is_string( $obj->menu_icon ) && 0 === strpos( $obj->menu_icon, 'dashicons-' ) ? $obj->menu_icon : ( 'page' === $type ? 'dashicons-admin-page' : 'dashicons-admin-post' ),
 				'public'        => (bool) $obj->public,
+				'classicEditor' => Mode::uses_classic_editor( $type ),
 				'caps'          => array(
 					'create'      => current_user_can( $obj->cap->create_posts ),
 					'publish'     => current_user_can( $obj->cap->publish_posts ),
@@ -236,6 +302,22 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			return $rank( $a ) - $rank( $b );
 		} );
 		return $out;
+	}
+
+	/**
+	 * 投稿タイプの単数形の名前。
+	 *
+	 * labels を指定せずに登録された投稿タイプは、WordPress が固定ページ（階層型）や投稿（非階層型）の
+	 * 文言を既定値として使うため「固定ページ」などと表示されてしまう。その場合は投稿タイプ名（label）を使う。
+	 *
+	 * @param \WP_Post_Type $obj 投稿タイプ。
+	 */
+	private static function singular_label( $obj ) {
+		if ( in_array( $obj->name, array( 'page', 'post' ), true ) ) {
+			return $obj->labels->singular_name;
+		}
+		$defaults = get_post_type_labels( (object) array( 'name' => '', 'hierarchical' => $obj->hierarchical, 'labels' => array() ) );
+		return $obj->labels->singular_name === $defaults->singular_name ? $obj->label : $obj->labels->singular_name;
 	}
 
 	/**
@@ -275,14 +357,25 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		if ( ! is_array( $menu ) ) {
 			return $out;
 		}
+		// wp-admin/menu-header.php と同じ規則で URL を組み立てる。
 		$url_for = function ( $slug, $parent = '' ) {
-			if ( false !== strpos( $slug, '.php' ) || false !== strpos( $slug, '?' ) ) {
+			if ( preg_match( '#^https?://#i', $slug ) ) {
+				return $slug; // 絶対 URL（外部サイトへのリンクなど）
+			}
+			$is_plugin_page = get_plugin_page_hook( $slug, $parent ? $parent : 'admin.php' )
+				|| ( 'index.php' !== $slug && file_exists( WP_PLUGIN_DIR . '/' . $slug ) && ! file_exists( ABSPATH . 'wp-admin/' . $slug ) );
+			if ( ! $is_plugin_page ) {
 				return admin_url( $slug );
 			}
-			if ( $parent && false !== strpos( $parent, '.php' ) ) {
+			if ( $parent && ( file_exists( ABSPATH . 'wp-admin/' . $parent ) || false !== strpos( $parent, '?' ) ) && 'admin.php' !== $parent ) {
 				return admin_url( add_query_arg( 'page', $slug, $parent ) );
 			}
 			return admin_url( 'admin.php?page=' . $slug );
+		};
+		$admin_host = wp_parse_url( admin_url(), PHP_URL_HOST );
+		$is_external = function ( $url ) use ( $admin_host ) {
+			$host = wp_parse_url( $url, PHP_URL_HOST );
+			return $host && $host !== $admin_host;
 		};
 		$clean = function ( $title ) {
 			// 件数バッジ等の HTML を除去する。
@@ -307,13 +400,15 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 					}
 					$children[] = array(
 						'title' => $clean( $sub[0] ),
-						'url'   => $url_for( $sub[2], $slug ),
+						'url'      => $url_for( $sub[2], $slug ),
+						'external' => $is_external( $url_for( $sub[2], $slug ) ),
 					);
 				}
 			}
 			$out[] = array(
 				'title'    => $clean( $item[0] ),
 				'url'      => $children ? $children[0]['url'] : $url_for( $slug ),
+				'external' => $children ? $children[0]['external'] : $is_external( $url_for( $slug ) ),
 				'icon'     => isset( $item[6] ) && is_string( $item[6] ) && 0 === strpos( $item[6], 'dashicons-' ) ? $item[6] : 'dashicons-admin-generic',
 				'children' => $children,
 			);

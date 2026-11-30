@@ -124,11 +124,24 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         let r;
         if (isNew) {
           if (!postType(newType)) throw new Error('この投稿タイプは編集できません。');
+          // 独自の編集画面を持つ投稿タイプ（WooCommerce の商品など）は標準画面で作成する
+          if (postType(newType).classicEditor) {
+            app.navigate(classicHref(`${boot.site.admin}post-new.php?post_type=${newType}`, `${postType(newType).singular || postType(newType).label}の新規作成`), { force: true });
+            return;
+          }
           r = emptyResource(newType, newParent);
         } else {
           const info = await api(`/wpem/v1/tree/path/${id}`);
+          if (info.classic) {
+            // 独自の編集画面を持つ投稿タイプは標準画面（右ペインの iframe）で編集する
+            app.setCurrent({ id, type: info.type });
+            app.revealInTree(id, info.type);
+            app.navigate(classicHref(`${boot.site.admin}post.php?post=${id}&action=edit`, postType(info.type) ? postType(info.type).singular : ''), { force: true });
+            return;
+          }
           const raw = await api(qs(`${typePath(info.type)}/${id}`, { context: 'edit' }));
           r = fromRest(raw, postType(info.type));
+          r.builder = info.builder || '';
           app.setCurrent({ id: r.id, type: r.type });
           app.revealInTree(r.id, r.type);
         }
@@ -187,7 +200,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       slug: res.slug,
       password: res.status === 'private' ? '' : res.password,
     };
-    if (supports('editor')) d.content = res.content;
+    // ページビルダーのページは本文を送らない（ビルダーの管理に任せる）
+    if (supports('editor') && !res.builder) d.content = res.content;
     if (supports('excerpt')) d.excerpt = res.excerpt;
     if (t.hierarchical) d.parent = res.parent;
     if (t.hierarchical || supports('page-attributes')) d.menu_order = parseInt(res.menu_order, 10) || 0;
@@ -215,6 +229,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
       const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
       const next = fromRest(saved, t);
+      next.builder = cur.builder || '';
       app.setDirty(false);
       setDateTouched(false);
       lsSet(`wpem.editor.${next.id}`, editorMode);
@@ -268,6 +283,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: res.id } });
       const raw = await api(qs(`${typePath(res.type)}/${res.id}`, { context: 'edit' }));
       const next = fromRest(raw, t);
+      next.builder = res.builder || '';
       setRes(next);
       setOrig(next);
       app.toast('復元しました。', 'success');
@@ -426,7 +442,30 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
             </Field>
           )}
         </div>
-        {supports('editor') && (
+        {supports('editor') && res.builder && (
+          <div className="wpem-panel wpem-content-panel">
+            <h2 className="wpem-panel__title">本文</h2>
+            <div className="wpem-notice wpem-notice--warning wpem-builder-notice">
+              <p>
+                <strong>このページは {res.builder === 'elementor' ? 'Elementor' : 'ページビルダー'} で作成されています。</strong>
+                公開ページはビルダーのデータで表示されるため、ここで本文を編集しても反映されません。本文はビルダーで編集してください。タイトル・スラッグ・親・並び順・公開設定はこの画面で変更できます。
+              </p>
+              <p className="wpem-inline">
+                {res.builder === 'elementor' && (
+                  <a className="wpem-btn wpem-btn--primary" href={`${boot.site.admin}post.php?post=${res.id}&action=elementor`} target="_blank" rel="noreferrer">
+                    <Icon name="external" />
+                    <span>Elementor で編集</span>
+                  </a>
+                )}
+                <a className="wpem-btn wpem-btn--default" href={classicHref(`${boot.site.admin}post.php?post=${res.id}&action=edit`, res.title)}>
+                  <Icon name="wordpress" />
+                  <span>標準の編集画面で開く</span>
+                </a>
+              </p>
+            </div>
+          </div>
+        )}
+        {supports('editor') && !res.builder && (
           <div className="wpem-panel wpem-content-panel">
             <h2 className="wpem-panel__title">本文</h2>
             <ContentEditor

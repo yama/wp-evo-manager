@@ -11,6 +11,7 @@ import { Toasts, ConfirmDialog } from './components/ui';
 import TopMenu from './components/TopMenu';
 import Tree from './components/Tree';
 import Router from './screens/Router';
+import { AppBoundary, ScreenBoundary } from './components/ErrorBoundary';
 
 const { render, createRoot } = window.wp.element;
 const { useState, useEffect, useRef, useCallback, useMemo } = window.wp.element;
@@ -62,8 +63,11 @@ function App() {
 
   // 初回セットアップ（既存サイトへの導入時）
   useEffect(() => {
-    if (boot.setup && boot.setup.needed && !window.location.hash) {
-      window.location.hash = '#/setup';
+    // 起動の見張り（class-admin-page.php の render_fallback）に起動完了を知らせる
+    window.wpemMounted = true;
+    // 初回は「はじめに」（操作の要点と、困ったときの戻し方）を表示
+    if (boot.welcome && boot.welcome.needed && !window.location.hash) {
+      window.location.hash = '#/welcome';
     }
   }, []);
 
@@ -206,7 +210,9 @@ function App() {
           </button>
         </div>
         <main className="wpem-main-pane" id="wpem-main">
-          <Router route={route} />
+          <ScreenBoundary key={route.raw}>
+            <Router route={route} />
+          </ScreenBoundary>
         </main>
         <Toasts items={toasts} onDismiss={(id) => setToasts((l) => l.filter((t) => t.id !== id))} />
         {confirmState && (
@@ -229,6 +235,7 @@ function mount() {
   // Evo 管理画面が iframe 内に読み込まれた場合（標準画面からの遷移など）は親の画面に任せる。
   try {
     if (window.top !== window.self && window.top.wpemManager && window.top.location.pathname === window.location.pathname) {
+      window.wpemMounted = true; // 見張りの画面を出さない
       window.top.location.hash = window.location.hash || '#/';
       el.innerHTML = '';
       return;
@@ -237,9 +244,18 @@ function mount() {
     /* 別オリジンの場合は何もしない */
   }
   if (createRoot) {
-    createRoot(el).render(<App />);
+    createRoot(el).render(
+      <AppBoundary>
+        <App />
+      </AppBoundary>
+    );
   } else {
-    render(<App />, el);
+    render(
+      <AppBoundary>
+        <App />
+      </AppBoundary>,
+      el
+    );
   }
 }
 

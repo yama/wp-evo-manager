@@ -12,10 +12,25 @@ WP="docker compose run --rm -T cli wp"
 docker compose up -d db wordpress
 
 echo "WordPress ファイルの展開を待機中..."
-for _ in $(seq 1 60); do
-  if docker compose exec -T wordpress test -f /var/www/html/wp-config.php; then break; fi
+# 初回は MySQL の初期化を待ってから WordPress コンテナが起動するため、数分かかることがある
+ready=0
+for _ in $(seq 1 150); do
+  if docker compose exec -T wordpress test -f /var/www/html/wp-config.php 2>/dev/null \
+    && docker compose exec -T wordpress test -f /var/www/html/wp-includes/version.php 2>/dev/null; then
+    ready=1
+    break
+  fi
   sleep 2
 done
+if [ "$ready" != "1" ]; then
+  echo "WordPress コンテナの準備ができませんでした。docker compose logs wordpress を確認してください。" >&2
+  exit 1
+fi
+# 初回のファイル展開が中断されると、読めないディレクトリが残ったまま再利用される（イメージは展開済みと判断する）
+if ! docker compose run --rm -T cli test -r /var/www/html/wp-includes/version.php 2>/dev/null; then
+  echo "WordPress のファイルが不完全です（初回の展開が中断された可能性があります）。./bin/reset.sh で破棄してから再実行してください。" >&2
+  exit 1
+fi
 
 if ! $WP core is-installed >/dev/null 2>&1; then
   $WP core install --url="$URL" --title="WP Evo Manager 開発サイト" \
@@ -24,12 +39,14 @@ if ! $WP core is-installed >/dev/null 2>&1; then
   $WP language core install ja --activate || echo "日本語パックの取得をスキップしました"
   $WP option update timezone_string 'Asia/Tokyo'
   $WP rewrite structure '/%postname%/' --hard || true
-  # セットアップウィザード検証用に同梱プラグインを有効化しておく
+  # 他プラグインが有効な状態での動作確認用に、同梱プラグインを有効化しておく
   $WP plugin activate akismet hello || true
   $WP user create editor editor@example.com --role=editor --user_pass=editor || true
 fi
 
 $WP plugin activate wp-evo-manager
+# 開発用テーマ（Twenty Twenty-Five の子テーマ。架空の会社サイトの見た目）
+$WP theme activate wpem-dev-theme
 
 if [ "${SKIP_SEED:-0}" != "1" ]; then
   $WP eval-file /dev-scripts/seed.php

@@ -47,3 +47,10 @@ export async function ensurePagesExpanded(page) {
 }
 
 export const unique = (prefix) => `${prefix}-${Date.now().toString(36)}`;
+
+/** スラッグから固定ページの ID を引く（環境によって ID が変わるため） */
+export async function pageIdBySlug(page, slug) {
+  const list = await rest(page, { path: `/wp/v2/pages?slug=${encodeURIComponent(slug)}&context=edit&_fields=id` });
+  if (!list.length) throw new Error(`固定ページが見つかりません: ${slug}`);
+  return list[0].id;
+}

@@ -1,6 +1,7 @@
 // リソース編集画面: 新規作成・保存・HTML/リッチテキスト切替・親の選択・保存後の動作
 import { test, expect } from '@playwright/test';
 import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
+import { pageIdBySlug } from './helpers.mjs';
 
 test.describe('リソース編集', () => {
   const created = [];
@@ -104,7 +105,8 @@ test.describe('リソース編集', () => {
   });
 
   test('未保存の変更があるとき移動前に確認する', async ({ page }) => {
-    await openManager(page, 'resource/5');
+    await openManager(page);
+    await openManager(page, `resource/${await pageIdBySlug(page, 'about')}`);
     await page.locator('#wpem-title').fill('会社案内（未保存）');
     page.once('dialog', (d) => d.dismiss());
     await page.locator('.wpem-brand').click();

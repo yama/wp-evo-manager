@@ -202,14 +202,15 @@ class Mode {
 
 			case 'post.php':
 				$post_id = absint( $get( 'post' ) );
-				if ( 'edit' === $get( 'action' ) && $post_id && self::is_supported_post_type( get_post_type( $post_id ) ) ) {
+				if ( 'edit' === $get( 'action' ) && $post_id && self::is_supported_post_type( get_post_type( $post_id ) )
+					&& ! self::uses_classic_editor( get_post_type( $post_id ) ) && ! self::page_builder( $post_id ) ) {
 					return 'resource/' . $post_id;
 				}
 				return null;
 
 			case 'post-new.php':
 				$type = $get( 'post_type' ) ? sanitize_key( $get( 'post_type' ) ) : 'post';
-				return self::is_supported_post_type( $type ) ? 'new/' . $type : null;
+				return ( self::is_supported_post_type( $type ) && ! self::uses_classic_editor( $type ) ) ? 'new/' . $type : null;
 
 			case 'edit.php':
 				$type = $get( 'post_type' ) ? sanitize_key( $get( 'post_type' ) ) : 'post';
@@ -243,6 +244,35 @@ class Mode {
 				return 'settings/permalink';
 		}
 		return null;
+	}
+
+	/**
+	 * 独自の編集画面を持つため、編集は WordPress 標準（プラグイン側）の画面で行う投稿タイプか。
+	 *
+	 * ツリーと一覧には表示するが、編集画面は振り替えずに標準画面（右ペインの iframe）を使う。
+	 * 例: WooCommerce の商品（価格・在庫などの入力欄）、Elementor のテンプレート。
+	 * フィルター wpem_classic_editor_post_types で追加・変更できる。
+	 *
+	 * @param string|false $type 投稿タイプ。
+	 */
+	public static function uses_classic_editor( $type ) {
+		$types = apply_filters(
+			'wpem_classic_editor_post_types',
+			array( 'product', 'product_variation', 'shop_order', 'shop_coupon', 'elementor_library', 'e-floating-buttons', 'e-landing-page' )
+		);
+		return in_array( $type, (array) $types, true );
+	}
+
+	/**
+	 * ページビルダーで作られたページなら、そのビルダー名（現在は elementor のみ判定）。
+	 * ビルダーのページは本文（post_content）を編集しても表示に反映されないため、ビルダーで編集してもらう。
+	 *
+	 * @param int $post_id 投稿 ID。
+	 * @return string 'elementor' または ''。
+	 */
+	public static function page_builder( $post_id ) {
+		$builder = 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ) ? 'elementor' : '';
+		return (string) apply_filters( 'wpem_page_builder', $builder, $post_id );
 	}
 
 	/**

@@ -1668,3 +1668,60 @@ tr:focus-within .wpem-row-actions {
     transition: none !important;
   }
 }
+
+/* ===== はじめに・困ったとき ===== */
+.wpem-tips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.wpem-tip {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--wpem-border);
+  border-radius: var(--wpem-radius-lg);
+  background: #fafbfc;
+}
+.wpem-tip > .dashicons {
+  flex: 0 0 24px;
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+  color: var(--wpem-accent);
+}
+.wpem-tip p {
+  margin: 2px 0 0;
+  color: var(--wpem-muted);
+  font-size: 12px;
+}
+.wpem-panel--notice {
+  border-color: var(--wpem-warning-border);
+  background: #fffcf5;
+}
+.wpem-recovery {
+  margin: 8px 0 0 1.4em;
+  padding: 0;
+}
+.wpem-recovery li {
+  margin: 0 0 10px;
+}
+.wpem-screen-error p {
+  margin: 4px 0;
+}
+
+/* ツリー: 続きの読み込みと一覧への導線（MODX の「残り N 件を表示」） */
+.wpem-tree__more-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 2px 0 4px calc(var(--depth, 0) * 16px + 22px);
+}
+.wpem-tree__more-row .wpem-tree__more {
+  margin: 0;
+}
+.wpem-tree__list-link {
+  font-size: 12px;
+}

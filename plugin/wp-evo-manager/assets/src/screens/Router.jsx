@@ -10,7 +10,7 @@
  *   #/terms/:taxonomy
  *   #/plugins  #/themes
  *   #/settings/:section
- *   #/setup                導入・復元
+ *   #/welcome              はじめに・困ったとき
  *   #/classic?url=...      標準画面を iframe で表示
  */
 import { useApp } from '../lib/app-context';
@@ -26,7 +26,7 @@ import Terms from './Terms';
 import Plugins from './Plugins';
 import Themes from './Themes';
 import Settings from './Settings';
-import Setup from './Setup';
+import Welcome from './Welcome';
 
 const { useEffect } = window.wp.element;
 
@@ -65,8 +65,8 @@ export default function Router({ route }) {
       return <Themes />;
     case 'settings':
       return <Settings key={parts[0] || 'general'} section={parts[0] || 'general'} />;
-    case 'setup':
-      return <Setup />;
+    case 'welcome':
+      return <Welcome />;
     case 'classic':
       return <Classic key={query.url} url={query.url} title={query.title} />;
     default:

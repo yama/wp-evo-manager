@@ -2,7 +2,7 @@
 Contributors: wp-evo-manager
 Tags: admin, tree, cms, modx, page tree
 Requires at least: 6.4
-Tested up to: 6.9
+Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 0.1.0
 License: GPLv2 or later
@@ -25,7 +25,9 @@ PoC（概念実証）版です。
 
 1. /wp-admin/?wpem=classic を開く（ログイン中のユーザーの表示を標準画面へ）
 2. wp-config.php に define( 'WPEM_DISABLE', true ); を追加（全ユーザーで無効化）
-3. wp-content/plugins/wp-evo-manager のフォルダー名を変更する
+3. 管理画面に入れないときは、wp-content/plugins/wp-evo-manager のフォルダー名を変更するか削除する（当プラグインはコンテンツや他プラグインの設定に手を加えないため、失われるのは表示設定だけ）
+
+Evo 管理画面が起動しないときは、標準の管理画面へ戻るリンクを自動で表示します。
 
 == Changelog ==
 

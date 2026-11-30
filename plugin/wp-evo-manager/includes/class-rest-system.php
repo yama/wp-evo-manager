@@ -86,10 +86,6 @@ class Rest_System {
 		$admin = function () {
 			return current_user_can( 'manage_options' );
 		};
-		$plugins_admin = function () {
-			return current_user_can( 'activate_plugins' );
-		};
-
 		register_rest_route( self::NS, '/mode', array(
 			'methods'             => 'POST',
 			'callback'            => array( __CLASS__, 'set_mode' ),
@@ -131,74 +127,15 @@ class Rest_System {
 			),
 		) );
 
-		register_rest_route( self::NS, '/setup', array(
-			'methods'             => 'GET',
-			'callback'            => function () {
-				return rest_ensure_response( array_merge( Setup::get_state(), array( 'plan' => Setup::restore_plan() ) ) );
-			},
-			'permission_callback' => $plugins_admin,
-		) );
-
-		register_rest_route( self::NS, '/setup/deactivate', array(
-			'methods'             => 'POST',
-			'callback'            => array( __CLASS__, 'setup_deactivate' ),
-			'permission_callback' => $plugins_admin,
-			'args'                => array(
-				'plugins' => array( 'type' => 'array', 'required' => true, 'items' => array( 'type' => 'string' ) ),
-				'consent' => array( 'type' => 'boolean', 'required' => true ),
-			),
-		) );
-
-		register_rest_route( self::NS, '/setup/activate', array(
-			'methods'             => 'POST',
-			'callback'            => function ( $req ) {
-				return rest_ensure_response( array( 'results' => Setup::activate( (array) $req['plugins'] ) ) );
-			},
-			'permission_callback' => $plugins_admin,
-			'args'                => array(
-				'plugins' => array( 'type' => 'array', 'required' => true, 'items' => array( 'type' => 'string' ) ),
-			),
-		) );
-
-		register_rest_route( self::NS, '/setup/restore', array(
-			'methods'             => 'POST',
-			'callback'            => function ( $req ) {
-				return rest_ensure_response( Setup::restore( (bool) $req['deactivate_added'], (bool) $req['restore_theme'] ) );
-			},
-			'permission_callback' => $plugins_admin,
-			'args'                => array(
-				'deactivate_added' => array( 'type' => 'boolean', 'default' => true ),
-				'restore_theme'    => array( 'type' => 'boolean', 'default' => false ),
-			),
-		) );
-
-		register_rest_route( self::NS, '/setup/snapshot', array(
+		register_rest_route( self::NS, '/welcome/complete', array(
 			'methods'             => 'POST',
 			'callback'            => function () {
-				return rest_ensure_response( Setup::take_snapshot( true ) );
-			},
-			'permission_callback' => $plugins_admin,
-		) );
-
-		register_rest_route( self::NS, '/setup/complete', array(
-			'methods'             => 'POST',
-			'callback'            => function () {
-				update_option( Setup::SETUP_DONE_OPTION, time(), false );
+				Welcome::complete();
 				return rest_ensure_response( array( 'done' => true ) );
 			},
-			'permission_callback' => $plugins_admin,
-		) );
-
-		register_rest_route( self::NS, '/setup/finish', array(
-			'methods'             => 'POST',
-			'callback'            => function ( $req ) {
-				return rest_ensure_response( Setup::finish_usage( (bool) $req['restore_plugins'], (bool) $req['restore_theme'] ) );
+			'permission_callback' => function () {
+				return current_user_can( 'edit_posts' );
 			},
-			'permission_callback' => $plugins_admin,
-			'args'                => array(
-				'restore_plugins' => array( 'type' => 'boolean', 'default' => true ),
-				'restore_theme'   => array( 'type' => 'boolean', 'default' => false ),
-			),
 		) );
 	}
 
@@ -461,18 +398,5 @@ class Rest_System {
 		}
 		switch_theme( $theme->get_stylesheet() );
 		return rest_ensure_response( array( 'stylesheet' => get_stylesheet() ) );
-	}
-
-	/**
-	 * セットアップ: 一括無効化（明示的な同意が必須）。
-	 *
-	 * @param \WP_REST_Request $req リクエスト。
-	 */
-	public static function setup_deactivate( $req ) {
-		if ( true !== $req['consent'] ) {
-			return new \WP_Error( 'wpem_consent_required', '公開サイトへの影響について同意が必要です。', array( 'status' => 400 ) );
-		}
-		Setup::take_snapshot( false );
-		return rest_ensure_response( array( 'results' => Setup::deactivate( (array) $req['plugins'] ) ) );
 	}
 }

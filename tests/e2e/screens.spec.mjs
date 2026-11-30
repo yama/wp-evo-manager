@@ -1,6 +1,6 @@
 // その他の管理画面: 表示確認とエラーがないこと、代表的な操作
 import { test, expect } from '@playwright/test';
-import { openManager, rest, unique } from './helpers.mjs';
+import { openManager, rest, unique, pageIdBySlug } from './helpers.mjs';
 
 const SCREENS = [
   ['', 'ホーム'],
@@ -8,15 +8,14 @@ const SCREENS = [
   ['users', 'ユーザー'],
   ['user/1', 'プロフィール'],
   ['terms/category', 'カテゴリー'],
-  ['terms/product_cat', '製品カテゴリー'],
+  ['terms/item_cat', '製品カテゴリー'],
   ['plugins', 'プラグイン'],
   ['themes', 'テーマ'],
   ['settings/general', '一般'],
   ['settings/reading', '表示'],
   ['settings/permalink', 'パーマリンク'],
   ['settings/manager', 'Evo 管理画面'],
-  ['list/product', '製品'],
-  ['list/page?parent=9', '子リソース'],
+  ['list/item', '製品'],
 ];
 
 test.describe('各管理画面', () => {
@@ -32,6 +31,14 @@ test.describe('各管理画面', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test('子リソースの一覧を表示できる', async ({ page }) => {
+    await openManager(page);
+    const service = await pageIdBySlug(page, 'service');
+    await openManager(page, `list/page?parent=${service}`);
+    await expect(page.locator('.wpem-screen-title')).toContainText('サービス の子リソース');
+    await expect(page.locator('.wpem-table')).toContainText('Web制作');
+  });
 
   test('設定を保存できる', async ({ page }) => {
     await openManager(page, 'settings/general');

@@ -8,7 +8,9 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'wpem_snapshot', 'wpem_setup_done', 'wpem_deactivated_by_us', 'wpem_setup_log', 'wpem_default_mode' ) as $wpem_option ) {
+foreach ( array( 'wpem_default_mode', 'wpem_activation_notice' ) as $wpem_option ) {
 	delete_option( $wpem_option );
 }
-delete_metadata( 'user', 0, 'wpem_mode', '', true );
+foreach ( array( 'wpem_mode', 'wpem_welcome_done' ) as $wpem_meta ) {
+	delete_metadata( 'user', 0, $wpem_meta, '', true );
+}

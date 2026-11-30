@@ -75,7 +75,9 @@ function HtmlEditor({ id, initial, onChange, apiRef }) {
     if (boot.codeEditor && wp.codeEditor && ref.current) {
       const ed = wp.codeEditor.initialize(ref.current, {
         ...boot.codeEditor,
-        codemirror: { ...boot.codeEditor.codemirror, lineWrapping: true, lineNumbers: true },
+        // inputStyle: 'textarea' — contenteditable 方式（WordPress 7 の既定）は入力の反映が非同期で、
+        // 入力直後の保存（Ctrl+S など）で最後の入力が失われることがあるため、同期的に取り込める方式にする。
+        codemirror: { ...boot.codeEditor.codemirror, lineWrapping: true, lineNumbers: true, inputStyle: 'textarea' },
       });
       cmRef.current = ed.codemirror;
       if (apiRef) {

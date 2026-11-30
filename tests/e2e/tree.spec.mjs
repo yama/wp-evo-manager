@@ -58,6 +58,9 @@ test.describe('リソースツリー', () => {
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${pa.id}?context=edit` })).parent).toBe(pb.id);
     await expect(treeNode(page, b)).toHaveAttribute('data-node-id', String(pb.id));
 
+    // ツリーの再読み込みが終わってから次の操作をする（A は B の子として表示される）
+    await expect(page.locator('.wpem-tree__loading')).toHaveCount(0);
+    await expect(page.locator(`.wpem-tree__group [data-node-id="${pa.id}"]`)).toBeVisible();
     // A を B の上端にドロップ → B の前（ルート直下）へ
     await treeNode(page, a).dragTo(treeNode(page, b), { targetPosition: { x: 60, y: 2 } });
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${pa.id}?context=edit` })).parent).toBe(0);
@@ -110,6 +113,7 @@ test.describe('リソースツリー', () => {
     // 完全削除
     await rest(page, { path: `/wp/v2/pages/${copyId}`, method: 'DELETE' });
     await page.locator('.wpem-tree-btn[title="ツリーを再読み込み"]').click();
+    await expect(treeNode(page, `${title}（コピー）`)).toHaveClass(/is-trash/);
     await treeNode(page, `${title}（コピー）`).click({ button: 'right' });
     await page.locator('.wpem-ctx__item', { hasText: '完全に削除' }).click();
     await page.locator('.wpem-modal .wpem-btn--danger').click();

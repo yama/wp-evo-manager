@@ -19,10 +19,20 @@ class Rest_Tree {
 
 	const NS = 'wpem/v1';
 
+	/** 非階層型（ブログ・製品など）を展開したときに最初に返す件数（新しい順） */
+	const FLAT_FIRST = 10;
+
+	/** 非階層型の「さらに表示」で追加する件数 */
+	const FLAT_MORE = 20;
+
 	/**
-	 * 非階層型の一覧で一度に返す件数。
+	 * 階層型で子がこの件数を超えたら、MODX の limit_by_container と同様に
+	 * 「子を持つもの（フォルダー）を全部＋子を持たないものを一部」だけ返す。
 	 */
-	const PAGE_SIZE = 50;
+	const CONTAINER_LIMIT = 100;
+
+	/** 子が多い場合に、子を持たないものを一度に返す件数 */
+	const LEAF_PAGE = 50;
 
 	/**
 	 * ルート登録。
@@ -43,7 +53,10 @@ class Rest_Tree {
 			'args'                => array(
 				'post_type'  => $type_arg,
 				'parent'     => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
-				'page'       => array( 'type' => 'integer', 'default' => 1, 'minimum' => 1 ),
+				// 続きを読み込むときの開始位置（すでに読み込んだ件数）
+				'offset'     => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
+				// 一度に返す件数でなくても、必ず含めるノード（ツリーで編集中のリソースを表示するため）
+				'include'    => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
 				'show_trash' => array( 'type' => 'boolean', 'default' => false ),
 				'orderby'    => array( 'type' => 'string', 'default' => 'menu_order', 'enum' => array( 'menu_order', 'title', 'date', 'modified', 'id' ) ),
 			),
@@ -143,13 +156,22 @@ class Rest_Tree {
 	/**
 	 * 子ノード一覧。
 	 *
+	 * 大量のコンテンツでもツリーが重くならないよう、MODX の考え方にならって一度に返す量を絞る。
+	 * - 非階層型: 新しい順に FLAT_FIRST 件。続きは offset 指定で FLAT_MORE 件ずつ（本格的な閲覧は一覧画面）。
+	 * - 階層型: 子が CONTAINER_LIMIT 件以下なら全件。超える場合は、子を持つもの（フォルダー）を全件と、
+	 *   子を持たないものを LEAF_PAGE 件。続きは offset 指定で子を持たないものを LEAF_PAGE 件ずつ。
+	 * - include: 一度に返す範囲になくても、そのノードを必ず含める（編集中のリソースをツリーで表示するため）。
+	 * - フロントページは固定ページのルートの先頭に固定表示する（MODX のサイト開始リソースにあたる）。
+	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function children( $req ) {
-		$type   = (string) $req['post_type'];
-		$obj    = get_post_type_object( $type );
-		$parent = (int) $req['parent'];
-		$trash  = (bool) $req['show_trash'];
+		$type    = (string) $req['post_type'];
+		$obj     = get_post_type_object( $type );
+		$parent  = (int) $req['parent'];
+		$trash   = (bool) $req['show_trash'];
+		$offset  = (int) $req['offset'];
+		$include = (int) $req['include'];
 
 		$orderby = array(
 			'menu_order' => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
@@ -159,33 +181,77 @@ class Rest_Tree {
 			'id'         => array( 'ID' => 'ASC' ),
 		)[ $req['orderby'] ];
 
-		$args = array(
+		$base = array(
 			'post_type'              => $type,
 			'post_status'            => self::statuses( $trash ),
 			'orderby'                => $orderby,
-			'no_found_rows'          => false,
 			'update_post_term_cache' => false,
 			'suppress_filters'       => false,
 			'ignore_sticky_posts'    => true,
 		);
-		if ( $obj->hierarchical ) {
-			$args['post_parent']    = $parent;
-			$args['posts_per_page'] = -1;
-		} else {
-			// 非階層型は新しい順にページ送りで返す。
-			$args['orderby']        = 'menu_order' === $req['orderby'] ? array( 'date' => 'DESC' ) : $orderby;
-			$args['posts_per_page'] = self::PAGE_SIZE;
-			$args['paged']          = (int) $req['page'];
-		}
 		// 他人の非公開・下書きは編集権限がなければ表示しない。
 		if ( ! current_user_can( $obj->cap->edit_others_posts ) ) {
-			$args['perm'] = 'editable';
+			$base['perm'] = 'editable';
 		}
 
-		$q     = new \WP_Query( $args );
-		$posts = array_filter( $q->posts, function ( $p ) {
+		$posts   = array();
+		$total   = 0;
+		$more    = 0;
+		$large   = false;
+		$next    = 0;
+
+		if ( ! $obj->hierarchical ) {
+			$base['orderby'] = 'menu_order' === $req['orderby'] ? array( 'date' => 'DESC' ) : $orderby;
+			$limit           = $offset ? self::FLAT_MORE : self::FLAT_FIRST;
+			$q               = new \WP_Query( array_merge( $base, array( 'posts_per_page' => $limit, 'offset' => $offset ) ) );
+			$posts           = $q->posts;
+			$total           = (int) $q->found_posts;
+			$next            = $offset + count( $posts );
+			$more            = max( 0, $total - $next );
+		} else {
+			$base['post_parent'] = $parent;
+			$total               = self::count_children( $type, $parent, $trash );
+			if ( $total <= self::CONTAINER_LIMIT && ! $offset ) {
+				$posts = ( new \WP_Query( array_merge( $base, array( 'posts_per_page' => -1, 'no_found_rows' => true ) ) ) )->posts;
+			} else {
+				$large      = true;
+				$containers = self::container_ids( $type, $parent, $trash );
+				if ( ! $offset && $containers ) {
+					$posts = ( new \WP_Query( array_merge( $base, array( 'post__in' => $containers, 'posts_per_page' => -1, 'no_found_rows' => true ) ) ) )->posts;
+				}
+				$leaf_args = array( 'posts_per_page' => self::LEAF_PAGE, 'offset' => $offset );
+				if ( $containers ) {
+					$leaf_args['post__not_in'] = $containers;
+				}
+				$q     = new \WP_Query( array_merge( $base, $leaf_args ) );
+				$posts = array_merge( $posts, $q->posts );
+				$next  = $offset + count( $q->posts );
+				$more  = max( 0, (int) $q->found_posts - $next );
+			}
+		}
+
+		$posts = array_values( array_filter( $posts, function ( $p ) {
 			return 'publish' === $p->post_status || current_user_can( 'edit_post', $p->ID );
-		} );
+		} ) );
+
+		// 必ず含めるノード（編集中のリソース・フロントページ）
+		$front = ( 'page' === $type && ! $parent && 'page' === get_option( 'show_on_front' ) ) ? (int) get_option( 'page_on_front' ) : 0;
+		foreach ( array_filter( array( $include, $front ) ) as $must ) {
+			if ( in_array( $must, wp_list_pluck( $posts, 'ID' ), true ) ) {
+				continue;
+			}
+			$p = get_post( $must );
+			if ( $p && $p->post_type === $type && ( ! $obj->hierarchical || (int) $p->post_parent === $parent )
+				&& in_array( $p->post_status, self::statuses( $trash ), true ) && current_user_can( 'edit_post', $p->ID ) ) {
+				$posts[] = $p;
+			}
+		}
+		// フロントページを先頭へ
+		if ( $front ) {
+			usort( $posts, function ( $a, $b ) use ( $front ) {
+				return ( $b->ID === $front ) - ( $a->ID === $front );
+			} );
+		}
 
 		$counts = $obj->hierarchical ? self::child_counts( wp_list_pluck( $posts, 'ID' ), $type, $trash ) : array();
 		$nodes  = array();
@@ -194,12 +260,42 @@ class Rest_Tree {
 		}
 
 		return rest_ensure_response( array(
-			'nodes'    => $nodes,
-			'total'    => (int) $q->found_posts,
-			'page'     => (int) $req['page'],
-			'pages'    => $obj->hierarchical ? 1 : (int) $q->max_num_pages,
-			'trashed'  => self::trash_count( $type ),
+			'nodes'       => $nodes,
+			'total'       => $total,
+			'more'        => $more,
+			'next_offset' => $next,
+			'large'       => $large,
+			'trashed'     => self::trash_count( $type ),
 		) );
+	}
+
+	/**
+	 * 親の直下の件数。
+	 *
+	 * @param string $type   投稿タイプ。
+	 * @param int    $parent 親 ID。
+	 * @param bool   $trash  ゴミ箱を含めるか。
+	 */
+	private static function count_children( $type, $parent, $trash ) {
+		$c = self::child_counts( array( $parent ), $type, $trash );
+		return isset( $c[ $parent ] ) ? $c[ $parent ] : 0;
+	}
+
+	/**
+	 * 親の直下で、子を持つもの（フォルダー）の ID。
+	 *
+	 * @param string $type   投稿タイプ。
+	 * @param int    $parent 親 ID。
+	 * @param bool   $trash  ゴミ箱を含めるか。
+	 * @return int[]
+	 */
+	private static function container_ids( $type, $parent, $trash ) {
+		global $wpdb;
+		$statuses = self::statuses( $trash );
+		$st_ph    = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->posts} c ON c.post_parent = p.ID AND c.post_type = p.post_type AND c.post_status IN ($st_ph) WHERE p.post_type = %s AND p.post_parent = %d AND p.post_status IN ($st_ph) LIMIT 1000", array_merge( $statuses, array( $type, $parent ), $statuses ) ) );
+		return array_map( 'intval', $ids );
 	}
 
 	/**
@@ -267,6 +363,9 @@ class Rest_Tree {
 			'can_edit'    => current_user_can( 'edit_post', $p->ID ),
 			'can_delete'  => current_user_can( 'delete_post', $p->ID ),
 			'can_publish' => current_user_can( get_post_type_object( $p->post_type )->cap->publish_posts ),
+			// 標準（プラグイン側）の編集画面で編集するもの: 独自の編集画面を持つ投稿タイプ、ページビルダーのページ
+			'builder'     => Mode::page_builder( $p->ID ),
+			'classic'     => Mode::uses_classic_editor( $p->post_type ),
 		);
 	}
 
@@ -284,6 +383,8 @@ class Rest_Tree {
 			'id'        => $post->ID,
 			'type'      => $post->post_type,
 			'ancestors' => array_reverse( array_map( 'intval', get_post_ancestors( $post ) ) ),
+			'builder'   => Mode::page_builder( $post->ID ),
+			'classic'   => Mode::uses_classic_editor( $post->post_type ),
 		) );
 	}
 
@@ -363,11 +464,22 @@ class Rest_Tree {
 				$changed[ $id ]['post_parent'] = $parent;
 			}
 		}
-		foreach ( $changed as $data ) {
-			$r = wp_update_post( wp_slash( $data ), true );
-			if ( is_wp_error( $r ) ) {
-				return $r;
+		// 並び順と親だけを更新する。wp_update_post() は投稿全体を保存し直すため、現在のテーマにない
+		// ページテンプレートが設定されたページ（テーマ変更後やページビルダーのページ）があると
+		// invalid_page_template で失敗し、並び替えが途中までしか反映されない。そのため列を直接更新する。
+		global $wpdb;
+		foreach ( $changed as $id => $data ) {
+			$cols = array( 'menu_order' => (int) $data['menu_order'] );
+			if ( isset( $data['post_parent'] ) ) {
+				$cols['post_parent'] = (int) $data['post_parent'];
 			}
+			$wpdb->update( $wpdb->posts, $cols, array( 'ID' => $id ), array_fill( 0, count( $cols ), '%d' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			clean_post_cache( $id );
+		}
+		if ( $changed ) {
+			// clean_post_cache() が clean_post_cache アクションを発火するため、キャッシュ系プラグインはそれで追随できる。
+			// save_post は投稿フォームの送信を前提にする処理があるため発火しない。代わりに専用のアクションを出す。
+			do_action( 'wpem_tree_moved', get_post( $post->ID ), $parent, array_keys( $changed ) );
 		}
 		return rest_ensure_response( array(
 			'moved'   => $post->ID,

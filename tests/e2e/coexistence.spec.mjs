@@ -1,13 +1,16 @@
 // WordPress 標準画面との共存: リダイレクト・標準画面への切替と復帰・iframe 表示・権限
 import { test, expect } from '@playwright/test';
 import { MANAGER, openManager } from './helpers.mjs';
+import { pageIdBySlug } from './helpers.mjs';
 
 test.describe('標準管理画面との共存', () => {
   test('標準画面の URL を Evo 管理画面の対応画面へ振り替える', async ({ page }) => {
     await page.goto('/wp-admin/edit.php');
     await expect(page).toHaveURL(/page=wp-evo-manager#\/list\/post/);
-    await page.goto('/wp-admin/post.php?post=5&action=edit');
-    await expect(page).toHaveURL(/#\/resource\/5/);
+    await openManager(page);
+    const about = await pageIdBySlug(page, 'about');
+    await page.goto(`/wp-admin/post.php?post=${about}&action=edit`);
+    await expect(page).toHaveURL(new RegExp(`#/resource/${about}$`));
     await page.goto('/wp-admin/edit.php?post_type=page');
     await expect(page).toHaveURL(/#\/list\/page/);
     await page.goto('/wp-admin/upload.php');
@@ -56,12 +59,13 @@ test.describe('編集者の権限', () => {
   test.use({ storageState: 'test-results/.auth/editor.json' });
 
   test('編集者もツリーで編集でき、管理者向けメニューは表示しない', async ({ page }) => {
-    await openManager(page, 'resource/5');
+    await openManager(page);
+    await openManager(page, `resource/${await pageIdBySlug(page, 'about')}`);
     await expect(page.locator('#wpem-title')).toHaveValue('会社案内');
     const labels = await page.locator('.wpem-menu__top > button').allTextContents();
     expect(labels.join()).not.toContain('設定');
     expect(labels.join()).not.toContain('外観・拡張');
-    const status = await page.evaluate(() => window.wp.apiFetch({ path: '/wpem/v1/setup' }).then(() => 200, (e) => e.data && e.data.status));
+    const status = await page.evaluate(() => window.wp.apiFetch({ path: '/wpem/v1/settings' }).then(() => 200, (e) => e.data && e.data.status));
     expect(status).toBe(403);
   });
 });

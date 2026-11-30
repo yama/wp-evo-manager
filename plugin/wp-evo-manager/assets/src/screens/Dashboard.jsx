@@ -65,11 +65,6 @@ export default function Dashboard({ focus }) {
   return (
     <div className="wpem-screen wpem-dashboard">
       <ScreenHeader title="ホーム" icon="admin-home" sub={boot.site.name} />
-      {boot.setup && boot.setup.needed && (
-        <div className="wpem-notice wpem-notice--warning">
-          初回セットアップが完了していません。既存サイトに導入した場合は <a href={href('setup')}>導入・復元（セットアップ）</a> で導入前の状態の確認や、他のプラグインの一時的な無効化ができます。
-        </div>
-      )}
       <div className="wpem-shortcuts">
         {shortcuts.map((s) =>
           s.url ? (

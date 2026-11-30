@@ -6,6 +6,7 @@
 import { api, boot, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { Button, Icon, ScreenHeader, Tabs, Field, Spinner, Checkbox, EmptyState } from '../components/ui';
+import RecoveryInfo from '../components/RecoveryInfo';
 
 const { useState, useEffect } = window.wp.element;
 
@@ -313,26 +314,10 @@ function ManagerExtras() {
           標準の管理画面に切り替える
         </Button>
       </div>
-      <h2 className="wpem-panel__title">復帰手段（不具合が起きたとき）</h2>
-      <ul className="wpem-list">
-        <li>
-          URL <code>{boot.site.admin}?wpem=classic</code> を開くと、ログイン中のユーザーの表示が標準の管理画面に戻ります。
-        </li>
-        <li>
-          <code>wp-config.php</code> に <code>define( 'WPEM_DISABLE', true );</code> を追加すると、全ユーザーで Evo 管理画面を無効にできます。
-        </li>
-        <li>
-          それでも管理画面に入れない場合は、<code>wp-content/plugins/wp-evo-manager</code> のフォルダー名を変更するとプラグインが無効になります。
-        </li>
-      </ul>
-      {boot.user.caps.activate_plugins && (
-        <>
-          <h2 className="wpem-panel__title">導入前の状態・利用の終了</h2>
-          <p>
-            <a href={href('setup')}>導入・復元（セットアップ）</a> から、導入前のプラグイン有効化状態への復元や、このプラグインの利用終了ができます。
-          </p>
-        </>
-      )}
+      <h2 className="wpem-panel__title">困ったときの戻し方</h2>
+      <RecoveryInfo />
+      <h2 className="wpem-panel__title">利用をやめるとき</h2>
+      <p>プラグイン画面で WP Evo Manager を無効化・削除してください。作成・編集したコンテンツはそのまま残ります。削除すると、当プラグインの設定（各ユーザーの表示切替など）も消去されます。</p>
     </div>
   );
 }

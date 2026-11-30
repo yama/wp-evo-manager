@@ -22,6 +22,8 @@ function buildMenus() {
       ...types.filter((t) => t.caps.create).map((t) => ({ label: `新規作成: ${t.singular || t.label}`, icon: 'plus-alt2', href: href(`new/${t.name}`) })),
       { sep: true },
       { label: '予約投稿（サイトスケジュール）', icon: 'clock', href: href('', { focus: 'schedule' }) },
+      { sep: true },
+      { label: 'はじめに・困ったとき', icon: 'sos', href: href('welcome') },
     ],
   });
 
@@ -53,7 +55,6 @@ function buildMenus() {
   if (caps.switch_themes) ext.push({ label: 'テーマ', icon: 'admin-appearance', href: href('themes') });
   if (caps.activate_plugins) ext.push({ label: 'プラグイン', icon: 'admin-plugins', href: href('plugins') });
   if (boot.urls.customize) ext.push({ label: 'カスタマイズ（標準画面）', icon: 'admin-customizer', url: boot.urls.customize, external: true });
-  if (caps.activate_plugins) ext.push({ sep: true }, { label: '導入・復元（セットアップ）', icon: 'backup', href: href('setup') });
   if (ext.length) menus.push({ id: 'ext', label: '外観・拡張', items: ext });
 
   if (caps.manage_options) {
@@ -81,8 +82,9 @@ function buildMenus() {
     items: (boot.menu || []).map((m) => ({
       label: m.title,
       icon: m.icon,
-      href: classicHref(m.url, m.title),
-      children: m.children.map((c) => ({ label: c.title, href: classicHref(c.url, `${m.title} › ${c.title}`) })),
+      // 外部サイトへのリンク（プラグインの宣伝ページなど）は iframe ではなく新しいタブで開く
+      ...(m.external ? { url: m.url, external: true } : { href: classicHref(m.url, m.title) }),
+      children: m.children.map((c) => (c.external ? { label: c.title, url: c.url, external: true } : { label: c.title, href: classicHref(c.url, `${m.title} › ${c.title}`) })),
     })),
   });
 
@@ -113,7 +115,7 @@ function MenuItem({ item, onDone }) {
         <ul className="wpem-menu__children">
           {item.children.map((c, i) => (
             <li key={i}>
-              <a href={c.href} onClick={onDone}>
+              <a href={c.href || c.url} target={c.external ? '_blank' : undefined} rel="noreferrer" onClick={onDone}>
                 {c.label}
               </a>
             </li>

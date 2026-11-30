@@ -75,16 +75,35 @@ export default function Tree() {
   optsRef.current = { showTrash, orderby };
 
   const selectedId = app.current && app.current.id;
+  const currentRef = useRef(app.current);
+  currentRef.current = app.current;
 
-  const load = useCallback(async (type, parent, page = 1) => {
+  /**
+   * 子の読み込み。サーバーは一度に返す量を絞っている（class-rest-tree.php の children）。
+   * more: true で続きを追加読み込み、include: 指定 ID を必ず含める（編集中のリソースを表示するため）。
+   */
+  const load = useCallback(async (type, parent, { more = false, include = 0 } = {}) => {
     const key = keyOf(type, parent);
+    const prev = cacheRef.current[key];
+    const offset = more && prev ? prev.nextOffset || 0 : 0;
     setCache((c) => ({ ...c, [key]: { ...(c[key] || { nodes: [] }), loading: true } }));
     try {
-      const r = await api(qs('/wpem/v1/tree/children', { post_type: type, parent, page, show_trash: optsRef.current.showTrash ? 1 : 0, orderby: optsRef.current.orderby }));
+      const r = await api(
+        qs('/wpem/v1/tree/children', {
+          post_type: type,
+          parent,
+          offset,
+          // 指定がなければ、編集中のリソースがこの階層にあれば含めてもらう（サーバーが階層を確認する）
+          include: include || (currentRef.current && currentRef.current.type === type ? currentRef.current.id : undefined),
+          show_trash: optsRef.current.showTrash ? 1 : 0,
+          orderby: optsRef.current.orderby,
+        })
+      );
       setCache((c) => {
-        const prev = c[key];
-        const nodes = page > 1 && prev ? [...prev.nodes, ...r.nodes] : r.nodes;
-        return { ...c, [key]: { nodes, page: r.page, pages: r.pages, total: r.total, trashed: r.trashed, loading: false, loaded: true } };
+        const before = more && c[key] ? c[key].nodes : [];
+        const seen = new Set(before.map((n) => n.id));
+        const nodes = [...before, ...r.nodes.filter((n) => !seen.has(n.id))];
+        return { ...c, [key]: { nodes, total: r.total, more: r.more, nextOffset: r.next_offset, large: r.large, trashed: r.trashed, loading: false, loaded: true } };
       });
       return r.nodes;
     } catch (e) {
@@ -161,8 +180,12 @@ export default function Tree() {
               saveExpanded(n);
               return n;
             });
-            for (const p of chain) {
-              if (!cacheRef.current[keyOf(r.type, p)]) await load(r.type, p);
+            // 各階層で、次に開く子（最後は対象そのもの）が読み込まれていなければ、それを含めて読み込む
+            const targets = [...chain.slice(1), r.id];
+            for (let i = 0; i < chain.length; i++) {
+              const c = cacheRef.current[keyOf(r.type, chain[i])];
+              const want = targets[i];
+              if (!c || !c.nodes.some((n) => n.id === want)) await load(r.type, chain[i], { include: want });
             }
             window.setTimeout(() => {
               const el = document.querySelector(`.wpem-tree [data-node-id="${r.id}"]`);
@@ -402,11 +425,14 @@ export default function Tree() {
     return (
       <>
         {c.nodes.map((node) => renderNode(t, node, depth))}
-        {!t.hierarchical && c.page < c.pages && (
-          <li style={{ '--depth': depth }}>
-            <button type="button" className="wpem-tree__more" onClick={() => load(t.name, parent, c.page + 1)}>
-              さらに表示（残り {c.total - c.nodes.length} 件）
+        {c.more > 0 && (
+          <li className="wpem-tree__more-row" style={{ '--depth': depth }}>
+            <button type="button" className="wpem-tree__more" disabled={c.loading} onClick={() => load(t.name, parent, { more: true })}>
+              {t.hierarchical ? `残り ${c.more} 件を表示` : `さらに表示（残り ${c.more} 件）`}
             </button>
+            <a className="wpem-tree__list-link" href={href(`list/${t.name}`, t.hierarchical && parent ? { parent } : undefined)}>
+              一覧で見る（全 {c.total} 件）
+            </a>
           </li>
         )}
       </>

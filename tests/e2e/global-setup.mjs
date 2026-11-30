@@ -6,7 +6,9 @@ const baseURL = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PO
 
 async function login(browser, user, pass, file) {
   const page = await browser.newPage();
-  await page.goto(`${baseURL}/wp-login.php`);
+  // ログイン URL を変更するプラグイン（SiteGuard など）に対応するため、未ログインで /wp-admin/ を開いてリダイレクト先のログイン画面を使う
+  await page.goto(`${baseURL}/wp-admin/`);
+  await page.waitForSelector('#user_login');
   await page.fill('#user_login', user);
   await page.fill('#user_pass', pass);
   await page.click('#wp-submit');

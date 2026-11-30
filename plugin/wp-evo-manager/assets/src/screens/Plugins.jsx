@@ -1,6 +1,6 @@
 /**
  * プラグイン管理（有効化・無効化・削除・WordPress.org からのインストール）。
- * コア REST /wp/v2/plugins を使う。導入前の有効化状態は /wpem/v1/setup から取得する。
+ * コア REST /wp/v2/plugins を使う。
  */
 import { api, boot, errorMessage, decodeEntities } from '../lib/api';
 import { useApp, href } from '../lib/app-context';
@@ -26,7 +26,6 @@ export default function Plugins() {
   const caps = boot.user.caps;
   const [plugins, setPlugins] = useState(null);
   const [error, setError] = useState('');
-  const [snapshot, setSnapshot] = useState(null);
   const [filter, setFilter] = useState('all');
   const [busyId, setBusyId] = useState('');
   const [slug, setSlug] = useState('');
@@ -46,11 +45,6 @@ export default function Plugins() {
 
   useEffect(() => {
     load();
-    if (caps.activate_plugins) {
-      api({ path: '/wpem/v1/setup' })
-        .then((s) => setSnapshot(s.snapshot))
-        .catch(() => setSnapshot(null));
-    }
   }, []);
 
   const counts = useMemo(() => {
@@ -59,7 +53,6 @@ export default function Plugins() {
   }, [plugins]);
 
   const visible = (plugins || []).filter((p) => (filter === 'all' ? true : filter === 'active' ? p.status !== 'inactive' : p.status === 'inactive'));
-  const activeBefore = new Set(snapshot ? snapshot.active_plugins : []);
 
   const setStatus = async (p, status) => {
     setBusyId(p.plugin);
@@ -122,10 +115,6 @@ export default function Plugins() {
   return (
     <div className="wpem-screen">
       <ScreenHeader title="プラグイン" icon="admin-plugins" sub={plugins ? `${counts.active} 件が有効` : ''}>
-        <a className="wpem-btn wpem-btn--default" href={href('setup')}>
-          <Icon name="backup" />
-          <span>導入前の状態に戻す</span>
-        </a>
       </ScreenHeader>
 
       {caps.install_plugins && (
@@ -188,7 +177,6 @@ export default function Plugins() {
                         バージョン {p.version}
                         {p.author ? ` ｜ ${stripTags(p.author)}` : ''}
                       </div>
-                      {activeBefore.has(`${p.plugin}.php`) && <span className="wpem-badge wpem-badge--before">導入前: 有効</span>}
                     </td>
                     <td className="wpem-plugin-desc">{stripTags(p.description && (p.description.raw || p.description.rendered))}</td>
                     <td>
