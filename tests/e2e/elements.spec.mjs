@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { openManager, rest, createPage, deletePages, unique } from './helpers.mjs';
 
-test.describe('エレメント', () => {
+test.describe('部品（エレメント）', () => {
   const created = [];
   test.afterEach(async ({ page }) => {
     await deletePages(page, created.splice(0));
@@ -29,12 +29,12 @@ test.describe('エレメント', () => {
     await expect(page.locator('.wpem-usage')).toContainText(title);
   });
 
-  test('本文エディタの「エレメントを挿入」でショートコードを差し込める', async ({ page }) => {
+  test('本文エディタの「部品を挿入」でショートコードを差し込める', async ({ page }) => {
     await openManager(page, 'new/page');
     await page.locator('#wpem-title').fill(unique('HTML'));
     await page.locator('.wpem-editor-switch label', { hasText: 'HTML 直接編集' }).click();
     await expect(page.locator('.wpem-content-editor .CodeMirror')).toBeVisible();
-    await page.locator('.wpem-btn', { hasText: 'エレメントを挿入' }).click();
+    await page.locator('.wpem-btn', { hasText: '部品を挿入' }).click();
     await page.locator('.wpem-modal .wpem-tab', { hasText: 'ショートコード' }).click();
     await page.locator('.wpem-picker__search input').fill('gallery');
     await page.locator('.wpem-picker__item', { hasText: 'gallery' }).first().click();

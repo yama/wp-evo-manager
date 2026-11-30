@@ -101,7 +101,7 @@ test.describe('リソースツリー', () => {
     await expect(treeNode(page, title)).toHaveCount(0);
 
     // ゴミ箱を表示 → 取り消し線で表示
-    await page.locator('.wpem-tree-btn[title="ゴミ箱のリソースを表示"]').click();
+    await page.locator('.wpem-tree-btn[title="ゴミ箱の中身を表示"]').click();
     await expect(treeNode(page, title)).toHaveClass(/is-trash/);
 
     // 復元（元の状態＝公開に戻る）

@@ -201,7 +201,7 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
           </Button>
         )}
         <Button icon="screenoptions" onClick={() => setPicking(true)}>
-          エレメントを挿入
+          部品を挿入
         </Button>
       </div>
       {picking && (

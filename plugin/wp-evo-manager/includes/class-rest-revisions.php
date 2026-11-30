@@ -66,7 +66,7 @@ class Rest_Revisions {
 	public static function index( $req ) {
 		$post = get_post( (int) $req['post'] );
 		if ( ! $post ) {
-			return new \WP_Error( 'wpem_not_found', 'リソースが見つかりません。', array( 'status' => 404 ) );
+			return new \WP_Error( 'wpem_not_found', 'コンテンツが見つかりません。', array( 'status' => 404 ) );
 		}
 		if ( ! post_type_supports( $post->post_type, 'revisions' ) ) {
 			return rest_ensure_response( array( 'supported' => false, 'revisions' => array() ) );

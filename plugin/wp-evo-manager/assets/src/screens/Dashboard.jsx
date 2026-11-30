@@ -1,5 +1,5 @@
 /**
- * ホーム（MODX の welcome 画面: ショートカット・最近編集したリソース・サイトスケジュール・システム情報）。
+ * ホーム（MODX の welcome 画面: ショートカット・最近編集したコンテンツ・サイトスケジュール・システム情報）。
  */
 import { api, boot, errorMessage, formatDate, STATUS_LABELS } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
@@ -86,7 +86,7 @@ export default function Dashboard({ focus }) {
         <div className="wpem-dash-grid">
           <section className="wpem-panel wpem-dash-wide">
             <h2 className="wpem-panel__title">
-              <Icon name="backup" /> 最近編集したリソース
+              <Icon name="backup" /> 最近編集したコンテンツ
             </h2>
             <ResourceTable items={data.recent} empty="まだありません。" />
           </section>
@@ -94,7 +94,7 @@ export default function Dashboard({ focus }) {
             <h2 className="wpem-panel__title">
               <Icon name="clock" /> サイトスケジュール（予約公開）
             </h2>
-            <ResourceTable items={data.scheduled} empty="予約されたリソースはありません。" dateField="date" showAuthor={false} />
+            <ResourceTable items={data.scheduled} empty="予約されたコンテンツはありません。" dateField="date" showAuthor={false} />
           </section>
           <section className="wpem-panel">
             <h2 className="wpem-panel__title">

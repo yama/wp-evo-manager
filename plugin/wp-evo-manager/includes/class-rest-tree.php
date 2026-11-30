@@ -378,7 +378,7 @@ class Rest_Tree {
 	public static function path( $req ) {
 		$post = get_post( (int) $req['id'] );
 		if ( ! $post ) {
-			return new \WP_Error( 'wpem_not_found', 'リソースが見つかりません。', array( 'status' => 404 ) );
+			return new \WP_Error( 'wpem_not_found', 'コンテンツが見つかりません。', array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( array(
 			'id'        => $post->ID,
@@ -402,7 +402,7 @@ class Rest_Tree {
 		$target   = (int) $req['target'];
 		$position = (string) $req['position'];
 		if ( ! $post ) {
-			return new \WP_Error( 'wpem_not_found', 'リソースが見つかりません。', array( 'status' => 404 ) );
+			return new \WP_Error( 'wpem_not_found', 'コンテンツが見つかりません。', array( 'status' => 404 ) );
 		}
 		$target_post = $target ? get_post( $target ) : null;
 		if ( $target && ( ! $target_post || $target_post->post_type !== $post->post_type ) ) {

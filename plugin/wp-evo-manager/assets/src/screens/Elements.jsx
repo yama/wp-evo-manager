@@ -28,7 +28,7 @@ function Usage({ kind, keyName }) {
   }, [kind, keyName]);
   if (error) return <div className="wpem-notice wpem-notice--error">{error}</div>;
   if (!data) return <span className="wpem-muted">検索中…</span>;
-  if (!data.items.length) return <span className="wpem-muted">使用しているリソースはありません。</span>;
+  if (!data.items.length) return <span className="wpem-muted">使用しているコンテンツはありません。</span>;
   return (
     <ul className="wpem-usage">
       {data.items.map((n) => (
@@ -77,7 +77,7 @@ export default function Elements({ tab: initialTab }) {
 
   return (
     <div className="wpem-screen wpem-elements">
-      <ScreenHeader title="エレメント" icon="screenoptions" sub="WordPress の部品を一覧・挿入">
+      <ScreenHeader title="部品" icon="screenoptions" sub="ショートコード・パターン・フォーム（MODX のエレメントにあたります）">
         {tab === 'patterns' && (
           <a className="wpem-btn wpem-btn--default" href={classicHref(`${app.boot.site.admin}edit.php?post_type=wp_block`, 'パターン')}>
             <Icon name="wordpress" />
@@ -96,7 +96,7 @@ export default function Elements({ tab: initialTab }) {
       <div className="wpem-panel wpem-panel--flush">
         <div className="wpem-elements__head">
           <span className="wpem-muted">
-            MODX の「{current.modx}」に近いものです。本文エディタの「エレメントを挿入」から、カーソル位置に差し込めます。
+            MODX の「{current.modx}」に近いものです。本文エディタの「部品を挿入」から、カーソル位置に差し込めます。
           </span>
           {data && data[tab].length > FILTER_THRESHOLD && (
             <input type="search" className="wpem-input wpem-elements__filter" placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="絞り込み" />

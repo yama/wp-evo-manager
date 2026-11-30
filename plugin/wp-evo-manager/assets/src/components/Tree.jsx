@@ -220,7 +220,7 @@ export default function Tree() {
   const open = (node) => {
     if (app.pick) {
       if (app.pick.type && app.pick.type !== node.type) {
-        app.toast('同じ投稿タイプのリソースを選んでください。', 'error');
+        app.toast('同じ種類のコンテンツを選んでください。', 'error');
         return;
       }
       app.pick.onPick(node);
@@ -269,7 +269,7 @@ export default function Tree() {
           app.toast(kind === 'publish' ? '公開しました。' : '非公開（下書き）にしました。', 'success');
           return refreshParents(node.type, [node.parent]);
         case 'trash':
-          if (!(await app.confirm({ title: 'ゴミ箱へ移動', message: `「${node.title || '(無題)'}」をゴミ箱へ移動しますか？子リソースはそのまま残ります。`, okLabel: 'ゴミ箱へ移動', danger: true }))) return undefined;
+          if (!(await app.confirm({ title: 'ゴミ箱へ移動', message: `「${node.title || '(無題)'}」をゴミ箱へ移動しますか？子ページはそのまま残ります。`, okLabel: 'ゴミ箱へ移動', danger: true }))) return undefined;
           await api({ path, method: 'DELETE' });
           app.toast(`「${node.title || '(無題)'}」をゴミ箱へ移動しました。`, 'success', {
             action: {
@@ -316,7 +316,7 @@ export default function Tree() {
         case 'root-refresh':
           return reloadAll(t.name);
         case 'root-empty-trash': {
-          if (!(await app.confirm({ title: 'ゴミ箱を空にする', message: `${t.label} のゴミ箱内のリソースをすべて完全に削除します。この操作は取り消せません。`, okLabel: '空にする', danger: true }))) return undefined;
+          if (!(await app.confirm({ title: 'ゴミ箱を空にする', message: `${t.label} のゴミ箱の中身をすべて完全に削除します。この操作は取り消せません。`, okLabel: '空にする', danger: true }))) return undefined;
           const r = await api({ path: '/wpem/v1/tree/empty-trash', method: 'POST', data: { post_type: t.name } });
           app.toast(`${r.deleted} 件を削除しました。`, 'success');
           return reloadAll(t.name);
@@ -337,11 +337,11 @@ export default function Tree() {
     if (!trashed) {
       items.push({ id: 'edit', label: '編集', icon: 'edit', disabled: !node.can_edit });
       if (t.hierarchical) {
-        items.push({ id: 'children', label: '子リソースの一覧', icon: 'list-view' });
-        items.push({ id: 'create', label: 'ここに子リソースを作成', icon: 'plus-alt2', disabled: !t.caps.create });
+        items.push({ id: 'children', label: '子ページの一覧', icon: 'list-view' });
+        items.push({ id: 'create', label: 'ここに子ページを作成', icon: 'plus-alt2', disabled: !t.caps.create });
       }
       items.push({ id: 'duplicate', label: '複製', icon: 'admin-page', disabled: !t.caps.create || !node.can_edit });
-      if (t.hierarchical && node.children > 0) items.push({ id: 'duplicate-tree', label: '子リソースも含めて複製', icon: 'admin-page', disabled: !t.caps.create || !node.can_edit });
+      if (t.hierarchical && node.children > 0) items.push({ id: 'duplicate-tree', label: '子ページも含めて複製', icon: 'admin-page', disabled: !t.caps.create || !node.can_edit });
       items.push({ sep: true });
       if (node.status === 'publish' || node.status === 'future' || node.status === 'private') {
         items.push({ id: 'unpublish', label: '公開を取り消す（下書きへ）', icon: 'hidden', disabled: !node.can_edit });
@@ -459,7 +459,7 @@ export default function Tree() {
     const c = cache[keyOf(t.name, parent)];
     if (!c || (c.loading && !c.loaded)) return <li className="wpem-tree__loading" style={{ '--depth': depth }}>読み込み中…</li>;
     if (c.error) return <li className="wpem-tree__error" style={{ '--depth': depth }}>{c.error}</li>;
-    if (!c.nodes.length) return <li className="wpem-tree__empty" style={{ '--depth': depth }}>（リソースなし）</li>;
+    if (!c.nodes.length) return <li className="wpem-tree__empty" style={{ '--depth': depth }}>（なし）</li>;
     return (
       <>
         {c.nodes.map((node) => renderNode(t, node, depth))}
@@ -589,7 +589,7 @@ export default function Tree() {
         <button type="button" className="wpem-tree-btn" title="ツリーを再読み込み" onClick={() => reloadAll()}>
           <Icon name="update" />
         </button>
-        <button type="button" className={`wpem-tree-btn ${showTrash ? 'is-active' : ''}`} aria-pressed={showTrash} title="ゴミ箱のリソースを表示" onClick={() => setShowTrash((v) => !v)}>
+        <button type="button" className={`wpem-tree-btn ${showTrash ? 'is-active' : ''}`} aria-pressed={showTrash} title="ゴミ箱の中身を表示" onClick={() => setShowTrash((v) => !v)}>
           <Icon name="trash" />
         </button>
         <select className="wpem-tree-sort" value={orderby} onChange={(e) => setOrderby(e.target.value)} title="並び順" aria-label="並び順">
@@ -602,12 +602,12 @@ export default function Tree() {
       </div>
       <div className="wpem-tree-search">
         <Icon name="search" />
-        <input type="search" placeholder="タイトル・ID で検索" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="リソースを検索" />
+        <input type="search" placeholder="タイトル・ID で検索" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="コンテンツを検索" />
       </div>
       {app.pick && (
         <div className="wpem-tree-pick">
           <Icon name="location" />
-          <span>{app.pick.label || 'ツリーからリソースをクリックして選択してください'}</span>
+          <span>{app.pick.label || 'ツリーで項目をクリックして選択してください'}</span>
           <button type="button" className="wpem-link-btn" onClick={() => app.cancelPick()}>
             取消
           </button>
@@ -633,7 +633,7 @@ export default function Tree() {
           })}
         </ul>
       ) : (
-        <ul className={`wpem-tree ${app.pick ? 'is-picking' : ''}`} role="tree" aria-label="リソースツリー">
+        <ul className={`wpem-tree ${app.pick ? 'is-picking' : ''}`} role="tree" aria-label="コンテンツツリー">
           {types.map(renderRoot)}
         </ul>
       )}

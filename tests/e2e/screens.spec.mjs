@@ -32,11 +32,11 @@ test.describe('各管理画面', () => {
     });
   }
 
-  test('子リソースの一覧を表示できる', async ({ page }) => {
+  test('子ページの一覧を表示できる', async ({ page }) => {
     await openManager(page);
     const service = await pageIdBySlug(page, 'service');
     await openManager(page, `list/page?parent=${service}`);
-    await expect(page.locator('.wpem-screen-title')).toContainText('サービス の子リソース');
+    await expect(page.locator('.wpem-screen-title')).toContainText('サービス の子ページ');
     await expect(page.locator('.wpem-table')).toContainText('Web制作');
   });
 

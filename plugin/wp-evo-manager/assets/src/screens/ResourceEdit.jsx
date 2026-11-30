@@ -162,7 +162,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       } catch (e) {
         if (cancelled) return;
         const notFound = e && (e.code === 'wpem_not_found' || e.code === 'rest_post_invalid_id' || (e.data && e.data.status === 404));
-        setError(notFound ? 'このリソースは見つかりません。削除された可能性があります。' : errorMessage(e));
+        setError(notFound ? 'このコンテンツは見つかりません。削除された可能性があります。' : errorMessage(e));
       }
     })();
     return () => {
@@ -359,7 +359,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const pickParent = () => {
     app.startPick({
       type: res.type,
-      label: '親にするリソースをツリーでクリックしてください（ルートにする場合は見出しをクリック）',
+      label: '親にするページをツリーでクリックしてください（最上位にする場合は見出しをクリック）',
       onPick: (node) => {
         if (node.id && node.id === res.id) {
           app.toast('自分自身は親にできません。', 'error');
@@ -493,7 +493,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           </a>
         </div>
       )}
-      {trashed && <div className="wpem-notice wpem-notice--warning">このリソースはゴミ箱にあります。編集するには復元してください。</div>}
+      {trashed && <div className="wpem-notice wpem-notice--warning">このコンテンツはゴミ箱にあります。編集するには復元してください。</div>}
 
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
 
@@ -504,7 +504,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           </Field>
           {/* 頻繁には変えない項目は畳む。畳んでいる間も現在の値を 1 行で見せる */}
           <Collapsible id="attributes" title={t.hierarchical ? 'ページ属性' : '詳細'} summary={attributesSummary}>
-            <Field label="スラッグ" help="URL に使われる名前（MODX のエイリアス）。空欄ならタイトルから自動生成されます。" htmlFor="wpem-slug">
+            <Field label="スラッグ" help="URL に使われる名前です。空欄ならタイトルから自動で作られます（MODX のエイリアスにあたります）。" htmlFor="wpem-slug">
               <TextInput id="wpem-slug" value={res.slug} onChange={(v) => set({ slug: v })} placeholder={res.generated_slug || ''} />
             </Field>
             {supports('excerpt') && (
@@ -518,7 +518,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               </Field>
             )}
             {t.hierarchical && (
-              <Field label="親リソース" help="「ツリーから選択」を押してから、左のツリーで親にするリソースをクリックします。">
+              <Field label="親ページ" help="「ツリーから選択」を押してから、左のツリーで親にするページをクリックします。">
                 <div className="wpem-parent-field">
                   <span className="wpem-parent-field__value">
                     <Icon name="category" /> {parentTitle}
@@ -535,7 +535,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               </Field>
             )}
             {(t.hierarchical || supports('page-attributes')) && (
-              <Field label="並び順" help="ツリーとメニューでの表示順（MODX のメニューインデックス）。ツリーのドラッグ＆ドロップでも変更できます。" htmlFor="wpem-order">
+              <Field label="並び順" help="ツリーとメニューでの表示順です。ツリーのドラッグ＆ドロップでも変更できます（MODX のメニューインデックスにあたります）。" htmlFor="wpem-order">
                 <input id="wpem-order" type="number" className="wpem-input wpem-input--short" value={res.menu_order} onChange={(e) => set({ menu_order: e.target.value })} />
               </Field>
             )}

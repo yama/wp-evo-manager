@@ -195,7 +195,7 @@ function App() {
     <AppContext.Provider value={app}>
       <div className={`wpem-shell ${treeCollapsed ? 'is-tree-collapsed' : ''}`} style={{ '--wpem-tree-width': `${treeWidth}px` }}>
         <TopMenu onToggleTree={toggleTree} treeCollapsed={treeCollapsed} />
-        <aside className="wpem-tree-pane" aria-label="リソースツリー">
+        <aside className="wpem-tree-pane" aria-label="コンテンツツリー">
           <Tree />
         </aside>
         <div

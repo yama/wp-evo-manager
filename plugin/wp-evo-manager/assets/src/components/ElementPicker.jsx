@@ -1,5 +1,5 @@
 /**
- * 本文エディタの「エレメントを挿入」。ショートコード・パターン・フォームを選んで、カーソル位置に差し込む。
+ * 本文エディタの「部品を挿入」（MODX のエレメントにあたる）。ショートコード・パターン・フォームを選んで、カーソル位置に差し込む。
  */
 import { errorMessage } from '../lib/api';
 import { loadElements, groupByProvider, FILTER_THRESHOLD } from '../lib/elements';
@@ -35,7 +35,7 @@ export default function ElementPicker({ onPick, onClose }) {
   );
 
   return (
-    <Modal title="エレメントを挿入" onClose={onClose} width="min(720px, 96vw)">
+    <Modal title="部品を挿入" onClose={onClose} width="min(720px, 96vw)">
       {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
       {!data && !error && <Spinner />}
       {data && (

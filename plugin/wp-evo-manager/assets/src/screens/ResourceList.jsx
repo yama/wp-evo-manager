@@ -107,7 +107,7 @@ export default function ResourceList({ type, parent, query }) {
 
   const items = data ? data.items : [];
   const allChecked = items.length > 0 && selected.length === items.length;
-  const title = parent !== undefined ? `${parentTitle} の子リソース` : `${t.label} 一覧`;
+  const title = parent !== undefined ? `${parentTitle} の子ページ` : `${t.label} 一覧`;
 
   return (
     <div className="wpem-screen">
@@ -193,7 +193,7 @@ export default function ResourceList({ type, parent, query }) {
 
       {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
       {!data && !error && <Spinner />}
-      {data && items.length === 0 && <EmptyState icon="media-default">リソースがありません。</EmptyState>}
+      {data && items.length === 0 && <EmptyState icon="media-default">{t.label}はまだありません。</EmptyState>}
       {data && items.length > 0 && (
         <div className="wpem-panel wpem-panel--flush">
           <table className="wpem-table">
@@ -230,7 +230,7 @@ export default function ResourceList({ type, parent, query }) {
                       {p.sticky && <span className="wpem-badge wpem-badge--info">先頭固定</span>}
                       <div className="wpem-row-actions">
                         <a href={href(`resource/${p.id}`)}>編集</a>
-                        {t.hierarchical && <a href={href(`list/${type}`, { parent: p.id })}>子リソース</a>}
+                        {t.hierarchical && <a href={href(`list/${type}`, { parent: p.id })}>子ページ</a>}
                         <a href={p.link} target="_blank" rel="noreferrer">
                           表示
                         </a>
