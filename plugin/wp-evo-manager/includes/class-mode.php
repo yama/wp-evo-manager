@@ -1,0 +1,315 @@
+<?php
+/**
+ * 管理画面モード（Evo / 標準）の判定・切替と、標準画面からのリダイレクト。
+ *
+ * @package WpEvoManager
+ */
+
+namespace WpEvoManager;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * ユーザーごとの表示モードを管理する。
+ *
+ * 優先順位:
+ *   1. 定数 WPEM_DISABLE（true なら常に標準）
+ *   2. ユーザーメタ wpem_mode（evo / classic）
+ *   3. サイト既定 option wpem_default_mode（既定: evo）
+ */
+class Mode {
+
+	const META           = 'wpem_mode';
+	const OPTION         = 'wpem_default_mode';
+	const PAGE           = 'wp-evo-manager';
+	const MIN_CAPABILITY = 'edit_posts';
+
+	/**
+	 * フック登録。
+	 */
+	public static function init() {
+		// 復帰用 URL（?wpem=classic）は無効化定数が有効な場合でも受け付ける。
+		add_action( 'admin_init', array( __CLASS__, 'handle_switch_request' ), 1 );
+
+		if ( self::is_disabled() ) {
+			add_action( 'admin_notices', array( __CLASS__, 'disabled_notice' ) );
+			return;
+		}
+
+		add_action( 'admin_init', array( __CLASS__, 'maybe_redirect' ), 5 );
+		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar_node' ), 100 );
+		add_action( 'admin_head', array( __CLASS__, 'print_embed_support' ), 1 );
+	}
+
+	/**
+	 * プラグイン全体が無効化されているか。
+	 */
+	public static function is_disabled() {
+		return defined( 'WPEM_DISABLE' ) && WPEM_DISABLE;
+	}
+
+	/**
+	 * ユーザーが Evo 管理画面を使える権限を持つか。
+	 *
+	 * @param int $user_id ユーザー ID（0 なら現在のユーザー）。
+	 */
+	public static function user_can_use( $user_id = 0 ) {
+		$user_id = $user_id ? $user_id : get_current_user_id();
+		return $user_id && user_can( $user_id, self::MIN_CAPABILITY );
+	}
+
+	/**
+	 * ユーザーの有効なモードを返す（evo / classic）。
+	 *
+	 * @param int $user_id ユーザー ID（0 なら現在のユーザー）。
+	 */
+	public static function get_mode( $user_id = 0 ) {
+		if ( self::is_disabled() ) {
+			return 'classic';
+		}
+		$user_id = $user_id ? $user_id : get_current_user_id();
+		if ( ! self::user_can_use( $user_id ) ) {
+			return 'classic';
+		}
+		$mode = get_user_meta( $user_id, self::META, true );
+		if ( in_array( $mode, array( 'evo', 'classic' ), true ) ) {
+			return $mode;
+		}
+		return self::get_default_mode();
+	}
+
+	/**
+	 * サイト既定モード。
+	 */
+	public static function get_default_mode() {
+		return 'classic' === get_option( self::OPTION, 'evo' ) ? 'classic' : 'evo';
+	}
+
+	/**
+	 * ユーザーのモードを設定する。
+	 *
+	 * @param string $mode    evo / classic。
+	 * @param int    $user_id ユーザー ID（0 なら現在のユーザー）。
+	 */
+	public static function set_mode( $mode, $user_id = 0 ) {
+		$user_id = $user_id ? $user_id : get_current_user_id();
+		if ( ! $user_id || ! in_array( $mode, array( 'evo', 'classic' ), true ) ) {
+			return false;
+		}
+		update_user_meta( $user_id, self::META, $mode );
+		return true;
+	}
+
+	/**
+	 * Evo 管理画面の URL。
+	 *
+	 * @param string $route ハッシュルート（例: "resource/12"）。
+	 */
+	public static function manager_url( $route = '' ) {
+		$url = admin_url( 'admin.php?page=' . self::PAGE );
+		return '' !== $route ? $url . '#/' . ltrim( $route, '/' ) : $url;
+	}
+
+	/**
+	 * 切替 URL。標準画面への切替はノンス不要（障害時の復帰手段のため）。
+	 *
+	 * @param string $mode evo / classic。
+	 */
+	public static function switch_url( $mode ) {
+		if ( 'classic' === $mode ) {
+			return admin_url( '?wpem=classic' );
+		}
+		return wp_nonce_url( admin_url( '?wpem=evo' ), 'wpem_switch' );
+	}
+
+	/**
+	 * ?wpem=classic / ?wpem=evo の処理。
+	 */
+	public static function handle_switch_request() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( empty( $_GET['wpem'] ) || ! is_user_logged_in() ) {
+			return;
+		}
+		$mode = sanitize_key( wp_unslash( $_GET['wpem'] ) );
+		// phpcs:enable
+
+		if ( 'classic' === $mode ) {
+			// 表示を標準に戻すだけの安全な操作なので、ノンスは要求しない（障害時でも確実に戻れるように）。
+			self::set_mode( 'classic' );
+			wp_safe_redirect( admin_url( 'index.php' ) );
+			exit;
+		}
+		if ( 'evo' === $mode && ! self::is_disabled() ) {
+			check_admin_referer( 'wpem_switch' );
+			if ( self::user_can_use() ) {
+				self::set_mode( 'evo' );
+				wp_safe_redirect( self::manager_url() );
+				exit;
+			}
+		}
+	}
+
+	/**
+	 * 現在のリクエストが iframe 内の読み込みか（Sec-Fetch-Dest ヘッダーで判定）。
+	 */
+	public static function is_iframe_request() {
+		$dest = isset( $_SERVER['HTTP_SEC_FETCH_DEST'] ) ? sanitize_key( wp_unslash( $_SERVER['HTTP_SEC_FETCH_DEST'] ) ) : '';
+		return 'iframe' === $dest;
+	}
+
+	/**
+	 * 標準画面の主要ページへのアクセスを Evo 管理画面へ振り替える。
+	 */
+	public static function maybe_redirect() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+		if ( wp_doing_ajax() || 'get' !== $method ) {
+			return;
+		}
+		if ( 'evo' !== self::get_mode() || self::is_iframe_request() ) {
+			return;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		// ?wpem_classic=1 を付けると、その画面だけ標準表示で開ける。
+		if ( ! empty( $_GET['wpem_classic'] ) ) {
+			return;
+		}
+		global $pagenow;
+		$route = self::route_for_request( (string) $pagenow, wp_unslash( $_GET ) );
+		// phpcs:enable
+		if ( null === $route ) {
+			return;
+		}
+		wp_safe_redirect( self::manager_url( $route ) );
+		exit;
+	}
+
+	/**
+	 * 標準画面の URL から Evo 管理画面のルートへ変換する。対象外は null。
+	 *
+	 * @param string $pagenow 現在の管理画面ファイル名。
+	 * @param array  $query   クエリ文字列（unslash 済み）。
+	 * @return string|null
+	 */
+	public static function route_for_request( $pagenow, $query ) {
+		$get = function ( $key ) use ( $query ) {
+			return isset( $query[ $key ] ) && is_scalar( $query[ $key ] ) ? sanitize_text_field( (string) $query[ $key ] ) : '';
+		};
+		$keys = array_keys( (array) $query );
+
+		switch ( $pagenow ) {
+			case 'index.php':
+				return empty( $keys ) ? '' : null;
+
+			case 'post.php':
+				$post_id = absint( $get( 'post' ) );
+				if ( 'edit' === $get( 'action' ) && $post_id && self::is_supported_post_type( get_post_type( $post_id ) ) ) {
+					return 'resource/' . $post_id;
+				}
+				return null;
+
+			case 'post-new.php':
+				$type = $get( 'post_type' ) ? sanitize_key( $get( 'post_type' ) ) : 'post';
+				return self::is_supported_post_type( $type ) ? 'new/' . $type : null;
+
+			case 'edit.php':
+				$type = $get( 'post_type' ) ? sanitize_key( $get( 'post_type' ) ) : 'post';
+				// 絞り込み等のパラメータ付きは標準画面のまま（独自のフィルタ UI を持つプラグイン向け）。
+				$extra = array_diff( $keys, array( 'post_type' ) );
+				return ( empty( $extra ) && self::is_supported_post_type( $type ) ) ? 'list/' . $type : null;
+
+			case 'upload.php':
+				return empty( $keys ) ? 'media' : null;
+			case 'users.php':
+				return empty( $keys ) ? 'users' : null;
+			case 'plugins.php':
+				return empty( $keys ) ? 'plugins' : null;
+			case 'themes.php':
+				return empty( $keys ) ? 'themes' : null;
+			case 'edit-tags.php':
+				$tax = $get( 'taxonomy' ) ? sanitize_key( $get( 'taxonomy' ) ) : 'post_tag';
+				$extra = array_diff( $keys, array( 'taxonomy', 'post_type' ) );
+				return ( empty( $extra ) && taxonomy_exists( $tax ) && get_taxonomy( $tax )->show_in_rest ) ? 'terms/' . $tax : null;
+			case 'options-general.php':
+				return empty( $keys ) ? 'settings/general' : null;
+			case 'options-writing.php':
+				return 'settings/writing';
+			case 'options-reading.php':
+				return 'settings/reading';
+			case 'options-discussion.php':
+				return 'settings/discussion';
+			case 'options-media.php':
+				return 'settings/media';
+			case 'options-permalink.php':
+				return 'settings/permalink';
+		}
+		return null;
+	}
+
+	/**
+	 * Evo 管理画面で編集できる投稿タイプか。
+	 *
+	 * @param string|false $type 投稿タイプ。
+	 */
+	public static function is_supported_post_type( $type ) {
+		if ( ! $type || ! post_type_exists( $type ) ) {
+			return false;
+		}
+		$obj = get_post_type_object( $type );
+		return $obj->show_ui && $obj->show_in_rest && ! in_array( $type, array( 'attachment', 'wp_block', 'wp_navigation', 'wp_template', 'wp_template_part' ), true );
+	}
+
+	/**
+	 * 管理バーに切替リンクを追加する。
+	 *
+	 * @param \WP_Admin_Bar $bar 管理バー。
+	 */
+	public static function admin_bar_node( $bar ) {
+		if ( ! self::user_can_use() ) {
+			return;
+		}
+		if ( 'evo' === self::get_mode() ) {
+			$bar->add_node( array(
+				'id'    => 'wpem-manager',
+				'title' => 'Evo 管理画面',
+				'href'  => self::manager_url(),
+			) );
+			$bar->add_node( array(
+				'id'     => 'wpem-classic',
+				'parent' => 'wpem-manager',
+				'title'  => '標準の管理画面に切り替える',
+				'href'   => self::switch_url( 'classic' ),
+			) );
+		} else {
+			$bar->add_node( array(
+				'id'    => 'wpem-manager',
+				'title' => 'Evo 管理画面に切り替える',
+				'href'  => self::switch_url( 'evo' ),
+			) );
+		}
+	}
+
+	/**
+	 * Evo 管理画面の iframe に読み込まれた標準画面から、管理メニュー・管理バーを隠す。
+	 */
+	public static function print_embed_support() {
+		?>
+<script>
+(function(){try{if(window.top!==window.self&&window.top.wpemManager){document.documentElement.className+=' wpem-embedded';}}catch(e){}})();
+</script>
+<style>
+html.wpem-embedded #wpadminbar,html.wpem-embedded #adminmenumain,html.wpem-embedded #wpfooter,html.wpem-embedded #screen-meta-links{display:none!important}
+html.wpem-embedded #wpcontent,html.wpem-embedded #wpfooter{margin-left:0!important}
+html.wpem-embedded.wp-toolbar{padding-top:0!important}
+</style>
+		<?php
+	}
+
+	/**
+	 * WPEM_DISABLE が有効な場合の通知。
+	 */
+	public static function disabled_notice() {
+		if ( current_user_can( 'activate_plugins' ) ) {
+			echo '<div class="notice notice-warning"><p>WP Evo Manager は <code>WPEM_DISABLE</code> 定数により無効化されています。標準の管理画面で動作しています。</p></div>';
+		}
+	}
+}

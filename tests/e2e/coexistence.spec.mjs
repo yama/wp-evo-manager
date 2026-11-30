@@ -1,0 +1,67 @@
+// WordPress 標準画面との共存: リダイレクト・標準画面への切替と復帰・iframe 表示・権限
+import { test, expect } from '@playwright/test';
+import { MANAGER, openManager } from './helpers.mjs';
+
+test.describe('標準管理画面との共存', () => {
+  test('標準画面の URL を Evo 管理画面の対応画面へ振り替える', async ({ page }) => {
+    await page.goto('/wp-admin/edit.php');
+    await expect(page).toHaveURL(/page=wp-evo-manager#\/list\/post/);
+    await page.goto('/wp-admin/post.php?post=5&action=edit');
+    await expect(page).toHaveURL(/#\/resource\/5/);
+    await page.goto('/wp-admin/edit.php?post_type=page');
+    await expect(page).toHaveURL(/#\/list\/page/);
+    await page.goto('/wp-admin/upload.php');
+    await expect(page).toHaveURL(/#\/media/);
+    // ?wpem_classic=1 はその画面だけ標準表示
+    await page.goto('/wp-admin/edit.php?post_type=page&wpem_classic=1');
+    await expect(page.locator('#wpadminbar')).toBeVisible();
+    await expect(page.locator('.wp-list-table')).toBeVisible();
+  });
+
+  test('標準画面へ切り替え、管理バーから Evo 管理画面へ戻れる', async ({ page }) => {
+    await page.goto('/wp-admin/?wpem=classic');
+    await expect(page).toHaveURL(/wp-admin\/(index\.php)?$/);
+    await expect(page.locator('#dashboard-widgets')).toBeVisible();
+    await page.goto('/wp-admin/edit.php');
+    await expect(page.locator('.wp-list-table')).toBeVisible();
+    await page.locator('#wp-admin-bar-wpem-manager > a').click();
+    await expect(page).toHaveURL(/page=wp-evo-manager/);
+    await expect(page.locator('.wpem-shell')).toBeVisible();
+  });
+
+  test('上部メニュー「WordPress」から標準画面を右ペインの iframe で開ける', async ({ page }) => {
+    await openManager(page);
+    await page.locator('.wpem-menu__top > button', { hasText: 'WordPress' }).click();
+    await page.locator('.wpem-menu__drop a', { hasText: /^ツール$/ }).first().click();
+    await expect(page).toHaveURL(/#\/classic\?url=/);
+    const frame = page.frameLocator('.wpem-classic__frame');
+    await expect(frame.locator('#wpbody-content')).toBeVisible();
+    // iframe 内では管理メニュー・管理バーを隠す
+    await expect(frame.locator('#adminmenumain')).toBeHidden();
+    await expect(frame.locator('#wpadminbar')).toBeHidden();
+  });
+
+  test('標準画面からの遷移で Evo 管理画面が iframe 内に入れ子にならない', async ({ page }) => {
+    await openManager(page, `classic?url=${encodeURIComponent('http://localhost:8088/wp-admin/admin.php?page=wp-evo-manager#/media')}`);
+    await expect(page).toHaveURL(/#\/media/);
+  });
+
+  test('wpem_classic なしで Evo 画面の直接表示ができる', async ({ page }) => {
+    const res = await page.goto(MANAGER);
+    expect(res.status()).toBe(200);
+  });
+});
+
+test.describe('編集者の権限', () => {
+  test.use({ storageState: 'test-results/.auth/editor.json' });
+
+  test('編集者もツリーで編集でき、管理者向けメニューは表示しない', async ({ page }) => {
+    await openManager(page, 'resource/5');
+    await expect(page.locator('#wpem-title')).toHaveValue('会社案内');
+    const labels = await page.locator('.wpem-menu__top > button').allTextContents();
+    expect(labels.join()).not.toContain('設定');
+    expect(labels.join()).not.toContain('外観・拡張');
+    const status = await page.evaluate(() => window.wp.apiFetch({ path: '/wpem/v1/setup' }).then(() => 200, (e) => e.data && e.data.status));
+    expect(status).toBe(403);
+  });
+});

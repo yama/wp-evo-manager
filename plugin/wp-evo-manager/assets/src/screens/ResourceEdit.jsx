@@ -1,0 +1,551 @@
+/**
+ * リソース編集画面（MODX の mutate_content にならう）。
+ *
+ * タブ: 一般（タイトル・スラッグ・抜粋・テンプレート・親・並び順・本文）/ 公開設定 / 分類
+ * 上部の操作帯: 保存 ＋ 保存後の動作（続けて編集・新規作成・一覧へ）、複製、ゴミ箱、表示、標準画面
+ * 保存は WordPress コアの REST API（/wp/v2/{rest_base}）で行うため、権限・フックは標準と同じ。
+ */
+import { api, boot, postType, typePath, qs, errorMessage, rendered, STATUS_LABELS, formatDate } from '../lib/api';
+import { useApp, href, classicHref } from '../lib/app-context';
+import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, Spinner, EmptyState, StatusBadge } from '../components/ui';
+import ContentEditor from '../components/ContentEditor';
+import TermsField from '../components/TermsField';
+
+const { useState, useEffect, useRef } = window.wp.element;
+
+const AFTER_SAVE_KEY = 'wpem.afterSave';
+
+function lsGet(k, d) {
+  try {
+    return window.localStorage.getItem(k) || d;
+  } catch (e) {
+    return d;
+  }
+}
+function lsSet(k, v) {
+  try {
+    window.localStorage.setItem(k, v);
+  } catch (e) {
+    /* noop */
+  }
+}
+
+/** REST の date（サイトのローカル時刻 "YYYY-MM-DDTHH:MM:SS"）を datetime-local 用へ */
+const toLocalInput = (d) => (d ? d.slice(0, 16) : '');
+
+function emptyResource(type, parent) {
+  return {
+    id: 0,
+    type,
+    title: '',
+    content: '',
+    excerpt: '',
+    slug: '',
+    status: 'draft',
+    date: '',
+    password: '',
+    parent: parent || 0,
+    menu_order: 0,
+    template: '',
+    comment_status: 'closed',
+    ping_status: 'closed',
+    sticky: false,
+    featured_media: 0,
+    terms: {},
+    link: '',
+  };
+}
+
+/** 日本語スラッグは %e4%bc... の形で保存されているため、表示・編集用に戻す */
+function safeDecode(s) {
+  try {
+    return decodeURIComponent(s);
+  } catch (e) {
+    return s;
+  }
+}
+
+function fromRest(r, t) {
+  const terms = {};
+  t.taxonomies.forEach((tax) => {
+    const tx = (boot.taxonomies || []).find((x) => x.name === tax);
+    if (tx && Array.isArray(r[tx.restBase])) terms[tax] = r[tx.restBase];
+  });
+  return {
+    id: r.id,
+    type: r.type,
+    title: rendered(r.title),
+    content: r.content ? r.content.raw || '' : '',
+    excerpt: r.excerpt ? r.excerpt.raw || '' : '',
+    slug: safeDecode(r.slug || ''),
+    generated_slug: safeDecode(r.generated_slug || ''),
+    status: r.status,
+    date: r.date || '',
+    date_gmt: r.date_gmt,
+    modified: r.modified,
+    password: r.password || '',
+    parent: r.parent || 0,
+    menu_order: r.menu_order || 0,
+    template: r.template || '',
+    comment_status: r.comment_status || 'closed',
+    ping_status: r.ping_status || 'closed',
+    sticky: !!r.sticky,
+    featured_media: r.featured_media || 0,
+    author: r.author,
+    terms,
+    link: r.link,
+  };
+}
+
+export default function ResourceEdit({ id, type: newType, parent: newParent, tab: initialTab }) {
+  const app = useApp();
+  const isNew = !id;
+  const [res, setRes] = useState(null);
+  const [orig, setOrig] = useState(null);
+  const [error, setError] = useState(null);
+  const [tab, setTab] = useState(initialTab || 'general');
+  const [saving, setSaving] = useState(false);
+  const [afterSave, setAfterSave] = useState(() => lsGet(AFTER_SAVE_KEY, 'stay'));
+  const [parentTitle, setParentTitle] = useState('');
+  const [dateTouched, setDateTouched] = useState(false);
+  const [editorMode, setEditorMode] = useState('rich');
+  const resRef = useRef(res);
+  resRef.current = res;
+  const editorApi = useRef(null);
+
+  const type = res ? res.type : newType;
+  const t = postType(type);
+
+  // 読み込み
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        let r;
+        if (isNew) {
+          if (!postType(newType)) throw new Error('この投稿タイプは編集できません。');
+          r = emptyResource(newType, newParent);
+        } else {
+          const info = await api(`/wpem/v1/tree/path/${id}`);
+          const raw = await api(qs(`${typePath(info.type)}/${id}`, { context: 'edit' }));
+          r = fromRest(raw, postType(info.type));
+          app.setCurrent({ id: r.id, type: r.type });
+          app.revealInTree(r.id, r.type);
+        }
+        if (cancelled) return;
+        setRes(r);
+        setOrig(r);
+        const saved = lsGet(`wpem.editor.${r.id || 'new'}`, '') || lsGet('wpem.editor.default', 'rich');
+        setEditorMode(/<!--\s*wp:/.test(r.content) ? 'html' : saved);
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, newType]);
+
+  // 親リソースの表示名
+  useEffect(() => {
+    if (!res || !t || !t.hierarchical) return;
+    if (!res.parent) {
+      setParentTitle('（ルート）');
+      return;
+    }
+    api(qs(`${typePath(res.type)}/${res.parent}`, { context: 'edit', _fields: 'id,title' }))
+      .then((p) => setParentTitle(`${rendered(p.title) || '(無題)'} (${p.id})`))
+      .catch(() => setParentTitle(`ID ${res.parent}`));
+  }, [res && res.parent, type]);
+
+  // Ctrl+S / Cmd+S で保存
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        save();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
+  if (error) return <EmptyState icon="warning">{error}</EmptyState>;
+  if (!res || !t) return <Spinner />;
+
+  const set = (patch) => {
+    setRes((r) => ({ ...r, ...patch }));
+    app.setDirty(true);
+  };
+  const supports = (f) => t.supports.includes(f);
+  const trashed = res.status === 'trash';
+
+  const buildPayload = (res) => {
+    const d = {
+      title: res.title,
+      status: res.status === 'future' ? 'publish' : res.status,
+      slug: res.slug,
+      password: res.status === 'private' ? '' : res.password,
+    };
+    if (supports('editor')) d.content = res.content;
+    if (supports('excerpt')) d.excerpt = res.excerpt;
+    if (t.hierarchical) d.parent = res.parent;
+    if (t.hierarchical || supports('page-attributes')) d.menu_order = parseInt(res.menu_order, 10) || 0;
+    if (t.templates.length) d.template = res.template;
+    if (supports('comments')) d.comment_status = res.comment_status;
+    if (supports('trackbacks')) d.ping_status = res.ping_status;
+    if (supports('thumbnail')) d.featured_media = res.featured_media || 0;
+    if (type === 'post') d.sticky = !!res.sticky;
+    if (dateTouched) d.date = res.date ? `${res.date.slice(0, 16)}:00` : null;
+    Object.entries(res.terms).forEach(([tax, ids]) => {
+      const tx = (boot.taxonomies || []).find((x) => x.name === tax);
+      if (tx) d[tx.restBase] = ids;
+    });
+    return d;
+  };
+
+  async function save() {
+    let cur = resRef.current;
+    if (!cur || saving) return;
+    // エディタの最新の内容を反映
+    const latest = editorApi.current ? editorApi.current() : undefined;
+    if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
+    setSaving(true);
+    try {
+      const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
+      const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
+      const next = fromRest(saved, t);
+      app.setDirty(false);
+      setDateTouched(false);
+      lsSet(`wpem.editor.${next.id}`, editorMode);
+      app.toast(next.status === 'future' ? `予約しました（${formatDate(next.date)} に公開）。` : '保存しました。', 'success');
+      // ツリーの更新（移動前・移動後の親）
+      app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+      if (afterSave === 'new') {
+        app.navigate(href(`new/${next.type}`, t.hierarchical && next.parent ? { parent: next.parent } : undefined), { force: true });
+      } else if (afterSave === 'close') {
+        app.navigate(href(`list/${next.type}`), { force: true });
+      } else if (!cur.id) {
+        app.navigate(href(`resource/${next.id}`), { force: true });
+      } else {
+        setRes(next);
+        setOrig(next);
+        app.revealInTree(next.id, next.type);
+      }
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const duplicate = async () => {
+    if (app.isDirty() && !(await app.confirm('保存されていない変更は複製に含まれません。続けますか？'))) return;
+    try {
+      const r = await api({ path: '/wpem/v1/tree/duplicate', method: 'POST', data: { id: res.id } });
+      app.toast('複製しました（下書き）。', 'success');
+      app.refreshTree({ type: res.type, parents: [res.parent] });
+      app.navigate(href(`resource/${r.id}`), { force: true });
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    }
+  };
+
+  const trash = async () => {
+    if (!(await app.confirm({ title: 'ゴミ箱へ移動', message: `「${res.title || '(無題)'}」をゴミ箱へ移動しますか？`, okLabel: 'ゴミ箱へ移動', danger: true }))) return;
+    try {
+      await api({ path: `${typePath(res.type)}/${res.id}`, method: 'DELETE' });
+      app.toast('ゴミ箱へ移動しました。', 'success');
+      app.refreshTree({ type: res.type, parents: [res.parent] });
+      app.navigate(href(`list/${res.type}`), { force: true });
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    }
+  };
+
+  const untrash = async () => {
+    try {
+      await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: res.id } });
+      const raw = await api(qs(`${typePath(res.type)}/${res.id}`, { context: 'edit' }));
+      const next = fromRest(raw, t);
+      setRes(next);
+      setOrig(next);
+      app.toast('復元しました。', 'success');
+      app.refreshTree({ type: res.type, parents: [res.parent] });
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    }
+  };
+
+  const pickParent = () => {
+    app.startPick({
+      type: res.type,
+      label: '親にするリソースをツリーでクリックしてください（ルートにする場合は見出しをクリック）',
+      onPick: (node) => {
+        if (node.id && node.id === res.id) {
+          app.toast('自分自身は親にできません。', 'error');
+          return;
+        }
+        set({ parent: node.id });
+      },
+    });
+  };
+
+  const pickFeatured = () => {
+    const frame = window.wp.media({ title: 'アイキャッチ画像を選択', library: { type: 'image' }, multiple: false, button: { text: '設定' } });
+    frame.on('select', () => set({ featured_media: frame.state().get('selection').first().id }));
+    frame.open();
+  };
+
+  const previewUrl = res.link ? (res.status === 'publish' ? res.link : `${res.link}${res.link.includes('?') ? '&' : '?'}preview=true`) : '';
+  const statusOptions = [
+    { value: 'draft', label: '下書き' },
+    { value: 'pending', label: 'レビュー待ち' },
+    ...(t.caps.publish || res.status === 'publish' || res.status === 'future'
+      ? [
+          { value: res.status === 'future' ? 'future' : 'publish', label: res.status === 'future' ? '公開（予約）' : '公開' },
+          { value: 'private', label: '非公開（ログインユーザーのみ）' },
+        ]
+      : []),
+    ...(trashed ? [{ value: 'trash', label: 'ゴミ箱' }] : []),
+  ];
+
+  const tabs = [
+    { id: 'general', label: '一般' },
+    { id: 'settings', label: '公開設定' },
+    ...(t.taxonomies.length ? [{ id: 'terms', label: '分類' }] : []),
+  ];
+
+  return (
+    <div className="wpem-screen wpem-edit">
+      <ScreenHeader title={isNew ? `${t.singular || t.label}の新規作成` : res.title || '(無題)'} icon={t.icon} sub={isNew ? t.label : `${t.label} / ID: ${res.id}`}>
+        <div className="wpem-save-group">
+          <Button variant="primary" icon="saved" onClick={save} busy={saving} disabled={trashed} title="保存（Ctrl+S）">
+            保存
+          </Button>
+          <span className="wpem-and">＋</span>
+          <select
+            className="wpem-input wpem-after-save"
+            value={afterSave}
+            aria-label="保存後の動作"
+            onChange={(e) => {
+              setAfterSave(e.target.value);
+              lsSet(AFTER_SAVE_KEY, e.target.value);
+            }}
+          >
+            <option value="stay">続けて編集</option>
+            <option value="new">新規作成</option>
+            <option value="close">一覧へ戻る</option>
+          </select>
+        </div>
+        {!isNew && !trashed && t.caps.create && (
+          <Button icon="admin-page" onClick={duplicate}>
+            複製
+          </Button>
+        )}
+        {!isNew && !trashed && (
+          <Button icon="trash" variant="danger-ghost" onClick={trash}>
+            削除
+          </Button>
+        )}
+        {trashed && (
+          <Button icon="undo" onClick={untrash}>
+            復元
+          </Button>
+        )}
+        {previewUrl && (
+          <a className="wpem-btn wpem-btn--default" href={previewUrl} target="_blank" rel="noreferrer">
+            <Icon name="visibility" />
+            <span>{res.status === 'publish' ? '表示' : 'プレビュー'}</span>
+          </a>
+        )}
+        <Button icon="no-alt" variant="ghost" onClick={() => app.navigate(href(`list/${type}`))}>
+          キャンセル
+        </Button>
+      </ScreenHeader>
+
+      {!isNew && (
+        <div className="wpem-edit-meta">
+          <StatusBadge status={res.status} />
+          {res.password && <span className="wpem-badge wpem-badge--private">パスワード保護</span>}
+          {boot.site.frontPage === res.id && <span className="wpem-badge wpem-badge--info">フロントページ</span>}
+          {boot.site.postsPage === res.id && <span className="wpem-badge wpem-badge--info">投稿ページ</span>}
+          <span className="wpem-muted">最終更新: {formatDate(res.modified)}</span>
+          {res.link && (
+            <a href={res.link} target="_blank" rel="noreferrer" className="wpem-edit-permalink">
+              {decodeURI(res.link)}
+            </a>
+          )}
+          <a className="wpem-muted wpem-edit-classic" href={`${boot.site.admin}post.php?post=${res.id}&action=edit&wpem_classic=1`} target="_blank" rel="noreferrer">
+            標準の編集画面で開く <Icon name="external" />
+          </a>
+        </div>
+      )}
+      {trashed && <div className="wpem-notice wpem-notice--warning">このリソースはゴミ箱にあります。編集するには復元してください。</div>}
+
+      <Tabs tabs={tabs} active={tab} onChange={setTab} />
+
+      <div className={`wpem-tab-panel ${tab === 'general' ? '' : 'is-hidden'}`}>
+        <div className="wpem-form wpem-panel">
+          <Field label="タイトル" htmlFor="wpem-title">
+            <TextInput id="wpem-title" className="wpem-input wpem-input--title" value={res.title} onChange={(v) => set({ title: v })} placeholder="タイトルを入力" />
+          </Field>
+          <Field label="スラッグ" help="URL に使われる名前（MODX のエイリアス）。空欄ならタイトルから自動生成されます。" htmlFor="wpem-slug">
+            <TextInput id="wpem-slug" value={res.slug} onChange={(v) => set({ slug: v })} placeholder={res.generated_slug || ''} />
+          </Field>
+          {supports('excerpt') && (
+            <Field label="抜粋" help="一覧や検索結果、meta description などに使われる要約。" htmlFor="wpem-excerpt">
+              <textarea id="wpem-excerpt" className="wpem-input" rows={3} value={res.excerpt} onChange={(e) => set({ excerpt: e.target.value })} />
+            </Field>
+          )}
+          {t.templates.length > 0 && (
+            <Field label="テンプレート" htmlFor="wpem-template">
+              <Select id="wpem-template" value={res.template} onChange={(v) => set({ template: v })} options={[{ value: '', label: 'デフォルトテンプレート' }, ...t.templates.map((x) => ({ value: x.file, label: x.name }))]} />
+            </Field>
+          )}
+          {t.hierarchical && (
+            <Field label="親リソース" help="「ツリーから選択」を押してから、左のツリーで親にするリソースをクリックします。">
+              <div className="wpem-parent-field">
+                <span className="wpem-parent-field__value">
+                  <Icon name="category" /> {parentTitle}
+                </span>
+                <Button icon="location" onClick={pickParent} variant={app.pick ? 'primary' : 'default'}>
+                  ツリーから選択
+                </Button>
+                {res.parent > 0 && (
+                  <Button variant="ghost" onClick={() => set({ parent: 0 })}>
+                    ルートにする
+                  </Button>
+                )}
+              </div>
+            </Field>
+          )}
+          {(t.hierarchical || supports('page-attributes')) && (
+            <Field label="並び順" help="ツリーとメニューでの表示順（MODX のメニューインデックス）。ツリーのドラッグ＆ドロップでも変更できます。" htmlFor="wpem-order">
+              <input id="wpem-order" type="number" className="wpem-input wpem-input--short" value={res.menu_order} onChange={(e) => set({ menu_order: e.target.value })} />
+            </Field>
+          )}
+        </div>
+        {supports('editor') && (
+          <div className="wpem-panel wpem-content-panel">
+            <h2 className="wpem-panel__title">本文</h2>
+            <ContentEditor
+              id={`wpem-content-${res.id || 'new'}`}
+              value={res.content}
+              onChange={(v) => {
+                if (v !== resRef.current.content) set({ content: v });
+              }}
+              mode={editorMode}
+              apiRef={editorApi}
+              onModeChange={(m) => {
+                setEditorMode(m);
+                lsSet('wpem.editor.default', m);
+                if (res.id) lsSet(`wpem.editor.${res.id}`, m);
+              }}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className={`wpem-tab-panel ${tab === 'settings' ? '' : 'is-hidden'}`}>
+        <div className="wpem-form wpem-panel">
+          <Field label="公開状態" htmlFor="wpem-status">
+            <Select id="wpem-status" value={res.status} onChange={(v) => set({ status: v })} options={statusOptions} disabled={trashed} />
+          </Field>
+          <Field label="公開日時" help="未来の日時を指定して「公開」で保存すると予約投稿になります。空欄なら保存時の日時です。" htmlFor="wpem-date">
+            <div className="wpem-inline">
+              <input
+                id="wpem-date"
+                type="datetime-local"
+                className="wpem-input wpem-input--date"
+                value={toLocalInput(res.date_gmt || dateTouched ? res.date : '')}
+                onChange={(e) => {
+                  setDateTouched(true);
+                  set({ date: e.target.value });
+                }}
+              />
+              {(res.date_gmt || dateTouched) && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setDateTouched(true);
+                    set({ date: '' });
+                  }}
+                >
+                  クリア
+                </Button>
+              )}
+            </div>
+          </Field>
+          {res.status !== 'private' && (
+            <Field label="パスワード保護" help="設定するとパスワードを知っている人だけが閲覧できます。" htmlFor="wpem-password">
+              <TextInput id="wpem-password" value={res.password} onChange={(v) => set({ password: v })} autoComplete="off" />
+            </Field>
+          )}
+          {type === 'post' && (
+            <Field label="先頭に固定">
+              <Checkbox checked={res.sticky} onChange={(v) => set({ sticky: v })} label="ブログの先頭に固定表示する" />
+            </Field>
+          )}
+          {(supports('comments') || supports('trackbacks')) && (
+            <Field label="ディスカッション">
+              {supports('comments') && <Checkbox checked={res.comment_status === 'open'} onChange={(v) => set({ comment_status: v ? 'open' : 'closed' })} label="コメントを許可" />}
+              {supports('trackbacks') && <Checkbox checked={res.ping_status === 'open'} onChange={(v) => set({ ping_status: v ? 'open' : 'closed' })} label="トラックバック・ピンバックを許可" />}
+            </Field>
+          )}
+          {supports('thumbnail') && (
+            <Field label="アイキャッチ画像">
+              <FeaturedImage id={res.featured_media} onPick={pickFeatured} onRemove={() => set({ featured_media: 0 })} />
+            </Field>
+          )}
+          {!isNew && (
+            <Field label="情報">
+              <div className="wpem-muted">
+                ID: {res.id} / 状態: {STATUS_LABELS[res.status] || res.status} / 公開日: {res.date_gmt ? formatDate(res.date) : '未設定'} / 更新: {formatDate(res.modified)}
+              </div>
+            </Field>
+          )}
+        </div>
+      </div>
+
+      {t.taxonomies.length > 0 && (
+        <div className={`wpem-tab-panel ${tab === 'terms' ? '' : 'is-hidden'}`}>
+          <div className="wpem-form wpem-panel">
+            {t.taxonomies.map((tax) => (
+              <TermsField key={tax} taxonomy={tax} value={res.terms[tax] || []} onChange={(ids) => set({ terms: { ...res.terms, [tax]: ids } })} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FeaturedImage({ id, onPick, onRemove }) {
+  const [media, setMedia] = useState(null);
+  useEffect(() => {
+    if (!id) {
+      setMedia(null);
+      return;
+    }
+    api(`/wp/v2/media/${id}`)
+      .then(setMedia)
+      .catch(() => setMedia(null));
+  }, [id]);
+  const thumb = media && media.media_details && media.media_details.sizes && (media.media_details.sizes.medium || media.media_details.sizes.thumbnail);
+  return (
+    <div className="wpem-featured">
+      {media && <img src={thumb ? thumb.source_url : media.source_url} alt={media.alt_text || ''} />}
+      <div className="wpem-inline">
+        <Button icon="format-image" onClick={onPick} disabled={!window.wp.media}>
+          {id ? '変更' : '画像を選択'}
+        </Button>
+        {id > 0 && (
+          <Button variant="ghost" onClick={onRemove}>
+            削除
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

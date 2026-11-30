@@ -1,0 +1,16 @@
+{
+  "name": "wp-evo-manager",
+  "private": true,
+  "description": "MODX Evolution 風の WordPress 管理画面プラグイン（開発用ツール）",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "test:e2e": "playwright test",
+    "lint:php": "docker run --rm -v \"$PWD\":/app -w /app php:8.3-cli sh -c 'for f in $(find plugin dev -name \"*.php\"); do php -l \"$f\" >/dev/null || exit 1; done && echo PHP lint OK'"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "esbuild": "^0.24.0"
+  }
+}

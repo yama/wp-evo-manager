@@ -1,0 +1,246 @@
+/**
+ * WP Evo Manager - 管理画面アプリのエントリーポイント。
+ *
+ * 画面構成は MODX Evolution 日本版（1.4 系）のシェルにならう:
+ *   上部メニュー / 左: リソースツリー（幅を変更可）/ 右: 編集・一覧ペイン。
+ * 右ペインだけをハッシュルーティングで切り替える。
+ */
+import { AppContext, parseHash } from './lib/app-context';
+import { boot } from './lib/api';
+import { Toasts, ConfirmDialog } from './components/ui';
+import TopMenu from './components/TopMenu';
+import Tree from './components/Tree';
+import Router from './screens/Router';
+
+const { render, createRoot } = window.wp.element;
+const { useState, useEffect, useRef, useCallback, useMemo } = window.wp.element;
+
+const TREE_WIDTH_KEY = 'wpem.treeWidth';
+const DEFAULT_TREE_WIDTH = 280;
+
+function storageGet(key, fallback) {
+  try {
+    const v = window.localStorage.getItem(key);
+    return v === null ? fallback : v;
+  } catch (e) {
+    return fallback;
+  }
+}
+function storageSet(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (e) {
+    /* プライベートモード等では保存しない */
+  }
+}
+
+/** ツリーの再読み込み要求を伝える簡易イベントバス。 */
+function createBus() {
+  const subs = new Set();
+  return {
+    on(fn) {
+      subs.add(fn);
+      return () => subs.delete(fn);
+    },
+    emit(ev) {
+      subs.forEach((fn) => fn(ev));
+    },
+  };
+}
+
+function App() {
+  const [route, setRoute] = useState(() => parseHash(window.location.hash));
+  const [toasts, setToasts] = useState([]);
+  const [confirmState, setConfirmState] = useState(null);
+  const [pick, setPick] = useState(null);
+  const [treeWidth, setTreeWidth] = useState(() => parseInt(storageGet(TREE_WIDTH_KEY, DEFAULT_TREE_WIDTH), 10) || DEFAULT_TREE_WIDTH);
+  const [treeCollapsed, setTreeCollapsed] = useState(() => storageGet('wpem.treeCollapsed', '0') === '1');
+  const [current, setCurrent] = useState(null); // 右ペインで開いているリソース { id, type }
+  const dirtyRef = useRef(false);
+  const lastHashRef = useRef(window.location.hash);
+  const busRef = useRef(createBus());
+
+  // 初回セットアップ（既存サイトへの導入時）
+  useEffect(() => {
+    if (boot.setup && boot.setup.needed && !window.location.hash) {
+      window.location.hash = '#/setup';
+    }
+  }, []);
+
+  // ハッシュ変更と未保存の検知
+  useEffect(() => {
+    const onHash = () => {
+      if (dirtyRef.current && window.location.hash !== lastHashRef.current) {
+        // eslint-disable-next-line no-alert
+        if (!window.confirm('保存されていない変更があります。破棄して移動しますか？')) {
+          window.history.replaceState(null, '', lastHashRef.current || '#/');
+          return;
+        }
+        dirtyRef.current = false;
+      }
+      lastHashRef.current = window.location.hash;
+      setRoute(parseHash(window.location.hash));
+      setPick(null);
+    };
+    const onBeforeUnload = (e) => {
+      if (dirtyRef.current) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, []);
+
+  const toast = useCallback((message, type = 'info') => {
+    const id = Date.now() + Math.random();
+    setToasts((list) => [...list, { id, message, type }]);
+    window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), type === 'error' ? 8000 : 3500);
+  }, []);
+
+  const confirm = useCallback(
+    (options) =>
+      new Promise((resolve) => {
+        setConfirmState({ options: typeof options === 'string' ? { message: options } : options, resolve });
+      }),
+    []
+  );
+
+  const app = useMemo(
+    () => ({
+      boot,
+      route,
+      navigate(hash, { force } = {}) {
+        if (force) dirtyRef.current = false;
+        if (window.location.hash === hash) {
+          // 同じ画面への遷移（保存後に続けて新規作成など）は画面を作り直す
+          setRoute({ ...parseHash(hash), seq: Date.now() });
+        } else {
+          window.location.hash = hash;
+        }
+      },
+      toast,
+      confirm,
+      setDirty(v) {
+        dirtyRef.current = !!v;
+      },
+      isDirty() {
+        return dirtyRef.current;
+      },
+      /** ツリーの再読み込み: { type, parents: [親ID...] } / 省略で全体 */
+      refreshTree(ev = {}) {
+        busRef.current.emit({ kind: 'refresh', ...ev });
+      },
+      /** ツリーで該当ノードまで展開して選択 */
+      revealInTree(id, type) {
+        busRef.current.emit({ kind: 'reveal', id, type });
+      },
+      treeBus: busRef.current,
+      current,
+      setCurrent,
+      /** ツリーのクリックで値を選ぶモード（親リソースの選択など） */
+      pick,
+      startPick(options) {
+        setPick(options);
+        if (treeCollapsed) setTreeCollapsed(false);
+      },
+      cancelPick() {
+        setPick(null);
+      },
+    }),
+    [route, toast, confirm, current, pick, treeCollapsed]
+  );
+
+  // ツリーの幅の変更（MODX の evoTreeResizer にならう: ドラッグで変更、ダブルクリックで既定幅）
+  const onResizeStart = (e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = treeWidth;
+    document.body.classList.add('wpem-resizing');
+    const move = (ev) => {
+      const w = Math.max(180, Math.min(640, startW + ev.clientX - startX));
+      setTreeWidth(w);
+    };
+    const up = (ev) => {
+      document.removeEventListener('mousemove', move);
+      document.removeEventListener('mouseup', up);
+      document.body.classList.remove('wpem-resizing');
+      const w = Math.max(180, Math.min(640, startW + ev.clientX - startX));
+      storageSet(TREE_WIDTH_KEY, String(w));
+    };
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+  };
+  const toggleTree = () => {
+    setTreeCollapsed((v) => {
+      storageSet('wpem.treeCollapsed', v ? '0' : '1');
+      return !v;
+    });
+  };
+
+  return (
+    <AppContext.Provider value={app}>
+      <div className={`wpem-shell ${treeCollapsed ? 'is-tree-collapsed' : ''}`} style={{ '--wpem-tree-width': `${treeWidth}px` }}>
+        <TopMenu onToggleTree={toggleTree} treeCollapsed={treeCollapsed} />
+        <aside className="wpem-tree-pane" aria-label="リソースツリー">
+          <Tree />
+        </aside>
+        <div
+          className="wpem-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="ツリーの幅を変更"
+          title="ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
+          onMouseDown={onResizeStart}
+          onDoubleClick={() => {
+            setTreeWidth(DEFAULT_TREE_WIDTH);
+            storageSet(TREE_WIDTH_KEY, String(DEFAULT_TREE_WIDTH));
+          }}
+        >
+          <button type="button" className="wpem-resizer__toggle" onClick={toggleTree} aria-label={treeCollapsed ? 'ツリーを表示' : 'ツリーを隠す'}>
+            <span className={`dashicons dashicons-arrow-${treeCollapsed ? 'right' : 'left'}-alt2`} />
+          </button>
+        </div>
+        <main className="wpem-main-pane" id="wpem-main">
+          <Router route={route} />
+        </main>
+        <Toasts items={toasts} onDismiss={(id) => setToasts((l) => l.filter((t) => t.id !== id))} />
+        {confirmState && (
+          <ConfirmDialog
+            options={confirmState.options}
+            onResult={(ok) => {
+              confirmState.resolve(ok);
+              setConfirmState(null);
+            }}
+          />
+        )}
+      </div>
+    </AppContext.Provider>
+  );
+}
+
+function mount() {
+  const el = document.getElementById('wpem-root');
+  if (!el) return;
+  // Evo 管理画面が iframe 内に読み込まれた場合（標準画面からの遷移など）は親の画面に任せる。
+  try {
+    if (window.top !== window.self && window.top.wpemManager && window.top.location.pathname === window.location.pathname) {
+      window.top.location.hash = window.location.hash || '#/';
+      el.innerHTML = '';
+      return;
+    }
+  } catch (e) {
+    /* 別オリジンの場合は何もしない */
+  }
+  if (createRoot) {
+    createRoot(el).render(<App />);
+  } else {
+    render(<App />, el);
+  }
+}
+
+window.wp.domReady(mount);

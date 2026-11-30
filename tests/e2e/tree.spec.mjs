@@ -1,0 +1,126 @@
+// リソースツリー: 表示・状態の区別・ドラッグ＆ドロップ・右クリックメニュー
+import { test, expect } from '@playwright/test';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
+
+test.describe('リソースツリー', () => {
+  const created = [];
+  test.afterEach(async ({ page }) => {
+    await deletePages(page, created.splice(0));
+  });
+
+  test('投稿タイプごとのルートと、固定ページの親子関係・状態を表示する', async ({ page }) => {
+    await openManager(page);
+    const roots = page.locator('.wpem-tree__root > .wpem-node--root .wpem-node__title');
+    await expect(roots).toContainText(['固定ページ', 'ブログ', 'マニュアル', '製品']);
+    await ensurePagesExpanded(page);
+    // 状態ごとのクラス
+    await expect(treeNode(page, '社内向け資料')).toHaveClass(/is-private/);
+    await expect(treeNode(page, 'キャンペーン（予約）')).toHaveClass(/is-future/);
+    // 子の展開（遅延読み込み）
+    const about = treeNode(page, '会社案内');
+    await about.locator('.wpem-node__toggle').click();
+    await expect(treeNode(page, 'アクセス')).toHaveClass(/is-draft/);
+    await expect(treeNode(page, '代表挨拶')).toBeVisible();
+  });
+
+  test('ブログ（仮想ノード）をクリックすると投稿一覧を表示する', async ({ page }) => {
+    await openManager(page);
+    await page.locator('.wpem-node--root', { hasText: 'ブログ' }).locator('.wpem-node__label').click();
+    await expect(page).toHaveURL(/#\/list\/post/);
+    await expect(page.locator('.wpem-screen-title')).toContainText('ブログ 一覧');
+    await expect(page.locator('.wpem-table tbody tr').first()).toBeVisible();
+  });
+
+  test('非階層型のカスタム投稿タイプは展開で一覧、階層型はツリーで表示する', async ({ page }) => {
+    await openManager(page);
+    const product = page.locator('.wpem-tree__root', { hasText: '製品' }).first();
+    if ((await product.getAttribute('aria-expanded')) !== 'true') await product.locator('.wpem-node--root .wpem-node__toggle').click();
+    await expect(treeNode(page, 'ルーター A100')).toBeVisible();
+    const manual = page.locator('.wpem-tree__root', { hasText: 'マニュアル' }).first();
+    if ((await manual.getAttribute('aria-expanded')) !== 'true') await manual.locator('.wpem-node--root .wpem-node__toggle').click();
+    await treeNode(page, 'はじめに').locator('.wpem-node__toggle').click();
+    await expect(treeNode(page, 'インストール')).toBeVisible();
+  });
+
+  test('ドラッグ＆ドロップで親を変更し、前後に並び替えられる', async ({ page }) => {
+    await openManager(page);
+    const a = unique('DnD-A');
+    const b = unique('DnD-B');
+    const pa = await createPage(page, a, { menu_order: 90 });
+    const pb = await createPage(page, b, { menu_order: 91 });
+    created.push(pa.id, pb.id);
+    await page.reload();
+    await ensurePagesExpanded(page);
+
+    // A を B の中央にドロップ → B の子になる
+    await treeNode(page, a).dragTo(treeNode(page, b));
+    await expect(page.locator('.wpem-toast', { hasText: '移動しました' }).first()).toBeVisible();
+    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${pa.id}?context=edit` })).parent).toBe(pb.id);
+    await expect(treeNode(page, b)).toHaveAttribute('data-node-id', String(pb.id));
+
+    // A を B の上端にドロップ → B の前（ルート直下）へ
+    await treeNode(page, a).dragTo(treeNode(page, b), { targetPosition: { x: 60, y: 2 } });
+    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${pa.id}?context=edit` })).parent).toBe(0);
+    const [ra, rb] = await Promise.all([rest(page, { path: `/wp/v2/pages/${pa.id}?context=edit` }), rest(page, { path: `/wp/v2/pages/${pb.id}?context=edit` })]);
+    expect(ra.menu_order).toBeLessThan(rb.menu_order);
+  });
+
+  test('自分の子孫の下には移動できない', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Cycle-P'));
+    const c = await createPage(page, unique('Cycle-C'), { parent: p.id });
+    created.push(c.id, p.id);
+    const err = await restError(page, { path: '/wpem/v1/tree/move', method: 'POST', data: { id: p.id, target: c.id, position: 'inside' } });
+    expect(err.code).toBe('wpem_cycle');
+  });
+
+  test('右クリックメニューから複製・ゴミ箱・復元・完全削除ができる', async ({ page }) => {
+    await openManager(page);
+    const title = unique('Ctx');
+    const p = await createPage(page, title);
+    created.push(p.id);
+    await page.reload();
+    await ensurePagesExpanded(page);
+
+    // 複製
+    await treeNode(page, title).click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: /^複製$/ }).click();
+    await expect(page).toHaveURL(/#\/resource\/\d+/);
+    await expect(page.locator('#wpem-title')).toHaveValue(`${title}（コピー）`);
+    const copyId = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    created.push(copyId);
+    await expect(treeNode(page, `${title}（コピー）`)).toHaveClass(/is-draft/);
+
+    // ゴミ箱へ
+    await treeNode(page, title).click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱へ移動' }).click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(treeNode(page, title)).toHaveCount(0);
+
+    // ゴミ箱を表示 → 取り消し線で表示
+    await page.locator('.wpem-tree-btn[title="ゴミ箱のリソースを表示"]').click();
+    await expect(treeNode(page, title)).toHaveClass(/is-trash/);
+
+    // 復元（元の状態＝公開に戻る）
+    await treeNode(page, title).click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱から復元' }).click();
+    await expect(treeNode(page, title)).toHaveClass(/is-publish/);
+    expect((await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).status).toBe('publish');
+
+    // 完全削除
+    await rest(page, { path: `/wp/v2/pages/${copyId}`, method: 'DELETE' });
+    await page.locator('.wpem-tree-btn[title="ツリーを再読み込み"]').click();
+    await treeNode(page, `${title}（コピー）`).click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: '完全に削除' }).click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(treeNode(page, `${title}（コピー）`)).toHaveCount(0);
+  });
+
+  test('検索ボックスでタイトル・ID からリソースを探せる', async ({ page }) => {
+    await openManager(page);
+    await page.locator('.wpem-tree-search input').fill('沿革');
+    await expect(page.locator('.wpem-tree--results .wpem-node__title')).toContainText(['沿革']);
+    await page.locator('.wpem-tree--results .wpem-node__label').first().click();
+    await expect(page.locator('#wpem-title')).toHaveValue('沿革');
+  });
+});

@@ -1,0 +1,75 @@
+/**
+ * 右ペインのルーティング。
+ *
+ *   #/                     ホーム（ダッシュボード）
+ *   #/resource/:id         リソース編集
+ *   #/new/:type?parent=ID  リソース新規作成
+ *   #/list/:type?parent=ID 一覧（parent 指定で子リソース一覧）
+ *   #/media                メディア
+ *   #/users  #/user/:id|new
+ *   #/terms/:taxonomy
+ *   #/plugins  #/themes
+ *   #/settings/:section
+ *   #/setup                導入・復元
+ *   #/classic?url=...      標準画面を iframe で表示
+ */
+import { useApp } from '../lib/app-context';
+import { EmptyState } from '../components/ui';
+import Dashboard from './Dashboard';
+import ResourceEdit from './ResourceEdit';
+import ResourceList from './ResourceList';
+import Classic from './Classic';
+import Media from './Media';
+import Users from './Users';
+import UserEdit from './UserEdit';
+import Terms from './Terms';
+import Plugins from './Plugins';
+import Themes from './Themes';
+import Settings from './Settings';
+import Setup from './Setup';
+
+const { useEffect } = window.wp.element;
+
+export default function Router({ route }) {
+  const app = useApp();
+  const { name, parts, query } = route;
+
+  // リソース以外の画面ではツリーの選択を解除
+  useEffect(() => {
+    if (name !== 'resource') app.setCurrent(null);
+    app.setDirty(false);
+    const main = document.getElementById('wpem-main');
+    if (main) main.scrollTop = 0;
+  }, [route.raw]);
+
+  switch (name) {
+    case 'home':
+      return <Dashboard focus={query.focus} />;
+    case 'resource':
+      return <ResourceEdit key={`r${parts[0]}${route.seq || ""}`} id={parseInt(parts[0], 10)} tab={query.tab} />;
+    case 'new':
+      return <ResourceEdit key={`n${parts[0]}${query.parent || ''}${route.seq || ""}`} type={parts[0]} parent={parseInt(query.parent || '0', 10)} />;
+    case 'list':
+      return <ResourceList key={`${parts[0]}${query.parent || ''}`} type={parts[0]} parent={query.parent ? parseInt(query.parent, 10) : undefined} query={query} />;
+    case 'media':
+      return <Media query={query} />;
+    case 'users':
+      return <Users query={query} />;
+    case 'user':
+      return <UserEdit key={parts[0]} id={parts[0] === 'new' ? 0 : parseInt(parts[0], 10)} />;
+    case 'terms':
+      return <Terms key={parts[0]} taxonomy={parts[0]} />;
+    case 'plugins':
+      return <Plugins />;
+    case 'themes':
+      return <Themes />;
+    case 'settings':
+      return <Settings key={parts[0] || 'general'} section={parts[0] || 'general'} />;
+    case 'setup':
+      return <Setup />;
+    case 'classic':
+      return <Classic key={query.url} url={query.url} title={query.title} />;
+    default:
+      return <EmptyState icon="warning">画面が見つかりません。</EmptyState>;
+  }
+}

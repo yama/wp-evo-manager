@@ -1,0 +1,253 @@
+/**
+ * リソース一覧（投稿タイプ別。parent 指定時は MODX の「子リソースの一覧」）。
+ * 状態での絞り込み・検索・ページ送り・一括操作（公開／下書き／ゴミ箱／復元）。
+ */
+import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities } from '../lib/api';
+import { useApp, href } from '../lib/app-context';
+import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge } from '../components/ui';
+
+const { useState, useEffect } = window.wp.element;
+
+const FILTERS = [
+  { id: 'any', label: 'すべて' },
+  { id: 'publish', label: '公開' },
+  { id: 'future', label: '予約' },
+  { id: 'draft', label: '下書き' },
+  { id: 'pending', label: 'レビュー待ち' },
+  { id: 'private', label: '非公開' },
+  { id: 'trash', label: 'ゴミ箱' },
+];
+
+export default function ResourceList({ type, parent, query }) {
+  const app = useApp();
+  const t = postType(type);
+  const [status, setStatus] = useState(query.status || 'any');
+  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [selected, setSelected] = useState([]);
+  const [parentTitle, setParentTitle] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    if (!t || parent === undefined) return;
+    if (!parent) {
+      setParentTitle('ルート');
+      return;
+    }
+    api(qs(`${typePath(type)}/${parent}`, { context: 'edit', _fields: 'id,title' }))
+      .then((p) => setParentTitle(rendered(p.title) || '(無題)'))
+      .catch(() => setParentTitle(`ID ${parent}`));
+  }, [type, parent]);
+
+  useEffect(() => {
+    if (!t) return;
+    setData(null);
+    const params = {
+      context: 'edit',
+      per_page: 20,
+      page,
+      search,
+      status: status === 'any' ? 'publish,future,draft,pending,private' : status,
+      _embed: 'author,wp:term',
+      orderby: t.hierarchical && parent !== undefined ? 'menu_order' : 'date',
+      order: t.hierarchical && parent !== undefined ? 'asc' : 'desc',
+    };
+    if (parent !== undefined) params.parent = parent;
+    apiList(qs(typePath(type), params))
+      .then((r) => {
+        setData(r);
+        setSelected([]);
+      })
+      .catch((e) => setError(errorMessage(e)));
+  }, [type, parent, status, search, page, reload]);
+
+  if (!t) return <EmptyState icon="warning">この投稿タイプは表示できません。</EmptyState>;
+
+  const bulk = async (action) => {
+    if (!selected.length) return;
+    if (action === 'delete' && !(await app.confirm({ title: '完全に削除', message: `${selected.length} 件を完全に削除します。取り消せません。`, danger: true, okLabel: '削除' }))) return;
+    if (action === 'trash' && !(await app.confirm({ title: 'ゴミ箱へ移動', message: `${selected.length} 件をゴミ箱へ移動しますか？`, danger: true, okLabel: 'ゴミ箱へ移動' }))) return;
+    setBusy(true);
+    let ok = 0;
+    const errors = [];
+    for (const id of selected) {
+      const path = `${typePath(type)}/${id}`;
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        if (action === 'publish' || action === 'draft') await api({ path, method: 'POST', data: { status: action } });
+        // eslint-disable-next-line no-await-in-loop
+        else if (action === 'trash') await api({ path, method: 'DELETE' });
+        // eslint-disable-next-line no-await-in-loop
+        else if (action === 'untrash') await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id } });
+        // eslint-disable-next-line no-await-in-loop
+        else if (action === 'delete') await api({ path: qs(path, { force: true }), method: 'DELETE' });
+        ok++;
+      } catch (e) {
+        errors.push(`ID ${id}: ${errorMessage(e)}`);
+      }
+    }
+    setBusy(false);
+    if (ok) app.toast(`${ok} 件を処理しました。`, 'success');
+    if (errors.length) app.toast(errors.join(' / '), 'error');
+    app.refreshTree({ type });
+    setReload((n) => n + 1);
+  };
+
+  const items = data ? data.items : [];
+  const allChecked = items.length > 0 && selected.length === items.length;
+  const title = parent !== undefined ? `${parentTitle} の子リソース` : `${t.label} 一覧`;
+
+  return (
+    <div className="wpem-screen">
+      <ScreenHeader title={title} icon={t.icon} sub={parent !== undefined ? t.label : ''}>
+        {t.caps.create && (
+          <Button variant="primary" icon="plus-alt2" onClick={() => app.navigate(href(`new/${type}`, parent ? { parent } : undefined))}>
+            新規作成
+          </Button>
+        )}
+        {parent !== undefined && parent > 0 && (
+          <Button icon="edit" onClick={() => app.navigate(href(`resource/${parent}`))}>
+            親を編集
+          </Button>
+        )}
+        {parent !== undefined && (
+          <Button icon="list-view" onClick={() => app.navigate(href(`list/${type}`))}>
+            すべて表示
+          </Button>
+        )}
+      </ScreenHeader>
+
+      <div className="wpem-toolbar">
+        <div className="wpem-filter-tabs">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={`wpem-filter ${status === f.id ? 'is-active' : ''}`}
+              onClick={() => {
+                setStatus(f.id);
+                setPage(1);
+              }}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <form
+          className="wpem-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearch(searchInput);
+            setPage(1);
+          }}
+        >
+          <input type="search" className="wpem-input" placeholder="検索" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} aria-label="検索" />
+          <Button type="submit" icon="search" aria-label="検索" />
+        </form>
+      </div>
+
+      {selected.length > 0 && (
+        <div className="wpem-selection-dock">
+          <span>{selected.length} 件を選択中</span>
+          {status === 'trash' ? (
+            <>
+              <Button icon="undo" onClick={() => bulk('untrash')} busy={busy}>
+                復元
+              </Button>
+              <Button icon="dismiss" variant="danger" onClick={() => bulk('delete')} busy={busy}>
+                完全に削除
+              </Button>
+            </>
+          ) : (
+            <>
+              {t.caps.publish && (
+                <Button icon="visibility" onClick={() => bulk('publish')} busy={busy}>
+                  公開
+                </Button>
+              )}
+              <Button icon="hidden" onClick={() => bulk('draft')} busy={busy}>
+                下書きへ
+              </Button>
+              <Button icon="trash" variant="danger" onClick={() => bulk('trash')} busy={busy}>
+                ゴミ箱へ
+              </Button>
+            </>
+          )}
+          <button type="button" className="wpem-link-btn" onClick={() => setSelected([])}>
+            選択解除
+          </button>
+        </div>
+      )}
+
+      {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
+      {!data && !error && <Spinner />}
+      {data && items.length === 0 && <EmptyState icon="media-default">リソースがありません。</EmptyState>}
+      {data && items.length > 0 && (
+        <div className="wpem-panel wpem-panel--flush">
+          <table className="wpem-table">
+            <thead>
+              <tr>
+                <th className="wpem-col-check">
+                  <input type="checkbox" checked={allChecked} onChange={(e) => setSelected(e.target.checked ? items.map((i) => i.id) : [])} aria-label="すべて選択" />
+                </th>
+                <th className="wpem-col-id">ID</th>
+                <th>タイトル</th>
+                <th>状態</th>
+                {t.hierarchical && <th className="wpem-col-num">並び順</th>}
+                <th>作成者</th>
+                {t.taxonomies.length > 0 && <th>分類</th>}
+                <th>日付</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((p) => {
+                const author = p._embedded && p._embedded.author && p._embedded.author[0];
+                const terms = p._embedded && p._embedded['wp:term'] ? p._embedded['wp:term'].flat().map((x) => decodeEntities(x.name)) : [];
+                const name = rendered(p.title) || '(無題)';
+                return (
+                  <tr key={p.id} className={selected.includes(p.id) ? 'is-selected' : ''}>
+                    <td className="wpem-col-check">
+                      <input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, p.id] : selected.filter((x) => x !== p.id))} aria-label={`${name} を選択`} />
+                    </td>
+                    <td className="wpem-col-id">{p.id}</td>
+                    <td>
+                      <a className={`wpem-title-link is-${p.status}`} href={href(`resource/${p.id}`)}>
+                        {name}
+                      </a>
+                      {boot.site.frontPage === p.id && <span className="wpem-badge wpem-badge--info">フロントページ</span>}
+                      {p.sticky && <span className="wpem-badge wpem-badge--info">先頭固定</span>}
+                      <div className="wpem-row-actions">
+                        <a href={href(`resource/${p.id}`)}>編集</a>
+                        {t.hierarchical && <a href={href(`list/${type}`, { parent: p.id })}>子リソース</a>}
+                        <a href={p.link} target="_blank" rel="noreferrer">
+                          表示
+                        </a>
+                      </div>
+                    </td>
+                    <td>
+                      <StatusBadge status={p.status} />
+                      {p.password && <Icon name="lock" title="パスワード保護" />}
+                    </td>
+                    {t.hierarchical && <td className="wpem-col-num">{p.menu_order}</td>}
+                    <td>{author ? author.name : ''}</td>
+                    {t.taxonomies.length > 0 && <td className="wpem-muted">{terms.join('、')}</td>}
+                    <td className="wpem-muted">
+                      {formatDate(p.date)}
+                      <br />
+                      <small>更新 {formatDate(p.modified)}</small>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {data && <Pagination page={page} pages={data.pages} total={data.total} onChange={setPage} />}
+    </div>
+  );
+}

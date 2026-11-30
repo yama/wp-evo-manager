@@ -1,0 +1,218 @@
+/**
+ * 上部メニュー（MODX の topMenu にならい、タブ＋ドロップダウン）。
+ */
+import { useApp, href, classicHref } from '../lib/app-context';
+import { boot } from '../lib/api';
+import { Icon } from './ui';
+
+const { useState, useEffect, useRef } = window.wp.element;
+
+function buildMenus() {
+  const caps = boot.user.caps;
+  const types = boot.postTypes || [];
+  const menus = [];
+
+  menus.push({
+    id: 'site',
+    label: 'サイト',
+    items: [
+      { label: 'ホーム', icon: 'admin-home', href: href('') },
+      { label: 'サイトを表示', icon: 'external', url: boot.site.home, external: true },
+      { sep: true },
+      ...types.filter((t) => t.caps.create).map((t) => ({ label: `新規作成: ${t.singular || t.label}`, icon: 'plus-alt2', href: href(`new/${t.name}`) })),
+      { sep: true },
+      { label: '予約投稿（サイトスケジュール）', icon: 'clock', href: href('', { focus: 'schedule' }) },
+    ],
+  });
+
+  menus.push({
+    id: 'content',
+    label: 'コンテンツ',
+    items: [
+      ...types.map((t) => ({ label: `${t.label} 一覧`, icon: t.icon, href: href(`list/${t.name}`) })),
+      ...(caps.upload_files ? [{ sep: true }, { label: 'メディア', icon: 'admin-media', href: href('media') }] : []),
+    ],
+  });
+
+  const taxes = boot.taxonomies || [];
+  if (taxes.length) {
+    menus.push({
+      id: 'terms',
+      label: '分類',
+      items: taxes.map((t) => ({ label: t.label, icon: t.hierarchical ? 'category' : 'tag', href: href(`terms/${t.name}`) })),
+    });
+  }
+
+  const userItems = [];
+  if (caps.list_users) userItems.push({ label: 'ユーザー一覧', icon: 'admin-users', href: href('users') });
+  if (caps.create_users) userItems.push({ label: '新規ユーザー', icon: 'plus-alt2', href: href('user/new') });
+  userItems.push({ label: 'プロフィール', icon: 'id', href: href(`user/${boot.user.id}`) });
+  menus.push({ id: 'users', label: 'ユーザー', items: userItems });
+
+  const ext = [];
+  if (caps.switch_themes) ext.push({ label: 'テーマ', icon: 'admin-appearance', href: href('themes') });
+  if (caps.activate_plugins) ext.push({ label: 'プラグイン', icon: 'admin-plugins', href: href('plugins') });
+  if (boot.urls.customize) ext.push({ label: 'カスタマイズ（標準画面）', icon: 'admin-customizer', url: boot.urls.customize, external: true });
+  if (caps.activate_plugins) ext.push({ sep: true }, { label: '導入・復元（セットアップ）', icon: 'backup', href: href('setup') });
+  if (ext.length) menus.push({ id: 'ext', label: '外観・拡張', items: ext });
+
+  if (caps.manage_options) {
+    menus.push({
+      id: 'settings',
+      label: '設定',
+      items: [
+        { label: '一般', href: href('settings/general') },
+        { label: '投稿', href: href('settings/writing') },
+        { label: '表示', href: href('settings/reading') },
+        { label: 'ディスカッション', href: href('settings/discussion') },
+        { label: 'メディア', href: href('settings/media') },
+        { label: 'パーマリンク', href: href('settings/permalink') },
+        { sep: true },
+        { label: 'Evo 管理画面の設定', icon: 'networking', href: href('settings/manager') },
+      ],
+    });
+  }
+
+  // WordPress 標準の管理メニュー（他プラグインが追加した画面を含む）。右ペインの iframe で開く。
+  menus.push({
+    id: 'wp',
+    label: 'WordPress',
+    wide: true,
+    items: (boot.menu || []).map((m) => ({
+      label: m.title,
+      icon: m.icon,
+      href: classicHref(m.url, m.title),
+      children: m.children.map((c) => ({ label: c.title, href: classicHref(c.url, `${m.title} › ${c.title}`) })),
+    })),
+  });
+
+  return menus;
+}
+
+function MenuItem({ item, onDone }) {
+  if (item.sep) return <li className="wpem-menu__sep" role="separator" />;
+  const content = (
+    <>
+      {item.icon && <Icon name={item.icon} />}
+      <span>{item.label}</span>
+      {item.external && <Icon name="external" className="wpem-menu__ext" />}
+    </>
+  );
+  return (
+    <li className={item.children && item.children.length ? 'has-children' : ''}>
+      {item.url ? (
+        <a href={item.url} target={item.external ? '_blank' : undefined} rel="noreferrer" onClick={onDone}>
+          {content}
+        </a>
+      ) : (
+        <a href={item.href} onClick={onDone}>
+          {content}
+        </a>
+      )}
+      {item.children && item.children.length > 1 && (
+        <ul className="wpem-menu__children">
+          {item.children.map((c, i) => (
+            <li key={i}>
+              <a href={c.href} onClick={onDone}>
+                {c.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export default function TopMenu({ onToggleTree, treeCollapsed }) {
+  const app = useApp();
+  const [open, setOpen] = useState(null);
+  const ref = useRef(null);
+  const menus = useRef(buildMenus()).current;
+
+  useEffect(() => {
+    const close = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(null);
+    };
+    const onKey = (e) => e.key === 'Escape' && setOpen(null);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const switchClassic = async () => {
+    const ok = await app.confirm({
+      title: '標準の管理画面に切り替え',
+      message: 'WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。',
+      okLabel: '切り替える',
+    });
+    if (ok) window.location.href = boot.urls.classic;
+  };
+
+  return (
+    <header className="wpem-topbar" ref={ref}>
+      <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={treeCollapsed ? 'ツリーを表示' : 'ツリーを隠す'} title="ツリーの表示切替">
+        <Icon name="menu" />
+      </button>
+      <a className="wpem-brand" href="#/" title="ホーム">
+        <Icon name="networking" />
+        <span className="wpem-brand__name">{boot.site.name || 'WordPress'}</span>
+      </a>
+      <nav className="wpem-menu" aria-label="メインメニュー">
+        <ul className="wpem-menu__bar">
+          {menus.map((m) => (
+            <li key={m.id} className={`wpem-menu__top ${open === m.id ? 'is-open' : ''}`} onMouseEnter={() => open && setOpen(m.id)}>
+              <button type="button" aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>
+                {m.label}
+                <Icon name="arrow-down-alt2" className="wpem-menu__caret" />
+              </button>
+              {open === m.id && (
+                <ul className={`wpem-menu__drop ${m.wide ? 'is-wide' : ''}`}>
+                  {m.items.map((it, i) => (
+                    <MenuItem key={i} item={it} onDone={() => setOpen(null)} />
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="wpem-topbar__right">
+        <a className="wpem-topbar__link" href={boot.site.home} target="_blank" rel="noreferrer" title="サイトを表示">
+          <Icon name="visibility" />
+          <span>サイトを表示</span>
+        </a>
+        <div className={`wpem-menu__top wpem-usermenu ${open === 'user' ? 'is-open' : ''}`}>
+          <button type="button" aria-expanded={open === 'user'} onClick={() => setOpen(open === 'user' ? null : 'user')}>
+            {boot.user.avatar && <img src={boot.user.avatar} alt="" className="wpem-avatar" />}
+            <span>{boot.user.name}</span>
+            <Icon name="arrow-down-alt2" className="wpem-menu__caret" />
+          </button>
+          {open === 'user' && (
+            <ul className="wpem-menu__drop is-right">
+              <MenuItem item={{ label: 'プロフィール', icon: 'id', href: href(`user/${boot.user.id}`) }} onDone={() => setOpen(null)} />
+              <li>
+                <a
+                  href={boot.urls.classic}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setOpen(null);
+                    switchClassic();
+                  }}
+                >
+                  <Icon name="wordpress" />
+                  <span>標準の管理画面に切り替える</span>
+                </a>
+              </li>
+              <li className="wpem-menu__sep" role="separator" />
+              <MenuItem item={{ label: 'ログアウト', icon: 'migrate', url: boot.urls.logout }} onDone={() => setOpen(null)} />
+            </ul>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,171 @@
+/**
+ * リソース編集画面の分類（カテゴリー・タグ・カスタムタクソノミー）入力。
+ * 階層型はチェックボックスのツリー、非階層型はタグ入力。
+ */
+import { api, apiList, qs, taxonomy, taxPath, errorMessage, decodeEntities } from '../lib/api';
+import { useApp } from '../lib/app-context';
+import { Field, Button, Icon } from './ui';
+
+const { useState, useEffect } = window.wp.element;
+
+async function fetchAllTerms(tax) {
+  const all = [];
+  for (let page = 1; page <= 10; page++) {
+    // eslint-disable-next-line no-await-in-loop
+    const r = await apiList(qs(taxPath(tax), { per_page: 100, page, orderby: 'name', context: 'view', _fields: 'id,name,parent' }));
+    all.push(...r.items);
+    if (page >= r.pages) break;
+  }
+  return all.map((t) => ({ ...t, name: decodeEntities(t.name) }));
+}
+
+/** 親子順に並べ、深さを付ける */
+export function sortTermsAsTree(terms) {
+  const byParent = {};
+  terms.forEach((t) => {
+    (byParent[t.parent || 0] = byParent[t.parent || 0] || []).push(t);
+  });
+  const out = [];
+  const walk = (parent, depth) => {
+    (byParent[parent] || []).forEach((t) => {
+      out.push({ ...t, depth });
+      walk(t.id, depth + 1);
+    });
+  };
+  walk(0, 0);
+  // 親が見えない孤立ターム
+  terms.forEach((t) => {
+    if (!out.find((o) => o.id === t.id)) out.push({ ...t, depth: 0 });
+  });
+  return out;
+}
+
+export default function TermsField({ taxonomy: taxName, value, onChange }) {
+  const app = useApp();
+  const tax = taxonomy(taxName);
+  const [terms, setTerms] = useState(null);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!tax) return;
+    fetchAllTerms(taxName)
+      .then(setTerms)
+      .catch(() => setTerms([]));
+  }, [taxName]);
+
+  if (!tax) return null;
+
+  const addTerm = async (name, parent = 0) => {
+    name = name.trim();
+    if (!name) return;
+    const existing = (terms || []).find((t) => t.name === name);
+    if (existing) {
+      if (!value.includes(existing.id)) onChange([...value, existing.id]);
+      setInput('');
+      return;
+    }
+    if (!tax.caps.edit && !tax.caps.manage) {
+      app.toast(`${tax.label}を追加する権限がありません。`, 'error');
+      return;
+    }
+    setBusy(true);
+    try {
+      const created = await api({ path: taxPath(taxName), method: 'POST', data: { name, parent: tax.hierarchical ? parent : undefined } });
+      const term = { id: created.id, name: decodeEntities(created.name), parent: created.parent || 0 };
+      setTerms((list) => [...(list || []), term]);
+      onChange([...value, term.id]);
+      setInput('');
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!terms) {
+    return (
+      <Field label={tax.label}>
+        <span className="wpem-muted">読み込み中…</span>
+      </Field>
+    );
+  }
+
+  if (tax.hierarchical) {
+    return (
+      <Field label={tax.label}>
+        <div className="wpem-term-checklist">
+          {terms.length === 0 && <span className="wpem-muted">まだありません</span>}
+          {sortTermsAsTree(terms).map((t) => (
+            <label key={t.id} className="wpem-check" style={{ paddingLeft: `${t.depth * 18}px` }}>
+              <input type="checkbox" checked={value.includes(t.id)} onChange={(e) => onChange(e.target.checked ? [...value, t.id] : value.filter((x) => x !== t.id))} />
+              <span>{t.name}</span>
+            </label>
+          ))}
+        </div>
+        <div className="wpem-inline wpem-term-add">
+          <input
+            className="wpem-input"
+            value={input}
+            placeholder={`新しい${tax.singular || tax.label}`}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addTerm(input);
+              }
+            }}
+          />
+          <Button icon="plus-alt2" onClick={() => addTerm(input)} busy={busy}>
+            追加
+          </Button>
+        </div>
+      </Field>
+    );
+  }
+
+  const selected = value.map((id) => terms.find((t) => t.id === id)).filter(Boolean);
+  const suggestions = input.trim() ? terms.filter((t) => t.name.includes(input.trim()) && !value.includes(t.id)).slice(0, 8) : [];
+  return (
+    <Field label={tax.label} help="Enter またはカンマで追加します。">
+      <div className="wpem-tags">
+        {selected.map((t) => (
+          <span key={t.id} className="wpem-tag">
+            {t.name}
+            <button type="button" aria-label={`${t.name} を外す`} onClick={() => onChange(value.filter((x) => x !== t.id))}>
+              <Icon name="no-alt" />
+            </button>
+          </span>
+        ))}
+        <input
+          className="wpem-tags__input"
+          value={input}
+          disabled={busy}
+          placeholder={selected.length ? '' : `${tax.singular || tax.label}を入力`}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v.endsWith(',') || v.endsWith('、')) addTerm(v.slice(0, -1));
+            else setInput(v);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addTerm(input);
+            } else if (e.key === 'Backspace' && !input && value.length) {
+              onChange(value.slice(0, -1));
+            }
+          }}
+        />
+      </div>
+      {suggestions.length > 0 && (
+        <div className="wpem-tags__suggest">
+          {suggestions.map((t) => (
+            <button key={t.id} type="button" className="wpem-link-btn" onClick={() => addTerm(t.name)}>
+              {t.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </Field>
+  );
+}
