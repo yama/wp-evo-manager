@@ -1,0 +1,46 @@
+<?php
+/**
+ * Plugin Name:       WP Evo Manager
+ * Plugin URI:        https://github.com/yama/wp-evo-manager
+ * Description:       MODX Evolution 日本版の操作思想（リソースツリー＋編集ペイン）を取り入れた管理画面に WordPress の管理画面を置き換えます。いつでも標準の管理画面に戻せます。
+ * Version:           0.1.0
+ * Requires at least: 6.4
+ * Requires PHP:      7.4
+ * Author:            WP Evo Manager contributors
+ * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+ * Text Domain:       wp-evo-manager
+ *
+ * 緊急時に標準管理画面へ戻すには:
+ *   - URL: /wp-admin/?wpem=classic を開く（ログインユーザーの表示を標準画面へ切替）
+ *   - wp-config.php に define( 'WPEM_DISABLE', true ); を追加（全ユーザーで無効化）
+ *   - wp-content/plugins/wp-evo-manager ディレクトリの名前を変更する
+ *
+ * @package WpEvoManager
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'WPEM_VERSION', '0.1.0' );
+define( 'WPEM_FILE', __FILE__ );
+define( 'WPEM_DIR', plugin_dir_path( __FILE__ ) );
+define( 'WPEM_URL', plugin_dir_url( __FILE__ ) );
+define( 'WPEM_SLUG', 'wp-evo-manager' );
+
+require_once WPEM_DIR . 'includes/class-mode.php';
+require_once WPEM_DIR . 'includes/class-setup.php';
+require_once WPEM_DIR . 'includes/class-admin-page.php';
+require_once WPEM_DIR . 'includes/class-rest-tree.php';
+require_once WPEM_DIR . 'includes/class-rest-system.php';
+
+register_activation_hook( __FILE__, array( 'WpEvoManager\\Setup', 'on_activate' ) );
+
+add_action( 'plugins_loaded', function () {
+	WpEvoManager\Mode::init();
+	if ( WpEvoManager\Mode::is_disabled() ) {
+		return;
+	}
+	WpEvoManager\Admin_Page::init();
+	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Tree', 'register_routes' ) );
+	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_System', 'register_routes' ) );
+} );
