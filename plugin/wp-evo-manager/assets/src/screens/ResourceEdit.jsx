@@ -10,6 +10,7 @@ import { useApp, href, classicHref } from '../lib/app-context';
 import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, Spinner, EmptyState, StatusBadge } from '../components/ui';
 import ContentEditor from '../components/ContentEditor';
 import TermsField from '../components/TermsField';
+import RevisionsPanel from '../components/RevisionsPanel';
 
 const { useState, useEffect, useRef } = window.wp.element;
 
@@ -109,6 +110,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const [parentTitle, setParentTitle] = useState('');
   const [dateTouched, setDateTouched] = useState(false);
   const [editorMode, setEditorMode] = useState('rich');
+  const [revisionCount, setRevisionCount] = useState(0);
   const resRef = useRef(res);
   resRef.current = res;
   const editorApi = useRef(null);
@@ -330,6 +332,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     { id: 'general', label: '一般' },
     { id: 'settings', label: '公開設定' },
     ...(t.taxonomies.length ? [{ id: 'terms', label: '分類' }] : []),
+    ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: 'リビジョン', badge: revisionCount || undefined }] : []),
   ];
 
   return (
@@ -554,6 +557,20 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               <TermsField key={tax} taxonomy={tax} value={res.terms[tax] || []} onChange={(ids) => set({ terms: { ...res.terms, [tax]: ids } })} />
             ))}
           </div>
+        </div>
+      )}
+
+      {!isNew && supports('revisions') && (
+        <div className={`wpem-tab-panel ${tab === 'revisions' ? '' : 'is-hidden'}`}>
+          <RevisionsPanel
+            resource={res}
+            onCount={setRevisionCount}
+            onRestored={() => {
+              // 戻した内容で編集画面を読み込み直す（同じ URL でも画面を作り直す）
+              app.refreshTree({ type: res.type, parents: [res.parent] });
+              app.navigate(href(`resource/${res.id}`, { tab: 'revisions' }), { force: true });
+            }}
+          />
         </div>
       )}
     </div>

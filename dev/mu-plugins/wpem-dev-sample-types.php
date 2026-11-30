@@ -32,7 +32,7 @@ add_action( 'init', function () {
 		'hierarchical' => true,
 		'show_in_rest' => true,
 		'menu_icon'    => 'dashicons-book',
-		'supports'     => array( 'title', 'editor', 'page-attributes', 'excerpt', 'thumbnail' ),
+		'supports'     => array( 'title', 'editor', 'page-attributes', 'excerpt', 'thumbnail', 'revisions' ),
 	) );
 	register_post_type( 'item', array(
 		'label'        => '製品',
@@ -42,7 +42,7 @@ add_action( 'init', function () {
 		'show_in_rest' => true,
 		'has_archive'  => true,
 		'menu_icon'    => 'dashicons-cart',
-		'supports'     => array( 'title', 'editor', 'excerpt', 'thumbnail', 'custom-fields' ),
+		'supports'     => array( 'title', 'editor', 'excerpt', 'thumbnail', 'custom-fields', 'revisions' ),
 	) );
 	register_taxonomy( 'item_cat', 'item', array(
 		'label'        => '製品カテゴリー',

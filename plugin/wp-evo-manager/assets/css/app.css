@@ -1725,3 +1725,46 @@ tr:focus-within .wpem-row-actions {
 .wpem-tree__list-link {
   font-size: 12px;
 }
+
+/* ===== リビジョン ===== */
+.wpem-revisions__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--wpem-border);
+}
+.wpem-revisions tr.is-current {
+  background: var(--wpem-success-bg);
+}
+.wpem-revisions__title {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.wpem-revisions__delta {
+  font-size: 11px;
+}
+.wpem-revisions__delta.is-plus {
+  color: var(--wpem-success);
+}
+.wpem-revisions__delta.is-minus {
+  color: var(--wpem-danger);
+}
+.wpem-revisions .wpem-col-actions .wpem-btn {
+  margin-left: 4px;
+}
+.wpem-revisions__frame {
+  display: block;
+  width: 100%;
+  height: 72vh;
+  border: 0;
+  background: #f0f0f1;
+}
+.wpem-modal:has(.wpem-revisions__frame) .wpem-modal__body {
+  padding: 0;
+}

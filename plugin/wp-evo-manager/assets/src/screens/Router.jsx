@@ -46,7 +46,7 @@ export default function Router({ route }) {
     case 'home':
       return <Dashboard focus={query.focus} />;
     case 'resource':
-      return <ResourceEdit key={`r${parts[0]}${route.seq || ""}`} id={parseInt(parts[0], 10)} tab={query.tab} />;
+      return <ResourceEdit key={`r${parts[0]}-${query.tab || ''}-${route.seq || ''}`} id={parseInt(parts[0], 10)} tab={query.tab} />;
     case 'new':
       return <ResourceEdit key={`n${parts[0]}${query.parent || ''}${route.seq || ""}`} type={parts[0]} parent={parseInt(query.parent || '0', 10)} />;
     case 'list':
