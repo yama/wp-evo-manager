@@ -1768,3 +1768,105 @@ tr:focus-within .wpem-row-actions {
 .wpem-modal:has(.wpem-revisions__frame) .wpem-modal__body {
   padding: 0;
 }
+
+/* ===== エレメント ===== */
+.wpem-elements__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--wpem-border);
+}
+#wpem-root .wpem-elements__filter {
+  width: 220px;
+}
+.wpem-elements__group th {
+  padding-top: 14px;
+  background: #f3f6f9;
+  color: var(--wpem-heading);
+  font-size: 13px;
+}
+.wpem-elements__group .dashicons {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--wpem-accent);
+}
+#wpem-root .wpem-elements__code {
+  background: #eef3f8;
+  color: #1d4f73;
+  font-size: 12.5px;
+  word-break: break-all;
+}
+.wpem-elements__preview {
+  max-width: 520px;
+  font-size: 12px;
+}
+.wpem-elements__usage td {
+  background: #fafbfc;
+}
+.wpem-usage {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+}
+.wpem-usage li {
+  margin: 2px 0;
+}
+
+/* エレメントを挿入（本文エディタ） */
+.wpem-picker__search {
+  position: relative;
+  margin: 12px 0 8px;
+}
+.wpem-picker__search .dashicons {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  color: var(--wpem-muted);
+}
+#wpem-root .wpem-picker__search .wpem-input {
+  padding-left: 30px;
+}
+.wpem-picker__list {
+  max-height: 52vh;
+  overflow: auto;
+  border: 1px solid var(--wpem-border);
+  border-radius: var(--wpem-radius);
+}
+.wpem-picker__group-title {
+  padding: 6px 10px;
+  background: #f3f6f9;
+  color: var(--wpem-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.wpem-picker__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid #eef0f2;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wpem-picker__item:hover,
+.wpem-picker__item:focus {
+  background: var(--wpem-accent-soft);
+  outline: none;
+}
+.wpem-picker__item code {
+  flex: 1 1 100%;
+  font-size: 12px;
+  color: #1d4f73;
+}
+.wpem-picker__note {
+  margin: 8px 0 0;
+  font-size: 12px;
+}

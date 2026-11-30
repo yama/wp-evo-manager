@@ -36,6 +36,17 @@ function buildMenus() {
     ],
   });
 
+  // エレメント（MODX のエレメント管理にあたる。WordPress の部品を一覧・挿入）
+  menus.push({
+    id: 'elements',
+    label: 'エレメント',
+    items: [
+      { label: 'ショートコード', icon: 'shortcode', href: href('elements/shortcodes') },
+      { label: 'パターン', icon: 'block-default', href: href('elements/patterns') },
+      { label: 'フォーム', icon: 'feedback', href: href('elements/forms') },
+    ],
+  });
+
   const taxes = boot.taxonomies || [];
   if (taxes.length) {
     menus.push({

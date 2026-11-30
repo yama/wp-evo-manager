@@ -50,6 +50,7 @@ $WP theme activate wpem-dev-theme
 
 if [ "${SKIP_SEED:-0}" != "1" ]; then
   $WP eval-file /dev-scripts/seed.php
+  $WP eval-file /dev-scripts/seed-patterns.php
 fi
 
 echo

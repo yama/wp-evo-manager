@@ -11,6 +11,7 @@
  *   #/plugins  #/themes
  *   #/settings/:section
  *   #/welcome              はじめに・困ったとき
+ *   #/elements/:tab        エレメント（ショートコード・パターン・フォーム）
  *   #/classic?url=...      標準画面を iframe で表示
  */
 import { useApp } from '../lib/app-context';
@@ -27,6 +28,7 @@ import Plugins from './Plugins';
 import Themes from './Themes';
 import Settings from './Settings';
 import Welcome from './Welcome';
+import Elements from './Elements';
 
 const { useEffect } = window.wp.element;
 
@@ -67,6 +69,8 @@ export default function Router({ route }) {
       return <Settings key={parts[0] || 'general'} section={parts[0] || 'general'} />;
     case 'welcome':
       return <Welcome />;
+    case 'elements':
+      return <Elements key={parts[0] || 'shortcodes'} tab={parts[0] || 'shortcodes'} />;
     case 'classic':
       return <Classic key={query.url} url={query.url} title={query.title} />;
     default:

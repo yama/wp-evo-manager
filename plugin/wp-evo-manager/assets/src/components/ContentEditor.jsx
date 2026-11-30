@@ -6,8 +6,9 @@
  */
 import { boot } from '../lib/api';
 import { Button } from './ui';
+import ElementPicker from './ElementPicker';
 
-const { useEffect, useRef } = window.wp.element;
+const { useEffect, useRef, useState } = window.wp.element;
 
 const TINYMCE = {
   wpautop: false,
@@ -19,7 +20,7 @@ const TINYMCE = {
   valid_children: '+a[div|p|span|h1|h2|h3|h4|h5|h6|img|ul|ol|li]',
 };
 
-function RichEditor({ id, initial, onChange, apiRef }) {
+function RichEditor({ id, initial, onChange, apiRef, insertRef }) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -29,6 +30,16 @@ function RichEditor({ id, initial, onChange, apiRef }) {
     // TinyMCE の初期化は非同期のため、HTML モードへ切り替えた後に初期化が終わることがある。
     // その場合に古いエディタの内容で本文を上書きしないよう、破棄後のイベントは無視する。
     let alive = true;
+    if (insertRef) {
+      insertRef.current = (text) => {
+        const ed = window.tinymce && window.tinymce.get(id);
+        if (ed && !ed.removed) {
+          ed.focus();
+          ed.insertContent(text);
+          onChangeRef.current(ed.getContent());
+        }
+      };
+    }
     if (apiRef) {
       apiRef.current = () => {
         const ed = window.tinymce && window.tinymce.get(id);
@@ -53,6 +64,7 @@ function RichEditor({ id, initial, onChange, apiRef }) {
     return () => {
       alive = false;
       if (apiRef) apiRef.current = null;
+      if (insertRef) insertRef.current = null;
       try {
         wp.editor.remove(id);
       } catch (e) {
@@ -64,7 +76,7 @@ function RichEditor({ id, initial, onChange, apiRef }) {
   return <textarea id={id} className="wpem-content-textarea" defaultValue={initial} onChange={(e) => onChange(e.target.value)} />;
 }
 
-function HtmlEditor({ id, initial, onChange, apiRef }) {
+function HtmlEditor({ id, initial, onChange, apiRef, insertRef }) {
   const ref = useRef(null);
   const cmRef = useRef(null);
   const onChangeRef = useRef(onChange);
@@ -80,6 +92,12 @@ function HtmlEditor({ id, initial, onChange, apiRef }) {
         codemirror: { ...boot.codeEditor.codemirror, lineWrapping: true, lineNumbers: true, inputStyle: 'textarea' },
       });
       cmRef.current = ed.codemirror;
+      if (insertRef) {
+        insertRef.current = (text) => {
+          ed.codemirror.replaceSelection(text);
+          ed.codemirror.focus();
+        };
+      }
       if (apiRef) {
         apiRef.current = () => {
           // CodeMirror 5 は隠しテキストエリアの入力をポーリングで取り込むため、保留中の入力を先に反映させる
@@ -95,13 +113,24 @@ function HtmlEditor({ id, initial, onChange, apiRef }) {
       ed.codemirror.setSize(null, 460);
       return () => {
         if (apiRef) apiRef.current = null;
+        if (insertRef) insertRef.current = null;
         ed.codemirror.toTextArea();
         cmRef.current = null;
       };
     }
     if (apiRef) apiRef.current = () => (ref.current ? ref.current.value : undefined);
+    if (insertRef) {
+      insertRef.current = (text) => {
+        const ta = ref.current;
+        if (!ta) return;
+        const at = ta.selectionStart;
+        ta.value = ta.value.slice(0, at) + text + ta.value.slice(ta.selectionEnd);
+        onChangeRef.current(ta.value);
+      };
+    }
     return () => {
       if (apiRef) apiRef.current = null;
+      if (insertRef) insertRef.current = null;
     };
   }, [id]);
 
@@ -148,6 +177,8 @@ function HtmlEditor({ id, initial, onChange, apiRef }) {
 export default function ContentEditor({ id, value, onChange, mode, onModeChange, apiRef }) {
   const valueRef = useRef(value);
   valueRef.current = value;
+  const insertRef = useRef(null);
+  const [picking, setPicking] = useState(false);
   const isBlock = /<!--\s*wp:/.test(value || '');
 
   return (
@@ -162,14 +193,27 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
           <input type="radio" name={`${id}-mode`} checked={mode === 'html'} onChange={() => onModeChange('html')} />
           HTML 直接編集
         </label>
+        <span className="wpem-spacer" />
+        <Button icon="screenoptions" onClick={() => setPicking(true)}>
+          エレメントを挿入
+        </Button>
       </div>
+      {picking && (
+        <ElementPicker
+          onClose={() => setPicking(false)}
+          onPick={(code) => {
+            setPicking(false);
+            if (insertRef.current) insertRef.current(code);
+          }}
+        />
+      )}
       {isBlock && mode === 'rich' && (
         <div className="wpem-notice wpem-notice--warning">ブロックエディタで作成された本文です。リッチテキストで編集するとブロックの区切り（&lt;!-- wp: --&gt;）が失われることがあります。HTML 直接編集をおすすめします。</div>
       )}
       {mode === 'rich' ? (
-        <RichEditor key={`${id}-rich`} id={`${id}-rich`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} />
+        <RichEditor key={`${id}-rich`} id={`${id}-rich`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} />
       ) : (
-        <HtmlEditor key={`${id}-html`} id={`${id}-html`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} />
+        <HtmlEditor key={`${id}-html`} id={`${id}-html`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} />
       )}
     </div>
   );

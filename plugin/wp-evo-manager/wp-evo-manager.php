@@ -33,6 +33,7 @@ require_once WPEM_DIR . 'includes/class-admin-page.php';
 require_once WPEM_DIR . 'includes/class-rest-tree.php';
 require_once WPEM_DIR . 'includes/class-rest-system.php';
 require_once WPEM_DIR . 'includes/class-rest-revisions.php';
+require_once WPEM_DIR . 'includes/class-rest-elements.php';
 
 register_activation_hook( __FILE__, array( 'WpEvoManager\\Welcome', 'on_activate' ) );
 
@@ -46,4 +47,5 @@ add_action( 'plugins_loaded', function () {
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Tree', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_System', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Revisions', 'register_routes' ) );
+	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Elements', 'register_routes' ) );
 } );
