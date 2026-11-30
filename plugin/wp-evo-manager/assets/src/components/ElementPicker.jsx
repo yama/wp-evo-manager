@@ -42,9 +42,9 @@ export default function ElementPicker({ onPick, onClose }) {
         <>
           <Tabs
             tabs={[
-              { id: 'forms', label: 'フォーム', badge: data.forms.length || undefined },
-              { id: 'patterns', label: 'パターン', badge: data.patterns.length || undefined },
               { id: 'shortcodes', label: 'ショートコード', badge: data.shortcodes.length || undefined },
+              { id: 'patterns', label: 'パターン', badge: data.patterns.length || undefined },
+              { id: 'forms', label: 'フォーム', badge: data.forms.length || undefined },
             ]}
             active={tab}
             onChange={(id) => {

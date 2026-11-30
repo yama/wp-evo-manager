@@ -232,7 +232,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			),
 			'urls'       => array(
 				'classic'   => Mode::switch_url( 'classic' ),
-				'logout'    => wp_logout_url( admin_url() ),
+				// wp_logout_url() は HTML 用に & を &amp; にして返すため、JS で使う前に戻す
+				'logout'    => html_entity_decode( wp_logout_url( admin_url() ), ENT_QUOTES, 'UTF-8' ),
 				'profile'   => admin_url( 'profile.php' ),
 				'customize' => current_user_can( 'customize' ) ? admin_url( 'customize.php' ) : '',
 			),

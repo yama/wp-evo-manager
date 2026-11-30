@@ -114,6 +114,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const resRef = useRef(res);
   resRef.current = res;
   const editorApi = useRef(null);
+  // 保存の二重実行を防ぐ（Ctrl+S が本文エディタと画面の両方で拾われる場合など）
+  const savingRef = useRef(false);
 
   const type = res ? res.type : newType;
   const t = postType(type);
@@ -153,7 +155,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         const saved = lsGet(`wpem.editor.${r.id || 'new'}`, '') || lsGet('wpem.editor.default', 'rich');
         setEditorMode(/<!--\s*wp:/.test(r.content) ? 'html' : saved);
       } catch (e) {
-        if (!cancelled) setError(errorMessage(e));
+        if (cancelled) return;
+        const notFound = e && (e.code === 'wpem_not_found' || e.code === 'rest_post_invalid_id' || (e.data && e.data.status === 404));
+        setError(notFound ? 'このリソースは見つかりません。削除された可能性があります。' : errorMessage(e));
       }
     })();
     return () => {
@@ -181,11 +185,25 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         save();
       }
     };
+    const onSaveEvent = () => save();
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    window.addEventListener('wpem:save', onSaveEvent);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('wpem:save', onSaveEvent);
+    };
   });
 
-  if (error) return <EmptyState icon="warning">{error}</EmptyState>;
+  if (error) {
+    return (
+      <EmptyState icon="warning">
+        <p>{error}</p>
+        <p>
+          <a href={href(`list/${newType || 'page'}`)}>一覧へ戻る</a> ／ <a href={href('')}>ホームへ</a>
+        </p>
+      </EmptyState>
+    );
+  }
   if (!res || !t) return <Spinner />;
 
   const set = (patch) => {
@@ -222,11 +240,24 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
   async function save() {
     let cur = resRef.current;
-    if (!cur || saving) return;
+    if (!cur || saving || savingRef.current) return;
     // エディタの最新の内容を反映
     const latest = editorApi.current ? editorApi.current() : undefined;
     if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
+    if (!cur.title.trim()) {
+      const ok = await app.confirm({
+        title: 'タイトルが空です',
+        message: 'タイトルなしで保存しますか？ ツリーや一覧では「(無題)」と表示されます。',
+        okLabel: 'このまま保存',
+      });
+      if (!ok) {
+        const el = document.getElementById('wpem-title');
+        if (el) el.focus();
+        return;
+      }
+    }
     setSaving(true);
+    savingRef.current = true;
     try {
       const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
       const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
@@ -253,6 +284,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       app.toast(errorMessage(e), 'error');
     } finally {
       setSaving(false);
+      savingRef.current = false;
     }
   }
 

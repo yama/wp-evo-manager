@@ -46,23 +46,37 @@ function RichEditor({ id, initial, onChange, apiRef, insertRef }) {
         return ed && !ed.removed ? ed.getContent() : undefined;
       };
     }
+    // wp.editor.initialize() は TinyMCE の設定を自前で組み立てるため、setup に渡した処理が使われないことがある。
+    // そこで TinyMCE 全体の AddEditor イベントで、このエディタのインスタンスに直接つなぐ。
+    const attach = (editor) => {
+      if (!editor || editor.id !== id || editor.wpemAttached) return;
+      editor.wpemAttached = true;
+      // 本文の入力中も Ctrl+S（Cmd+S）で保存できるように（TinyMCE は別の iframe でキーを受け取るため）
+      // （WordPress 同梱の TinyMCE では addShortcut が効かない場合があるため、keydown を直接見る）
+      editor.on('keydown', (e) => {
+        if (!alive || !(e.ctrlKey || e.metaKey) || e.altKey || !(e.key === 's' || e.key === 'S' || e.keyCode === 83)) return;
+        e.preventDefault();
+        onChangeRef.current(editor.getContent());
+        window.dispatchEvent(new CustomEvent('wpem:save'));
+      });
+      editor.on('change input undo redo keyup', () => {
+        if (alive) onChangeRef.current(editor.getContent());
+      });
+      editor.on('init', () => {
+        if (!alive) editor.remove();
+      });
+    };
+    const onAdd = (e) => attach(e.editor);
+    if (window.tinymce) window.tinymce.on('AddEditor', onAdd);
     wp.editor.initialize(id, {
-      tinymce: {
-        ...TINYMCE,
-        init_instance_callback(editor) {
-          if (!alive) editor.remove();
-        },
-        setup(editor) {
-          editor.on('change input undo redo keyup', () => {
-            if (alive) onChangeRef.current(editor.getContent());
-          });
-        },
-      },
+      tinymce: { ...TINYMCE },
       quicktags: false,
-      mediaButtons: !!boot.user.caps.upload_files,
+      mediaButtons: false, // 「メディアを挿入」は共通のツールバーに置く
     });
+    if (window.tinymce) attach(window.tinymce.get(id));
     return () => {
       alive = false;
+      if (window.tinymce) window.tinymce.off('AddEditor', onAdd);
       if (apiRef) apiRef.current = null;
       if (insertRef) insertRef.current = null;
       try {
@@ -134,37 +148,8 @@ function HtmlEditor({ id, initial, onChange, apiRef, insertRef }) {
     };
   }, [id]);
 
-  const insertMedia = () => {
-    const frame = window.wp.media({ title: 'メディアを挿入', multiple: false, button: { text: '挿入' } });
-    frame.on('select', () => {
-      const a = frame.state().get('selection').first().toJSON();
-      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-      const html =
-        a.type === 'image'
-          ? `<img src="${esc(a.sizes && a.sizes.large ? a.sizes.large.url : a.url)}" alt="${esc(a.alt)}" width="${a.sizes && a.sizes.large ? a.sizes.large.width : a.width}" height="${a.sizes && a.sizes.large ? a.sizes.large.height : a.height}" class="wp-image-${a.id}" />`
-          : `<a href="${esc(a.url)}">${esc(a.title || a.filename)}</a>`;
-      if (cmRef.current) {
-        cmRef.current.replaceSelection(html);
-        cmRef.current.focus();
-      } else if (ref.current) {
-        const ta = ref.current;
-        const s = ta.selectionStart;
-        ta.value = ta.value.slice(0, s) + html + ta.value.slice(ta.selectionEnd);
-        onChangeRef.current(ta.value);
-      }
-    });
-    frame.open();
-  };
-
   return (
     <div className="wpem-html-editor">
-      {boot.user.caps.upload_files && window.wp.media && (
-        <div className="wpem-html-editor__bar">
-          <Button icon="admin-media" onClick={insertMedia}>
-            メディアを挿入
-          </Button>
-        </div>
-      )}
       <textarea id={id} ref={ref} className="wpem-content-textarea wpem-code" defaultValue={initial} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
     </div>
   );
@@ -179,6 +164,22 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
   valueRef.current = value;
   const insertRef = useRef(null);
   const [picking, setPicking] = useState(false);
+
+  // メディアライブラリ（WordPress 標準）から選んで、カーソル位置に挿入する。リッチテキスト・HTML の両方で使える
+  const insertMedia = () => {
+    const frame = window.wp.media({ title: 'メディアを挿入', multiple: false, button: { text: '挿入' } });
+    frame.on('select', () => {
+      const a = frame.state().get('selection').first().toJSON();
+      const esc = (x) => String(x || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      const size = a.sizes && a.sizes.large ? a.sizes.large : a;
+      const html =
+        a.type === 'image'
+          ? `<img src="${esc(size.url)}" alt="${esc(a.alt)}" width="${size.width}" height="${size.height}" class="wp-image-${a.id}" />`
+          : `<a href="${esc(a.url)}">${esc(a.title || a.filename)}</a>`;
+      if (insertRef.current) insertRef.current(html);
+    });
+    frame.open();
+  };
   const isBlock = /<!--\s*wp:/.test(value || '');
 
   return (
@@ -194,6 +195,11 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
           HTML 直接編集
         </label>
         <span className="wpem-spacer" />
+        {boot.user.caps.upload_files && window.wp.media && (
+          <Button icon="admin-media" onClick={insertMedia}>
+            メディアを挿入
+          </Button>
+        )}
         <Button icon="screenoptions" onClick={() => setPicking(true)}>
           エレメントを挿入
         </Button>

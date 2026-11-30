@@ -55,6 +55,16 @@ export default function Plugins() {
   const visible = (plugins || []).filter((p) => (filter === 'all' ? true : filter === 'active' ? p.status !== 'inactive' : p.status === 'inactive'));
 
   const setStatus = async (p, status) => {
+    // 無効化は公開サイトの機能（フォーム・SEO など）も止めるため、確認してから行う
+    if (status === 'inactive') {
+      const ok = await app.confirm({
+        title: 'プラグインを無効化',
+        message: `「${decodeEntities(p.name)}」を無効化します。このプラグインの機能は公開サイトでも止まります（設定は残ります）。`,
+        okLabel: '無効化する',
+        danger: true,
+      });
+      if (!ok) return;
+    }
     setBusyId(p.plugin);
     try {
       await api({ path: pluginPath(p.plugin), method: 'PUT', data: { status } });

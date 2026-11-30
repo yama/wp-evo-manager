@@ -272,15 +272,20 @@ export default function Tree() {
           if (!(await app.confirm({ title: 'ゴミ箱へ移動', message: `「${node.title || '(無題)'}」をゴミ箱へ移動しますか？子リソースはそのまま残ります。`, okLabel: 'ゴミ箱へ移動', danger: true }))) return undefined;
           await api({ path, method: 'DELETE' });
           app.toast('ゴミ箱へ移動しました。「ゴミ箱を表示」で確認・復元できます。', 'success');
+          // 編集中のリソースなら、ゴミ箱にある状態で読み込み直す（古い状態のまま保存されないように）
+          if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
           return refreshParents(node.type, [node.parent]);
         case 'untrash':
           await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: node.id } });
           app.toast('復元しました。', 'success');
+          if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
           return refreshParents(node.type, [node.parent]);
         case 'delete':
           if (!(await app.confirm({ title: '完全に削除', message: `「${node.title || '(無題)'}」を完全に削除します。この操作は取り消せません。`, okLabel: '完全に削除', danger: true }))) return undefined;
           await api({ path: qs(path, { force: true }), method: 'DELETE' });
           app.toast('完全に削除しました。', 'success');
+          // 編集中のリソースなら一覧へ移る
+          if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`list/${node.type}`), { force: true });
           return refreshParents(node.type, [node.parent]);
         case 'front':
           await api({ path: '/wpem/v1/settings', method: 'POST', data: { show_on_front: 'page', page_on_front: node.id } });

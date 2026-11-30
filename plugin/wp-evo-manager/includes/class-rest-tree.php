@@ -66,7 +66,8 @@ class Rest_Tree {
 			'methods'             => 'GET',
 			'callback'            => array( __CLASS__, 'path' ),
 			'permission_callback' => function ( $req ) {
-				return current_user_can( 'edit_post', (int) $req['id'] );
+				// 存在しない（削除された）ものは、権限エラーではなく 404 を返す（callback 側）
+				return ! get_post( (int) $req['id'] ) ? current_user_can( 'edit_posts' ) : current_user_can( 'edit_post', (int) $req['id'] );
 			},
 		) );
 
