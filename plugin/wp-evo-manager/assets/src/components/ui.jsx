@@ -146,17 +146,44 @@ export function Checkbox({ checked, onChange, label, ...rest }) {
   );
 }
 
+/** 表示するページ番号（先頭・末尾・現在の前後 2 ページ。間は「…」） */
+function pageWindow(page, pages) {
+  const set = new Set([1, pages, page - 2, page - 1, page, page + 1, page + 2].filter((n) => n >= 1 && n <= pages));
+  const nums = [...set].sort((a, b) => a - b);
+  const out = [];
+  nums.forEach((n, i) => {
+    if (i > 0 && n - nums[i - 1] > 1) out.push('…');
+    out.push(n);
+  });
+  return out;
+}
+
 export function Pagination({ page, pages, onChange, total }) {
-  if (pages <= 1) return total !== undefined ? <div className="wpem-pagination"><span className="wpem-muted">{total} 件</span></div> : null;
+  if (pages <= 1) return total ? <div className="wpem-pagination"><span className="wpem-muted">{total} 件</span></div> : null;
   return (
-    <div className="wpem-pagination">
-      <span className="wpem-muted">{total !== undefined ? `${total} 件 ` : ''}</span>
+    <nav className="wpem-pagination" aria-label="ページ送り">
+      <span className="wpem-muted wpem-pagination__total">{total !== undefined ? `${total} 件` : ''}</span>
       <Button icon="arrow-left-alt2" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="前のページ" />
-      <span>
-        {page} / {pages}
-      </span>
+      {pageWindow(page, pages).map((n, i) =>
+        n === '…' ? (
+          <span key={`gap${i}`} className="wpem-pagination__gap" aria-hidden="true">
+            …
+          </span>
+        ) : (
+          <button
+            key={n}
+            type="button"
+            className={`wpem-pagination__num ${n === page ? 'is-current' : ''}`}
+            aria-current={n === page ? 'page' : undefined}
+            aria-label={`${n} ページ目`}
+            onClick={() => n !== page && onChange(n)}
+          >
+            {n}
+          </button>
+        )
+      )}
       <Button icon="arrow-right-alt2" disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label="次のページ" />
-    </div>
+    </nav>
   );
 }
 
@@ -198,9 +225,24 @@ export function Toasts({ items, onDismiss }) {
   return (
     <div className="wpem-toasts" aria-live="polite">
       {items.map((t) => (
-        <div key={t.id} className={`wpem-toast wpem-toast--${t.type}`} onClick={() => onDismiss(t.id)}>
+        <div key={t.id} className={`wpem-toast wpem-toast--${t.type}`} role={t.type === 'error' ? 'alert' : 'status'}>
           <Icon name={t.type === 'error' ? 'warning' : t.type === 'success' ? 'yes-alt' : 'info'} />
-          <span>{t.message}</span>
+          <span className="wpem-toast__message">{t.message}</span>
+          {t.action && (
+            <button
+              type="button"
+              className="wpem-toast__action"
+              onClick={() => {
+                onDismiss(t.id);
+                t.action.onClick();
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
+          <button type="button" className="wpem-toast__close" aria-label="閉じる" onClick={() => onDismiss(t.id)}>
+            <Icon name="no-alt" />
+          </button>
         </div>
       ))}
     </div>

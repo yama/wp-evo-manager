@@ -83,7 +83,8 @@ function App() {
         dirtyRef.current = false;
       }
       lastHashRef.current = window.location.hash;
-      setRoute(parseHash(window.location.hash));
+      // seq: 同じ URL への移動でも画面を作り直す（一覧のページ番号は replaceState で URL に書くため）
+      setRoute({ ...parseHash(window.location.hash), seq: Date.now() });
       setPick(null);
     };
     const onBeforeUnload = (e) => {
@@ -100,10 +101,14 @@ function App() {
     };
   }, []);
 
-  const toast = useCallback((message, type = 'info') => {
+  /**
+   * 通知。options.action = { label, onClick } で「元に戻す」などの操作ボタンを付けられる（その場合は長めに表示）。
+   */
+  const toast = useCallback((message, type = 'info', options = {}) => {
     const id = Date.now() + Math.random();
-    setToasts((list) => [...list, { id, message, type }]);
-    window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), type === 'error' ? 8000 : 3500);
+    setToasts((list) => [...list, { id, message, type, action: options.action }]);
+    const ms = options.action ? 9000 : type === 'error' ? 8000 : 3500;
+    window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), ms);
   }, []);
 
   const confirm = useCallback(

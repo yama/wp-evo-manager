@@ -39,7 +39,7 @@ test.describe('エレメント', () => {
     await page.locator('.wpem-picker__search input').fill('gallery');
     await page.locator('.wpem-picker__item', { hasText: 'gallery' }).first().click();
     await expect(page.locator('.wpem-content-editor .CodeMirror')).toContainText('[gallery]');
-    await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+    await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
     const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
     created.push(id);

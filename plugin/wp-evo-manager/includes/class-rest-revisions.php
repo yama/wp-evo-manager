@@ -72,10 +72,19 @@ class Rest_Revisions {
 			return rest_ensure_response( array( 'supported' => false, 'revisions' => array() ) );
 		}
 
-		$current = self::length( $post->post_content );
-		$out     = array();
-		$latest  = true;
-		foreach ( wp_get_post_revisions( $post->ID, array( 'order' => 'DESC', 'orderby' => 'date ID' ) ) as $rev ) {
+		$current   = self::length( $post->post_content );
+		$out       = array();
+		$latest    = true;
+		$revisions = wp_get_post_revisions( $post->ID, array( 'order' => 'DESC', 'orderby' => 'date ID' ) );
+		// 比較の相手にする「現在の内容」のリビジョン（最新の、自動保存でないもの）
+		$current_rev = 0;
+		foreach ( $revisions as $r ) {
+			if ( ! wp_is_post_autosave( $r ) ) {
+				$current_rev = $r->ID;
+				break;
+			}
+		}
+		foreach ( $revisions as $rev ) {
 			$autosave = (bool) wp_is_post_autosave( $rev );
 			// WordPress は保存のたびに現在の内容と同じリビジョンを作るため、最新のリビジョン（自動保存以外）は現在の内容
 			$is_current = ! $autosave && $latest
@@ -91,8 +100,11 @@ class Rest_Revisions {
 				'autosave'    => $autosave,
 				'current'     => $is_current,
 				'length'      => self::length( $rev->post_content ),
-				// モーダル用のコンパクト表示（見出し・通知を隠す。class-mode.php の print_embed_support）
-				'compare_url' => admin_url( 'revision.php?revision=' . $rev->ID . '&wpem_embed=compact' ),
+				// 比較は「このリビジョン → 現在の内容」。現在の内容そのものは「ひとつ前 → 現在」。
+				// wpem_embed=compact はモーダル用の表示（見出し・通知を隠す。class-mode.php の print_embed_support）
+				'compare_url' => ( $current_rev && $rev->ID !== $current_rev )
+					? admin_url( 'revision.php?from=' . $rev->ID . '&to=' . $current_rev . '&wpem_embed=compact' )
+					: admin_url( 'revision.php?revision=' . $rev->ID . '&wpem_embed=compact' ),
 			);
 		}
 

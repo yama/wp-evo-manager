@@ -111,6 +111,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const [dateTouched, setDateTouched] = useState(false);
   const [editorMode, setEditorMode] = useState('rich');
   const [revisionCount, setRevisionCount] = useState(0);
+  const [dirty, setDirtyState] = useState(false);
+  const markDirty = (v) => {
+    setDirtyState(v);
+    app.setDirty(v);
+  };
   const resRef = useRef(res);
   resRef.current = res;
   const editorApi = useRef(null);
@@ -177,6 +182,15 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       .catch(() => setParentTitle(`ID ${res.parent}`));
   }, [res && res.parent, type]);
 
+  // ブラウザのタブのタイトルにも未保存を表示
+  useEffect(() => {
+    const base = document.title.replace(/^● /, '');
+    document.title = dirty ? `● ${base}` : base;
+    return () => {
+      document.title = document.title.replace(/^● /, '');
+    };
+  }, [dirty]);
+
   // Ctrl+S / Cmd+S で保存
   useEffect(() => {
     const onKey = (e) => {
@@ -208,7 +222,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
   const set = (patch) => {
     setRes((r) => ({ ...r, ...patch }));
-    app.setDirty(true);
+    markDirty(true);
   };
   const supports = (f) => t.supports.includes(f);
   const trashed = res.status === 'trash';
@@ -238,8 +252,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     return d;
   };
 
-  async function save() {
+  async function save(overrides = {}) {
     let cur = resRef.current;
+    if (cur && overrides.status) cur = { ...cur, status: overrides.status };
     if (!cur || saving || savingRef.current) return;
     // エディタの最新の内容を反映
     const latest = editorApi.current ? editorApi.current() : undefined;
@@ -263,7 +278,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
       const next = fromRest(saved, t);
       next.builder = cur.builder || '';
-      app.setDirty(false);
+      markDirty(false);
       setDateTouched(false);
       lsSet(`wpem.editor.${next.id}`, editorMode);
       app.toast(next.status === 'future' ? `予約しました（${formatDate(next.date)} に公開）。` : '保存しました。', 'success');
@@ -304,7 +319,21 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     if (!(await app.confirm({ title: 'ゴミ箱へ移動', message: `「${res.title || '(無題)'}」をゴミ箱へ移動しますか？`, okLabel: 'ゴミ箱へ移動', danger: true }))) return;
     try {
       await api({ path: `${typePath(res.type)}/${res.id}`, method: 'DELETE' });
-      app.toast('ゴミ箱へ移動しました。', 'success');
+      const trashed = { id: res.id, type: res.type, parent: res.parent };
+      app.toast(`「${res.title || '(無題)'}」をゴミ箱へ移動しました。`, 'success', {
+        action: {
+          label: '元に戻す',
+          onClick: async () => {
+            try {
+              await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: trashed.id } });
+              app.refreshTree({ type: trashed.type, parents: [trashed.parent] });
+              app.navigate(href(`resource/${trashed.id}`), { force: true });
+            } catch (e2) {
+              app.toast(errorMessage(e2), 'error');
+            }
+          },
+        },
+      });
       app.refreshTree({ type: res.type, parents: [res.parent] });
       app.navigate(href(`list/${res.type}`), { force: true });
     } catch (e) {
@@ -347,6 +376,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     frame.open();
   };
 
+  // 下書き・レビュー待ち（新規を含む）なら「公開」が主な操作。公開日時が未来なら「予約公開」
+  const unpublished = ['draft', 'pending', 'auto-draft'].includes(res.status);
+  const scheduled = !!(res.date && (res.date_gmt || dateTouched) && new Date(res.date) > new Date());
   const previewUrl = res.link ? (res.status === 'publish' ? res.link : `${res.link}${res.link.includes('?') ? '&' : '?'}preview=true`) : '';
   const statusOptions = [
     { value: 'draft', label: '下書き' },
@@ -381,9 +413,27 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   return (
     <div className="wpem-screen wpem-edit">
       <ScreenHeader title={isNew ? `${t.singular || t.label}の新規作成` : res.title || '(無題)'} icon={t.icon} sub={isNew ? t.label : `${t.label} / ID: ${res.id}`}>
+        {dirty && (
+          <span className="wpem-dirty" role="status">
+            <span className="wpem-dirty__dot" aria-hidden="true" />
+            未保存の変更があります
+          </span>
+        )}
         <div className="wpem-save-group">
-          <Button variant="primary" icon="saved" onClick={save} busy={saving} disabled={trashed} title="保存（Ctrl+S）">
-            保存
+          {unpublished && t.caps.publish && (
+            <Button icon="edit" onClick={() => save()} busy={saving} disabled={trashed} title="下書きとして保存（Ctrl+S）">
+              {res.status === 'pending' ? 'レビュー待ちのまま保存' : '下書き保存'}
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            icon={unpublished && t.caps.publish ? (scheduled ? 'clock' : 'visibility') : 'saved'}
+            onClick={() => (unpublished && t.caps.publish ? save({ status: 'publish' }) : save())}
+            busy={saving}
+            disabled={trashed}
+            title={unpublished && t.caps.publish ? '公開する' : '保存（Ctrl+S）'}
+          >
+            {unpublished && t.caps.publish ? (scheduled ? '予約公開' : '公開') : isNew ? '保存' : '更新'}
           </Button>
           <span className="wpem-and">＋</span>
           <select

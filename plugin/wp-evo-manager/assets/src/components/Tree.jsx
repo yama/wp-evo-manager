@@ -271,7 +271,21 @@ export default function Tree() {
         case 'trash':
           if (!(await app.confirm({ title: 'ゴミ箱へ移動', message: `「${node.title || '(無題)'}」をゴミ箱へ移動しますか？子リソースはそのまま残ります。`, okLabel: 'ゴミ箱へ移動', danger: true }))) return undefined;
           await api({ path, method: 'DELETE' });
-          app.toast('ゴミ箱へ移動しました。「ゴミ箱を表示」で確認・復元できます。', 'success');
+          app.toast(`「${node.title || '(無題)'}」をゴミ箱へ移動しました。`, 'success', {
+            action: {
+              label: '元に戻す',
+              onClick: async () => {
+                try {
+                  await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: node.id } });
+                  refreshParents(node.type, [node.parent]);
+                  if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
+                  app.toast('ゴミ箱から戻しました。', 'info');
+                } catch (e2) {
+                  app.toast(errorMessage(e2), 'error');
+                }
+              },
+            },
+          });
           // 編集中のリソースなら、ゴミ箱にある状態で読み込み直す（古い状態のまま保存されないように）
           if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
           return refreshParents(node.type, [node.parent]);
@@ -392,6 +406,12 @@ export default function Tree() {
     onDragEnd();
     if (!src || !d) return;
     const newParent = d.pos === 'inside' ? d.id : target.parent;
+    // 元の位置（同じ親の中の次・前の兄弟）。「元に戻す」で使う
+    const siblings = (cacheRef.current[keyOf(src.type, src.parent)] || { nodes: [] }).nodes;
+    const at = siblings.findIndex((n) => n.id === src.id);
+    const next = at >= 0 ? siblings[at + 1] : null;
+    const prev = at > 0 ? siblings[at - 1] : null;
+    const back = next ? { target: next.id, position: 'before' } : prev ? { target: prev.id, position: 'after' } : { target: src.parent, position: 'inside' };
     try {
       await api({ path: '/wpem/v1/tree/move', method: 'POST', data: { id: src.id, target: d.id, position: d.pos } });
       if (d.pos === 'inside' && d.id) {
@@ -415,7 +435,20 @@ export default function Tree() {
         }
       });
       refreshParents(src.type, parents);
-      app.toast(`「${src.title}」を移動しました。`, 'success');
+      app.toast(`「${src.title}」を移動しました。`, 'success', {
+        action: {
+          label: '元に戻す',
+          onClick: async () => {
+            try {
+              await api({ path: '/wpem/v1/tree/move', method: 'POST', data: { id: src.id, ...back } });
+              refreshParents(src.type, parents);
+              app.toast('移動を取り消しました。', 'info');
+            } catch (e2) {
+              app.toast(errorMessage(e2), 'error');
+            }
+          },
+        },
+      });
     } catch (err) {
       app.toast(errorMessage(err), 'error');
     }

@@ -1918,3 +1918,92 @@ tr:focus-within .wpem-row-actions {
 .wpem-collapsible__body > .wpem-field:last-child {
   border-bottom: 0;
 }
+
+/* 通知の操作ボタン（元に戻す）と閉じるボタン */
+.wpem-toast {
+  align-items: center;
+  cursor: default;
+}
+.wpem-toast__message {
+  flex: 1;
+}
+.wpem-toast__action {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--wpem-radius);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wpem-toast__action:hover,
+.wpem-toast__action:focus-visible {
+  background: rgba(255, 255, 255, 0.15);
+}
+.wpem-toast__close {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+.wpem-toast__close .dashicons {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+/* 未保存の変更 */
+.wpem-dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wpem-warning);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wpem-dirty__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d98a00;
+}
+
+/* ページ番号 */
+.wpem-pagination__total {
+  margin-right: 4px;
+}
+.wpem-pagination__num {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--wpem-radius);
+  background: none;
+  color: var(--wpem-text);
+  font: inherit;
+  cursor: pointer;
+}
+.wpem-pagination__num:hover {
+  border-color: var(--wpem-border-strong);
+  background: var(--wpem-surface);
+}
+.wpem-pagination__num.is-current {
+  border-color: var(--wpem-primary);
+  background: var(--wpem-primary);
+  color: #fff;
+  font-weight: 600;
+  cursor: default;
+}
+.wpem-pagination__gap {
+  color: var(--wpem-muted);
+}
+
+/* リビジョン表: 操作ボタンの列位置をそろえる */
+.wpem-revisions .wpem-col-actions {
+  text-align: left !important;
+}

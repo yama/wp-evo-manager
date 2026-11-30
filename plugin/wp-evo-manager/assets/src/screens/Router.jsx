@@ -52,7 +52,7 @@ export default function Router({ route }) {
     case 'new':
       return <ResourceEdit key={`n${parts[0]}${query.parent || ''}${route.seq || ""}`} type={parts[0]} parent={parseInt(query.parent || '0', 10)} />;
     case 'list':
-      return <ResourceList key={`${parts[0]}${query.parent || ''}`} type={parts[0]} parent={query.parent ? parseInt(query.parent, 10) : undefined} query={query} />;
+      return <ResourceList key={`${parts[0]}${query.parent || ''}-${route.seq || ''}`} type={parts[0]} parent={query.parent ? parseInt(query.parent, 10) : undefined} query={query} />;
     case 'media':
       return <Media query={query} />;
     case 'users':

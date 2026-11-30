@@ -39,7 +39,7 @@ test.describe('他プラグインとの共存', () => {
       await expect(page.locator('.wpem-content-editor')).toHaveCount(0);
       // タイトルなどは保存でき、本文は変わらない
       await page.locator('#wpem-title').fill('Ctx-elementor 改');
-      await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+      await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
       await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
       const saved = await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` });
       expect(saved.title.raw).toBe('Ctx-elementor 改');

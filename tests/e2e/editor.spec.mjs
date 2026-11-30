@@ -22,7 +22,7 @@ test.describe('リソース編集', () => {
     await page.keyboard.insertText(html);
     // CDP の insertText（貼り付け相当）は CodeMirror への反映が遅れるため、反映を待つ
     await expect(cm).toContainText('こんにちは');
-    await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+    await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
     const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
     created.push(id);
@@ -68,7 +68,7 @@ test.describe('リソース編集', () => {
     await expect(page.locator('.wpem-tree-pick')).toBeVisible();
     await treeNode(page, parent.title.raw).locator('.wpem-node__label').click();
     await expect(page.locator('.wpem-parent-field__value')).toContainText(parent.title.raw);
-    await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+    await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
     await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
     expect((await rest(page, { path: `/wp/v2/pages/${child.id}?context=edit` })).parent).toBe(parent.id);
   });
@@ -77,14 +77,15 @@ test.describe('リソース編集', () => {
     await openManager(page, 'new/post');
     const title = unique('Post');
     await page.locator('#wpem-title').fill(title);
-    await page.locator('.wpem-tab', { hasText: '公開設定' }).click();
-    await page.locator('#wpem-status').selectOption('publish');
+    // 下書き（新規）のときは、見出しの帯の主ボタンが「公開」になる
+    await expect(page.locator('.wpem-btn--primary', { hasText: '公開' })).toBeVisible();
+    await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toBeVisible();
     await page.locator('.wpem-tab', { hasText: '分類' }).click();
     await page.locator('.wpem-check', { hasText: 'ニュース' }).locator('input').check();
     await page.locator('.wpem-tags__input').fill('E2Eタグ');
     await page.keyboard.press('Enter');
     await expect(page.locator('.wpem-tag', { hasText: 'E2Eタグ' })).toBeVisible();
-    await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+    await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
     const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
     const saved = await rest(page, { path: `/wp/v2/posts/${id}?context=edit` });
@@ -98,7 +99,7 @@ test.describe('リソース編集', () => {
     await openManager(page, 'new/page');
     await page.locator('.wpem-after-save').selectOption('new');
     await page.locator('#wpem-title').fill(unique('After'));
-    await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+    await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
     await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
     await expect(page).toHaveURL(/#\/new\/page/);
     await expect(page.locator('#wpem-title')).toHaveValue('');

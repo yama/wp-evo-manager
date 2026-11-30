@@ -22,9 +22,17 @@ export default function ResourceList({ type, parent, query }) {
   const app = useApp();
   const t = postType(type);
   const [status, setStatus] = useState(query.status || 'any');
-  const [search, setSearch] = useState('');
-  const [searchInput, setSearchInput] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(query.s || '');
+  const [searchInput, setSearchInput] = useState(query.s || '');
+  const [page, setPage] = useState(Math.max(1, parseInt(query.page || '1', 10) || 1));
+
+  // ページ・状態・検索を URL に残す（編集画面から戻ったときに同じ一覧を表示するため）。
+  // 画面の切り替えは起こさないよう、履歴の置き換えだけを行う。
+  useEffect(() => {
+    const q = { parent, status: status !== 'any' ? status : '', s: search, page: page > 1 ? page : '' };
+    const next = href(`list/${type}`, q);
+    if (window.location.hash !== next) window.history.replaceState(null, '', next);
+  }, [type, parent, status, search, page]);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState([]);

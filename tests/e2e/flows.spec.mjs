@@ -1,0 +1,97 @@
+// 操作の流れの改善（段階 2）: 公開ボタン・未保存の表示・元に戻す・一覧のページ保持・リビジョン比較
+import { test, expect } from '@playwright/test';
+import { openManager, rest, createPage, deletePages, ensurePagesExpanded, treeNode, unique } from './helpers.mjs';
+
+test.describe('操作の流れ', () => {
+  const created = [];
+  test.afterEach(async ({ page }) => {
+    await deletePages(page, created.splice(0));
+  });
+
+  test('下書きは「公開」と「下書き保存」を出し、「公開」で公開される', async ({ page }) => {
+    await openManager(page, 'new/page');
+    await page.locator('#wpem-title').fill(unique('HTML'));
+    await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toBeVisible();
+    await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
+    await expect(page).toHaveURL(/#\/resource\/\d+/);
+    const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    created.push(id);
+    expect((await rest(page, { path: `/wp/v2/pages/${id}?context=edit` })).status).toBe('publish');
+    // 公開済みは「更新」になり、「下書き保存」は出ない
+    await expect(page.locator('.wpem-btn--primary', { hasText: '更新' })).toBeVisible();
+    await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toHaveCount(0);
+  });
+
+  test('編集すると「未保存の変更があります」を表示し、保存すると消える', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Rich'));
+    created.push(p.id);
+    await openManager(page, `resource/${p.id}`);
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    await page.locator('#wpem-title').fill(`${p.title.raw} 改`);
+    await expect(page.locator('.wpem-dirty')).toContainText('未保存の変更があります');
+    await expect.poll(() => page.title()).toMatch(/^● /);
+    await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    await expect.poll(() => page.title()).not.toMatch(/^● /);
+  });
+
+  test('ドラッグ＆ドロップの移動を「元に戻す」で取り消せる', async ({ page }) => {
+    await openManager(page);
+    const a = await createPage(page, unique('DnD-A'), { menu_order: 90 });
+    const b = await createPage(page, unique('DnD-B'), { menu_order: 91 });
+    created.push(a.id, b.id);
+    await page.reload();
+    await ensurePagesExpanded(page);
+    await treeNode(page, a.title.raw).dragTo(treeNode(page, b.title.raw));
+    const toast = page.locator('.wpem-toast', { hasText: '移動しました' });
+    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).parent).toBe(b.id);
+    await toast.locator('.wpem-toast__action', { hasText: '元に戻す' }).click();
+    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).parent).toBe(0);
+  });
+
+  test('ゴミ箱への移動を「元に戻す」で取り消せる', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Ctx'));
+    created.push(p.id);
+    await page.reload();
+    await ensurePagesExpanded(page);
+    await treeNode(page, p.title.raw).click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱へ移動' }).click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).status).toBe('trash');
+    await page.locator('.wpem-toast', { hasText: 'ゴミ箱へ移動しました' }).locator('.wpem-toast__action').click();
+    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).status).toBe('publish');
+    await expect(treeNode(page, p.title.raw)).toBeVisible();
+  });
+
+  test('一覧はページ番号で移動でき、編集から戻っても同じページを表示する', async ({ page }) => {
+    await openManager(page, 'list/post');
+    await expect(page.locator('.wpem-table tbody tr').first()).toBeVisible();
+    const pager = page.locator('.wpem-pagination').last();
+    test.skip(!(await pager.locator('.wpem-pagination__num').count()), '投稿が 1 ページに収まる（./bin/setup.sh で過去の投稿を投入してください）');
+    await pager.locator('.wpem-pagination__num', { hasText: /^2$/ }).click();
+    await expect(page).toHaveURL(/#\/list\/post\?page=2/);
+    await expect(pager.locator('.wpem-pagination__num.is-current')).toHaveText('2');
+    const first = page.locator('.wpem-table tbody tr').first().locator('.wpem-title-link');
+    const title = await first.textContent();
+    await first.click();
+    await expect(page.locator('#wpem-title')).toHaveValue(title.trim());
+    await page.goBack();
+    await expect(page).toHaveURL(/page=2/);
+    await expect(page.locator('.wpem-pagination').last().locator('.wpem-pagination__num.is-current')).toHaveText('2');
+  });
+
+  test('リビジョンの「比較」は現在の内容との差分を開く', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Rich'), { content: '<p>a</p>' });
+    created.push(p.id);
+    await rest(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { content: '<p>b</p>' } });
+    await rest(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { content: '<p>c</p>' } });
+    const r = await rest(page, { path: `/wpem/v1/revisions?post=${p.id}` });
+    const current = r.revisions.find((x) => x.current);
+    const older = r.revisions.find((x) => !x.current && !x.autosave);
+    expect(older.compare_url).toContain(`from=${older.id}`);
+    expect(older.compare_url).toContain(`to=${current.id}`);
+  });
+});
