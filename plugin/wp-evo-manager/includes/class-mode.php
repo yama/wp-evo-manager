@@ -322,14 +322,30 @@ class Mode {
 	 * Evo 管理画面の iframe に読み込まれた標準画面から、管理メニュー・管理バーを隠す。
 	 */
 	public static function print_embed_support() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 表示の切り替えのみ
+		$embed = isset( $_GET['wpem_embed'] ) ? sanitize_key( wp_unslash( $_GET['wpem_embed'] ) ) : '';
+		// iframe からの読み込みはサーバー側でも判定する（Sec-Fetch-Dest）。JS の判定は予備。
+		$classes = array();
+		if ( $embed || ( 'evo' === self::get_mode() && self::is_iframe_request() ) ) {
+			$classes[] = 'wpem-embedded';
+		}
+		// compact: モーダルで使う画面（リビジョンの比較など）。見出し・通知など本題以外も隠す。
+		if ( 'compact' === $embed ) {
+			$classes[] = 'wpem-compact';
+		}
 		?>
 <script>
-(function(){try{if(window.top!==window.self&&window.top.wpemManager){document.documentElement.className+=' wpem-embedded';}}catch(e){}})();
+(function(){var c=<?php echo wp_json_encode( $classes ); ?>;try{if(window.top!==window.self&&window.top.wpemManager&&c.indexOf('wpem-embedded')<0){c.push('wpem-embedded');}}catch(e){}if(c.length){document.documentElement.className+=' '+c.join(' ');}})();
 </script>
 <style>
-html.wpem-embedded #wpadminbar,html.wpem-embedded #adminmenumain,html.wpem-embedded #wpfooter,html.wpem-embedded #screen-meta-links{display:none!important}
+html.wpem-embedded #wpadminbar,html.wpem-embedded #adminmenumain,html.wpem-embedded #wpfooter,html.wpem-embedded #screen-meta-links,html.wpem-embedded #dolly{display:none!important}
 html.wpem-embedded #wpcontent,html.wpem-embedded #wpfooter{margin-left:0!important}
 html.wpem-embedded.wp-toolbar{padding-top:0!important}
+html.wpem-compact #wpbody-content .notice,html.wpem-compact #wpbody-content .update-nag,html.wpem-compact #wpbody-content .error,html.wpem-compact #wpbody-content .updated,html.wpem-compact .wrap>h1,html.wpem-compact .wrap>a{display:none!important}
+html.wpem-compact #wpcontent{padding-left:16px!important;padding-right:16px}
+html.wpem-compact #wpbody-content{padding-top:0}
+html.wpem-compact .wrap{margin-top:4px}
+html.wpem-compact .revisions-control-frame{margin-top:0}
 </style>
 		<?php
 	}

@@ -91,7 +91,8 @@ class Rest_Revisions {
 				'autosave'    => $autosave,
 				'current'     => $is_current,
 				'length'      => self::length( $rev->post_content ),
-				'compare_url' => admin_url( 'revision.php?revision=' . $rev->ID ),
+				// モーダル用のコンパクト表示（見出し・通知を隠す。class-mode.php の print_embed_support）
+				'compare_url' => admin_url( 'revision.php?revision=' . $rev->ID . '&wpem_embed=compact' ),
 			);
 		}
 
