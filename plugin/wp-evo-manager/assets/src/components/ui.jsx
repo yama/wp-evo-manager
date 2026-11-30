@@ -66,6 +66,44 @@ export function Tabs({ tabs, active, onChange }) {
   );
 }
 
+/**
+ * 畳める項目グループ（MODX の <details> による項目グループにならう）。
+ * 開閉状態はブラウザごとに記憶する。畳んでいる間は summary（現在の値の要約）を見出しの横に表示する。
+ */
+export function Collapsible({ id, title, summary, defaultOpen = false, children }) {
+  const key = `wpem.collapse.${id}`;
+  const [open, setOpen] = useState(() => {
+    try {
+      const v = window.localStorage.getItem(key);
+      return v === null ? defaultOpen : v === '1';
+    } catch (e) {
+      return defaultOpen;
+    }
+  });
+  const toggle = () => {
+    setOpen((v) => {
+      try {
+        window.localStorage.setItem(key, v ? '0' : '1');
+      } catch (e) {
+        /* noop */
+      }
+      return !v;
+    });
+  };
+  return (
+    <div className={`wpem-collapsible ${open ? 'is-open' : ''}`}>
+      <button type="button" className="wpem-collapsible__head" aria-expanded={open} aria-controls={`wpem-collapse-${id}`} onClick={toggle}>
+        <Icon name={open ? 'arrow-down-alt2' : 'arrow-right-alt2'} />
+        <span className="wpem-collapsible__title">{title}</span>
+        {!open && summary && <span className="wpem-collapsible__summary">{summary}</span>}
+      </button>
+      <div id={`wpem-collapse-${id}`} className="wpem-collapsible__body" hidden={!open}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** ラベル付きの入力行。 */
 export function Field({ label, help, children, wide, htmlFor }) {
   return (

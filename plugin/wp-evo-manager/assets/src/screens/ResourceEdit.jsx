@@ -7,7 +7,7 @@
  */
 import { api, boot, postType, typePath, qs, errorMessage, rendered, STATUS_LABELS, formatDate } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
-import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, Spinner, EmptyState, StatusBadge } from '../components/ui';
+import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, Spinner, EmptyState, StatusBadge, Collapsible } from '../components/ui';
 import ContentEditor from '../components/ContentEditor';
 import TermsField from '../components/TermsField';
 import RevisionsPanel from '../components/RevisionsPanel';
@@ -328,6 +328,17 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     ...(trashed ? [{ value: 'trash', label: 'ゴミ箱' }] : []),
   ];
 
+  const templateName = res.template ? (t.templates.find((x) => x.file === res.template) || { name: res.template }).name : 'デフォルトテンプレート';
+  const attributesSummary = [
+    `スラッグ: ${res.slug || res.generated_slug || '（自動）'}`,
+    supports('excerpt') ? (res.excerpt ? '抜粋あり' : '抜粋なし') : '',
+    t.templates.length > 0 ? templateName : '',
+    t.hierarchical ? `親: ${parentTitle}` : '',
+    t.hierarchical || supports('page-attributes') ? `並び順 ${res.menu_order}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ・ ');
+
   const tabs = [
     { id: 'general', label: '一般' },
     { id: 'settings', label: '公開設定' },
@@ -409,41 +420,44 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           <Field label="タイトル" htmlFor="wpem-title">
             <TextInput id="wpem-title" className="wpem-input wpem-input--title" value={res.title} onChange={(v) => set({ title: v })} placeholder="タイトルを入力" />
           </Field>
-          <Field label="スラッグ" help="URL に使われる名前（MODX のエイリアス）。空欄ならタイトルから自動生成されます。" htmlFor="wpem-slug">
-            <TextInput id="wpem-slug" value={res.slug} onChange={(v) => set({ slug: v })} placeholder={res.generated_slug || ''} />
-          </Field>
-          {supports('excerpt') && (
-            <Field label="抜粋" help="一覧や検索結果、meta description などに使われる要約。" htmlFor="wpem-excerpt">
-              <textarea id="wpem-excerpt" className="wpem-input" rows={3} value={res.excerpt} onChange={(e) => set({ excerpt: e.target.value })} />
+          {/* 頻繁には変えない項目は畳む。畳んでいる間も現在の値を 1 行で見せる */}
+          <Collapsible id="attributes" title={t.hierarchical ? 'ページ属性' : '詳細'} summary={attributesSummary}>
+            <Field label="スラッグ" help="URL に使われる名前（MODX のエイリアス）。空欄ならタイトルから自動生成されます。" htmlFor="wpem-slug">
+              <TextInput id="wpem-slug" value={res.slug} onChange={(v) => set({ slug: v })} placeholder={res.generated_slug || ''} />
             </Field>
-          )}
-          {t.templates.length > 0 && (
-            <Field label="テンプレート" htmlFor="wpem-template">
-              <Select id="wpem-template" value={res.template} onChange={(v) => set({ template: v })} options={[{ value: '', label: 'デフォルトテンプレート' }, ...t.templates.map((x) => ({ value: x.file, label: x.name }))]} />
-            </Field>
-          )}
-          {t.hierarchical && (
-            <Field label="親リソース" help="「ツリーから選択」を押してから、左のツリーで親にするリソースをクリックします。">
-              <div className="wpem-parent-field">
-                <span className="wpem-parent-field__value">
-                  <Icon name="category" /> {parentTitle}
-                </span>
-                <Button icon="location" onClick={pickParent} variant={app.pick ? 'primary' : 'default'}>
-                  ツリーから選択
-                </Button>
-                {res.parent > 0 && (
-                  <Button variant="ghost" onClick={() => set({ parent: 0 })}>
-                    ルートにする
+            {supports('excerpt') && (
+              <Field label="抜粋" help="一覧や検索結果、meta description などに使われる要約。" htmlFor="wpem-excerpt">
+                <textarea id="wpem-excerpt" className="wpem-input" rows={3} value={res.excerpt} onChange={(e) => set({ excerpt: e.target.value })} />
+              </Field>
+            )}
+            {t.templates.length > 0 && (
+              <Field label="テンプレート" htmlFor="wpem-template">
+                <Select id="wpem-template" value={res.template} onChange={(v) => set({ template: v })} options={[{ value: '', label: 'デフォルトテンプレート' }, ...t.templates.map((x) => ({ value: x.file, label: x.name }))]} />
+              </Field>
+            )}
+            {t.hierarchical && (
+              <Field label="親リソース" help="「ツリーから選択」を押してから、左のツリーで親にするリソースをクリックします。">
+                <div className="wpem-parent-field">
+                  <span className="wpem-parent-field__value">
+                    <Icon name="category" /> {parentTitle}
+                  </span>
+                  <Button icon="location" onClick={pickParent} variant={app.pick ? 'primary' : 'default'}>
+                    ツリーから選択
                   </Button>
-                )}
-              </div>
-            </Field>
-          )}
-          {(t.hierarchical || supports('page-attributes')) && (
-            <Field label="並び順" help="ツリーとメニューでの表示順（MODX のメニューインデックス）。ツリーのドラッグ＆ドロップでも変更できます。" htmlFor="wpem-order">
-              <input id="wpem-order" type="number" className="wpem-input wpem-input--short" value={res.menu_order} onChange={(e) => set({ menu_order: e.target.value })} />
-            </Field>
-          )}
+                  {res.parent > 0 && (
+                    <Button variant="ghost" onClick={() => set({ parent: 0 })}>
+                      ルートにする
+                    </Button>
+                  )}
+                </div>
+              </Field>
+            )}
+            {(t.hierarchical || supports('page-attributes')) && (
+              <Field label="並び順" help="ツリーとメニューでの表示順（MODX のメニューインデックス）。ツリーのドラッグ＆ドロップでも変更できます。" htmlFor="wpem-order">
+                <input id="wpem-order" type="number" className="wpem-input wpem-input--short" value={res.menu_order} onChange={(e) => set({ menu_order: e.target.value })} />
+              </Field>
+            )}
+          </Collapsible>
         </div>
         {supports('editor') && res.builder && (
           <div className="wpem-panel wpem-content-panel">

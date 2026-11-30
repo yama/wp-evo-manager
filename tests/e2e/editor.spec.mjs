@@ -61,6 +61,9 @@ test.describe('リソース編集', () => {
     created.push(child.id, parent.id);
     await openManager(page, `resource/${child.id}`);
     await ensurePagesExpanded(page);
+    // 親リソースは畳まれた「ページ属性」の中にある
+    const attrs = page.locator('.wpem-collapsible__head', { hasText: 'ページ属性' });
+    if ((await attrs.getAttribute('aria-expanded')) !== 'true') await attrs.click();
     await page.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
     await expect(page.locator('.wpem-tree-pick')).toBeVisible();
     await treeNode(page, parent.title.raw).locator('.wpem-node__label').click();
@@ -102,6 +105,24 @@ test.describe('リソース編集', () => {
     await page.locator('.wpem-after-save').selectOption('stay');
     const list = await rest(page, { path: '/wp/v2/pages?status=draft&search=After-&context=edit' });
     created.push(...list.map((p) => p.id));
+  });
+
+  test('頻繁に変えない項目は畳まれ、要約が見え、開閉状態を覚える', async ({ page }) => {
+    await openManager(page);
+    const about = await pageIdBySlug(page, 'about');
+    await page.evaluate(() => localStorage.removeItem('wpem.collapse.attributes'));
+    await openManager(page, `resource/${about}`);
+    const head = page.locator('.wpem-collapsible__head', { hasText: 'ページ属性' });
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(head.locator('.wpem-collapsible__summary')).toContainText('スラッグ: about');
+    await expect(head.locator('.wpem-collapsible__summary')).toContainText('親: （ルート）');
+    await expect(page.locator('#wpem-slug')).toBeHidden();
+    await head.click();
+    await expect(page.locator('#wpem-slug')).toBeVisible();
+    // 開いた状態を覚えている
+    await openManager(page, `resource/${about}`);
+    await expect(page.locator('#wpem-slug')).toBeVisible();
+    await page.evaluate(() => localStorage.removeItem('wpem.collapse.attributes'));
   });
 
   test('未保存の変更があるとき移動前に確認する', async ({ page }) => {
