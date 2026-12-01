@@ -459,20 +459,21 @@ export default function Tree() {
 
   /**
    * 編集画面で開いているコンテンツが含まれていれば、読み込み直す（古い状態のまま保存されないように）。
-   * 未保存の変更があるときは入力を残し、一括操作で変わる項目（状態・親・並び順）だけを編集画面に取り込んでもらう
-   * （編集画面の保存はこれらの項目も送るので、古い値のままだと、保存したときに一括操作を黙って打ち消してしまう）
+   * 未保存の変更があるときは入力を残し、その一括操作が変えた項目（fields。状態、または親と並び順）だけを編集画面に取り込んでもらう
+   * （編集画面の保存はこれらの項目も送るので、古い値のままだと、保存したときに一括操作を黙って打ち消してしまう。
+   * 一括操作が変えていない項目は取り込まない。未保存の状態の変更が、移動で消える、といったことがないように）
    */
-  const reloadEditing = (items, { force = false } = {}) => {
+  const reloadEditing = (items, { force = false, fields = [] } = {}) => {
     const cur = currentRef.current;
     if (!cur || !items.some((i) => i.id === cur.id)) return;
     if (force || !app.isDirty()) app.navigate(href(`resource/${cur.id}`), { force: true });
-    else app.treeBus.emit({ kind: 'sync-editing', id: cur.id });
+    else app.treeBus.emit({ kind: 'sync-editing', id: cur.id, fields });
   };
 
   const bulkStatus = async (status) => {
     cancelBulkPick();
     setBulkBusy(true);
-    const n = await setStatusManyWithUndo(app, selectedItems(), status, { onChanged: reloadEditing });
+    const n = await setStatusManyWithUndo(app, selectedItems(), status, { onChanged: (done) => reloadEditing(done, { fields: ['status'] }) });
     setBulkBusy(false);
     if (n) resetSelection();
   };
@@ -527,7 +528,7 @@ export default function Tree() {
                 setExpand(keyOf(type, dest.id), true);
                 load(type, dest.id);
               }
-              reloadEditing(moved);
+              reloadEditing(moved, { fields: ['parent', 'menu_order'] });
             },
           });
           setBulkBusy(false);

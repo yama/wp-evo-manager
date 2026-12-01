@@ -313,6 +313,59 @@ test.describe('ツリーの複数選択と一括操作', () => {
     expect([saved.status, saved.parent, saved.title.raw]).toEqual(['draft', q.id, '一括操作の前に変えたタイトル']);
   });
 
+  test('一括操作は、編集中のページの、その操作が変えた項目だけを取り込む（未保存の状態・親の変更は残る）', async ({ page }) => {
+    const { p, q, kids } = await setup(page, ['A', 'B']);
+    const [a, b] = kids;
+    const generalTab = page.locator('.wpem-tab', { hasText: '一般' });
+    const parentText = (x) => page.getByText(`${x.title.raw} (${x.id})`).first();
+
+    // A: 状態を非公開に変える（未保存）。そのまま一括で Q の下へ移動する
+    await label(page, a.id).click();
+    await expect(page).toHaveURL(new RegExp(`#/resource/${a.id}`));
+    await expect(page.locator('#wpem-title')).toHaveValue(a.title.raw);
+    await page.locator('.wpem-tab', { hasText: '公開設定' }).click();
+    await page.locator('#wpem-status').selectOption('private');
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '移動').click();
+    await label(page, q.id).click();
+    await expect(toast(page, '1 件を移動しました')).toBeVisible();
+    // 親は移動先に変わり、未保存の状態の変更は残る（移動は状態を変えていない）
+    await generalTab.click();
+    await expect(parentText(q)).toBeVisible();
+    await expect(page.locator('#wpem-status')).toHaveValue('private');
+    expect(await statusOf(page, a.id)).toBe('publish');
+    await page.keyboard.press('Control+s');
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    let saved = await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit&_fields=status,parent` });
+    expect([saved.status, saved.parent]).toEqual(['private', q.id]);
+
+    // B: 親を Q に選び直す（未保存）。そのまま一括で下書きへ
+    // （A の保存でツリーは A の枝を開き、ほかの枝を閉じるので、B は開き直して、ツリーに見えるようにする）
+    await openManager(page, `resource/${b.id}`);
+    await expect(page.locator('#wpem-title')).toHaveValue(b.title.raw);
+    await expect(label(page, b.id)).toBeVisible();
+    await expect(label(page, q.id)).toBeVisible();
+    const attrs = page.locator('.wpem-collapsible__head', { hasText: 'ページ属性' });
+    if ((await attrs.getAttribute('aria-expanded')) !== 'true') await attrs.click();
+    await page.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+    await expect(page.locator('.wpem-tree-pick')).toBeVisible();
+    await label(page, q.id).click();
+    await expect(page.locator('.wpem-parent-field__value')).toContainText(q.title.raw);
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    await label(page, b.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '下書きへ').click();
+    await expect(toast(page, '1 件を下書きにしました')).toBeVisible();
+    // 状態は下書きに変わり、未保存の親の選択は残る（下書きへの変更は親を変えていない）
+    await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toBeVisible();
+    await expect(page.locator('.wpem-parent-field__value')).toContainText(q.title.raw);
+    expect(await parentOf(page, b.id)).toBe(p.id);
+    await page.keyboard.press('Control+s');
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    saved = await rest(page, { path: `/wp/v2/pages/${b.id}?context=edit&_fields=status,parent` });
+    expect([saved.status, saved.parent]).toEqual(['draft', q.id]);
+  });
+
   test('移動先を選んでいる間はほかの一括操作を押せず、選択から外れたものは移さない。選択がなくなれば移動先の選択もやめる', async ({ page }) => {
     const { p, q, kids } = await setup(page, ['A', 'B']);
     const [a, b] = kids;

@@ -169,18 +169,24 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   }, [id, newType]);
 
   // ツリーの一括操作（公開・下書き・移動と、その「元に戻す」）が、未保存の変更があるこの画面のコンテンツを変えたとき:
-  // 入力中の内容は残したまま、一括操作で変わる項目（状態・親・並び順）だけをサーバーの値に合わせる。
-  // 保存はこれらの項目も送る（buildPayload）ので、合わせないと、保存したときに古い値で一括操作を打ち消してしまう
+  // 入力中の内容は残したまま、その一括操作が変えた項目（ev.fields。公開・下書きなら状態、移動なら親と並び順）だけをサーバーの値に合わせる。
+  // 保存はこれらの項目も送る（buildPayload）ので、合わせないと、保存したときに古い値で一括操作を打ち消してしまう。
+  // 一括操作が変えていない項目は、未保存の変更かもしれないので触らない（状態を変えて未保存のまま移動しても、状態の変更は残る）
   // （未保存の変更がないときは、ツリーの側が画面ごと読み込み直す。components/Tree.jsx の reloadEditing）
   useEffect(
     () =>
       app.treeBus.on(async (ev) => {
         const cur = resRef.current;
         if (ev.kind !== 'sync-editing' || !cur || !cur.id || cur.id !== ev.id) return;
+        const fields = (ev.fields || []).filter((f) => ['status', 'parent', 'menu_order'].includes(f));
+        if (!fields.length) return;
         try {
           const r = await api(qs(`${typePath(cur.type)}/${cur.id}`, { context: 'edit', _fields: 'id,status,parent,menu_order,link' }));
           if (!aliveRef.current || !resRef.current || resRef.current.id !== r.id) return;
-          const patch = { status: r.status, parent: r.parent || 0, menu_order: r.menu_order || 0, link: r.link };
+          const server = { status: r.status, parent: r.parent || 0, menu_order: r.menu_order || 0 };
+          // link は入力する項目ではない（状態や親で変わる表示用の URL）ので、いつも合わせる
+          const patch = { link: r.link };
+          fields.forEach((f) => (patch[f] = server[f]));
           setRes((prev) => (prev ? { ...prev, ...patch } : prev));
           setOrig((prev) => (prev ? { ...prev, ...patch } : prev));
         } catch (e) {
