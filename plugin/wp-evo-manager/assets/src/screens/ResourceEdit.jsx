@@ -1,7 +1,7 @@
 /**
  * コンテンツの編集画面（MODX のリソース編集画面 mutate_content にならう）。内部のルート名は resource。
  *
- * タブ: 一般（タイトル・スラッグ・抜粋・テンプレート・親・並び順・本文）/ 公開設定 / 分類
+ * タブ: 一般（タイトル・スラッグ・抜粋・テンプレート・親・並び順・本文）/ 公開設定 / 分類 / カスタムフィールド / リビジョン
  * 上部の操作帯: 保存 ＋ 保存後の動作（続けて編集・新規作成・一覧へ）、複製、ゴミ箱、表示、標準画面
  * 保存は WordPress コアの REST API（/wp/v2/{rest_base}）で行うため、権限・フックは標準と同じ。
  */
@@ -11,6 +11,7 @@ import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, S
 import ContentEditor from '../components/ContentEditor';
 import TermsField from '../components/TermsField';
 import RevisionsPanel from '../components/RevisionsPanel';
+import CustomFields from '../components/CustomFields';
 import { isQuick, notifyParent } from '../lib/quick';
 import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
 import { useSaveShortcut } from '../lib/keys';
@@ -108,6 +109,14 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     if (v) editGenRef.current += 1;
     setDirtyState(v);
     app.setDirty(v);
+  };
+  // カスタムフィールド（components/CustomFields.jsx）。変更した項目は部品の側で持ち、保存はこの画面の保存に含める。
+  // 項目の入力は editGenRef を進めない（保存の応答を待つ間の入力は、部品の側で残す）
+  const fieldsApi = useRef(null);
+  const [fieldsAvailable, setFieldsAvailable] = useState(false);
+  const markFieldsDirty = () => {
+    setDirtyState(true);
+    app.setDirty(true);
   };
   const resRef = useRef(res);
   resRef.current = res;
@@ -279,13 +288,53 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
         return;
       }
+      // カスタムフィールドに変更があれば、続けて保存する（本体の保存が成功したあと）
+      // 保存できなかった・保存後も未保存の入力が残った場合の通知（{ message, type, dirty: 未保存の入力が残っている }）
+      let fieldsLeft = null;
+      if (cur.id && fieldsApi.current && fieldsApi.current.isDirty()) {
+        try {
+          const fr = await fieldsApi.current.save();
+          if (!fr.ok) fieldsLeft = { message: __('Saved, but some custom fields could not be saved. Check the messages on the “Custom fields” tab.', 'wp-evo-manager'), type: 'error', showTab: true, dirty: fr.dirty };
+          else if (fr.dirty) fieldsLeft = { message: __('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), type: 'info', dirty: true };
+        } catch (e) {
+          /* translators: %s: error message */
+          fieldsLeft = { message: sprintf(__('The content was saved, but the custom fields could not be saved: %s', 'wp-evo-manager'), errorMessage(e)), type: 'error', dirty: true };
+        }
+        if (!aliveRef.current) {
+          app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+          return;
+        }
+      } else if (cur.id && fieldsApi.current) {
+        // 項目に変更がなくても、本体の変更（ページテンプレート・親・分類など）で当てはまる ACF のフィールドグループが変わるため読み直す
+        // （変更があったときは、保存の応答が保存後の定義を返す）
+        // 読み直せなかったら、本体の保存の成功とは別に知らせる（画面の項目は保存前の条件のままで、編集しても受け付けられないことがある）。
+        // 再試行は「カスタムフィールド」タブのボタンから
+        fieldsApi.current.reload().catch(() => {
+          if (aliveRef.current) app.toast(__('Saved, but the custom fields could not be reloaded. You can retry on the “Custom fields” tab.', 'wp-evo-manager'), 'error');
+        });
+      }
       // 送信後にさらに入力していたら、その入力は残す（応答の内容で上書きしない。未保存のまま、自動の移動もしない）
       if (editGenRef.current !== gen) {
         setRes((prev) => ({ ...prev, id: next.id, status: next.status, link: next.link }));
         setOrig(next);
         if (!cur.id) app.replaceHash(href(`resource/${next.id}`));
+        if (fieldsLeft && fieldsLeft.type === 'error') app.toast(fieldsLeft.message, 'error');
         app.toast(__('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), 'info');
         app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+        notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
+        return;
+      }
+      // 本体は保存できたが、カスタムフィールドに未保存の入力が残った: 本体は保存後の内容にし、未保存のまま（自動の移動もしない）。
+      // 保存できなかった入力がもう残っていないとき（当てはまらなくなった項目の入力。タブの通知に移している）は、未保存にはしない
+      if (fieldsLeft) {
+        setRes(next);
+        setOrig(next);
+        setDateTouched(false);
+        if (!fieldsLeft.dirty) markDirty(false);
+        if (fieldsLeft.showTab) setTab('fields');
+        app.toast(fieldsLeft.message, fieldsLeft.type);
+        app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+        // クイック編集には未保存として知らせる（「保存して閉じる」で、タブの通知を見ないままパネルが閉じないように）
         notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
         return;
       }
@@ -412,6 +461,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     { id: 'general', label: __('General', 'wp-evo-manager') },
     { id: 'settings', label: __('Publishing', 'wp-evo-manager') },
     ...(t.taxonomies.length ? [{ id: 'terms', label: __('Taxonomies', 'wp-evo-manager') }] : []),
+    // 新規作成では起動データ（投稿タイプに項目がありそうか）で、既存の項目では読み込んだ結果も合わせて出す
+    ...(t.customFields || fieldsAvailable ? [{ id: 'fields', label: __('Custom fields', 'wp-evo-manager') }] : []),
     ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: __('Revisions', 'wp-evo-manager'), badge: revisionCount || undefined }] : []),
   ];
 
@@ -674,6 +725,17 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               <TermsField key={tax} taxonomy={tax} value={res.terms[tax] || []} onChange={(ids) => set({ terms: { ...res.terms, [tax]: ids } })} />
             ))}
           </div>
+        </div>
+      )}
+
+      {/* 既存の項目では、タブを出すかどうかを決めるため常に読み込む */}
+      {(!isNew || t.customFields) && (
+        <div className={`wpem-tab-panel ${tab === 'fields' ? '' : 'is-hidden'}`}>
+          {isNew ? (
+            <EmptyState icon="editor-table">{__('Custom fields can be edited after you save this content for the first time.', 'wp-evo-manager')}</EmptyState>
+          ) : (
+            <CustomFields postId={res.id} title={res.title} disabled={trashed} apiRef={fieldsApi} onDirty={markFieldsDirty} onLoaded={setFieldsAvailable} />
+          )}
         </div>
       )}
 
