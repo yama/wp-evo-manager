@@ -4,17 +4,40 @@ import fs from 'node:fs';
 
 const baseURL = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 8088}`;
 
+async function loginOnce(browser, user, pass, file) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    // ログイン URL を変更するプラグイン（SiteGuard など）に対応するため、未ログインで /wp-admin/ を開いてリダイレクト先のログイン画面を使う
+    await page.goto(`${baseURL}/wp-admin/`);
+    await page.waitForSelector('#user_login');
+    await page.fill('#user_login', user);
+    await page.fill('#user_pass', pass);
+    await page.click('#wp-submit');
+    // 成否は管理画面の body で判定する。ログイン画面の URL にも redirect_to=…%2Fwp-admin%2F が含まれるため、URL では判定できない
+    await page.waitForSelector('body.wp-admin, #login_error', { timeout: 20000 });
+    if (!(await page.locator('body.wp-admin').count())) {
+      const msg = (await page.locator('#login_error').textContent().catch(() => '')) || '';
+      throw new Error(`${user} でログインできませんでした: ${msg.trim()}`);
+    }
+    await context.storageState({ path: file });
+  } finally {
+    await context.close();
+  }
+}
+
+/** ログインしてセッションを保存する。一時的な失敗（ログイン制限・通信）に備えて、少し待ってやり直す */
 async function login(browser, user, pass, file) {
-  const page = await browser.newPage();
-  // ログイン URL を変更するプラグイン（SiteGuard など）に対応するため、未ログインで /wp-admin/ を開いてリダイレクト先のログイン画面を使う
-  await page.goto(`${baseURL}/wp-admin/`);
-  await page.waitForSelector('#user_login');
-  await page.fill('#user_login', user);
-  await page.fill('#user_pass', pass);
-  await page.click('#wp-submit');
-  await page.waitForURL(/wp-admin/);
-  await page.context().storageState({ path: file });
-  await page.close();
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await loginOnce(browser, user, pass, file);
+      return;
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      console.warn(`${e.message}（${attempt} 回目。やり直します）`);
+      await new Promise((r) => setTimeout(r, 3000 * attempt));
+    }
+  }
 }
 
 export default async function globalSetup() {
