@@ -107,6 +107,6 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | CSS を部品単位に並べ替える | 未。追記式で、同じ部品の規則が離れた場所にある（順序に依存する規則がある） |
 | ゴミ箱・復元・完全削除の処理（ツリー・編集・一覧の 3 か所） | 済。`lib/resource-actions.js`。一覧の一括ゴミ箱にも「元に戻す」を付けた |
 | 一覧の取得 | 一部済。`useList` / `useDebounced`（`lib/hooks.js`）をメディア・ユーザーで使う。コンテンツの一覧は独自の処理（選択の解除・URL への記録）があるため個別の実装のまま |
-| URL との同期・未保存の判定 | 未。`useQueryState` / `useDirtyForm` に統一する（各画面で `app.setDirty(true)` を手で呼んでいる） |
+| URL との同期・未保存の判定 | 済。`useHashQuery`（一覧の条件を URL に残す。コンテンツ・メディア・ユーザーの一覧）と `useDirtyForm`（入力で未保存にし、読み込み・保存で消す。分類・メディアの詳細・ユーザー・設定）を `lib/hooks.js` に。独自の表示を持つ編集画面と、標準画面（iframe）の見張りは個別のまま |
 | 保存と Esc の経路 | 済。`lib/keys.js`（`useSaveShortcut` / `requestSave`、`useEscapeLayer` / `onUnhandledEscape`） |
-| ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 未。JS は `lib/viewport.js` に集約済み。CSS のメディアクエリと PHP 側の判定の整理が残る |
+| ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 済。切り替え点の一覧と意味を app.css の先頭に記載（メディアクエリでは変数を使えないため値は直接書く）。PHP の埋め込みの判定は `Mode::embed_context()` にまとめ、手がかり（Sec-Fetch-Dest・`wpem_classic`・`wpem_embed`・JS）の使い分けを 1 か所に記載 |

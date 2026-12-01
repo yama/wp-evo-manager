@@ -5,6 +5,7 @@
  */
 import { api, boot, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
+import { useDirtyForm } from '../lib/hooks';
 import { Button, Icon, ScreenHeader, Tabs, Field, Spinner, Checkbox, EmptyState } from '../components/ui';
 import RecoveryInfo from '../components/RecoveryInfo';
 
@@ -210,7 +211,8 @@ function FieldInput({ f, value, onChange, choices }) {
 export default function Settings({ section }) {
   const app = useApp();
   const [data, setData] = useState(null);
-  const [values, setValues] = useState(null);
+  const editForm = useDirtyForm(null);
+  const values = editForm.values;
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const sec = SECTIONS[section];
@@ -219,7 +221,7 @@ export default function Settings({ section }) {
     api('/wpem/v1/settings')
       .then((r) => {
         setData(r);
-        setValues(r.values);
+        editForm.setValues(r.values);
       })
       .catch((e) => setError(errorMessage(e)));
   }, []);
@@ -237,8 +239,7 @@ export default function Settings({ section }) {
     try {
       const r = await api({ path: '/wpem/v1/settings', method: 'POST', data: payload });
       setData(r);
-      setValues(r.values);
-      app.setDirty(false);
+      editForm.load(r.values);
       const errs = Object.values(r.errors || {});
       if (errs.length) app.toast(errs.join(' / '), 'error');
       else app.toast(__('Settings saved.', 'wp-evo-manager'), 'success');
@@ -288,10 +289,7 @@ export default function Settings({ section }) {
                   f={f}
                   value={values[f.key]}
                   choices={data.choices}
-                  onChange={(v) => {
-                    setValues((cur) => ({ ...cur, [f.key]: v }));
-                    app.setDirty(true);
-                  }}
+                  onChange={editForm.field(f.key)}
                 />
               </Field>
             ))}

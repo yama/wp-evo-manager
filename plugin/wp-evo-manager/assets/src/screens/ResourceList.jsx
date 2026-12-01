@@ -5,6 +5,7 @@
 import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities, STATUS_LABELS, LIST_STATUSES } from '../lib/api';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { trashManyWithUndo, apiUntrash, apiDeletePermanently } from '../lib/resource-actions';
+import { useHashQuery } from '../lib/hooks';
 import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
@@ -42,20 +43,15 @@ export default function ResourceList({ type, parent, query }) {
   );
   const isDefaultSort = sort.orderby === defaultSort.orderby && sort.order === defaultSort.order;
 
-  // ページ・状態・検索・並べ替えを URL に残す（編集画面から戻ったときに同じ一覧を表示するため）。
-  // 画面の切り替えは起こさないよう、履歴の置き換えだけを行う。
-  useEffect(() => {
-    const q = {
-      parent,
-      status: status !== 'any' ? status : '',
-      s: search,
-      orderby: isDefaultSort ? '' : sort.orderby,
-      order: isDefaultSort ? '' : sort.order,
-      page: page > 1 ? page : '',
-    };
-    const next = href(`list/${type}`, q);
-    if (window.location.hash !== next) window.history.replaceState(null, '', next);
-  }, [type, parent, status, search, page, sort]);
+  // ページ・状態・検索・並べ替えを URL に残す（編集画面から戻ったときに同じ一覧を表示するため。lib/hooks.js）
+  useHashQuery(`list/${type}`, {
+    parent,
+    status: status !== 'any' ? status : '',
+    s: search,
+    orderby: isDefaultSort ? '' : sort.orderby,
+    order: isDefaultSort ? '' : sort.order,
+    page: page > 1 ? page : '',
+  });
 
   /** 列名のクリック: 同じ列なら向きを反転、別の列ならその列の既定の向き（日付は新しい順） */
   const sortBy = (orderby) => {

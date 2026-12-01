@@ -5,6 +5,13 @@
  * MODX Evolution 日本版（GPL v2）の manager/media/style/AuroraFlow/style.css、
  * common/tree.css・action-buttons.css・context-menu.css・shell.css を参考にしています。
  * 詳細は CREDITS.md を参照してください。
+ *
+ * 画面幅の切り替え点（CSS のメディアクエリでは変数を使えないため、値を直接書く。変えるときは全箇所をそろえる）:
+ *   - 782px … スマホ幅。WordPress の管理画面がスマホ表示に切り替わる幅。ツリーは引き出しになる。
+ *             JS の判定（lib/viewport.js の NARROW_QUERY）と同じ値にする
+ *   - 960px … 狭い PC 幅。2 列の配置（ダッシュボード・一覧と詳細・設定の入力欄）を 1 列にする。JS では判定しない
+ *   - 600px … 公開ページのクイック編集のパネル（quick.css）。管理画面とは別
+ * 「動きを減らす」設定（prefers-reduced-motion）では、ツリーの開閉などのアニメーションを止める。
  */
 
 :root {

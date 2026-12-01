@@ -174,6 +174,15 @@ function App() {
       isDirty() {
         return dirtyRef.current;
       },
+      /**
+       * 画面を切り替えずに URL だけを置き換える（一覧の条件を残す・新規作成後に ID の URL にするなど）。
+       * 未保存の確認で移動を取り消したときに戻す先（lastHashRef）も合わせて更新する。
+       * 直接 history.replaceState を呼ぶと、取り消したときに置き換える前の URL へ戻ってしまう
+       */
+      replaceHash(hash) {
+        if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
+        lastHashRef.current = hash;
+      },
       /** ツリーの再読み込み: { type, parents: [親ID...] } / 省略で全体 */
       refreshTree(ev = {}) {
         busRef.current.emit({ kind: 'refresh', ...ev });

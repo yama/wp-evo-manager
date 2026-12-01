@@ -283,7 +283,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       if (editGenRef.current !== gen) {
         setRes((prev) => ({ ...prev, id: next.id, status: next.status, link: next.link }));
         setOrig(next);
-        if (!cur.id) window.history.replaceState(null, '', href(`resource/${next.id}`));
+        if (!cur.id) app.replaceHash(href(`resource/${next.id}`));
         app.toast(__('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), 'info');
         app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
         notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });

@@ -151,6 +151,14 @@ class Mode {
 
 	/**
 	 * 現在のリクエストが iframe 内の読み込みか（Sec-Fetch-Dest ヘッダーで判定）。
+	 *
+	 * Evo 管理画面の右ペイン（iframe）に標準画面を読み込むときの判定は、次の手がかりを組み合わせる。
+	 *   1. Sec-Fetch-Dest: iframe … ブラウザが付けるヘッダー。振り替えをせず、管理メニュー・管理バーを隠す
+	 *   2. ?wpem_classic=1        … iframe の URL に必ず付ける。ヘッダーを送らない環境でも振り替えを止める
+	 *                                （「新しいタブで開く」にも付くため、これだけでは隠さない）
+	 *   3. ?wpem_embed=compact    … モーダルで開く画面（リビジョンの比較）。見出し・通知も隠す
+	 *   4. 読み込まれたページの JS … window.top が Evo 管理画面なら隠す（1 が使えない環境の予備）
+	 * 振り替えの判定は maybe_redirect()、表示の判定は embed_context() と print_embed_support() を参照。
 	 */
 	public static function is_iframe_request() {
 		$dest = isset( $_SERVER['HTTP_SEC_FETCH_DEST'] ) ? sanitize_key( wp_unslash( $_SERVER['HTTP_SEC_FETCH_DEST'] ) ) : '';
@@ -340,18 +348,29 @@ class Mode {
 	}
 
 	/**
+	 * 標準画面を Evo 管理画面に埋め込んで表示するか（判定の手がかりは is_iframe_request() の説明を参照）。
+	 *
+	 * @return array{embedded: bool, compact: bool} embedded: 管理メニュー・管理バーを隠す。compact: 見出し・通知も隠す（モーダル用）。
+	 */
+	public static function embed_context() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 表示の切り替えのみ
+		$embed = isset( $_GET['wpem_embed'] ) ? sanitize_key( wp_unslash( $_GET['wpem_embed'] ) ) : '';
+		return array(
+			'embedded' => (bool) $embed || ( 'evo' === self::get_mode() && self::is_iframe_request() ),
+			'compact'  => 'compact' === $embed,
+		);
+	}
+
+	/**
 	 * Evo 管理画面の iframe に読み込まれた標準画面から、管理メニュー・管理バーを隠す。
 	 */
 	public static function print_embed_support() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 表示の切り替えのみ
-		$embed = isset( $_GET['wpem_embed'] ) ? sanitize_key( wp_unslash( $_GET['wpem_embed'] ) ) : '';
-		// iframe からの読み込みはサーバー側でも判定する（Sec-Fetch-Dest）。JS の判定は予備。
+		$context = self::embed_context();
 		$classes = array();
-		if ( $embed || ( 'evo' === self::get_mode() && self::is_iframe_request() ) ) {
+		if ( $context['embedded'] ) {
 			$classes[] = 'wpem-embedded';
 		}
-		// compact: モーダルで使う画面（リビジョンの比較など）。見出し・通知など本題以外も隠す。
-		if ( 'compact' === $embed ) {
+		if ( $context['compact'] ) {
 			$classes[] = 'wpem-compact';
 		}
 		?>

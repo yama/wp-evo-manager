@@ -3,6 +3,7 @@
  */
 import { api, qs, boot, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
+import { useDirtyForm } from '../lib/hooks';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, Modal, Spinner } from '../components/ui';
 
 const { useState, useEffect, createInterpolateElement } = window.wp.element;
@@ -104,7 +105,10 @@ export default function UserEdit({ id }) {
   const isNew = !id;
   const isSelf = id === boot.user.id;
   const [user, setUser] = useState(isNew ? null : undefined);
-  const [form, setForm] = useState(() => ({ ...EMPTY, roles: isNew ? ['subscriber'] : [] }));
+  // 読み込んだ値・既定の権限グループは setForm（未保存にしない）、入力は set（未保存にする）
+  const editForm = useDirtyForm(() => ({ ...EMPTY, roles: isNew ? ['subscriber'] : [] }));
+  const form = editForm.values;
+  const setForm = editForm.setValues;
   const [password, setPassword] = useState(isNew ? generatePassword() : '');
   const [showPass, setShowPass] = useState(isNew);
   const [busy, setBusy] = useState(false);
@@ -139,10 +143,7 @@ export default function UserEdit({ id }) {
       });
   }, [id]);
 
-  const set = (k) => (v) => {
-    setForm((f) => ({ ...f, [k]: v }));
-    app.setDirty(true);
-  };
+  const set = editForm.field;
 
   const canEditRoles = caps.promote_users && !isSelf;
 
@@ -170,7 +171,7 @@ export default function UserEdit({ id }) {
     setBusy(true);
     try {
       const r = await api({ path: isNew ? '/wp/v2/users?context=edit' : `/wp/v2/users/${id}?context=edit`, method: 'POST', data });
-      app.setDirty(false);
+      editForm.markSaved();
       /* translators: %s: username */
       app.toast(isNew ? sprintf(__('User “%s” was created.', 'wp-evo-manager'), r.username) : __('User details saved.', 'wp-evo-manager'), 'success');
       if (isNew) {
@@ -273,7 +274,7 @@ export default function UserEdit({ id }) {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
-                    app.setDirty(true);
+                    editForm.markDirty();
                   }}
                   autoComplete="new-password"
                   spellCheck="false"
@@ -299,7 +300,7 @@ export default function UserEdit({ id }) {
                 onClick={() => {
                   setPassword(generatePassword());
                   setShowPass(true);
-                  app.setDirty(true);
+                  editForm.markDirty();
                 }}
               >
                 {__('Set new password', 'wp-evo-manager')}

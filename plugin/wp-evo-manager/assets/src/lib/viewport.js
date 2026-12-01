@@ -1,5 +1,5 @@
 /**
- * 画面幅の判定。スマホ幅の切り替え点は app.css の @media (max-width: 782px) と合わせる
+ * 画面幅の判定。スマホ幅の切り替え点は app.css の @media (max-width: 782px) と合わせる（切り替え点の一覧は app.css の先頭）
  * （782px は WordPress の管理画面がスマホ表示に切り替わる幅）。
  */
 const { useEffect, useState } = window.wp.element;
