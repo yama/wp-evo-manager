@@ -1683,14 +1683,18 @@ tr:focus-within .wpem-row-actions {
   }
 }
 @media (max-width: 782px) {
+  /* ツリーの開閉は上部の帯のボタンで行う。左端のつまみ（14px の列）は出さず、左右の余白をそろえる */
   .wpem-shell {
-    grid-template-columns: 0 14px minmax(0, 1fr);
+    grid-template-columns: 0 0 minmax(0, 1fr);
+  }
+  .wpem-resizer {
+    display: none;
   }
   .wpem-shell .wpem-tree-pane {
     visibility: hidden;
   }
   .wpem-shell.is-tree-collapsed {
-    grid-template-columns: min(85vw, 320px) 14px minmax(0, 1fr);
+    grid-template-columns: min(85vw, 320px) 0 minmax(0, 1fr);
   }
   .wpem-shell.is-tree-collapsed .wpem-tree-pane {
     visibility: visible;
