@@ -23,6 +23,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * Revisions, media, users, taxonomies, plugins, themes and settings in the same interface
 * Reusable HTML snippets as shortcodes, with attributes (no PHP code is executed)
 * Quick edit from the front end without leaving the page
+* Link pages (like MODX weblinks): a page in the tree that redirects to an external URL or another page, so menus point to the target
 * Switch back to the standard WordPress admin at any time
 
 The user interface is in English and comes with a Japanese translation. This is a proof of concept.
@@ -36,6 +37,10 @@ The user interface is in English and comes with a Japanese translation. This is 
 3. If you cannot reach the admin at all, rename or delete the folder wp-content/plugins/wp-evo-manager. The plugin does not change your content or other plugins' settings, so only its display settings are lost.
 
 If the Evo admin screen fails to start, a link back to the standard admin is shown automatically.
+
+= What is a link page? =
+
+A page with "This page is a link" turned on redirects visitors to the URL or page you choose (302 by default, 301 if you prefer), and its permalink becomes the target, so page menus and page lists link to the target directly. The page content is kept in the database and is shown again when you turn the link off. The link settings are stored as post meta and are kept on uninstall; without the plugin the page is shown as a normal page.
 
 = What happens to my shortcodes if I remove the plugin? =
 
