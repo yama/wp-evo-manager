@@ -20,7 +20,7 @@ services:
       retries: 30
 
   wordpress:
-    image: wordpress:6-php8.3-apache
+    image: wordpress:7-php8.3-apache
     depends_on:
       db:
         condition: service_healthy
@@ -40,6 +40,7 @@ services:
       - wp_data:/var/www/html
       - ./plugin/wp-evo-manager:/var/www/html/wp-content/plugins/wp-evo-manager
       - ./dev/mu-plugins:/var/www/html/wp-content/mu-plugins
+      - ./dev/themes/wpem-dev-theme:/var/www/html/wp-content/themes/wpem-dev-theme
 
   cli:
     image: wordpress:cli-php8.3
@@ -57,6 +58,7 @@ services:
       - wp_data:/var/www/html
       - ./plugin/wp-evo-manager:/var/www/html/wp-content/plugins/wp-evo-manager
       - ./dev/mu-plugins:/var/www/html/wp-content/mu-plugins
+      - ./dev/themes/wpem-dev-theme:/var/www/html/wp-content/themes/wpem-dev-theme
       - ./dev:/dev-scripts:ro
 
 volumes:

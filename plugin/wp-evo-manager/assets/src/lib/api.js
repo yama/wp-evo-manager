@@ -1,0 +1,104 @@
+/**
+ * REST API 呼び出し。認証（ノンス）とルート URL は WordPress 同梱の wp.apiFetch に任せる。
+ */
+const apiFetch = window.wp.apiFetch;
+
+export const boot = window.wpemBoot || {};
+
+/** JSON を返す呼び出し。api('/path') / api('/path', { method }) / api({ path, method, data }) */
+export function api(path, options = {}) {
+  if (path && typeof path === 'object') return apiFetch(path);
+  return apiFetch({ path, ...options });
+}
+
+/** 一覧取得（X-WP-Total / X-WP-TotalPages ヘッダーも返す）。 */
+export async function apiList(path) {
+  const res = await apiFetch({ path, parse: false });
+  const items = await res.json();
+  return {
+    items,
+    total: parseInt(res.headers.get('X-WP-Total') || '0', 10),
+    pages: parseInt(res.headers.get('X-WP-TotalPages') || '1', 10),
+  };
+}
+
+/** クエリ文字列付きパス。 */
+export function qs(path, params = {}) {
+  const q = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join('&');
+  return q ? `${path}${path.includes('?') ? '&' : '?'}${q}` : path;
+}
+
+export function postType(name) {
+  return (boot.postTypes || []).find((t) => t.name === name);
+}
+
+export function taxonomy(name) {
+  return (boot.taxonomies || []).find((t) => t.name === name);
+}
+
+/** 投稿タイプの REST パス（/wp/v2/pages など）。 */
+export function typePath(type) {
+  const t = postType(type);
+  if (!t) throw new Error(`未対応の投稿タイプ: ${type}`);
+  return `/${t.restNamespace}/${t.restBase}`;
+}
+
+export function taxPath(tax) {
+  const t = taxonomy(tax);
+  if (!t) throw new Error(`未対応のタクソノミー: ${tax}`);
+  return `/${t.restNamespace}/${t.restBase}`;
+}
+
+/** エラーを人が読める文字列へ。 */
+export function errorMessage(e) {
+  if (!e) return '不明なエラー';
+  if (typeof e === 'string') return e;
+  return e.message || e.code || '通信エラーが発生しました';
+}
+
+/** HTML エンティティ（&amp; など）を文字へ戻す。 */
+export function decodeEntities(s) {
+  if (!s) return '';
+  const el = document.createElement('textarea');
+  el.innerHTML = s;
+  return el.value;
+}
+
+export function rendered(v) {
+  if (v && typeof v === 'object') return decodeEntities(v.raw !== undefined ? v.raw : v.rendered);
+  return decodeEntities(v || '');
+}
+
+export const STATUS_LABELS = {
+  publish: '公開',
+  future: '予約',
+  draft: '下書き',
+  pending: 'レビュー待ち',
+  private: '非公開',
+  trash: 'ゴミ箱',
+  inherit: '継承',
+};
+
+export function formatDate(iso, withTime = true) {
+  if (!iso) return '';
+  // REST の date はサイトのローカル時刻（タイムゾーンなし）なので、そのままブラウザのローカル時刻として読む
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const p = (n) => String(n).padStart(2, '0');
+  const s = `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;
+  return withTime ? `${s} ${p(d.getHours())}:${p(d.getMinutes())}` : s;
+}
+
+export function formatBytes(n) {
+  if (!n) return '';
+  const u = ['B', 'KB', 'MB', 'GB'];
+  let i = 0;
+  while (n >= 1024 && i < u.length - 1) {
+    n /= 1024;
+    i++;
+  }
+  return `${n.toFixed(i ? 1 : 0)} ${u[i]}`;
+}

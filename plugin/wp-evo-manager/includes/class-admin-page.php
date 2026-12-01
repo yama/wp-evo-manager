@@ -1,0 +1,441 @@
+<?php
+/**
+ * Evo 管理画面のページ登録・アセット読み込み・起動データ。
+ *
+ * @package WpEvoManager
+ */
+
+namespace WpEvoManager;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * 管理画面ページ。
+ *
+ * WordPress の管理画面ページ（admin.php?page=wp-evo-manager）として登録し、
+ * 標準の管理メニュー・管理バーを CSS で隠して全画面のアプリとして描画する。
+ * 通常の管理画面リクエストとして処理されるため、権限・ノンス・各種フックは WordPress 標準のまま動く。
+ */
+class Admin_Page {
+
+	/**
+	 * 登録した管理画面のフック名。
+	 *
+	 * @var string
+	 */
+	private static $hook = '';
+
+	/**
+	 * フック登録。
+	 */
+	public static function init() {
+		add_action( 'admin_menu', array( __CLASS__, 'register_page' ), 1 );
+	}
+
+	/**
+	 * メニュー登録。
+	 */
+	public static function register_page() {
+		self::$hook = add_menu_page(
+			'Evo 管理画面',
+			'Evo 管理画面',
+			Mode::MIN_CAPABILITY,
+			Mode::PAGE,
+			array( __CLASS__, 'render' ),
+			'dashicons-networking',
+			1
+		);
+		add_action( 'load-' . self::$hook, array( __CLASS__, 'on_load' ) );
+	}
+
+	/**
+	 * 自画面の読み込み時。
+	 */
+	public static function on_load() {
+		// 他プラグインの通知は自画面のレイアウトを崩すため表示しない（標準画面では通常どおり表示される）。
+		remove_all_actions( 'admin_notices' );
+		remove_all_actions( 'all_admin_notices' );
+		remove_all_actions( 'network_admin_notices' );
+		remove_all_actions( 'user_admin_notices' );
+
+		add_filter( 'admin_body_class', function ( $classes ) {
+			return $classes . ' wpem-app';
+		} );
+		add_action( 'admin_head', array( __CLASS__, 'print_fullscreen_css' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_filter( 'admin_footer_text', '__return_empty_string', 99 );
+		add_filter( 'update_footer', '__return_empty_string', 99 );
+	}
+
+	/**
+	 * 標準の管理メニュー・管理バーを隠す。
+	 */
+	public static function print_fullscreen_css() {
+		?>
+<style>
+html.wp-toolbar{padding-top:0!important}
+body.wpem-app #wpadminbar,body.wpem-app #adminmenumain,body.wpem-app #wpfooter,body.wpem-app #screen-meta,body.wpem-app #screen-meta-links{display:none!important}
+body.wpem-app #wpcontent{margin-left:0!important;padding-left:0!important}
+body.wpem-app #wpbody-content{padding-bottom:0!important;float:none}
+body.wpem-app{overflow:hidden;background:#f3f5f7}
+</style>
+		<?php
+	}
+
+	/**
+	 * アセット読み込み。
+	 */
+	public static function enqueue() {
+		$js  = 'assets/build/app.js';
+		$css = 'assets/css/app.css';
+
+		wp_enqueue_style( 'dashicons' );
+		wp_enqueue_style( 'wpem-app', WPEM_URL . $css, array( 'dashicons' ), self::asset_version( $css ) );
+		wp_enqueue_style( 'wpem-screens', WPEM_URL . 'assets/css/screens.css', array( 'wpem-app' ), self::asset_version( 'assets/css/screens.css' ) );
+
+		// 本文編集: リッチテキスト（WordPress 同梱 TinyMCE）と HTML 直接編集（同梱 CodeMirror）。
+		wp_enqueue_editor();
+		wp_enqueue_media();
+		$code_editor = wp_enqueue_code_editor( array( 'type' => 'text/html' ) );
+
+		wp_enqueue_script(
+			'wpem-app',
+			WPEM_URL . $js,
+			array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready', 'wp-url', 'jquery', 'editor', 'media-editor' ),
+			self::asset_version( $js ),
+			true
+		);
+		$boot                = self::boot_data();
+		$boot['codeEditor']  = $code_editor ? $code_editor : null;
+		wp_add_inline_script( 'wpem-app', 'window.wpemManager = true; window.wpemBoot = ' . wp_json_encode( $boot ) . ';', 'before' );
+	}
+
+	/**
+	 * アセットのバージョン文字列（更新日時でキャッシュを破棄）。
+	 *
+	 * @param string $rel プラグイン内の相対パス。
+	 */
+	private static function asset_version( $rel ) {
+		$path = WPEM_DIR . $rel;
+		return file_exists( $path ) ? WPEM_VERSION . '.' . filemtime( $path ) : WPEM_VERSION;
+	}
+
+	/**
+	 * 描画。
+	 */
+	public static function render() {
+		echo '<div id="wpem-root"><div class="wpem-boot">読み込み中…</div></div>';
+		printf(
+			'<noscript><p>Evo 管理画面には JavaScript が必要です。<a href="%s">標準の管理画面に切り替える</a></p></noscript>',
+			esc_url( Mode::switch_url( 'classic' ) )
+		);
+		self::render_fallback();
+	}
+
+	/**
+	 * 起動の見張り。
+	 *
+	 * ビルド済みの JS（app.js）に依存しないインラインのスクリプトで、アプリが一定時間内に起動しない、
+	 * アプリの JS を読み込めない、起動前にエラーが起きた、のいずれかの場合に、標準の管理画面へ戻る
+	 * 手段を必ず表示する。他プラグインの JS によって画面が真っ白になっても、利用者が自力で戻れるようにする。
+	 * 当プラグインの CSS が読めない場合でも表示できるよう、スタイルはインラインで指定する。
+	 */
+	private static function render_fallback() {
+		$classic = Mode::switch_url( 'classic' );
+		$once    = admin_url( 'index.php?wpem_classic=1' );
+		$dir     = 'wp-content/plugins/' . dirname( plugin_basename( WPEM_FILE ) );
+		?>
+<div id="wpem-fallback" hidden style="position:fixed;inset:0;z-index:100000;align-items:center;justify-content:center;padding:20px;background:rgba(243,245,247,.97);font:14px/1.7 -apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',Meiryo,sans-serif;color:#2b3640">
+	<div role="alertdialog" aria-labelledby="wpem-fallback-title" style="max-width:640px;width:100%;padding:24px 28px;background:#fff;border:1px solid #dcdfe4;border-radius:8px;box-shadow:0 8px 28px rgba(16,24,40,.18)">
+		<h1 id="wpem-fallback-title" style="margin:0 0 8px;font-size:18px;color:#1f3445">Evo 管理画面を表示できませんでした</h1>
+		<p style="margin:0 0 12px">他のプラグインの JavaScript との競合や、通信の問題が考えられます。次の方法で WordPress 標準の管理画面を使えます。</p>
+		<p style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px">
+			<a href="<?php echo esc_url( $classic ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;background:#1d5f8a;color:#fff;text-decoration:none;font-weight:600">標準の管理画面に切り替える</a>
+			<a href="<?php echo esc_url( $once ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none">今回だけ標準画面で開く</a>
+			<a href="#" onclick="location.reload();return false;" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none">再読み込み</a>
+		</p>
+		<p id="wpem-fallback-detail" style="margin:0 0 12px;padding:8px 10px;background:#fdf1f0;color:#b42318;border-radius:4px;font-size:12px;word-break:break-all" hidden></p>
+		<p style="margin:0;font-size:12px;color:#6b7680">管理画面にまったく入れない場合は、FTP やファイルマネージャーで <code><?php echo esc_html( $dir ); ?></code> のフォルダー名を変更するか削除してください。WordPress が自動でプラグインを無効として扱います。</p>
+	</div>
+</div>
+<script>
+(function () {
+	var shown = false;
+	var firstError = '';
+	function show(reason) {
+		if (shown || window.wpemMounted) { return; }
+		shown = true;
+		var el = document.getElementById('wpem-fallback');
+		var detail = document.getElementById('wpem-fallback-detail');
+		if (reason || firstError) { detail.textContent = reason || firstError; detail.hidden = false; }
+		el.hidden = false;
+		el.style.display = 'flex';
+	}
+	window.wpemShowFallback = function (reason) { window.wpemMounted = false; show(reason); };
+	// アプリの JS 自体を読み込めない
+	window.addEventListener('error', function (e) {
+		var t = e.target;
+		if (t && t.tagName === 'SCRIPT' && t.src && t.src.indexOf('/wp-evo-manager/') !== -1) {
+			show('読み込めませんでした: ' + t.src.split('?')[0]);
+			return;
+		}
+		// 起動前のエラーは、少し待っても起動しなければ表示する（他プラグインの無害なエラーで誤表示しないため）
+		if (!window.wpemMounted && e.message) {
+			if (!firstError) { firstError = e.message + (e.filename ? ' (' + e.filename.split('?')[0] + ')' : ''); }
+			setTimeout(function () { show(); }, 3000);
+		}
+	}, true);
+	setTimeout(function () { show('一定時間内に起動しませんでした。'); }, <?php echo (int) apply_filters( 'wpem_boot_timeout', 15000 ); ?>);
+})();
+</script>
+		<?php
+	}
+
+	/**
+	 * URL のオリジン（scheme://host[:port]）。postMessage の送り先・送り元の確認に使う。
+	 *
+	 * @param string $url URL。
+	 */
+	public static function origin( $url ) {
+		$p = wp_parse_url( $url );
+		if ( empty( $p['scheme'] ) || empty( $p['host'] ) ) {
+			return '';
+		}
+		return $p['scheme'] . '://' . $p['host'] . ( isset( $p['port'] ) ? ':' . $p['port'] : '' );
+	}
+
+	/**
+	 * JavaScript アプリへ渡す起動データ。
+	 */
+	public static function boot_data() {
+		$user = wp_get_current_user();
+
+		return array(
+			'version'    => WPEM_VERSION,
+			'site'       => array(
+				'name'       => get_bloginfo( 'name' ),
+				'home'       => home_url( '/' ),
+				'admin'      => admin_url(),
+				'wpVersion'  => get_bloginfo( 'version' ),
+				'locale'     => get_locale(),
+				'frontPage'  => 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0,
+				'postsPage'  => 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0,
+				'dateFormat' => get_option( 'date_format' ),
+				'timeFormat' => get_option( 'time_format' ),
+			),
+			'user'       => array(
+				'id'          => $user->ID,
+				'name'        => $user->display_name,
+				'login'       => $user->user_login,
+				'avatar'      => get_avatar_url( $user->ID, array( 'size' => 48 ) ),
+				'caps'        => array(
+					'manage_options'   => current_user_can( 'manage_options' ),
+					'activate_plugins' => current_user_can( 'activate_plugins' ),
+					'install_plugins'  => current_user_can( 'install_plugins' ),
+					'delete_plugins'   => current_user_can( 'delete_plugins' ),
+					'switch_themes'    => current_user_can( 'switch_themes' ),
+					// 自作のショートコードの登録・編集（class-custom-shortcodes.php）
+					'edit_theme_options' => current_user_can( 'edit_theme_options' ),
+					// 他人のメディアを編集できるか（できなければ一覧は閲覧用で取得し、詳細は読むだけ）
+					'edit_others_posts'  => current_user_can( 'edit_others_posts' ),
+					'list_users'       => current_user_can( 'list_users' ),
+					'create_users'     => current_user_can( 'create_users' ),
+					'delete_users'     => current_user_can( 'delete_users' ),
+					'promote_users'    => current_user_can( 'promote_users' ),
+					'upload_files'     => current_user_can( 'upload_files' ),
+					'manage_categories' => current_user_can( 'manage_categories' ),
+					'unfiltered_html'  => current_user_can( 'unfiltered_html' ),
+				),
+			),
+			'urls'       => array(
+				'classic'   => Mode::switch_url( 'classic' ),
+				// wp_logout_url() は HTML 用に & を &amp; にして返すため、JS で使う前に戻す
+				'logout'    => html_entity_decode( wp_logout_url( admin_url() ), ENT_QUOTES, 'UTF-8' ),
+				'profile'   => admin_url( 'profile.php' ),
+				'customize' => current_user_can( 'customize' ) ? admin_url( 'customize.php' ) : '',
+			),
+			'postTypes'  => self::post_types(),
+			'taxonomies' => self::taxonomies(),
+			'roles'      => current_user_can( 'list_users' ) ? wp_roles()->get_names() : array(),
+			'menu'       => self::admin_menu(),
+			'welcome'    => array(
+				'needed' => Welcome::needed(),
+			),
+			// クイック編集（公開ページのパネル内）での表示。ツリーと上部メニューを隠す（class-quick-edit.php）
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 表示の切り替えのみ
+			'quick'      => ! empty( $_GET['wpem_quick'] ),
+			'homeOrigin' => self::origin( home_url( '/' ) ),
+			'recovery'   => array(
+				'classicUrl'  => admin_url( '?wpem=classic' ),
+				'pluginDir'   => 'wp-content/plugins/' . dirname( plugin_basename( WPEM_FILE ) ),
+				'onceUrl'     => admin_url( 'index.php?wpem_classic=1' ),
+			),
+			'defaultMode' => Mode::get_default_mode(),
+		);
+	}
+
+	/**
+	 * Evo 管理画面で扱う投稿タイプ。
+	 */
+	public static function post_types() {
+		$out   = array();
+		$theme = wp_get_theme();
+		foreach ( get_post_types( array( 'show_ui' => true ), 'objects' ) as $type => $obj ) {
+			if ( ! Mode::is_supported_post_type( $type ) || ! current_user_can( $obj->cap->edit_posts ) ) {
+				continue;
+			}
+			$supports = array_keys( array_filter( (array) get_all_post_type_supports( $type ) ) );
+			$taxes    = array();
+			foreach ( get_object_taxonomies( $type, 'objects' ) as $tax ) {
+				if ( $tax->show_ui && $tax->show_in_rest && 'post_format' !== $tax->name ) {
+					$taxes[] = $tax->name;
+				}
+			}
+			$templates = array();
+			foreach ( $theme->get_page_templates( null, $type ) as $file => $name ) {
+				$templates[] = array( 'file' => $file, 'name' => $name );
+			}
+			$out[] = array(
+				'name'          => $type,
+				'label'         => 'post' === $type ? 'ブログ' : $obj->labels->name,
+				'singular'      => self::singular_label( $obj ),
+				'hierarchical'  => (bool) $obj->hierarchical,
+				'restBase'      => $obj->rest_base ? $obj->rest_base : $type,
+				'restNamespace' => $obj->rest_namespace ? $obj->rest_namespace : 'wp/v2',
+				'supports'      => $supports,
+				'taxonomies'    => $taxes,
+				'templates'     => $templates,
+				'icon'          => is_string( $obj->menu_icon ) && 0 === strpos( $obj->menu_icon, 'dashicons-' ) ? $obj->menu_icon : ( 'page' === $type ? 'dashicons-admin-page' : 'dashicons-admin-post' ),
+				'public'        => (bool) $obj->public,
+				'classicEditor' => Mode::uses_classic_editor( $type ),
+				'caps'          => array(
+					'create'      => current_user_can( $obj->cap->create_posts ),
+					'publish'     => current_user_can( $obj->cap->publish_posts ),
+					'edit_others' => current_user_can( $obj->cap->edit_others_posts ),
+					'delete'      => current_user_can( $obj->cap->delete_posts ),
+				),
+			);
+		}
+		// 並び順: 固定ページ → 投稿（ブログ） → その他。
+		usort( $out, function ( $a, $b ) {
+			$rank = function ( $t ) {
+				return 'page' === $t['name'] ? 0 : ( 'post' === $t['name'] ? 1 : 2 );
+			};
+			return $rank( $a ) - $rank( $b );
+		} );
+		return $out;
+	}
+
+	/**
+	 * 投稿タイプの単数形の名前。
+	 *
+	 * labels を指定せずに登録された投稿タイプは、WordPress が固定ページ（階層型）や投稿（非階層型）の
+	 * 文言を既定値として使うため「固定ページ」などと表示されてしまう。その場合は投稿タイプ名（label）を使う。
+	 *
+	 * @param \WP_Post_Type $obj 投稿タイプ。
+	 */
+	private static function singular_label( $obj ) {
+		if ( in_array( $obj->name, array( 'page', 'post' ), true ) ) {
+			return $obj->labels->singular_name;
+		}
+		// ラベルを指定していない投稿タイプは、単数形が「投稿」「固定ページ」（既定値）のままになる。その場合は名前を使う
+		$base = get_post_type_object( $obj->hierarchical ? 'page' : 'post' );
+		return $base && $obj->labels->singular_name === $base->labels->singular_name ? $obj->label : $obj->labels->singular_name;
+	}
+
+	/**
+	 * REST 対応のタクソノミー。
+	 */
+	public static function taxonomies() {
+		$out = array();
+		foreach ( get_taxonomies( array( 'show_ui' => true ), 'objects' ) as $name => $tax ) {
+			if ( ! $tax->show_in_rest || 'post_format' === $name || ! current_user_can( $tax->cap->assign_terms ) ) {
+				continue;
+			}
+			$out[] = array(
+				'name'          => $name,
+				'label'         => $tax->labels->name,
+				'singular'      => $tax->labels->singular_name,
+				'hierarchical'  => (bool) $tax->hierarchical,
+				'restBase'      => $tax->rest_base ? $tax->rest_base : $name,
+				'restNamespace' => $tax->rest_namespace ? $tax->rest_namespace : 'wp/v2',
+				'objectTypes'   => array_values( (array) $tax->object_type ),
+				'caps'          => array(
+					'manage' => current_user_can( $tax->cap->manage_terms ),
+					'edit'   => current_user_can( $tax->cap->edit_terms ),
+					'delete' => current_user_can( $tax->cap->delete_terms ),
+				),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * WordPress 標準の管理メニュー（他プラグインが追加したものを含む）。
+	 * Evo 管理画面に専用画面がない機能は、右ペインの iframe で標準画面を開く。
+	 */
+	public static function admin_menu() {
+		global $menu, $submenu;
+		$out = array();
+		if ( ! is_array( $menu ) ) {
+			return $out;
+		}
+		// wp-admin/menu-header.php と同じ規則で URL を組み立てる。
+		$url_for = function ( $slug, $parent = '' ) {
+			if ( preg_match( '#^https?://#i', $slug ) ) {
+				return $slug; // 絶対 URL（外部サイトへのリンクなど）
+			}
+			$is_plugin_page = get_plugin_page_hook( $slug, $parent ? $parent : 'admin.php' )
+				|| ( 'index.php' !== $slug && file_exists( WP_PLUGIN_DIR . '/' . $slug ) && ! file_exists( ABSPATH . 'wp-admin/' . $slug ) );
+			if ( ! $is_plugin_page ) {
+				return admin_url( $slug );
+			}
+			if ( $parent && ( file_exists( ABSPATH . 'wp-admin/' . $parent ) || false !== strpos( $parent, '?' ) ) && 'admin.php' !== $parent ) {
+				return admin_url( add_query_arg( 'page', $slug, $parent ) );
+			}
+			return admin_url( 'admin.php?page=' . $slug );
+		};
+		$admin_host = wp_parse_url( admin_url(), PHP_URL_HOST );
+		$is_external = function ( $url ) use ( $admin_host ) {
+			$host = wp_parse_url( $url, PHP_URL_HOST );
+			return $host && $host !== $admin_host;
+		};
+		$clean = function ( $title ) {
+			// 件数バッジ等の HTML を除去する。
+			$title = preg_replace( '#<span[^>]*class="[^"]*(count|awaiting|update-plugins|plugin-count|pending)[^"]*"[^>]*>.*?</span>(\s*</span>)?#s', '', (string) $title );
+			return trim( html_entity_decode( wp_strip_all_tags( $title ), ENT_QUOTES, 'UTF-8' ) );
+		};
+
+		ksort( $menu );
+		foreach ( $menu as $item ) {
+			if ( empty( $item[0] ) || empty( $item[2] ) || Mode::PAGE === $item[2] || ( isset( $item[4] ) && false !== strpos( $item[4], 'wp-menu-separator' ) ) ) {
+				continue;
+			}
+			if ( ! current_user_can( $item[1] ) ) {
+				continue;
+			}
+			$slug     = $item[2];
+			$children = array();
+			if ( ! empty( $submenu[ $slug ] ) ) {
+				foreach ( $submenu[ $slug ] as $sub ) {
+					if ( empty( $sub[2] ) || ! current_user_can( $sub[1] ) ) {
+						continue;
+					}
+					$children[] = array(
+						'title' => $clean( $sub[0] ),
+						'url'      => $url_for( $sub[2], $slug ),
+						'external' => $is_external( $url_for( $sub[2], $slug ) ),
+					);
+				}
+			}
+			$out[] = array(
+				'title'    => $clean( $item[0] ),
+				'url'      => $children ? $children[0]['url'] : $url_for( $slug ),
+				'external' => $children ? $children[0]['external'] : $is_external( $url_for( $slug ) ),
+				'icon'     => isset( $item[6] ) && is_string( $item[6] ) && 0 === strpos( $item[6], 'dashicons-' ) ? $item[6] : 'dashicons-admin-generic',
+				'children' => $children,
+			);
+		}
+		return $out;
+	}
+}

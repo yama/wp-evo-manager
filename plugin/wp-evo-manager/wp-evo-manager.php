@@ -14,7 +14,7 @@
  * 緊急時に標準管理画面へ戻すには:
  *   - URL: /wp-admin/?wpem=classic を開く（ログインユーザーの表示を標準画面へ切替）
  *   - wp-config.php に define( 'WPEM_DISABLE', true ); を追加（全ユーザーで無効化）
- *   - wp-content/plugins/wp-evo-manager ディレクトリの名前を変更する
+ *   - wp-content/plugins/wp-evo-manager ディレクトリの名前を変更するか削除する（設定以外のデータは持たない）
  *
  * @package WpEvoManager
  */
@@ -28,19 +28,28 @@ define( 'WPEM_URL', plugin_dir_url( __FILE__ ) );
 define( 'WPEM_SLUG', 'wp-evo-manager' );
 
 require_once WPEM_DIR . 'includes/class-mode.php';
-require_once WPEM_DIR . 'includes/class-setup.php';
+require_once WPEM_DIR . 'includes/class-welcome.php';
 require_once WPEM_DIR . 'includes/class-admin-page.php';
 require_once WPEM_DIR . 'includes/class-rest-tree.php';
 require_once WPEM_DIR . 'includes/class-rest-system.php';
+require_once WPEM_DIR . 'includes/class-rest-revisions.php';
+require_once WPEM_DIR . 'includes/class-rest-elements.php';
+require_once WPEM_DIR . 'includes/class-quick-edit.php';
+require_once WPEM_DIR . 'includes/class-custom-shortcodes.php';
 
-register_activation_hook( __FILE__, array( 'WpEvoManager\\Setup', 'on_activate' ) );
+register_activation_hook( __FILE__, array( 'WpEvoManager\\Welcome', 'on_activate' ) );
 
 add_action( 'plugins_loaded', function () {
 	WpEvoManager\Mode::init();
 	if ( WpEvoManager\Mode::is_disabled() ) {
 		return;
 	}
+	WpEvoManager\Welcome::init();
 	WpEvoManager\Admin_Page::init();
+	WpEvoManager\Quick_Edit::init();
+	WpEvoManager\Custom_Shortcodes::init();
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Tree', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_System', 'register_routes' ) );
+	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Revisions', 'register_routes' ) );
+	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Elements', 'register_routes' ) );
 } );

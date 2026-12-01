@@ -1,0 +1,137 @@
+// リソース編集画面: 新規作成・保存・HTML/リッチテキスト切替・親の選択・保存後の動作
+import { test, expect } from '@playwright/test';
+import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
+import { pageIdBySlug } from './helpers.mjs';
+
+test.describe('リソース編集', () => {
+  const created = [];
+  test.afterEach(async ({ page }) => {
+    await deletePages(page, created.splice(0));
+  });
+
+  test('HTML 直接編集で作成した本文がそのまま保存される', async ({ page }) => {
+    await openManager(page, 'new/page');
+    const title = unique('HTML');
+    await page.locator('#wpem-title').fill(title);
+    await page.locator('.wpem-editor-switch label', { hasText: 'HTML 直接編集' }).click();
+    const html = '<div class="box"><p>こんにちは</p><!-- keep --></div>';
+    const cm = page.locator('.wpem-content-editor .CodeMirror');
+    await expect(cm).toBeVisible();
+    await cm.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText(html);
+    // CDP の insertText（貼り付け相当）は CodeMirror への反映が遅れるため、反映を待つ
+    await expect(cm).toContainText('こんにちは');
+    await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
+    await expect(page).toHaveURL(/#\/resource\/\d+/);
+    const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    created.push(id);
+    const saved = await rest(page, { path: `/wp/v2/pages/${id}?context=edit` });
+    expect(saved.content.raw).toBe(html);
+    expect(saved.status).toBe('draft');
+    await ensurePagesExpanded(page);
+    await expect(treeNode(page, title)).toHaveClass(/is-selected/);
+  });
+
+  test('リッチテキストと HTML を切り替えても内容が引き継がれる', async ({ page }) => {
+    const p = await (async () => {
+      await openManager(page);
+      return createPage(page, unique('Rich'), { content: '<p>最初の本文</p>' });
+    })();
+    created.push(p.id);
+    await openManager(page, `resource/${p.id}`);
+    await page.locator('.wpem-editor-switch label', { hasText: 'リッチテキスト' }).click();
+    const frame = page.frameLocator('.wpem-content-editor iframe');
+    await expect(frame.locator('body')).toContainText('最初の本文');
+    await frame.locator('body').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('追記');
+    await page.locator('.wpem-editor-switch label', { hasText: 'HTML 直接編集' }).click();
+    await expect(page.locator('.wpem-content-editor .CodeMirror')).toContainText('最初の本文追記');
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    const saved = await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` });
+    expect(saved.content.raw).toContain('最初の本文追記');
+  });
+
+  test('親リソースをツリーのクリックで選択できる（MODX 方式）', async ({ page }) => {
+    await openManager(page);
+    const parent = await createPage(page, unique('Parent'));
+    const child = await createPage(page, unique('Child'));
+    created.push(child.id, parent.id);
+    await openManager(page, `resource/${child.id}`);
+    await ensurePagesExpanded(page);
+    // 親リソースは畳まれた「ページ属性」の中にある
+    const attrs = page.locator('.wpem-collapsible__head', { hasText: 'ページ属性' });
+    if ((await attrs.getAttribute('aria-expanded')) !== 'true') await attrs.click();
+    await page.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+    await expect(page.locator('.wpem-tree-pick')).toBeVisible();
+    await treeNode(page, parent.title.raw).locator('.wpem-node__label').click();
+    await expect(page.locator('.wpem-parent-field__value')).toContainText(parent.title.raw);
+    await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    expect((await rest(page, { path: `/wp/v2/pages/${child.id}?context=edit` })).parent).toBe(parent.id);
+  });
+
+  test('公開設定・分類を保存できる（投稿）', async ({ page }) => {
+    await openManager(page, 'new/post');
+    const title = unique('Post');
+    await page.locator('#wpem-title').fill(title);
+    // 下書き（新規）のときは、見出しの帯の主ボタンが「公開」になる
+    await expect(page.locator('.wpem-btn--primary', { hasText: '公開' })).toBeVisible();
+    await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toBeVisible();
+    await page.locator('.wpem-tab', { hasText: '分類' }).click();
+    await page.locator('.wpem-check', { hasText: 'ニュース' }).locator('input').check();
+    await page.locator('.wpem-tags__input').fill('E2Eタグ');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.wpem-tag', { hasText: 'E2Eタグ' })).toBeVisible();
+    await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
+    await expect(page).toHaveURL(/#\/resource\/\d+/);
+    const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    const saved = await rest(page, { path: `/wp/v2/posts/${id}?context=edit` });
+    expect(saved.status).toBe('publish');
+    expect(saved.categories.length).toBe(1);
+    expect(saved.tags.length).toBe(1);
+    await rest(page, { path: `/wp/v2/posts/${id}?force=true`, method: 'DELETE' });
+  });
+
+  test('保存後の動作「新規作成」で続けて作成画面になる', async ({ page }) => {
+    await openManager(page, 'new/page');
+    await page.locator('.wpem-after-save').selectOption('new');
+    await page.locator('#wpem-title').fill(unique('After'));
+    await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
+    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(page).toHaveURL(/#\/new\/page/);
+    await expect(page.locator('#wpem-title')).toHaveValue('');
+    await page.locator('.wpem-after-save').selectOption('stay');
+    const list = await rest(page, { path: '/wp/v2/pages?status=draft&search=After-&context=edit' });
+    created.push(...list.map((p) => p.id));
+  });
+
+  test('頻繁に変えない項目は畳まれ、要約が見え、開閉状態を覚える', async ({ page }) => {
+    await openManager(page);
+    const about = await pageIdBySlug(page, 'about');
+    await page.evaluate(() => localStorage.removeItem('wpem.collapse.attributes'));
+    await openManager(page, `resource/${about}`);
+    const head = page.locator('.wpem-collapsible__head', { hasText: 'ページ属性' });
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(head.locator('.wpem-collapsible__summary')).toContainText('スラッグ: about');
+    await expect(head.locator('.wpem-collapsible__summary')).toContainText('親: （ルート）');
+    await expect(page.locator('#wpem-slug')).toBeHidden();
+    await head.click();
+    await expect(page.locator('#wpem-slug')).toBeVisible();
+    // 開いた状態を覚えている
+    await openManager(page, `resource/${about}`);
+    await expect(page.locator('#wpem-slug')).toBeVisible();
+    await page.evaluate(() => localStorage.removeItem('wpem.collapse.attributes'));
+  });
+
+  test('未保存の変更があるとき移動前に確認する', async ({ page }) => {
+    await openManager(page);
+    await openManager(page, `resource/${await pageIdBySlug(page, 'about')}`);
+    await page.locator('#wpem-title').fill('会社案内（未保存）');
+    page.once('dialog', (d) => d.dismiss());
+    await page.locator('.wpem-brand').click();
+    await expect(page.locator('#wpem-title')).toHaveValue('会社案内（未保存）');
+  });
+});

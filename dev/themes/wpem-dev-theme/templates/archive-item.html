@@ -1,0 +1,38 @@
+<!-- wp:template-part {"slug":"header"} /-->
+
+<!-- wp:group {"tagName":"main","style":{"spacing":{"padding":{"top":"var:preset|spacing|60","bottom":"var:preset|spacing|70","left":"var:preset|spacing|50","right":"var:preset|spacing|50"}}},"layout":{"type":"constrained","contentSize":"1100px"}} -->
+<main class="wp-block-group" style="padding-top:var(--wp--preset--spacing--60);padding-right:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--70);padding-left:var(--wp--preset--spacing--50)">
+	<!-- wp:heading {"level":1,"style":{"typography":{"fontSize":"2rem"}}} -->
+	<h1 class="wp-block-heading" style="font-size:2rem">製品情報</h1>
+	<!-- /wp:heading -->
+	<!-- wp:paragraph {"className":"dev-lead"} -->
+	<p class="dev-lead">オフィスのネットワーク構築に使える製品をご紹介します。</p>
+	<!-- /wp:paragraph -->
+
+	<!-- wp:query {"queryId":2,"query":{"perPage":12,"postType":"item","order":"asc","orderBy":"title","inherit":true},"className":"dev-items"} -->
+	<div class="wp-block-query dev-items">
+		<!-- wp:post-template {"layout":{"type":"grid","columnCount":3}} -->
+			<!-- wp:group {"className":"dev-card","layout":{"type":"default"}} -->
+			<div class="wp-block-group dev-card">
+				<!-- wp:post-terms {"term":"item_cat","className":"dev-item-cat"} /-->
+				<!-- wp:post-title {"isLink":true,"level":3} /-->
+				<!-- wp:post-excerpt {"moreText":"詳しく見る","excerptLength":40} /-->
+			</div>
+			<!-- /wp:group -->
+		<!-- /wp:post-template -->
+		<!-- wp:query-pagination {"layout":{"type":"flex","justifyContent":"center"}} -->
+			<!-- wp:query-pagination-previous {"label":"前へ"} /-->
+			<!-- wp:query-pagination-numbers /-->
+			<!-- wp:query-pagination-next {"label":"次へ"} /-->
+		<!-- /wp:query-pagination -->
+		<!-- wp:query-no-results -->
+			<!-- wp:paragraph -->
+			<p>製品はまだありません。</p>
+			<!-- /wp:paragraph -->
+		<!-- /wp:query-no-results -->
+	</div>
+	<!-- /wp:query -->
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer"} /-->

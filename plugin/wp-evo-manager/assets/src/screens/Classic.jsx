@@ -1,0 +1,136 @@
+/**
+ * WordPress 標準の管理画面を右ペインの iframe で表示する（Evo 管理画面に専用画面がない機能・他プラグインの設定画面）。
+ * iframe 内では管理メニューと管理バーを隠す（class-mode.php の print_embed_support）。
+ */
+import { boot } from '../lib/api';
+import { useApp } from '../lib/app-context';
+import { Button, Icon, EmptyState } from '../components/ui';
+
+const { useEffect, useRef, useState } = window.wp.element;
+
+/** 標準の編集画面（post.php?post=ID&action=edit）なら、その投稿 ID。 */
+function editedPostId(url) {
+  try {
+    const u = new URL(url, window.location.href);
+    if (!/\/post\.php$/.test(u.pathname) || u.searchParams.get('action') !== 'edit') return 0;
+    return parseInt(u.searchParams.get('post'), 10) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function isAdminUrl(url) {
+  try {
+    const u = new URL(url, window.location.href);
+    const admin = new URL(boot.site.admin, window.location.href);
+    return u.origin === admin.origin && u.pathname.startsWith(admin.pathname);
+  } catch (e) {
+    return false;
+  }
+}
+
+/** URL に wpem_classic=1（振り替えを止める指定）を付ける。ハッシュは保つ。 */
+function withClassicParam(url) {
+  try {
+    const u = new URL(url, window.location.href);
+    u.searchParams.set('wpem_classic', '1');
+    return u.toString();
+  } catch (e) {
+    return url;
+  }
+}
+
+export default function Classic({ url, title }) {
+  const app = useApp();
+  const ref = useRef(null);
+  const [current, setCurrent] = useState(url);
+  const [docTitle, setDocTitle] = useState(title || '');
+  const [loading, setLoading] = useState(true);
+
+  // 標準の編集画面（WooCommerce の商品など）を開いているときは、ツリーでその投稿まで開いて選択する。
+  // iframe 内で保存して新しい ID に移った場合も追従する。
+  const postId = editedPostId(current);
+  useEffect(() => {
+    app.setCurrent(postId ? { id: postId, type: null } : null);
+    if (postId) app.revealInTree(postId);
+  }, [postId]);
+
+  if (!url || !isAdminUrl(url)) return <EmptyState icon="warning">管理画面以外の URL は開けません。</EmptyState>;
+
+  const onLoad = () => {
+    setLoading(false);
+    // 読み込み直した（保存して移動した・再読み込みした）ので、前のページの未保存の状態は消す
+    app.setDirty(false);
+    try {
+      const w = ref.current.contentWindow;
+      setCurrent(w.location.href);
+      const h = w.document.querySelector('.wrap h1, h1');
+      setDocTitle(h ? h.textContent.trim() : w.document.title.split('‹')[0].trim());
+      watchDirty(w);
+    } catch (e) {
+      /* noop */
+    }
+  };
+
+  /**
+   * iframe 内の標準画面で入力したら、未保存として扱う（ツリーなどで画面を移るときに確認が出るように）。
+   * iframe を外しても中のページの「離れる前の確認」は動かないため、こちらで代わりに見る。
+   * 同じオリジンのページだけが対象（管理画面なので通常は同じ）。
+   */
+  const watchDirty = (w) => {
+    const doc = w.document;
+    const mark = () => app.setDirty(true);
+    // 保存する内容を送るフォーム（method="post"。投稿の編集・設定など）の中の入力だけを数える。
+    // 一覧の検索・絞り込み（method="get"）や行のチェックボックスでは、確認を出さない
+    const markIfPostForm = (e) => {
+      const form = e.target && e.target.closest && e.target.closest('form');
+      if (form && (form.getAttribute('method') || '').toLowerCase() === 'post') mark();
+    };
+    doc.addEventListener('input', markIfPostForm, true);
+    doc.addEventListener('change', markIfPostForm, true);
+    // クラシックエディタ（TinyMCE）の本文は別の iframe の中なので、エディタのイベントで見る
+    if (w.tinymce) {
+      const attach = (ed) => ed && ed.on && ed.on('change input undo redo', mark);
+      (w.tinymce.editors || []).forEach(attach);
+      w.tinymce.on('AddEditor', (e) => attach(e.editor));
+    }
+    // ブロックエディターは、編集中の投稿が未保存かどうかをデータストアで見る
+    if (w.wp && w.wp.data && w.wp.data.select('core/editor')) {
+      w.wp.data.subscribe(() => {
+        try {
+          app.setDirty(!!w.wp.data.select('core/editor').isEditedPostDirty());
+        } catch (e) {
+          /* noop */
+        }
+      });
+    }
+  };
+
+  return (
+    <div className="wpem-classic">
+      <div className="wpem-classic__bar">
+        <Icon name="wordpress" />
+        <strong>{docTitle || 'WordPress 標準画面'}</strong>
+        <span className="wpem-muted wpem-classic__url">{current.replace(boot.site.admin, 'wp-admin/')}</span>
+        {loading && <span className="wpem-muted">読み込み中…</span>}
+        <span className="wpem-spacer" />
+        <Button
+          variant="ghost"
+          icon="update"
+          onClick={() => {
+            setLoading(true);
+            ref.current.contentWindow.location.reload();
+          }}
+        >
+          再読み込み
+        </Button>
+        <a className="wpem-btn wpem-btn--ghost" href={withClassicParam(current)} target="_blank" rel="noreferrer">
+          <Icon name="external" />
+          <span>新しいタブで開く</span>
+        </a>
+      </div>
+      {/* wpem_classic=1: Evo 管理画面への振り替えを止める（iframe からの読み込みかをブラウザが知らせない環境でも、標準画面を表示する） */}
+      <iframe ref={ref} className="wpem-classic__frame" src={withClassicParam(url)} title={docTitle || 'WordPress 標準画面'} onLoad={onLoad} />
+    </div>
+  );
+}

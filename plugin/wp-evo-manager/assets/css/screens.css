@@ -1,0 +1,325 @@
+/*
+ * WP Evo Manager - 画面固有のスタイル（メディア・ユーザー・タクソノミー・プラグイン・テーマ）。
+ * 共通の部品（.wpem-panel / .wpem-table など）は app.css で定義する。
+ */
+
+/* ---- 共通の小物 ---- */
+.wpem-section-title {
+  margin: 18px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--wpem-border, #dcdfe4);
+  color: var(--wpem-heading, #1f3445);
+  font-size: 13px;
+  font-weight: 600;
+}
+.wpem-section-title:first-child {
+  margin-top: 0;
+}
+.wpem-field__error {
+  margin: 4px 0 0;
+  color: var(--wpem-danger, #b42318);
+  font-size: 12px;
+}
+.wpem-form__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.wpem-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.wpem-link-btn.is-danger {
+  color: var(--wpem-danger, #b42318);
+}
+.wpem-row-link {
+  cursor: pointer;
+}
+.wpem-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.wpem-user-cell {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.wpem-user-cell .wpem-avatar {
+  width: 32px;
+  height: 32px;
+}
+.wpem-password,
+.wpem-media-url {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.wpem-password .wpem-input,
+.wpem-media-url .wpem-input {
+  flex: 1;
+  min-width: 0;
+  font-family: Consolas, Monaco, monospace;
+}
+
+/* ---- メディア ---- */
+.wpem-media.is-dragover .wpem-dropzone {
+  border-color: var(--wpem-accent, #1d6fa5);
+  background: var(--wpem-accent-soft, rgba(29, 111, 165, 0.08));
+}
+.wpem-dropzone {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 2px dashed var(--wpem-border, #dcdfe4);
+  border-radius: 6px;
+  color: var(--wpem-muted, #606060);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.wpem-dropzone:hover {
+  border-color: var(--wpem-accent, #1d6fa5);
+}
+.wpem-media-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.wpem-media-layout.has-detail {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+.wpem-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wpem-media-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--wpem-border, #dcdfe4);
+  border-radius: 6px;
+  background: var(--wpem-surface, #fff);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.wpem-media-item:hover,
+.wpem-media-item:focus-visible {
+  border-color: var(--wpem-accent, #1d6fa5);
+  outline: none;
+}
+.wpem-media-item.is-selected {
+  border-color: var(--wpem-accent, #1d6fa5);
+  box-shadow: 0 0 0 2px var(--wpem-accent, #1d6fa5);
+}
+.wpem-media-item__thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  background: var(--wpem-bg-subtle, #f0f2f5);
+}
+.wpem-media-item__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wpem-media-item__thumb .dashicons {
+  width: 48px;
+  height: 48px;
+  color: var(--wpem-muted, #888);
+  font-size: 48px;
+}
+.wpem-media-item__title {
+  padding: 4px 6px;
+  overflow: hidden;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wpem-media-detail {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+}
+.wpem-media-detail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.wpem-media-detail__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--wpem-bg-subtle, #f0f2f5);
+}
+.wpem-media-detail__preview img,
+.wpem-media-detail__preview video {
+  max-width: 100%;
+  max-height: 240px;
+}
+.wpem-media-detail__preview audio {
+  width: 100%;
+}
+.wpem-media-detail__icon.dashicons {
+  width: 64px;
+  height: 64px;
+  font-size: 64px;
+}
+.wpem-media-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.wpem-media-meta dt {
+  color: var(--wpem-muted, #606060);
+}
+.wpem-media-meta dd {
+  margin: 0;
+  word-break: break-all;
+}
+.wpem-media-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+/* ---- タクソノミー ---- */
+.wpem-term-name {
+  display: inline-block;
+}
+
+/* ---- プラグイン ---- */
+.wpem-plugin-install {
+  flex-wrap: wrap;
+}
+.wpem-plugin-install .wpem-input {
+  width: 260px;
+}
+.wpem-plugins-table tr.is-inactive td {
+  background: var(--wpem-bg-subtle, #fafbfc);
+}
+.wpem-plugins-table tr.is-active td:first-child {
+  box-shadow: inset 3px 0 0 var(--wpem-accent, #1d6fa5);
+}
+.wpem-plugin-name {
+  min-width: 180px;
+}
+.wpem-plugin-desc {
+  max-width: 520px;
+  color: var(--wpem-text, #333);
+  font-size: 12px;
+}
+.wpem-plugin-actions {
+  white-space: nowrap;
+}
+.wpem-plugin-actions .wpem-btn + .wpem-btn {
+  margin-left: 6px;
+}
+.wpem-plugin-actions .wpem-muted {
+  white-space: normal;
+}
+.wpem-badge--before {
+  display: inline-block;
+  margin-top: 4px;
+  border-color: #c9b458;
+  background: #fff8db;
+  color: #6b5800;
+}
+
+/* ---- テーマ ---- */
+.wpem-theme-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.wpem-theme {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.wpem-theme.is-active {
+  border-color: var(--wpem-accent, #1d6fa5);
+  box-shadow: 0 0 0 1px var(--wpem-accent, #1d6fa5);
+}
+.wpem-theme__shot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-bottom: 1px solid var(--wpem-border, #dcdfe4);
+  background: var(--wpem-bg-subtle, #f0f2f5);
+}
+.wpem-theme__shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.wpem-theme__shot .dashicons {
+  width: 48px;
+  height: 48px;
+  color: var(--wpem-muted, #999);
+  font-size: 48px;
+}
+.wpem-theme__badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.wpem-theme__body {
+  flex: 1;
+  padding: 10px 12px 0;
+}
+.wpem-theme__name {
+  margin: 0 0 2px;
+  font-size: 14px;
+}
+.wpem-theme__author {
+  font-size: 12px;
+}
+.wpem-theme__desc {
+  display: -webkit-box;
+  margin: 6px 0;
+  overflow: hidden;
+  font-size: 12px;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.wpem-theme__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+
+@media (max-width: 960px) {
+  .wpem-media-layout.has-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wpem-media-detail {
+    position: static;
+    max-height: none;
+  }
+}
