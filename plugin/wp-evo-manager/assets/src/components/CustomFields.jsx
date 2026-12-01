@@ -7,9 +7,11 @@
  * 保存は編集画面（ResourceEdit）の保存に含まれる。ここでは「変更した項目だけ」を draft に持ち、
  * apiRef 経由で isDirty() / save() を編集画面へ渡す。入力したら onDirty() で編集画面を未保存にする。
  * 保存の応答を待つ間の入力と、エラーになった項目の入力は、保存後も draft に残す。
+ * 当てはまらなくなった ACF の項目への入力は draft から外し、通知に出す（コピー・破棄ができる）。
  */
 import { api, boot, errorMessage } from '../lib/api';
-import { classicHref } from '../lib/app-context';
+import { useApp, classicHref } from '../lib/app-context';
+import { copyText } from '../lib/elements';
 import { Button, Icon, Field, TextInput, Select, Checkbox, Spinner, EmptyState } from './ui';
 
 const { useState, useEffect, useRef } = window.wp.element;
@@ -26,19 +28,50 @@ const toDateInput = (v) => (/^\d{8}$/.test(v || '') ? `${v.slice(0, 4)}-${v.slic
 const toDateTimeInput = (v) => (v || '').replace(' ', 'T').slice(0, 16);
 const toTimeInput = (v) => (v || '').slice(0, 5);
 
+/** 当てはまらなくなった項目の入力を、通知に出すための文字列にする（選択肢はラベルで） */
+function displayValue(field, value) {
+  const choices = (field && field.choices) || [];
+  const one = (v) => {
+    const c = choices.find((x) => x.value === v);
+    return c ? c.label : String(v == null ? '' : v);
+  };
+  return Array.isArray(value) ? value.map(one).join(', ') : one(value);
+}
+
 export default function CustomFields({ postId, title, disabled, apiRef, onDirty, onLoaded }) {
-  const [data, setData] = useState(null);
+  const app = useApp();
+  const [data, setDataState] = useState(null);
+  const dataRef = useRef(null);
+  const setData = (next) => {
+    dataRef.current = next;
+    setDataState(next);
+  };
+  // 最初の読み込みの失敗（項目の定義がない）
   const [error, setError] = useState(null);
+  // 読み直しの失敗（画面の定義は読み直す前のもの）
+  const [reloadError, setReloadError] = useState(null);
+  const [reloading, setReloading] = useState(false);
   const [draft, setDraftState] = useState(emptyDraft);
   const [errors, setErrors] = useState(emptyErrors);
   // 選び直した画像・ファイルの表示用の情報（フィールドのキー => 情報）
   const [picked, setPicked] = useState({});
+  // 当てはまらなくなった ACF の項目への入力（{ key, label, value }）。保存できないので draft からは外し、
+  // 利用者がコピーまたは破棄できるよう通知に出す
+  const [orphans, setOrphans] = useState([]);
   // 削除を送信して応答を待っている行（meta_id）。応答までは「元に戻す」を止める（サーバーではもう消えているかもしれないため）
   const [deleting, setDeletingState] = useState([]);
   const deletingRef = useRef(deleting);
   const setDeleting = (next) => {
     deletingRef.current = next;
     setDeletingState(next);
+  };
+  // 追加を送信して応答を待っている行（tmp）。応答までは「削除」を止める
+  // （サーバーではもう追加されているかもしれず、消すと応答の行と照合できずに、消したはずの行が保存される）
+  const [sending, setSendingState] = useState([]);
+  const sendingRef = useRef(sending);
+  const setSending = (next) => {
+    sendingRef.current = next;
+    setSendingState(next);
   };
   const draftRef = useRef(draft);
   const setDraft = (next) => {
@@ -50,26 +83,90 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
     if (onDirty) onDirty();
   };
 
-  useEffect(() => {
-    let alive = true;
-    setData(null);
+  // 読み込み・読み直し・保存の要求の通し番号。応答は、すでに反映した番号より新しいものだけを反映する
+  // （先に始めた読み直しの応答があとから届いて、新しい定義や入力を古い内容に戻さないように）
+  const seqRef = useRef(0);
+  const appliedRef = useRef(0);
+  const postIdRef = useRef(postId);
+  postIdRef.current = postId;
+  const mountedRef = useRef(true);
+  const begin = () => {
+    seqRef.current += 1;
+    return { seq: seqRef.current, id: postId };
+  };
+  /** この画面がもうない・ほかのコンテンツに変わった */
+  const isGone = (t) => !mountedRef.current || t.id !== postIdRef.current;
+  const isStale = (t) => isGone(t) || t.seq <= appliedRef.current;
+
+  /**
+   * サーバーが返した定義と値を画面に反映し、cur（未保存の入力）から、当てはまらなくなった ACF の項目の入力を外して返す。
+   * 外した入力は黙って捨てず、通知（orphans）に出す
+   */
+  const applyDefinitions = (r, cur) => {
+    const keys = {};
+    r.groups.forEach((g) => g.source === 'acf' && g.fields.forEach((f) => (keys[f.key] = true)));
+    const before = {};
+    ((dataRef.current && dataRef.current.groups) || []).forEach((g) => g.source === 'acf' && g.fields.forEach((f) => (before[f.key] = f)));
+    const acf = {};
+    const gone = [];
+    Object.keys(cur.acf).forEach((k) => {
+      if (keys[k]) acf[k] = cur.acf[k];
+      else gone.push({ key: k, label: before[k] ? before[k].label : k, value: displayValue(before[k], cur.acf[k]) });
+    });
+    if (gone.length) setOrphans((prev) => [...prev.filter((o) => !gone.some((x) => x.key === o.key)), ...gone]);
+    setData(r);
     setError(null);
-    setDraft(emptyDraft());
-    setErrors(emptyErrors());
-    setDeleting([]);
-    api(`/wpem/v1/fields/${postId}`)
-      .then((r) => {
-        if (!alive) return;
-        setData(r);
-        if (onLoaded) onLoaded(r.groups.length > 0 || r.custom.supported);
-      })
-      .catch((e) => {
-        if (!alive) return;
+    setReloadError(null);
+    if (onLoaded) onLoaded(r.groups.length > 0 || r.custom.supported);
+    return { ...cur, acf };
+  };
+
+  /**
+   * 項目の定義と値を読み込む（最初の読み込み・読み直し・再試行）。入力中の値は残す。
+   * 戻り値: 反映したか（新しい応答をすでに反映していたら false）。通信の失敗は、画面に出したうえで例外にする
+   */
+  const load = async () => {
+    const t = begin();
+    let r;
+    try {
+      r = await api(`/wpem/v1/fields/${postId}`);
+    } catch (e) {
+      if (isStale(t)) return false;
+      if (dataRef.current) setReloadError(errorMessage(e));
+      else {
         setError(errorMessage(e));
         if (onLoaded) onLoaded(false);
-      });
+      }
+      throw e;
+    }
+    if (isStale(t)) return false;
+    appliedRef.current = t.seq;
+    setDraft(applyDefinitions(r, draftRef.current));
+    return true;
+  };
+  const retry = async () => {
+    setReloading(true);
+    try {
+      await load();
+    } catch (e) {
+      /* 失敗は load() が画面に出している */
+    }
+    if (mountedRef.current) setReloading(false);
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    setData(null);
+    setError(null);
+    setReloadError(null);
+    setDraft(emptyDraft());
+    setErrors(emptyErrors());
+    setOrphans([]);
+    setDeleting([]);
+    setSending([]);
+    load().catch(() => {});
     return () => {
-      alive = false;
+      mountedRef.current = false;
     };
   }, [postId]);
 
@@ -79,27 +176,21 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
       isDirty: () => !isEmptyDraft(draftRef.current),
       /**
        * 項目の定義と値を読み直す（本体の保存のあと。ページテンプレート・親・分類などで、当てはまる ACF のフィールドグループが変わるため）。
-       * 入力中の値は残す。当てはまらなくなった ACF の項目の入力は捨てる（保存しても受け付けられないため）
+       * 入力中の値は残す。当てはまらなくなった ACF の項目の入力は、保存しても受け付けられないので入力から外し、通知に出す。
+       * 失敗は例外（このタブにも、再試行のボタンと一緒に表示する）
        */
-      reload: async () => {
-        const r = await api(`/wpem/v1/fields/${postId}`);
-        const keys = {};
-        r.groups.forEach((g) => g.fields.forEach((f) => (keys[`${g.source}:${f.key || f.name}`] = true)));
-        const cur = draftRef.current;
-        const acf = {};
-        Object.keys(cur.acf).forEach((k) => keys[`acf:${k}`] && (acf[k] = cur.acf[k]));
-        setData(r);
-        setDraft({ ...cur, acf });
-        if (onLoaded) onLoaded(r.groups.length > 0 || r.custom.supported);
-      },
+      reload: load,
       /** 変更した項目を保存する。戻り値: { ok: 項目ごとのエラーがない, dirty: 未保存の入力が残っている }。通信の失敗は例外 */
       save: async () => {
+        const t = begin();
         const sent = draftRef.current;
         // 名前も値も空の追加行は送らない
         const sentAdded = sent.added.filter((a) => a.key.trim() !== '' || a.value !== '');
         // 送信した削除は、応答が返るまで取り消せない（取り消しても行は消えていて、取り消したことだけが失われるため）。
         // 失敗した削除は、応答のあとも「削除する」のまま残るので、そこで取り消せる
         setDeleting(sent.deleted);
+        // 送信した追加行は、応答が返るまで削除できない（値の編集はできる。送信していない追加行は削除できる）
+        setSending(sentAdded.map((a) => a.tmp));
         let r;
         try {
           r = await api({
@@ -118,8 +209,13 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
             },
           });
         } finally {
-          setDeleting([]);
+          if (!isGone(t)) {
+            setDeleting([]);
+            setSending([]);
+          }
         }
+        // 応答を待つ間にほかのコンテンツへ変わっていたら、いまの画面には何も反映しない
+        if (isGone(t)) return { ok: !r.has_errors, dirty: false };
         const errs = emptyErrors();
         Object.assign(errs.acf, r.errors.acf);
         Object.assign(errs.meta, r.errors.meta);
@@ -158,17 +254,68 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
           }
           return !!errs.added[a.tmp] || !same(a, s);
         });
-        setData(r);
         setErrors(errs);
-        setDraft(next);
         setPicked({});
-        return { ok: !r.has_errors, dirty: !isEmptyDraft(next) };
+        if (t.seq > appliedRef.current) {
+          // 保存後の定義を反映する。同じ保存で当てはまらなくなった ACF の項目（下書きのときだけの項目を編集して公開した、など）の入力は、
+          // 入力欄もエラーの表示先もなくなり、残すと保存のたびに送られて失敗し続けるので、入力から外して通知に出す
+          appliedRef.current = t.seq;
+          setDraft(applyDefinitions(r, next));
+        } else {
+          // この保存より後に始めた読み直しを、先に反映している: 送信した入力の後始末だけをして、応答の定義（古い）は反映しない。
+          // 保存後の行（追加した行の meta_id など）を画面に出すため、読み直す
+          setDraft(next);
+          await load().catch(() => {});
+        }
+        return { ok: !r.has_errors, dirty: !isEmptyDraft(draftRef.current) };
       },
     };
   }
 
-  if (error) return <div className="wpem-notice wpem-notice--error">{error}</div>;
+  const retryButton = (
+    <Button icon="update" onClick={retry} busy={reloading}>
+      {__('Retry', 'wp-evo-manager')}
+    </Button>
+  );
+  if (error) {
+    return (
+      <div className="wpem-notice wpem-notice--error wpem-cf-notice wpem-cf-loaderror" role="alert">
+        <p>{error}</p>
+        {retryButton}
+      </div>
+    );
+  }
   if (!data) return <Spinner />;
+
+  /* translators: %s: error message */
+  const reloadErrorText = reloadError ? sprintf(__('The custom fields could not be reloaded, so the fields shown here may be out of date: %s', 'wp-evo-manager'), reloadError) : '';
+  const notices = (
+    <>
+      {reloadError && (
+        <div className="wpem-notice wpem-notice--error wpem-cf-notice wpem-cf-reloaderror" role="alert">
+          <p>{reloadErrorText}</p>
+          {retryButton}
+        </div>
+      )}
+      {orphans.length > 0 && (
+        <div className="wpem-notice wpem-notice--warning wpem-cf-notice wpem-cf-orphans" role="alert">
+          <p>{__('These changes could not be saved because the field no longer applies:', 'wp-evo-manager')}</p>
+          <ul className="wpem-cf-orphans__list">
+            {orphans.map((o) => (
+              <li key={o.key} data-orphan={o.key}>
+                <strong>{o.label}</strong>
+                <span className="wpem-cf-orphans__value">{o.value}</span>
+                <Button variant="ghost" icon="clipboard" onClick={async () => app.toast((await copyText(o.value)) ? __('Copied.', 'wp-evo-manager') : __('Could not copy.', 'wp-evo-manager'), 'info')}>
+                  {__('Copy', 'wp-evo-manager')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <Button onClick={() => setOrphans([])}>{__('Discard', 'wp-evo-manager')}</Button>
+        </div>
+      )}
+    </>
+  );
 
   const classicUrl = classicHref(`${boot.site.admin}post.php?post=${postId}&action=edit`, title);
   const setValue = (src, key, value) => edit((d) => ({ ...d, [src]: { ...d[src], [key]: value } }));
@@ -363,14 +510,24 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
     }, 0);
   };
   const editAdded = (tmp, patch) => edit((d) => ({ ...d, added: d.added.map((a) => (a.tmp === tmp ? { ...a, ...patch } : a)) }));
-  const removeAdded = (tmp) => edit((d) => ({ ...d, added: d.added.filter((a) => a.tmp !== tmp) }));
+  const removeAdded = (tmp) => {
+    if (sendingRef.current.includes(tmp)) return;
+    edit((d) => ({ ...d, added: d.added.filter((a) => a.tmp !== tmp) }));
+  };
 
   if (!data.groups.length && !custom.supported) {
-    return <EmptyState icon="editor-table">{__('There are no custom fields for this content.', 'wp-evo-manager')}</EmptyState>;
+    return (
+      <>
+        {notices}
+        <EmptyState icon="editor-table">{__('There are no custom fields for this content.', 'wp-evo-manager')}</EmptyState>
+      </>
+    );
   }
 
   return (
-    <fieldset className="wpem-cf" disabled={disabled}>
+    <>
+      {notices}
+      <fieldset className="wpem-cf" disabled={disabled}>
       {errors.general.map((m, i) => (
         <div key={i} className="wpem-notice wpem-notice--error" role="alert">
           {m}
@@ -448,7 +605,7 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
                       </p>
                     )}
                   </div>
-                  <Button variant="danger-ghost" icon="trash" onClick={() => removeAdded(a.tmp)}>
+                  <Button variant="danger-ghost" icon="trash" onClick={() => removeAdded(a.tmp)} disabled={sending.includes(a.tmp)}>
                     {__('Delete', 'wp-evo-manager')}
                   </Button>
                 </div>
@@ -462,6 +619,7 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
           </p>
         </div>
       )}
-    </fieldset>
+      </fieldset>
+    </>
   );
 }

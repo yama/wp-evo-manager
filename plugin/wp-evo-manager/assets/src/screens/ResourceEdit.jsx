@@ -289,15 +289,16 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         return;
       }
       // カスタムフィールドに変更があれば、続けて保存する（本体の保存が成功したあと）
-      let fieldsLeft = null; // 保存できなかった・保存後も未保存の入力が残った場合の通知（{ message, type }）
+      // 保存できなかった・保存後も未保存の入力が残った場合の通知（{ message, type, dirty: 未保存の入力が残っている }）
+      let fieldsLeft = null;
       if (cur.id && fieldsApi.current && fieldsApi.current.isDirty()) {
         try {
           const fr = await fieldsApi.current.save();
-          if (!fr.ok) fieldsLeft = { message: __('Saved, but some custom fields could not be saved. Check the messages on the “Custom fields” tab.', 'wp-evo-manager'), type: 'error', showTab: true };
-          else if (fr.dirty) fieldsLeft = { message: __('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), type: 'info' };
+          if (!fr.ok) fieldsLeft = { message: __('Saved, but some custom fields could not be saved. Check the messages on the “Custom fields” tab.', 'wp-evo-manager'), type: 'error', showTab: true, dirty: fr.dirty };
+          else if (fr.dirty) fieldsLeft = { message: __('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), type: 'info', dirty: true };
         } catch (e) {
           /* translators: %s: error message */
-          fieldsLeft = { message: sprintf(__('The content was saved, but the custom fields could not be saved: %s', 'wp-evo-manager'), errorMessage(e)), type: 'error' };
+          fieldsLeft = { message: sprintf(__('The content was saved, but the custom fields could not be saved: %s', 'wp-evo-manager'), errorMessage(e)), type: 'error', dirty: true };
         }
         if (!aliveRef.current) {
           app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
@@ -306,7 +307,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       } else if (cur.id && fieldsApi.current) {
         // 項目に変更がなくても、本体の変更（ページテンプレート・親・分類など）で当てはまる ACF のフィールドグループが変わるため読み直す
         // （変更があったときは、保存の応答が保存後の定義を返す）
-        fieldsApi.current.reload().catch(() => {});
+        // 読み直せなかったら、本体の保存の成功とは別に知らせる（画面の項目は保存前の条件のままで、編集しても受け付けられないことがある）。
+        // 再試行は「カスタムフィールド」タブのボタンから
+        fieldsApi.current.reload().catch(() => {
+          if (aliveRef.current) app.toast(__('Saved, but the custom fields could not be reloaded. You can retry on the “Custom fields” tab.', 'wp-evo-manager'), 'error');
+        });
       }
       // 送信後にさらに入力していたら、その入力は残す（応答の内容で上書きしない。未保存のまま、自動の移動もしない）
       if (editGenRef.current !== gen) {
@@ -319,14 +324,17 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
         return;
       }
-      // 本体は保存できたが、カスタムフィールドに未保存の入力が残った: 本体は保存後の内容にし、未保存のまま（自動の移動もしない）
+      // 本体は保存できたが、カスタムフィールドに未保存の入力が残った: 本体は保存後の内容にし、未保存のまま（自動の移動もしない）。
+      // 保存できなかった入力がもう残っていないとき（当てはまらなくなった項目の入力。タブの通知に移している）は、未保存にはしない
       if (fieldsLeft) {
         setRes(next);
         setOrig(next);
         setDateTouched(false);
+        if (!fieldsLeft.dirty) markDirty(false);
         if (fieldsLeft.showTab) setTab('fields');
         app.toast(fieldsLeft.message, fieldsLeft.type);
         app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+        // クイック編集には未保存として知らせる（「保存して閉じる」で、タブの通知を見ないままパネルが閉じないように）
         notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
         return;
       }

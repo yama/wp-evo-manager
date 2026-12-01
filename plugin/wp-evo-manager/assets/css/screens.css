@@ -397,6 +397,27 @@
   margin: 0 0 10px;
   font-size: 12px;
 }
+/* 読み直しの失敗（再試行）と、当てはまらなくなった項目の入力（コピー・破棄）の通知 */
+.wpem-cf-notice p {
+  margin: 0 0 8px;
+}
+.wpem-cf-orphans__list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.wpem-cf-orphans__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 4px;
+}
+.wpem-cf-orphans__value {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .wpem-cf-rows {
   display: flex;
   flex-direction: column;

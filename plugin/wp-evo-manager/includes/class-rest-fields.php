@@ -646,7 +646,19 @@ class Rest_Fields {
 		if ( 'string' === $type ) {
 			return (string) $stored === (string) $wanted;
 		}
-		// 数値は表記の違い（1.50 と 1.5）を同じとみなす
+		if ( 'integer' === $type ) {
+			// 整数は float を通さずに比べる（大きな整数は float にすると、違う値が同じになる）。桁の文字列を、符号と先頭の 0 だけ揃えて比べる
+			$digits = function ( $v ) {
+				$v = trim( (string) $v );
+				if ( ! preg_match( '/^([+-]?)0*(\d+)$/', $v, $m ) ) {
+					return null;
+				}
+				return ( '-' === $m[1] && '0' !== $m[2] ? '-' : '' ) . $m[2];
+			};
+			$a = $digits( $stored );
+			return null !== $a && $a === $digits( $wanted );
+		}
+		// 小数を含む数値は表記の違い（1.50 と 1.5）を同じとみなす
 		return is_numeric( $stored ) && is_numeric( $wanted ) && (float) $stored === (float) $wanted;
 	}
 
@@ -800,6 +812,13 @@ class Rest_Fields {
 			$mid = is_scalar( $mid ) ? (int) $mid : 0;
 			$row = $own_row( $mid );
 			if ( ! $row ) {
+				// 行そのものがもう無いなら、削除済みとして成功にする（削除の応答が届かなかったあとの、同じ削除の再試行。
+				// エラーにすると、画面は削除待ちを残して保存のたびに失敗し続ける）。
+				// 行が残っている場合（ほかの投稿の行・この画面で扱わない行）は、これまでどおり拒否する
+				if ( $mid > 0 && ! get_metadata_by_mid( 'post', $mid ) ) {
+					unset( $info['rows'][ $mid ] );
+					continue;
+				}
 				$fail( 'delete', array( 'meta_id' => $mid ), $not_found );
 			} elseif ( ! current_user_can( 'delete_post_meta', $id, $row->meta_key ) ) {
 				$fail( 'delete', array( 'meta_id' => $mid ), $forbidden );
@@ -827,7 +846,8 @@ class Rest_Fields {
 			}
 			$key   = array_key_exists( 'key', $item ) ? self::clean_key( $item['key'] ) : $row->meta_key;
 			// 値を省いたとき（名前だけの変更）は、いまの行の値を使う（get_metadata_by_mid() はシリアライズした文字列を元に戻して返す）
-			$value = array_key_exists( 'value', $item ) ? $item['value'] : $row->meta_value;
+			$has_value = array_key_exists( 'value', $item );
+			$value     = $has_value ? $item['value'] : $row->meta_value;
 			if ( ! is_scalar( $value ) && null !== $value ) {
 				$fail( 'update', $ref, $bad_type );
 				continue;
@@ -844,8 +864,9 @@ class Rest_Fields {
 				$fail( 'update', $ref, $forbidden );
 				continue;
 			}
+			// HTML の無害化は、送られた値にだけ行う（名前だけの変更で、保存済みの値を書き換えない）。
 			// update_metadata_by_mid() はスラッシュを外さないので、そのまま渡す
-			$value = self::filter_html( (string) $value );
+			$value = $has_value ? self::filter_html( (string) $value ) : (string) $value;
 			if ( ! update_metadata_by_mid( 'post', $mid, $value, $key ) ) {
 				// false は「何も変わっていない」ときにも返る。行が求めた名前と値になっていなければ失敗
 				$now = get_metadata_by_mid( 'post', $mid );

@@ -24,11 +24,13 @@ const cf = (page, key) => page.locator(`.wpem-cf [data-field="${key}"]`);
 const input = (page, key) => page.locator(`[id="wpem-cf-${key}"]`);
 /** WP-CLI で PHP を実行し、出力を返す（REST では作れないメタを用意するため） */
 const wpEval = (code) => execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+/** カスタムフィールドの API（/wpem/v1/fields/{id}）の URL */
+const fieldsUrl = /wpem(\/|%2F)v1(\/|%2F)fields(\/|%2F)\d+/;
 /** カスタムフィールドの保存（POST）を止めておく。戻り値: { posted: 送信を待つ, release: 通す } */
 async function holdFieldsPost(page) {
   let release;
   const gate = new Promise((r) => (release = r));
-  const fieldsPost = /wpem(\/|%2F)v1(\/|%2F)fields(\/|%2F)\d+/;
+  const fieldsPost = fieldsUrl;
   await page.route(fieldsPost, async (route) => {
     if (route.request().method() === 'POST') await gate;
     await route.continue();
@@ -439,11 +441,76 @@ test.describe('カスタムフィールド', () => {
     r = await postFields(page, id, { custom: { update: [{ meta_id: row.meta_id, key: 'e2e_keep2', value: '最初の値' }] } });
     expect(r.has_errors).toBe(false);
     expect(r.saved).toBe(1);
-    // 消した行をもう一度消そうとすると、見つからないエラー
+  });
+
+  test('もう無い行の削除の再試行は成功にする。ほかの投稿の行・扱えない行の削除は拒否する', async ({ page }) => {
+    const id = created[0];
+    const other = await createPage(page, unique('Field'));
+    created.push(other.id);
+    const otherRow = (await postFields(page, other.id, { custom: { add: [{ key: 'e2e_other', value: '他のページの値' }] } })).custom.rows[0];
+    const row = (await postFields(page, id, { custom: { add: [{ key: 'e2e_gone', value: '消す行' }] } })).custom.rows[0];
+    // この画面で扱わない行（配列のメタ）
+    const arrayMid = Number(wpEval(`echo add_post_meta(${id}, 'e2e_array', array('a' => 1));`));
+    expect(arrayMid).toBeGreaterThan(0);
+
+    let r = await postFields(page, id, { custom: { delete: [row.meta_id] } });
+    expect(r.has_errors).toBe(false);
+    expect(r.saved).toBe(1);
+    // 同じ削除をもう一度送っても（削除の応答が届かなかったあとの再保存）、エラーにしない
     r = await postFields(page, id, { custom: { delete: [row.meta_id] } });
     expect(r.has_errors).toBe(false);
-    r = await postFields(page, id, { custom: { delete: [row.meta_id] } });
-    expect(r.errors.custom.map((e) => `${e.op}:${e.meta_id}`)).toEqual([`delete:${row.meta_id}`]);
+    expect(r.errors.custom).toEqual([]);
+    expect(r.custom.rows).toEqual([]);
+    // 行が残っているもの（ほかの投稿の行・扱わない行）と、不正な ID は拒否する
+    r = await postFields(page, id, { custom: { delete: [otherRow.meta_id, arrayMid, 0] } });
+    expect(r.errors.custom.map((e) => `${e.op}:${e.meta_id}`).sort()).toEqual([`delete:${otherRow.meta_id}`, `delete:${arrayMid}`, 'delete:0'].sort());
+    expect((await getFields(page, other.id)).custom.rows.map((x) => x.key)).toEqual(['e2e_other']);
+    expect(wpEval(`echo count(get_post_meta(${id}, 'e2e_array'));`)).toBe('1');
+  });
+
+  test('名前だけの変更は、保存済みの値に HTML の無害化をかけない（送った値にだけかける）', async ({ page, browser }) => {
+    const raw = '<style>.e2e{color:red}</style><b>太字</b>';
+    let ctx;
+    let postId = 0;
+    try {
+      // 投稿者（unfiltered_html の権限がない）の投稿に、管理者が HTML を含む値の行を入れておく
+      ctx = await browser.newContext({ storageState: 'test-results/.auth/author.json' });
+      const p = await ctx.newPage();
+      await p.goto(MANAGER);
+      await p.waitForFunction(() => window.wp && window.wp.apiFetch);
+      postId = (await rest(p, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('FieldAuthor'), status: 'draft' } })).id;
+      const row = (await postFields(page, postId, { custom: { add: [{ key: 'e2e_html', value: raw }] } })).custom.rows[0];
+      expect(row.value).toBe(raw);
+      // 投稿者が値を省いて名前だけ変える: 値はそのまま
+      let r = await postFields(p, postId, { custom: { update: [{ meta_id: row.meta_id, key: 'e2e_html2' }] } });
+      expect(r.has_errors).toBe(false);
+      expect(r.custom.rows.map((x) => [x.meta_id, x.key, x.value])).toEqual([[row.meta_id, 'e2e_html2', raw]]);
+      // 投稿者が値を送ったときは、その値を無害化する
+      r = await postFields(p, postId, { custom: { update: [{ meta_id: row.meta_id, key: 'e2e_html2', value: raw }] } });
+      expect(r.has_errors).toBe(false);
+      expect(r.custom.rows[0].value).toContain('<b>太字</b>');
+      expect(r.custom.rows[0].value).not.toContain('<style>');
+    } finally {
+      if (ctx) await ctx.close();
+      if (postId) await rest(page, { path: `/wp/v2/posts/${postId}?force=true`, method: 'DELETE' }).catch(() => {});
+    }
+  });
+
+  test('整数のメタの同値判定は float を通さない（小数の表記の違いは同じとみなす）', async () => {
+    // 保存の失敗と「変更なし」を見分ける判定（meta_equals）。update_post_meta() の失敗は画面からは起こせないので、判定だけを確かめる
+    const code = [
+      "$m = new ReflectionMethod('WpEvoManager\\\\Rest_Fields', 'meta_equals');",
+      '$m->setAccessible(true);',
+      'echo wp_json_encode(array(',
+      "$m->invoke(null, 'integer', '9007199254740992', 9007199254740993),",
+      "$m->invoke(null, 'integer', '9007199254740993', 9007199254740993),",
+      "$m->invoke(null, 'integer', '-007', -7),",
+      "$m->invoke(null, 'integer', '5.0', 5),",
+      "$m->invoke(null, 'number', '1.50', 1.5),",
+      "$m->invoke(null, 'number', '1.5', 1.6)",
+      '));',
+    ].join(' ');
+    expect(JSON.parse(wpEval(code))).toEqual([false, true, true, false, true, false]);
   });
 
   test('登録済みのメタは、登録時のスキーマ（enum・範囲）で検証する', async ({ page }) => {
@@ -520,6 +587,176 @@ test.describe('カスタムフィールド', () => {
     expect((await getFields(page, id)).custom.rows.map((r) => r.key)).toEqual(['e2e_stay']);
   });
 
+  test('同じ保存で当てはまらなくなった ACF の項目への入力は、入力から外して通知に出す（コピー・破棄ができ、未保存のまま残らない）', async ({ page, context }) => {
+    test.skip(!hasAcf, 'ACF が有効でない');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    // 下書きのページで「下書きのときの項目」を編集して、そのまま公開する（本体が先に公開され、項目は当てはまらなくなる）
+    const p = await createPage(page, unique('Field'), { status: 'draft' });
+    created.push(p.id);
+    await openFieldsTab(page, p.id);
+    await input(page, 'field_wpemdev_draft_note').fill('公開前に書いたメモ');
+    await input(page, 'field_wpemdev_text').fill('当てはまる項目');
+    await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
+    await expect(page.locator('.wpem-toast--error', { hasText: '一部のカスタムフィールドは保存できませんでした' })).toBeVisible();
+    // 入力欄はなくなり、入力は通知に出る
+    await expect(cf(page, 'field_wpemdev_draft_note')).toHaveCount(0);
+    const notice = page.locator('.wpem-cf-orphans');
+    await expect(notice).toContainText('当てはまらなくなったため保存できませんでした');
+    const item = notice.locator('[data-orphan="field_wpemdev_draft_note"]');
+    await expect(item).toContainText('下書きのメモ');
+    await expect(item.locator('.wpem-cf-orphans__value')).toHaveText('公開前に書いたメモ');
+    // 入力から外れているので、未保存のまま残らない。当てはまる項目は保存されている
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    expect(acfField(await getFields(page, p.id), 'field_wpemdev_text').value).toBe('当てはまる項目');
+    // 次の保存は、外れた入力を送り直さないので成功する
+    await page.locator('.wpem-toast--error').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => {});
+    await input(page, 'field_wpemdev_text').fill('もう一度保存する');
+    await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    await expect(page.locator('.wpem-cf-error')).toHaveCount(0);
+    expect(acfField(await getFields(page, p.id), 'field_wpemdev_text').value).toBe('もう一度保存する');
+    // 通知は破棄するまで残り、値をコピーできる
+    await item.locator('.wpem-btn', { hasText: 'コピー' }).click();
+    await expect(page.locator('.wpem-toast', { hasText: 'コピーしました' })).toBeVisible();
+    expect(await page.evaluate(() => window.navigator.clipboard.readText())).toBe('公開前に書いたメモ');
+    await notice.locator('.wpem-btn', { hasText: '破棄する' }).click();
+    await expect(notice).toHaveCount(0);
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+  });
+
+  test('追加した行は、保存を送信している間は削除できない（送信前は削除でき、送信中も値は編集できる）', async ({ page }) => {
+    const id = created[0];
+    await openFieldsTab(page, id);
+    const custom = page.locator('.wpem-cf-custom');
+    const added = custom.locator('.wpem-cf-row.is-new');
+    const del = (row) => row.locator('.wpem-btn', { hasText: '削除' });
+    // 送信前は削除できる
+    await custom.locator('.wpem-btn', { hasText: '項目を追加' }).click();
+    await added.locator('input').fill('e2e_presend');
+    await del(added).click();
+    await expect(added).toHaveCount(0);
+    // 送信する行と、名前も値も空の行（送信されない）
+    await custom.locator('.wpem-btn', { hasText: '項目を追加' }).click();
+    await added.nth(0).locator('input').fill('e2e_sending');
+    await added.nth(0).locator('textarea').fill('送信した値');
+    await custom.locator('.wpem-btn', { hasText: '項目を追加' }).click();
+    await expect(added).toHaveCount(2);
+    const hold = await holdFieldsPost(page);
+    await page.keyboard.press('Control+s');
+    await hold.posted;
+    // 送信した行は削除できない（消すと、サーバーが追加した行だけが残って、消したことが失われる）。送信していない行は削除できる
+    await expect(del(added.nth(0))).toBeDisabled();
+    await expect(added.nth(0).locator('textarea')).toBeEnabled();
+    await expect(del(added.nth(1))).toBeEnabled();
+    await del(added.nth(1)).click();
+    await expect(added).toHaveCount(1);
+    hold.release();
+    // 応答のあとは保存済みの行になり、削除できる
+    await expect(added).toHaveCount(0);
+    await page.unrouteAll({ behavior: 'wait' });
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    const rows = (await getFields(page, id)).custom.rows;
+    expect(rows.map((r) => [r.key, r.value])).toEqual([['e2e_sending', '送信した値']]);
+    await expect(del(custom.locator(`.wpem-cf-row[data-meta-id="${rows[0].meta_id}"]`))).toBeEnabled();
+  });
+
+  test('先に始めた読み直しの応答があとから届いても、新しい内容を古い内容に戻さない', async ({ page }) => {
+    const id = created[0];
+    await openFieldsTab(page, id);
+    const custom = page.locator('.wpem-cf-custom');
+    const saveTitle = async (title) => {
+      await page.locator('.wpem-tab', { hasText: '一般' }).click();
+      await page.locator('#wpem-title').fill(title);
+      await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+      await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    };
+    // 1 回目の読み直し（GET）は、応答を受け取ったところで止めておく（行を足す前の内容）
+    let release;
+    const gate = new Promise((r) => (release = r));
+    let markFetched;
+    const fetched = new Promise((r) => (markFetched = r));
+    let markDelivered;
+    const delivered = new Promise((r) => (markDelivered = r));
+    let gets = 0;
+    await page.route(fieldsUrl, async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      gets += 1;
+      if (gets !== 1) return route.continue();
+      const response = await route.fetch();
+      markFetched();
+      await gate;
+      await route.fulfill({ response });
+      return markDelivered();
+    });
+    await saveTitle(unique('Field-stale1'));
+    await fetched;
+    // その間に行が増え、2 回目の保存の読み直しが先に届く
+    await postFields(page, id, { custom: { add: [{ key: 'e2e_newer', value: '新しい内容' }] } });
+    await saveTitle(unique('Field-stale2'));
+    await page.locator('.wpem-tab', { hasText: 'カスタムフィールド' }).click();
+    await expect(custom.locator('.wpem-cf-row[data-meta-id]')).toHaveCount(1);
+    await custom.locator('.wpem-btn', { hasText: '項目を追加' }).click();
+    await custom.locator('.wpem-cf-row.is-new input').fill('e2e_typing');
+    // 古い応答が届いても、行も入力もそのまま
+    release();
+    await delivered;
+    await page.waitForTimeout(300);
+    await page.unrouteAll({ behavior: 'wait' });
+    expect(gets).toBe(2);
+    await expect(custom.locator('.wpem-cf-row[data-meta-id]')).toHaveCount(1);
+    await expect(custom.locator('.wpem-cf-row[data-meta-id] input')).toHaveValue('e2e_newer');
+    await expect(custom.locator('.wpem-cf-row.is-new input')).toHaveValue('e2e_typing');
+  });
+
+  test('項目の読み込み・読み直しに失敗したら知らせ、「再試行」や次の読み直しの成功で解消する', async ({ page }) => {
+    const id = created[0];
+    let fail = true;
+    await page.route(fieldsUrl, (route) => {
+      if (route.request().method() !== 'GET' || !fail) return route.continue();
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'e2e_fail', message: 'E2E の失敗', data: { status: 500 } }) });
+    });
+    const saveTitle = async (title) => {
+      await page.locator('.wpem-tab', { hasText: '一般' }).click();
+      await page.locator('#wpem-title').fill(title);
+      await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+      await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    };
+    const fieldsTab = page.locator('.wpem-tab', { hasText: 'カスタムフィールド' });
+    const retry = (box) => box.locator('.wpem-btn', { hasText: '再試行' });
+
+    // 最初の読み込みの失敗: 再試行しても失敗する間はエラーのまま。本体の保存のあとの読み直しが成功すると、エラーは消えて編集できる
+    await openManager(page, `resource/${id}`);
+    await fieldsTab.click();
+    const loadError = page.locator('.wpem-cf-loaderror');
+    await expect(loadError).toContainText('E2E の失敗');
+    await retry(loadError).click();
+    await expect(retry(loadError)).toBeEnabled();
+    await expect(loadError).toContainText('E2E の失敗');
+    fail = false;
+    await saveTitle(unique('Field-load'));
+    await fieldsTab.click();
+    await expect(page.locator('.wpem-cf')).toBeVisible();
+    await expect(loadError).toHaveCount(0);
+
+    // 本体の保存のあとの読み直しの失敗: 保存の成功とは別に知らせ、タブに再試行のボタンを出す
+    fail = true;
+    await saveTitle(unique('Field-reload'));
+    await expect(page.locator('.wpem-toast--error', { hasText: 'カスタムフィールドを読み込み直せませんでした' })).toBeVisible();
+    await fieldsTab.click();
+    const reloadError = page.locator('.wpem-cf-reloaderror');
+    await expect(reloadError).toContainText('E2E の失敗');
+    // 項目は読み直す前の内容のまま出ている。再試行が成功すると、通知が消えて新しい内容になる
+    await expect(page.locator('.wpem-cf')).toBeVisible();
+    await postFields(page, id, { custom: { add: [{ key: 'e2e_retry', value: '再試行で出る行' }] } });
+    await retry(reloadError).click();
+    await expect(reloadError).toContainText('E2E の失敗');
+    fail = false;
+    await retry(reloadError).click();
+    await expect(reloadError).toHaveCount(0);
+    await expect(page.locator('.wpem-cf-custom .wpem-cf-row[data-meta-id] input')).toHaveValue('e2e_retry');
+    await page.unrouteAll({ behavior: 'wait' });
+  });
+
   test('ほかのユーザーの未添付のファイルを選んでも、そのファイルの添付先は書き換えない', async ({ page, browser }) => {
     test.skip(!hasAcf, 'ACF が有効でない');
     const id = created[0];
@@ -532,11 +769,16 @@ test.describe('カスタムフィールド', () => {
         return window.wp.apiFetch({ path: '/wp/v2/media', method: 'POST', body: fd });
       }, name);
     const parentOf = async (mediaId) => (await rest(page, { path: `/wp/v2/media/${mediaId}?_fields=post` })).post || 0;
-    const mine = await upload('e2e-parent-mine.png');
-    const others = await upload('e2e-parent-others.png');
-    const ctx = await browser.newContext({ storageState: 'test-results/.auth/author.json' });
+    // 作ったものは、作るたびに控える（途中で失敗しても、できているものだけを片付ける）
+    const mediaIds = [];
+    let ctx;
     let postId = 0;
     try {
+      const mine = await upload('e2e-parent-mine.png');
+      mediaIds.push(mine.id);
+      const others = await upload('e2e-parent-others.png');
+      mediaIds.push(others.id);
+      ctx = await browser.newContext({ storageState: 'test-results/.auth/author.json' });
       // 投稿者は、管理者のファイルを編集できない。自分の投稿の項目に選ぶことはできるが、添付先は変わらない
       const p = await ctx.newPage();
       await p.goto(MANAGER);
@@ -551,10 +793,12 @@ test.describe('カスタムフィールド', () => {
       expect(r2.has_errors).toBe(false);
       expect(await parentOf(mine.id)).toBe(id);
     } finally {
-      await ctx.close();
+      if (ctx) await ctx.close().catch(() => {});
       if (postId) await rest(page, { path: `/wp/v2/posts/${postId}?force=true`, method: 'DELETE' }).catch(() => {});
-      await rest(page, { path: `/wp/v2/media/${mine.id}?force=true`, method: 'DELETE' }).catch(() => {});
-      await rest(page, { path: `/wp/v2/media/${others.id}?force=true`, method: 'DELETE' }).catch(() => {});
+      for (const mediaId of mediaIds) {
+        // eslint-disable-next-line no-await-in-loop
+        await rest(page, { path: `/wp/v2/media/${mediaId}?force=true`, method: 'DELETE' }).catch(() => {});
+      }
     }
   });
 
