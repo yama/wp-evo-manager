@@ -464,7 +464,6 @@ body.wpem-resizing iframe {
 .wpem-node.is-selected {
   border-color: var(--wpem-tree-selected-border);
   background: var(--wpem-accent-soft);
-  box-shadow: inset 3px 0 0 var(--wpem-accent);
 }
 .wpem-node__toggle {
   flex: 0 0 18px;
@@ -2251,4 +2250,30 @@ tr:focus-within .wpem-row-actions {
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "main";
+}
+
+/* 部品: 自作のショートコードの編集 */
+.wpem-shortcode-editor .wpem-field {
+  grid-template-columns: 120px minmax(0, 1fr);
+}
+.wpem-shortcode-editor__tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 360px;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 15px;
+  color: var(--wpem-muted);
+}
+.wpem-shortcode-editor__tag .wpem-input {
+  font-family: inherit;
+}
+.wpem-shortcode-editor .wpem-field__help code {
+  padding: 0 3px;
+  font-size: 12px;
+}
+@media (max-width: 960px) {
+  .wpem-shortcode-editor .wpem-field {
+    grid-template-columns: 1fr;
+  }
 }

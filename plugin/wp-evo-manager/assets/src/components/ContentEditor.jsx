@@ -90,7 +90,8 @@ function RichEditor({ id, initial, onChange, apiRef, insertRef }) {
   return <textarea id={id} className="wpem-content-textarea" defaultValue={initial} onChange={(e) => onChange(e.target.value)} />;
 }
 
-function HtmlEditor({ id, initial, onChange, apiRef, insertRef }) {
+/** HTML 直接編集（CodeMirror）。部品画面のショートコードの編集でも使う。 */
+export function HtmlEditor({ id, initial, onChange, apiRef, insertRef, height = 460 }) {
   const ref = useRef(null);
   const cmRef = useRef(null);
   const onChangeRef = useRef(onChange);
@@ -124,7 +125,7 @@ function HtmlEditor({ id, initial, onChange, apiRef, insertRef }) {
         };
       }
       ed.codemirror.on('change', (cm) => onChangeRef.current(cm.getValue()));
-      ed.codemirror.setSize(null, 460);
+      ed.codemirror.setSize(null, height);
       return () => {
         if (apiRef) apiRef.current = null;
         if (insertRef) insertRef.current = null;

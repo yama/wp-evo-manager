@@ -1,0 +1,299 @@
+<?php
+/**
+ * 自作のショートコード（MODX のチャンクにあたる、HTML の断片）。
+ *
+ * 「部品」画面から、名前と HTML のひな形を登録すると、ショートコードとして使える。
+ *   ひな形の書式: {属性名} / {属性名|既定値} / {content}（[名前]…[/名前] で囲んだ中身）
+ *   例: <a class="button" href="{url|/contact/}">{label|お問い合わせ}</a>  →  [cta_button label="資料請求" url="/docs/"]
+ *
+ * 安全のための方針:
+ *   - 中身はただの HTML として扱い、PHP などのコードは実行しない
+ *   - 保存時、unfiltered_html 権限がないユーザーの入力は wp_kses_post で無害化する
+ *   - 属性の値は必ず esc_attr でエスケープしてから差し込む（本文・属性のどちらの位置でも安全）
+ *   - 登録・編集はテーマを編集できるユーザー（edit_theme_options）に限る
+ * なお、このプラグインを外すと、本文中の [名前] は展開されずにそのまま表示される（画面でも案内する）。
+ *
+ * @package WpEvoManager
+ */
+
+namespace WpEvoManager;
+
+defined( 'ABSPATH' ) || exit;
+
+class Custom_Shortcodes {
+
+	const POST_TYPE = 'wpem_shortcode';
+	const NS        = 'wpem/v1';
+	const TAG_RE    = '/^[a-z0-9_-]{1,50}$/';
+	const VAR_RE    = '/\{([a-z0-9_-]+)(?:\|([^{}]*))?\}/i';
+	const MAX_DEPTH = 5;
+
+	/** 登録したショートコード: tag => ひな形 */
+	private static $templates = array();
+
+	/** 入れ子の深さ（ひな形の中で自分自身を呼んだ場合の無限ループを防ぐ） */
+	private static $depth = 0;
+
+	public static function init() {
+		add_action( 'init', array( __CLASS__, 'register_post_type' ), 5 );
+		// 他のプラグイン・テーマのショートコードを上書きしないよう、それらより後に登録する
+		add_action( 'init', array( __CLASS__, 'register_shortcodes' ), 99 );
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+	}
+
+	public static function register_post_type() {
+		register_post_type( self::POST_TYPE, array(
+			'label'           => 'ショートコード（WP Evo Manager）',
+			'public'          => false,
+			'show_ui'         => false,
+			'show_in_rest'    => false,
+			'rewrite'         => false,
+			'query_var'       => false,
+			'can_export'      => true,
+			'supports'        => array( 'title', 'editor', 'excerpt', 'revisions' ),
+			'capability_type' => 'post',
+			'map_meta_cap'    => true,
+		) );
+	}
+
+	/**
+	 * 保存済みの定義。
+	 *
+	 * @return \WP_Post[]
+	 */
+	public static function definitions() {
+		return get_posts( array(
+			'post_type'        => self::POST_TYPE,
+			'post_status'      => 'publish',
+			'numberposts'      => 500,
+			'orderby'          => 'title',
+			'order'            => 'ASC',
+			'suppress_filters' => true,
+		) );
+	}
+
+	public static function register_shortcodes() {
+		foreach ( self::definitions() as $def ) {
+			$tag = $def->post_title;
+			if ( ! preg_match( self::TAG_RE, $tag ) || shortcode_exists( $tag ) ) {
+				continue; // 既存のショートコードと重なる場合は登録しない（保存時にも確認している）
+			}
+			self::$templates[ $tag ] = $def->post_content;
+			add_shortcode( $tag, array( __CLASS__, 'render' ) );
+		}
+	}
+
+	/** このプラグインが登録したショートコード名。 */
+	public static function tags() {
+		return array_keys( self::$templates );
+	}
+
+	/**
+	 * ショートコードの展開。
+	 *
+	 * @param array|string $atts    属性。
+	 * @param string|null  $content 囲んだ中身。
+	 * @param string       $tag     名前。
+	 */
+	public static function render( $atts, $content = null, $tag = '' ) {
+		if ( ! isset( self::$templates[ $tag ] ) || self::$depth >= self::MAX_DEPTH ) {
+			return '';
+		}
+		$atts = is_array( $atts ) ? array_change_key_case( $atts, CASE_LOWER ) : array();
+		$html = preg_replace_callback(
+			self::VAR_RE,
+			function ( $m ) use ( $atts, $content ) {
+				$name = strtolower( $m[1] );
+				if ( 'content' === $name ) {
+					// 囲んだ中身は投稿本文の一部（保存時に WordPress が無害化済み）。中のショートコードも展開する
+					return null === $content || '' === $content ? ( isset( $m[2] ) ? esc_html( $m[2] ) : '' ) : do_shortcode( $content );
+				}
+				$value = isset( $atts[ $name ] ) ? (string) $atts[ $name ] : ( isset( $m[2] ) ? $m[2] : '' );
+				return esc_attr( $value );
+			},
+			self::$templates[ $tag ]
+		);
+		++self::$depth;
+		$html = do_shortcode( $html );
+		--self::$depth;
+		return $html;
+	}
+
+	/**
+	 * ひな形から、挿入用のコード例を作る（属性は既定値を入れておく）。
+	 *
+	 * @param string $tag      名前。
+	 * @param string $template ひな形。
+	 */
+	public static function sample_code( $tag, $template ) {
+		preg_match_all( self::VAR_RE, $template, $m, PREG_SET_ORDER );
+		$attrs   = array();
+		$enclose = false;
+		foreach ( $m as $v ) {
+			$name = strtolower( $v[1] );
+			if ( 'content' === $name ) {
+				$enclose = true;
+				continue;
+			}
+			if ( ! isset( $attrs[ $name ] ) ) {
+				$attrs[ $name ] = isset( $v[2] ) ? $v[2] : '';
+			}
+		}
+		$code = '[' . $tag;
+		foreach ( $attrs as $name => $default ) {
+			$code .= ' ' . $name . '="' . str_replace( '"', '&quot;', $default ) . '"';
+		}
+		$code .= ']';
+		return $enclose ? $code . '…[/' . $tag . ']' : $code;
+	}
+
+	/**
+	 * 一覧・画面用の形。
+	 *
+	 * @param \WP_Post $post 定義。
+	 */
+	public static function to_array( $post ) {
+		return array(
+			'id'          => $post->ID,
+			'tag'         => $post->post_title,
+			'description' => $post->post_excerpt,
+			'template'    => $post->post_content,
+			'code'        => self::sample_code( $post->post_title, $post->post_content ),
+			'modified'    => mysql_to_rfc3339( $post->post_modified ),
+			// 既存のショートコードと重なって登録できなかったもの
+			'active'      => isset( self::$templates[ $post->post_title ] ),
+		);
+	}
+
+	// ---- REST ----
+
+	public static function register_routes() {
+		$can = function () {
+			return current_user_can( 'edit_theme_options' );
+		};
+		$args = array(
+			'tag'         => array( 'type' => 'string' ),
+			'description' => array( 'type' => 'string' ),
+			'template'    => array( 'type' => 'string' ),
+		);
+		register_rest_route( self::NS, '/shortcodes', array(
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'rest_list' ),
+				'permission_callback' => $can,
+			),
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'rest_save' ),
+				'permission_callback' => $can,
+				'args'                => $args,
+			),
+		) );
+		register_rest_route( self::NS, '/shortcodes/(?P<id>\d+)', array(
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'rest_save' ),
+				'permission_callback' => $can,
+				'args'                => $args,
+			),
+			array(
+				'methods'             => 'DELETE',
+				'callback'            => array( __CLASS__, 'rest_delete' ),
+				'permission_callback' => $can,
+			),
+		) );
+	}
+
+	public static function rest_list() {
+		return rest_ensure_response( array_map( array( __CLASS__, 'to_array' ), self::definitions() ) );
+	}
+
+	/**
+	 * 作成・更新。
+	 *
+	 * @param \WP_REST_Request $req リクエスト。
+	 */
+	public static function rest_save( $req ) {
+		$id   = (int) $req['id'];
+		$post = $id ? get_post( $id ) : null;
+		if ( $id && ( ! $post || self::POST_TYPE !== $post->post_type ) ) {
+			return new \WP_Error( 'wpem_not_found', 'ショートコードが見つかりません。', array( 'status' => 404 ) );
+		}
+
+		$tag = strtolower( trim( (string) ( null !== $req['tag'] ? $req['tag'] : ( $post ? $post->post_title : '' ) ) ) );
+		if ( ! preg_match( self::TAG_RE, $tag ) ) {
+			return new \WP_Error( 'wpem_invalid_tag', '名前は半角の英小文字・数字・ハイフン・アンダースコアで、50 文字までにしてください。', array( 'status' => 400 ) );
+		}
+		// 自分以外の同名（自作の別定義・他のプラグインやテーマ・WordPress 本体）は使えない
+		$own = $post && $post->post_title === $tag;
+		if ( ! $own ) {
+			$dup = get_posts( array(
+				'post_type'        => self::POST_TYPE,
+				'post_status'      => 'any',
+				'title'            => $tag,
+				'numberposts'      => 1,
+				'fields'           => 'ids',
+				'suppress_filters' => true,
+			) );
+			if ( $dup || shortcode_exists( $tag ) ) {
+				return new \WP_Error( 'wpem_tag_exists', "[{$tag}] は既に使われています。別の名前にしてください。", array( 'status' => 400 ) );
+			}
+		}
+
+		$template = null !== $req['template'] ? (string) $req['template'] : ( $post ? $post->post_content : '' );
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$template = wp_kses_post( $template );
+		}
+		$data = array(
+			'post_type'    => self::POST_TYPE,
+			'post_status'  => 'publish',
+			'post_title'   => $tag,
+			'post_name'    => $tag,
+			'post_excerpt' => sanitize_text_field( (string) ( null !== $req['description'] ? $req['description'] : ( $post ? $post->post_excerpt : '' ) ) ),
+			// wp_insert_post は slashed のデータを受け取る
+			'post_content' => $template,
+		);
+		// 保存処理（wp_insert_post）自体の kses は、上で権限に応じて済ませているので二重にかけない
+		$kses = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+		if ( $kses ) {
+			kses_remove_filters();
+		}
+		if ( $post ) {
+			$data['ID'] = $post->ID;
+			$result     = wp_update_post( wp_slash( $data ), true );
+		} else {
+			$result = wp_insert_post( wp_slash( $data ), true );
+		}
+		if ( $kses ) {
+			kses_init_filters();
+		}
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		$saved = get_post( $result );
+		// この後の一覧で「有効」と表示できるよう、このリクエスト内でも登録しておく
+		if ( ! isset( self::$templates[ $tag ] ) && ! shortcode_exists( $tag ) ) {
+			add_shortcode( $tag, array( __CLASS__, 'render' ) );
+		}
+		if ( $post && $post->post_title !== $tag && isset( self::$templates[ $post->post_title ] ) ) {
+			remove_shortcode( $post->post_title );
+			unset( self::$templates[ $post->post_title ] );
+		}
+		self::$templates[ $tag ] = $saved->post_content;
+		return rest_ensure_response( self::to_array( $saved ) );
+	}
+
+	/**
+	 * 削除。
+	 *
+	 * @param \WP_REST_Request $req リクエスト。
+	 */
+	public static function rest_delete( $req ) {
+		$post = get_post( (int) $req['id'] );
+		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
+			return new \WP_Error( 'wpem_not_found', 'ショートコードが見つかりません。', array( 'status' => 404 ) );
+		}
+		wp_delete_post( $post->ID, true );
+		return rest_ensure_response( array( 'deleted' => true, 'id' => $post->ID ) );
+	}
+}

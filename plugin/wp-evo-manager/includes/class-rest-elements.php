@@ -3,7 +3,8 @@
  * エレメント用 REST API（/wpem/v1/elements）。
  *
  * MODX の「エレメント管理」のように、WordPress に既にある部品を一覧・参照・挿入できるようにする。
- * MODX の機能を再現するのではなく、WordPress の仕組みをそのまま見せる（閲覧と挿入のみ。編集はしない）。
+ * MODX の機能を再現するのではなく、WordPress の仕組みをそのまま見せる（他のプラグイン等の部品は閲覧と挿入のみ）。
+ * この管理画面で作った HTML の断片のショートコードだけは、class-custom-shortcodes.php で追加・編集できる。
  *
  *   MODX のスニペット（引数付きの PHP） → ショートコード（提供元のプラグイン・テーマを表示）
  *   MODX のチャンク（使い回す HTML）    → 同期パターン（wp_block。<!-- wp:block {"ref":ID} /--> で呼び出す）
@@ -66,7 +67,22 @@ class Rest_Elements {
 	private static function shortcodes() {
 		global $shortcode_tags;
 		$out = array();
+		// この管理画面で作ったショートコード（class-custom-shortcodes.php）は先頭のグループにし、説明と挿入例を付ける
+		$custom = array();
+		foreach ( Custom_Shortcodes::definitions() as $def ) {
+			$custom[ $def->post_title ] = Custom_Shortcodes::to_array( $def );
+		}
 		foreach ( (array) $shortcode_tags as $tag => $callback ) {
+			if ( isset( $custom[ $tag ] ) && $custom[ $tag ]['active'] ) {
+				$out[] = array(
+					'tag'         => $tag,
+					'provider'    => array( 'type' => 'custom', 'slug' => 'wpem', 'name' => 'この管理画面で作成', 'order' => -1 ),
+					'code'        => $custom[ $tag ]['code'],
+					'description' => $custom[ $tag ]['description'],
+					'custom'      => $custom[ $tag ]['id'],
+				);
+				continue;
+			}
 			$out[] = array(
 				'tag'      => $tag,
 				'provider' => self::provider( $callback ),

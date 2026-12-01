@@ -634,25 +634,26 @@ export default function Tree() {
     );
   };
 
-  const collapseAll = () => {
-    const n = new Set();
-    saveExpanded(n);
-    setExpanded(n);
-  };
-
-  const pageType = types.find((t) => t.name === 'page') || types[0];
+  // 「＋」で作る種類: ツリーで選んでいる見出し（一覧）や、開いているコンテンツの種類。どれでもなければ固定ページ
+  const routeType = ['list', 'new'].includes(app.route.name) ? app.route.parts[0] : app.current && app.current.type;
+  const pageType = [routeType, 'page']
+    .map((name) => types.find((t) => t.name === name))
+    .find((t) => t && t.caps.create) || types.find((t) => t.caps.create);
 
   return (
     <div className="wpem-tree-wrap">
       <div className="wpem-tree-toolbar" role="toolbar" aria-label="ツリーの操作">
-        {pageType && pageType.caps.create && (
-          <button type="button" className="wpem-tree-btn" title={`${pageType.singular || pageType.label}を新規作成`} onClick={() => app.navigate(href(`new/${pageType.name}`))}>
+        {pageType && (
+          <button
+            type="button"
+            className="wpem-tree-btn"
+            title={`${pageType.singular || pageType.label}を新規作成`}
+            aria-label={`${pageType.singular || pageType.label}を新規作成`}
+            onClick={() => app.navigate(href(`new/${pageType.name}`))}
+          >
             <Icon name="plus-alt2" />
           </button>
         )}
-        <button type="button" className="wpem-tree-btn" title="すべて折りたたむ" onClick={collapseAll}>
-          <Icon name="editor-contract" />
-        </button>
         <button type="button" className="wpem-tree-btn" title="ツリーを再読み込み" onClick={() => reloadAll()}>
           <Icon name="update" />
         </button>

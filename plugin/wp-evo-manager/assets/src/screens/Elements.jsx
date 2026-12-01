@@ -1,15 +1,107 @@
 /**
- * エレメント（MODX の「エレメント管理」にあたる画面）。
+ * 部品（MODX の「エレメント管理」にあたる画面）。
  *
- * WordPress に既にある部品を、MODX のスニペット・チャンクのように一覧する。閲覧と挿入のための画面で、
- * ショートコードの中身（プラグインの PHP）は編集しない。パターン・フォームの編集は WordPress 標準の画面で行う。
+ * WordPress に既にある部品を、MODX のスニペット・チャンクのように一覧する。
+ * 他のプラグイン等のショートコード（中身は PHP）は閲覧と挿入のみ。パターン・フォームの編集は WordPress 標準の画面で行う。
+ * この管理画面で作る HTML の断片のショートコード（MODX のチャンクにあたる）だけは、ここで追加・編集できる。
  */
-import { api, qs, errorMessage, formatDate } from '../lib/api';
+import { api, boot, qs, errorMessage, formatDate } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { loadElements, groupByProvider, copyText, FILTER_THRESHOLD } from '../lib/elements';
-import { Button, Icon, ScreenHeader, Tabs, Spinner, EmptyState, StatusBadge } from '../components/ui';
+import { Button, Icon, ScreenHeader, Tabs, Spinner, EmptyState, StatusBadge, Modal, Field, TextInput } from '../components/ui';
+import { HtmlEditor } from '../components/ContentEditor';
 
-const { useState, useEffect, Fragment } = window.wp.element;
+const { useState, useEffect, useRef, Fragment } = window.wp.element;
+
+const canEditShortcodes = () => !!(boot.user && boot.user.caps && boot.user.caps.edit_theme_options);
+
+/** ひな形の {属性名} から、挿入例を作る（サーバーの Custom_Shortcodes::sample_code と同じ規則） */
+function sampleCode(tag, template) {
+  const attrs = {};
+  let enclose = false;
+  (template || '').replace(/\{([a-z0-9_-]+)(?:\|([^{}]*))?\}/gi, (m, name, def) => {
+    const n = name.toLowerCase();
+    if (n === 'content') enclose = true;
+    else if (!(n in attrs)) attrs[n] = def || '';
+    return m;
+  });
+  const code = `[${tag || '名前'}${Object.entries(attrs)
+    .map(([k, v]) => ` ${k}="${v.replace(/"/g, '&quot;')}"`)
+    .join('')}]`;
+  return enclose ? `${code}…[/${tag || '名前'}]` : code;
+}
+
+/** 自作のショートコードの作成・編集（HTML の断片。PHP は実行しない） */
+function ShortcodeEditor({ item, onClose, onSaved }) {
+  const app = useApp();
+  const [tag, setTag] = useState(item ? item.tag : '');
+  const [description, setDescription] = useState(item ? item.description : '');
+  const [template, setTemplate] = useState(item ? item.template : '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const editorApi = useRef(null);
+
+  const save = async () => {
+    const latest = editorApi.current ? editorApi.current() : template;
+    setBusy(true);
+    setError('');
+    try {
+      const saved = await api({ path: item ? `/wpem/v1/shortcodes/${item.id}` : '/wpem/v1/shortcodes', method: 'POST', data: { tag: tag.trim(), description, template: latest } });
+      app.toast(`[${saved.tag}] を保存しました。`, 'success');
+      onSaved(saved);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={item ? `ショートコードの編集 — [${item.tag}]` : 'ショートコードを作成'}
+      onClose={onClose}
+      width="min(880px, 96vw)"
+      footer={
+        <>
+          <Button onClick={onClose}>キャンセル</Button>
+          <Button variant="primary" icon="saved" onClick={save} busy={busy}>
+            保存
+          </Button>
+        </>
+      }
+    >
+      <div className="wpem-shortcode-editor">
+        {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
+        <Field label="名前" htmlFor="wpem-sc-tag" help="半角の英小文字・数字・ハイフン・アンダースコア。既にあるショートコードと同じ名前は使えません。">
+          <div className="wpem-shortcode-editor__tag">
+            <span aria-hidden="true">[</span>
+            <TextInput id="wpem-sc-tag" value={tag} onChange={(v) => setTag(v.toLowerCase())} placeholder="cta_button" maxLength={50} />
+            <span aria-hidden="true">]</span>
+          </div>
+        </Field>
+        <Field label="説明" htmlFor="wpem-sc-desc">
+          <TextInput id="wpem-sc-desc" value={description} onChange={setDescription} placeholder="例: お問い合わせへのボタン" />
+        </Field>
+        <Field
+          label="中身（HTML）"
+          help={
+            <>
+              <code>{'{属性名}'}</code> の位置に属性の値が入ります。<code>{'{属性名|既定値}'}</code> で省略したときの値、<code>{'{content}'}</code> で [名前]…[/名前] で囲んだ中身を入れられます。PHP などのコードは実行されません。
+            </>
+          }
+        >
+          <HtmlEditor id="wpem-sc-template" initial={template} onChange={setTemplate} apiRef={editorApi} height={240} />
+        </Field>
+        <Field label="使い方">
+          <code className="wpem-elements__code">{sampleCode(tag.trim(), template)}</code>
+        </Field>
+        <div className="wpem-notice wpem-notice--warning">
+          このプラグインを停止・削除すると、本文中の [{tag.trim() || '名前'}] は展開されず、そのまま表示されます。
+        </div>
+      </div>
+    </Modal>
+  );
+}
 
 const TABS = [
   { id: 'shortcodes', label: 'ショートコード', icon: 'shortcode', modx: 'スニペット' },
@@ -63,13 +155,42 @@ export default function Elements({ tab: initialTab }) {
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('');
   const [open, setOpen] = useState(null); // 使用箇所を開いている要素
+  const [editing, setEditing] = useState(null); // 自作のショートコードの編集: 'new' | 定義
   const tab = TABS.find((t) => t.id === initialTab) ? initialTab : 'shortcodes';
 
-  useEffect(() => {
+  const reload = () =>
     loadElements(true)
       .then(setData)
       .catch((e) => setError(errorMessage(e)));
+  useEffect(() => {
+    reload();
   }, []);
+
+  const editShortcode = async (id) => {
+    try {
+      const list = await api('/wpem/v1/shortcodes');
+      const item = list.find((x) => x.id === id);
+      if (item) setEditing(item);
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    }
+  };
+  const deleteShortcode = async (s) => {
+    const ok = await app.confirm({
+      title: 'ショートコードを削除',
+      message: `[${s.tag}] を削除しますか？ 本文で使っている箇所は展開されず、[${s.tag}] がそのまま表示されるようになります。先に「使用箇所」を確認してください。`,
+      okLabel: '削除',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api({ path: `/wpem/v1/shortcodes/${s.custom}`, method: 'DELETE' });
+      app.toast(`[${s.tag}] を削除しました。`, 'success');
+      reload();
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    }
+  };
 
   const q = filter.trim().toLowerCase();
   const match = (...texts) => !q || texts.some((t) => String(t || '').toLowerCase().includes(q));
@@ -78,13 +199,34 @@ export default function Elements({ tab: initialTab }) {
   return (
     <div className="wpem-screen wpem-elements">
       <ScreenHeader title="部品" icon="screenoptions" sub="ショートコード・パターン・フォーム（MODX のエレメントにあたります）">
+        {tab === 'shortcodes' && canEditShortcodes() && (
+          <Button variant="primary" icon="plus-alt2" onClick={() => setEditing('new')}>
+            ショートコードを作成
+          </Button>
+        )}
         {tab === 'patterns' && (
-          <a className="wpem-btn wpem-btn--default" href={classicHref(`${app.boot.site.admin}edit.php?post_type=wp_block`, 'パターン')}>
-            <Icon name="wordpress" />
-            <span>パターンの管理（標準画面）</span>
-          </a>
+          <>
+            <a className="wpem-btn wpem-btn--primary" href={classicHref(`${app.boot.site.admin}post-new.php?post_type=wp_block`, 'パターンを作成')}>
+              <Icon name="plus-alt2" />
+              <span>パターンを作成</span>
+            </a>
+            <a className="wpem-btn wpem-btn--default" href={classicHref(`${app.boot.site.admin}edit.php?post_type=wp_block`, 'パターン')}>
+              <Icon name="wordpress" />
+              <span>パターンの管理（標準画面）</span>
+            </a>
+          </>
         )}
       </ScreenHeader>
+      {editing && (
+        <ShortcodeEditor
+          item={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            reload();
+          }}
+        />
+      )}
       <Tabs
         tabs={TABS.map((t) => ({ id: t.id, label: t.label, badge: data ? data[t.id].length : undefined }))}
         active={tab}
@@ -96,7 +238,10 @@ export default function Elements({ tab: initialTab }) {
       <div className="wpem-panel wpem-panel--flush">
         <div className="wpem-elements__head">
           <span className="wpem-muted">
-            MODX の「{current.modx}」に近いものです。本文エディタの「部品を挿入」から、カーソル位置に差し込めます。
+            {tab === 'shortcodes'
+              ? 'MODX の「スニペット」「チャンク」に近いものです。「ショートコードを作成」で、属性を差し込める HTML の断片を作れます。'
+              : `MODX の「${current.modx}」に近いものです。`}
+            本文エディタの「部品を挿入」から、カーソル位置に差し込めます。
           </span>
           {data && data[tab].length > FILTER_THRESHOLD && (
             <input type="search" className="wpem-input wpem-elements__filter" placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="絞り込み" />
@@ -112,7 +257,7 @@ export default function Elements({ tab: initialTab }) {
                 <Fragment key={g.key}>
                   <tr className="wpem-elements__group">
                     <th colSpan={3}>
-                      <Icon name={g.provider.type === 'core' ? 'wordpress' : g.provider.type === 'theme' ? 'admin-appearance' : 'admin-plugins'} /> {g.provider.name}
+                      <Icon name={g.provider.type === 'core' ? 'wordpress' : g.provider.type === 'theme' ? 'admin-appearance' : g.provider.type === 'custom' ? 'edit' : 'admin-plugins'} /> {g.provider.name}
                       <span className="wpem-muted"> {g.items.length}</span>
                     </th>
                   </tr>
@@ -122,8 +267,18 @@ export default function Elements({ tab: initialTab }) {
                         <td>
                           <code className="wpem-elements__code">{s.code}</code>
                         </td>
-                        <td className="wpem-muted">{g.provider.type === 'core' ? 'WordPress 標準' : g.provider.name}</td>
+                        <td className="wpem-muted">{s.custom ? s.description || '（説明なし）' : g.provider.type === 'core' ? 'WordPress 標準' : g.provider.name}</td>
                         <td className="wpem-col-actions">
+                          {s.custom && canEditShortcodes() && (
+                            <>
+                              <Button variant="ghost" icon="edit" onClick={() => editShortcode(s.custom)}>
+                                編集
+                              </Button>
+                              <Button variant="danger-ghost" icon="trash" onClick={() => deleteShortcode(s)}>
+                                削除
+                              </Button>
+                            </>
+                          )}
                           <Button variant="ghost" icon="search" onClick={() => setOpen(open === s.tag ? null : s.tag)}>
                             使用箇所
                           </Button>

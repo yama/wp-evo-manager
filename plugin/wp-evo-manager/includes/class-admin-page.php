@@ -234,6 +234,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 					'install_plugins'  => current_user_can( 'install_plugins' ),
 					'delete_plugins'   => current_user_can( 'delete_plugins' ),
 					'switch_themes'    => current_user_can( 'switch_themes' ),
+					// 自作のショートコードの登録・編集（class-custom-shortcodes.php）
+					'edit_theme_options' => current_user_can( 'edit_theme_options' ),
 					'list_users'       => current_user_can( 'list_users' ),
 					'create_users'     => current_user_can( 'create_users' ),
 					'delete_users'     => current_user_can( 'delete_users' ),

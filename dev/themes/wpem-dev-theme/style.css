@@ -277,3 +277,22 @@ body {
 .dev-items .wp-block-post-title a {
 	text-decoration: none;
 }
+
+/* 「部品」で作るショートコードの例（dev/seed-shortcodes.php の [cta_button]） */
+p.dev-cta {
+	margin: 1.5em 0;
+	background: none;
+}
+.dev-button {
+	display: inline-block;
+	padding: 0.7em 1.6em;
+	border-radius: 999px;
+	background: var(--dev-accent);
+	color: #fff;
+	font-weight: 600;
+	text-decoration: none;
+}
+.dev-button:hover {
+	color: #fff;
+	opacity: 0.9;
+}

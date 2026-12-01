@@ -159,4 +159,18 @@ test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
     // ほかの枝は閉じている
     await expect(page.locator('.wpem-tree__root', { hasText: '固定ページ' }).first()).toHaveAttribute('aria-expanded', 'false');
   });
+
+  test('「＋」は、ツリーで選んでいる種類の新規作成を開く', async ({ page }) => {
+    await openManager(page);
+    const plus = page.locator('.wpem-tree-toolbar .wpem-tree-btn').first();
+    await expect(plus).toHaveAttribute('title', '固定ページを新規作成');
+    // 見出し「マニュアル」を選ぶと、マニュアルの新規作成になる
+    await page.locator('.wpem-tree__root .wpem-node--root', { hasText: 'マニュアル' }).locator('.wpem-node__label').click();
+    await expect(page).toHaveURL(/#\/list\/manual/);
+    await expect(plus).toHaveAttribute('title', 'マニュアルを新規作成');
+    await plus.click();
+    await expect(page).toHaveURL(/#\/new\/manual/);
+    // 「すべて折りたたむ」は置かない（自動で閉じるため）
+    await expect(page.locator('.wpem-tree-toolbar [title="すべて折りたたむ"]')).toHaveCount(0);
+  });
 });

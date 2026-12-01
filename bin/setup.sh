@@ -51,6 +51,8 @@ $WP theme activate wpem-dev-theme
 if [ "${SKIP_SEED:-0}" != "1" ]; then
   $WP eval-file /dev-scripts/seed.php
   $WP eval-file /dev-scripts/seed-patterns.php
+  # 「部品」で作るショートコード（HTML の断片）の例
+  $WP eval-file /dev-scripts/seed-shortcodes.php
   # 一覧のページ送りなどを確かめるための過去のお知らせ（約 150 件）
   $WP eval-file /dev-scripts/seed-posts.php
 fi
