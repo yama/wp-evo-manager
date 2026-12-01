@@ -181,10 +181,10 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
   return (
     <header className="wpem-topbar" ref={ref}>
       <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={treeCollapsed ? 'ツリーを表示' : 'ツリーを隠す'} title="ツリーの表示切替">
-        <Icon name="menu" />
+        <Icon name="networking" />
       </button>
       <a className="wpem-brand" href="#/" title="ホーム">
-        <Icon name="networking" />
+        <Icon name="admin-home" />
         <span className="wpem-brand__name">{boot.site.name || 'WordPress'}</span>
       </a>
       <button
