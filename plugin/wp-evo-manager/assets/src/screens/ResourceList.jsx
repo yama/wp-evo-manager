@@ -4,6 +4,7 @@
  */
 import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities, STATUS_LABELS, LIST_STATUSES } from '../lib/api';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
+import { trashManyWithUndo, apiUntrash, apiDeletePermanently } from '../lib/resource-actions';
 import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
@@ -129,22 +130,32 @@ export default function ResourceList({ type, parent, query }) {
 
   const bulk = async (action) => {
     if (!selected.length) return;
+    // 一括のゴミ箱は、ツリー・編集画面と同じく「元に戻す」付き（lib/resource-actions.js）
+    if (action === 'trash') {
+      const items = selected.map((id) => {
+        const p = (data ? data.items : []).find((x) => x.id === id) || {};
+        return { id, type, parent: p.parent || 0, title: rendered(p.title) };
+      });
+      setBusy(true);
+      const moved = await trashManyWithUndo(app, items, { onRestored: () => setReload((n) => n + 1) });
+      setBusy(false);
+      // 確認でキャンセルしたとき（0 件）は読み込み直さない（読み込み直すと選択が外れる）
+      if (moved) setReload((n) => n + 1);
+      return;
+    }
     if (action === 'delete' && !(await app.confirm({ title: '完全に削除', message: `${selected.length} 件を完全に削除します。取り消せません。`, danger: true, okLabel: '削除' }))) return;
-    if (action === 'trash' && !(await app.confirm({ title: 'ゴミ箱へ移動', message: `${selected.length} 件をゴミ箱へ移動しますか？`, danger: true, okLabel: 'ゴミ箱へ移動' }))) return;
     setBusy(true);
     let ok = 0;
     const errors = [];
     for (const id of selected) {
-      const path = `${typePath(type)}/${id}`;
+      const item = { id, type };
       try {
         // eslint-disable-next-line no-await-in-loop
-        if (action === 'publish' || action === 'draft') await api({ path, method: 'POST', data: { status: action } });
+        if (action === 'publish' || action === 'draft') await api({ path: `${typePath(type)}/${id}`, method: 'POST', data: { status: action } });
         // eslint-disable-next-line no-await-in-loop
-        else if (action === 'trash') await api({ path, method: 'DELETE' });
+        else if (action === 'untrash') await apiUntrash(item);
         // eslint-disable-next-line no-await-in-loop
-        else if (action === 'untrash') await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id } });
-        // eslint-disable-next-line no-await-in-loop
-        else if (action === 'delete') await api({ path: qs(path, { force: true }), method: 'DELETE' });
+        else if (action === 'delete') await apiDeletePermanently(item);
         ok++;
       } catch (e) {
         errors.push(`ID ${id}: ${errorMessage(e)}`);

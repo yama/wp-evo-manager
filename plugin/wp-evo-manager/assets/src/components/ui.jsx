@@ -4,6 +4,7 @@
 
 import { storageGet, storageSet } from '../lib/storage';
 import { STATUS_LABELS } from '../lib/api';
+import { useEscapeLayer } from '../lib/keys';
 
 const { useState, useEffect, useRef } = window.wp.element;
 
@@ -216,12 +217,11 @@ export function EmptyState({ icon = 'info-outline', children }) {
 /** モーダル（Esc で閉じる）。 */
 export function Modal({ title, onClose, children, footer, width }) {
   const ref = useRef(null);
+  // Esc は、いちばん手前に開いているものだけが受ける（モーダルの上の右クリックメニューなど。lib/keys.js）
+  useEscapeLayer(() => onClose && onClose(), !!onClose);
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose && onClose();
-    document.addEventListener('keydown', onKey);
     const first = ref.current && ref.current.querySelector('input,select,textarea,button.wpem-btn--primary');
     if (first) first.focus();
-    return () => document.removeEventListener('keydown', onKey);
   }, []);
   return (
     <div className="wpem-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose && onClose()}>

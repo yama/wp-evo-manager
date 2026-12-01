@@ -12,6 +12,7 @@ import { storageGetJSON, storageSetJSON } from '../lib/storage';
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
+import { trashWithUndo, restore, deletePermanently } from '../lib/resource-actions';
 
 const { useState, useEffect, useRef, useCallback } = window.wp.element;
 
@@ -306,6 +307,11 @@ export default function Tree() {
 
   const refreshParents = (type, parents) => app.refreshTree({ type, parents: [...new Set(parents)] });
 
+  /** 編集画面で開いているコンテンツなら、読み込み直す */
+  const reloadIfEditing = (node) => () => {
+    if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
+  };
+
   const action = async (kind, node, t) => {
     setMenu(null);
     // 見出し（固定ページ・ブログなど）のメニューは node が空なので、投稿の REST パスは作らない
@@ -344,43 +350,16 @@ export default function Tree() {
           await api({ path, method: 'POST', data: { status: kind === 'publish' ? 'publish' : 'draft' } });
           app.toast(kind === 'publish' ? '公開しました。' : '非公開（下書き）にしました。', 'success');
           return refreshParents(node.type, [node.parent]);
-        case 'trash': {
-          // 編集中のページで未保存の変更があれば、それも破棄されることを伝える（ゴミ箱の状態で読み込み直すため）
-          const editingDirty = currentRef.current && currentRef.current.id === node.id && app.isDirty();
-          const message = `「${node.title || '(無題)'}」をゴミ箱へ移動しますか？子ページはそのまま残ります。${editingDirty ? '編集中の保存されていない変更は破棄されます。' : ''}`;
-          if (!(await app.confirm({ title: 'ゴミ箱へ移動', message, okLabel: 'ゴミ箱へ移動', danger: true }))) return undefined;
-        }
-          await api({ path, method: 'DELETE' });
-          app.toast(`「${node.title || '(無題)'}」をゴミ箱へ移動しました。`, 'success', {
-            action: {
-              label: '元に戻す',
-              onClick: async () => {
-                try {
-                  await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: node.id } });
-                  refreshParents(node.type, [node.parent]);
-                  if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
-                  app.toast('ゴミ箱から戻しました。', 'info');
-                } catch (e2) {
-                  app.toast(errorMessage(e2), 'error');
-                }
-              },
-            },
-          });
-          // 編集中のコンテンツなら、ゴミ箱にある状態で読み込み直す（古い状態のまま保存されないように）
-          if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
-          return refreshParents(node.type, [node.parent]);
+        case 'trash':
+          // 編集中のコンテンツなら、ゴミ箱にある状態・戻した状態で読み込み直す（古い状態のまま保存されないように）
+          return trashWithUndo(app, node, { extraMessage: '子ページはそのまま残ります。', onTrashed: reloadIfEditing(node), onRestored: reloadIfEditing(node) });
         case 'untrash':
-          await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: node.id } });
-          app.toast('復元しました。', 'success');
-          if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
-          return refreshParents(node.type, [node.parent]);
+          return restore(app, node, { onRestored: reloadIfEditing(node) });
         case 'delete':
-          if (!(await app.confirm({ title: '完全に削除', message: `「${node.title || '(無題)'}」を完全に削除します。この操作は取り消せません。`, okLabel: '完全に削除', danger: true }))) return undefined;
-          await api({ path: qs(path, { force: true }), method: 'DELETE' });
-          app.toast('完全に削除しました。', 'success');
           // 編集中のコンテンツなら一覧へ移る
-          if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`list/${node.type}`), { force: true });
-          return refreshParents(node.type, [node.parent]);
+          return deletePermanently(app, node, {
+            onDeleted: () => currentRef.current && currentRef.current.id === node.id && app.navigate(href(`list/${node.type}`), { force: true }),
+          });
         case 'front':
           await api({ path: '/wpem/v1/settings', method: 'POST', data: { show_on_front: 'page', page_on_front: node.id } });
           boot.site.frontPage = node.id;

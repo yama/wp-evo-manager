@@ -23,6 +23,20 @@ for (const role of ['author', 'contributor']) {
       await expect(page.locator('.wpem-tree__root', { hasText: '固定ページ' })).toHaveCount(0);
     });
 
+    test('ユーザー一覧を見る権限がなければ、一覧を取得しにいかない', async ({ page }) => {
+      // 一覧の取得（/wp/v2/users?…）の要求を、送った時点で記録する（応答の成否ではなく、送ったかどうかを確かめる）。
+      // ユーザー 1 人の取得（/wp/v2/users/ID）は区別する。apiFetch は ?rest_route= の形も使うため両方を見る
+      const listRequests = [];
+      page.on('request', (r) => {
+        const u = decodeURIComponent(r.url());
+        if (/\/wp\/v2\/users(\?|&|$)/.test(u)) listRequests.push(u);
+      });
+      await open(page, 'users');
+      await expect(page.locator('.wpem-notice', { hasText: '権限がありません' })).toBeVisible();
+      await page.waitForTimeout(800);
+      expect(listRequests).toEqual([]);
+    });
+
     test('ブログの一覧は他人の記事も表示し、編集できない記事は開けない', async ({ page }) => {
       await open(page, 'list/post');
       const rows = page.locator('.wpem-table tbody tr');

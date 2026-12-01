@@ -7,6 +7,7 @@
 import { boot } from '../lib/api';
 import { Button } from './ui';
 import ElementPicker from './ElementPicker';
+import { requestSave } from '../lib/keys';
 
 const { useEffect, useRef, useState } = window.wp.element;
 
@@ -57,7 +58,7 @@ function RichEditor({ id, initial, onChange, apiRef, insertRef }) {
         if (!alive || !(e.ctrlKey || e.metaKey) || e.altKey || !(e.key === 's' || e.key === 'S' || e.keyCode === 83)) return;
         e.preventDefault();
         onChangeRef.current(editor.getContent());
-        window.dispatchEvent(new CustomEvent('wpem:save'));
+        requestSave(); // 画面の保存の処理（lib/keys.js）
       });
       editor.on('change input undo redo keyup', () => {
         if (alive) onChangeRef.current(editor.getContent());

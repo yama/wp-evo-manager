@@ -13,6 +13,7 @@ import Tree from './components/Tree';
 import Router from './screens/Router';
 import { isQuick, notifyParent, onParentMessage } from './lib/quick';
 import { useIsNarrow } from './lib/viewport';
+import { requestSave, onUnhandledEscape } from './lib/keys';
 import { storageGet, storageSet } from './lib/storage';
 import { AppBoundary, ScreenBoundary } from './components/ErrorBoundary';
 
@@ -66,21 +67,21 @@ function App() {
       window.location.hash = '#/welcome';
     }
     if (!isQuick) return undefined;
-    // クイック編集: 公開ページの「保存して閉じる」を、画面の保存操作（Ctrl+S と同じ）として受ける
+    // クイック編集: 公開ページの「保存して閉じる」を、画面の保存操作（Ctrl+S と同じ）として受ける。
+    // 保存できる画面でなければ、待ち続けないよう公開ページへ知らせる
     const off = onParentMessage((m) => {
-      if (m.type === 'save') window.dispatchEvent(new CustomEvent('wpem:save'));
+      if (m.type === 'save' && !requestSave()) notifyParent('save-failed');
     });
-    // パネル内で押した Esc は公開ページに届かないため、閉じる操作として知らせる
-    // （モーダル・メニュー・メディアの選択画面などが開いているときは、それを閉じる Esc なので除く）
-    const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (document.querySelector('.wpem-modal, .wpem-ctx, .media-modal:not([style*="display: none"]), .mce-floatpanel')) return;
+    // パネル内で押した Esc は公開ページに届かないため、閉じる操作として知らせる。
+    // モーダルやメニューが開いていれば、それを閉じる Esc なので回ってこない（lib/keys.js）。
+    // WordPress のメディア選択画面や TinyMCE のメニューは自前で Esc を受けるため、開いていれば除く
+    const offEsc = onUnhandledEscape(() => {
+      if (document.querySelector('.media-modal:not([style*="display: none"]), .mce-floatpanel')) return;
       notifyParent('close');
-    };
-    document.addEventListener('keydown', onKey);
+    });
     return () => {
       off();
-      document.removeEventListener('keydown', onKey);
+      offEsc();
     };
   }, []);
 
