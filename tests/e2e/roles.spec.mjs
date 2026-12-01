@@ -46,7 +46,7 @@ for (const role of ['author', 'contributor']) {
         const fd = new FormData();
         fd.append('file', new Blob([bin], { type: 'image/png' }), 'e2e-author.png');
         fd.append('caption', '一行目\n\n二行目');
-        return window.wp.apiFetch({ path: '/wp/v2/media', method: 'POST', body: fd });
+        return window.wp.apiFetch({ path: '/wp/v2/media?context=edit', method: 'POST', body: fd });
       });
       try {
         await open(page, 'media');
@@ -58,7 +58,9 @@ for (const role of ['author', 'contributor']) {
         await detail.locator('.wpem-btn', { hasText: '保存' }).click();
         await expect(page.locator('.wpem-toast', { hasText: '保存しました' })).toBeVisible();
         const after = await page.evaluate((id) => window.wp.apiFetch({ path: `/wp/v2/media/${id}?context=edit` }), media.id);
-        expect(after.caption.raw).toBe('一行目\n\n二行目');
+        // 元の文（アップロード時のもの。フォームの送信で改行は \r\n になる）がそのまま残る
+        expect(after.caption.raw).toBe(media.caption.raw);
+        expect(after.caption.raw).not.toContain('<p>');
         expect(after.alt_text).toBe('代替テキスト');
       } finally {
         await page.evaluate((id) => window.wp.apiFetch({ path: `/wp/v2/media/${id}?force=true`, method: 'DELETE' }).catch(() => {}), media.id);

@@ -228,18 +228,21 @@ if (only.includes('4') && ids.post) {
   report.save = { ui, titleAfterUi, apiResult, titleAfterApi: wp('post', 'get', String(ids.post), '--field=post_title'), statusAfterApi: wp('post', 'get', String(ids.post), '--field=post_status'), dup, errors: [...errors] };
 }
 
-// 7) 商品を Evo の編集画面で保存したとき、価格・在庫のメタが保たれるか（ONLY=7 で実行）
+// 7) 商品を Evo から編集して保存したとき、価格・在庫のメタが保たれるか（ONLY=7 で実行）
+// 商品は独自の編集画面を持つため、Evo では標準の編集画面（右ペインの iframe）で開く。iframe の中で入力・保存する
 if (only.includes('7') && ids.product) {
   const meta = () => ['_regular_price', '_price', '_stock', '_sku'].map((k) => `${k}=${wp('post', 'meta', 'get', String(ids.product), k)}`).join(' ');
   const before = meta();
   errors.length = 0;
   await page.goto('about:blank');
   await page.goto(`${MANAGER}#/resource/${ids.product}`);
-  await page.waitForSelector('#wpem-title', { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(2500);
-  const saveRes = page.waitForResponse((r) => /\/wp\/v2\/product\//.test(decodeURIComponent(r.url())) && r.request().method() !== 'GET', { timeout: 15000 }).catch(() => null);
-  await page.fill('#wpem-title', 'WPEM互換テスト商品 改');
-  await page.keyboard.press('Control+s');
+  const frame = page.frameLocator('.wpem-classic__frame');
+  await frame.locator('#title').waitFor({ timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  // 標準の編集画面の保存は post.php への POST（保存後に post.php?post=ID&action=edit へ戻る）
+  const saveRes = page.waitForResponse((r) => /\/wp-admin\/post\.php/.test(r.url()) && r.request().method() === 'POST', { timeout: 20000 }).catch(() => null);
+  await frame.locator('#title').fill('WPEM互換テスト商品 改').catch(() => {});
+  await frame.locator('#publish').click().catch(() => {});
   const r = await saveRes;
   await page.waitForTimeout(1500);
   report.productSave = { save: r ? { status: r.status(), body: (await r.text().catch(() => '')).slice(0, 200) } : 'no save request seen', before, after: meta(), titleAfter: wp('post', 'get', String(ids.product), '--field=post_title'), errors: [...errors] };

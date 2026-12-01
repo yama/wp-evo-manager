@@ -108,7 +108,13 @@ export default function Terms({ taxonomy: taxName }) {
     app.setDirty(true);
   };
 
-  const startEdit = (t) => {
+  const startEdit = async (t) => {
+    // 保存中は切り替えない。入力中の内容があれば、破棄してよいか確かめる（画面内の切り替えなので移動時の確認は効かない）
+    if (busy) return;
+    if (app.isDirty()) {
+      const ok = await app.confirm({ title: '未保存の変更があります', message: '入力中の内容は保存されていません。破棄して別の項目を編集しますか？', okLabel: '破棄する', danger: true });
+      if (!ok) return;
+    }
     setEditing(t);
     setForm({ name: decodeEntities(t.name), slug: safeDecode(t.slug || ''), parent: t.parent || 0, description: t.description || '' });
     app.setDirty(false);
@@ -178,7 +184,8 @@ export default function Terms({ taxonomy: taxName }) {
       <div className="wpem-split">
         <div className="wpem-panel">
           {canManage || (editing && canEdit) ? (
-            <div className="wpem-form">
+            // 保存中は入力できなくする（保存後の初期化で、送信後の入力が消えないように）
+            <fieldset className="wpem-form" disabled={busy}>
               <h2 className="wpem-section-title">{editing ? `「${decodeEntities(editing.name)}」を編集` : `新規${tax.singular || tax.label}を追加`}</h2>
               <Field label="名前">
                 <TextInput value={form.name} onChange={set('name')} onKeyDown={(e) => e.key === 'Enter' && save()} />
@@ -200,7 +207,7 @@ export default function Terms({ taxonomy: taxName }) {
                 </Button>
                 {editing && <Button onClick={reset}>キャンセル</Button>}
               </div>
-            </div>
+            </fieldset>
           ) : (
             <p className="wpem-muted">項目を追加する権限がありません。</p>
           )}

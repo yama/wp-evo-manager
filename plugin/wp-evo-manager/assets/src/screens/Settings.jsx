@@ -241,6 +241,8 @@ export default function Settings({ section }) {
       const errs = Object.values(r.errors || {});
       if (errs.length) app.toast(errs.join(' / '), 'error');
       else app.toast('設定を保存しました。', 'success');
+      // パーマリンクの変更で .htaccess に書き込めなかったときなど
+      if (r.notice) app.toast(r.notice, 'error');
       if (section === 'reading') {
         boot.site.frontPage = r.values.show_on_front === 'page' ? r.values.page_on_front : 0;
         boot.site.postsPage = r.values.show_on_front === 'page' ? r.values.page_for_posts : 0;
@@ -270,7 +272,8 @@ export default function Settings({ section }) {
       {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
       {!values && !error && <Spinner />}
       {values && (
-        <div className="wpem-form wpem-panel">
+        // 保存中は入力できなくする（送信後の入力が、保存の応答で上書きされて消えないように）
+        <fieldset className="wpem-form wpem-panel" disabled={saving}>
           {sec.fields
             .filter((f) => !f.when || f.when(values))
             .map((f) => (
@@ -287,7 +290,7 @@ export default function Settings({ section }) {
               </Field>
             ))}
           {section !== 'manager' && <p className="wpem-muted">プラグインが追加した設定項目は「標準画面で開く」から編集できます。</p>}
-        </div>
+        </fieldset>
       )}
       {section === 'manager' && <ManagerExtras />}
     </div>

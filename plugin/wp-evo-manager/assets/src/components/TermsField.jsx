@@ -6,7 +6,7 @@ import { api, apiList, qs, taxonomy, taxPath, errorMessage, decodeEntities } fro
 import { useApp } from '../lib/app-context';
 import { Field, Button, Icon } from './ui';
 
-const { useState, useEffect } = window.wp.element;
+const { useState, useEffect, useRef } = window.wp.element;
 
 async function fetchAllTerms(tax) {
   const all = [];
@@ -46,6 +46,9 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
   const [terms, setTerms] = useState(null);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  // 作成の完了時は、その時点の最新の選択に追加する（作成中にほかの項目を選んでも消さないように）
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
   useEffect(() => {
     if (!tax) return;
@@ -74,7 +77,8 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
       const created = await api({ path: taxPath(taxName), method: 'POST', data: { name, parent: tax.hierarchical ? parent : undefined } });
       const term = { id: created.id, name: decodeEntities(created.name), parent: created.parent || 0 };
       setTerms((list) => [...(list || []), term]);
-      onChange([...value, term.id]);
+      const latest = valueRef.current || [];
+      if (!latest.includes(term.id)) onChange([...latest, term.id]);
       setInput('');
     } catch (e) {
       app.toast(errorMessage(e), 'error');

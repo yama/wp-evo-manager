@@ -109,6 +109,7 @@ export default function Tree() {
   const [results, setResults] = useState(null);
   const dragRef = useRef(null);
   const cacheRef = useRef(cache);
+  const reqRef = useRef({}); // 枝ごとの最新の要求の番号（load を参照）
   cacheRef.current = cache;
   const optsRef = useRef({ showTrash, orderby });
   optsRef.current = { showTrash, orderby };
@@ -123,6 +124,10 @@ export default function Tree() {
    */
   const load = useCallback(async (type, parent, { more = false, include = 0 } = {}) => {
     const key = keyOf(type, parent);
+    // 枝ごとに要求の番号を振り、最新の要求の応答だけを反映する（ゴミ箱の表示切替などで、古い応答が後から届いても上書きしない）
+    const req = (reqRef.current[key] || 0) + 1;
+    reqRef.current[key] = req;
+    const latest = () => reqRef.current[key] === req;
     const prev = cacheRef.current[key];
     const offset = more && prev ? prev.nextOffset || 0 : 0;
     setCache((c) => ({ ...c, [key]: { ...(c[key] || { nodes: [] }), loading: true } }));
@@ -138,6 +143,7 @@ export default function Tree() {
           orderby: optsRef.current.orderby,
         })
       );
+      if (!latest()) return r.nodes;
       setCache((c) => {
         const before = more && c[key] ? c[key].nodes : [];
         const seen = new Set(before.map((n) => n.id));
@@ -146,7 +152,7 @@ export default function Tree() {
       });
       return r.nodes;
     } catch (e) {
-      setCache((c) => ({ ...c, [key]: { nodes: [], loading: false, loaded: true, error: errorMessage(e) } }));
+      if (latest()) setCache((c) => ({ ...c, [key]: { nodes: [], loading: false, loaded: true, error: errorMessage(e) } }));
       return [];
     }
   }, []);
@@ -310,7 +316,9 @@ export default function Tree() {
 
   const action = async (kind, node, t) => {
     setMenu(null);
-    const path = `${typePath(node.type)}/${node.id}`;
+    // 見出し（固定ページ・ブログなど）のメニューは node が空なので、投稿の REST パスは作らない
+    // （作ると例外になり、見出しのメニューの操作がすべて動かなかった）
+    const path = node.type ? `${typePath(node.type)}/${node.id}` : '';
     try {
       switch (kind) {
         case 'edit':
@@ -333,8 +341,12 @@ export default function Tree() {
           await api({ path, method: 'POST', data: { status: kind === 'publish' ? 'publish' : 'draft' } });
           app.toast(kind === 'publish' ? '公開しました。' : '非公開（下書き）にしました。', 'success');
           return refreshParents(node.type, [node.parent]);
-        case 'trash':
-          if (!(await app.confirm({ title: 'ゴミ箱へ移動', message: `「${node.title || '(無題)'}」をゴミ箱へ移動しますか？子ページはそのまま残ります。`, okLabel: 'ゴミ箱へ移動', danger: true }))) return undefined;
+        case 'trash': {
+          // 編集中のページで未保存の変更があれば、それも破棄されることを伝える（ゴミ箱の状態で読み込み直すため）
+          const editingDirty = currentRef.current && currentRef.current.id === node.id && app.isDirty();
+          const message = `「${node.title || '(無題)'}」をゴミ箱へ移動しますか？子ページはそのまま残ります。${editingDirty ? '編集中の保存されていない変更は破棄されます。' : ''}`;
+          if (!(await app.confirm({ title: 'ゴミ箱へ移動', message, okLabel: 'ゴミ箱へ移動', danger: true }))) return undefined;
+        }
           await api({ path, method: 'DELETE' });
           app.toast(`「${node.title || '(無題)'}」をゴミ箱へ移動しました。`, 'success', {
             action: {

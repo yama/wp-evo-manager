@@ -218,20 +218,29 @@ export default function TopMenu({ onToggleTree, treeShown }) {
       // 1/3 以上引き出したら開く（開いた状態からは 1/3 以上押し戻したら閉じる）
       const x = drawerX(s, dx);
       const open = s.shown ? x > -s.w / 3 : x > (-s.w * 2) / 3;
-      const pane = s.pane;
-      // 行き先までアニメーションさせてから、一時的な指定を外す（外すのが早いと元の位置に一瞬戻って見える）
-      pane.style.transition = 'transform 0.2s ease';
-      pane.style.transform = `translateX(${open ? 0 : -s.w}px)`;
-      settleTimer.current = window.setTimeout(() => {
-        pane.style.transition = '';
-        pane.style.transform = '';
-        pane.style.visibility = '';
-      }, 220);
+      settle(s, open);
       if (open !== s.shown) onToggleTree();
       return;
     }
     if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     if ((dx > 0) !== s.shown) onToggleTree();
+  };
+  /** 引き出しを行き先までアニメーションさせてから、一時的な指定を外す（外すのが早いと元の位置に一瞬戻って見える） */
+  const settle = (s, open) => {
+    const pane = s.pane;
+    pane.style.transition = 'transform 0.2s ease';
+    pane.style.transform = `translateX(${open ? 0 : -s.w}px)`;
+    settleTimer.current = window.setTimeout(() => {
+      pane.style.transition = '';
+      pane.style.transform = '';
+      pane.style.visibility = '';
+    }, 220);
+  };
+  // 指の操作が中断されたとき（通知や着信など）は、引き出しを元の状態に戻す
+  const onTouchCancel = () => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (s && s.dragging && s.narrow) settle(s, s.shown);
   };
 
   const switchClassic = async () => {
@@ -244,7 +253,7 @@ export default function TopMenu({ onToggleTree, treeShown }) {
   };
 
   return (
-    <header className="wpem-topbar" ref={ref} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => (swipe.current = null)}>
+    <header className="wpem-topbar" ref={ref} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
       <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={treeShown ? 'ツリーを隠す' : 'ツリーを表示'} aria-expanded={treeShown} title="ツリーの表示切替">
         <Icon name="networking" />
       </button>

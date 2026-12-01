@@ -374,12 +374,27 @@ class Rest_System {
 			$updated[] = $key;
 		}
 
+		$notice = '';
 		if ( $rewrite ) {
-			flush_rewrite_rules( false );
+			// 標準のパーマリンク設定画面と同じく、.htaccess（Apache）/ web.config（IIS）も書き換える（hard flush）。
+			// 書き込みに使う関数は管理画面用のファイルにあるため、REST の要求でも読み込んでおく
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/misc.php';
+			flush_rewrite_rules( true );
+			// 書き込めなかった場合は、標準画面と同じく手動での更新が必要なことを知らせる
+			if ( got_mod_rewrite() && get_option( 'permalink_structure' ) ) {
+				$htaccess = get_home_path() . '.htaccess';
+				// 標準のパーマリンク設定画面（wp-admin/options-permalink.php）と同じ判定。wp_is_writable() は WordPress の関数
+				$writable = ( ! file_exists( $htaccess ) && wp_is_writable( get_home_path() ) ) || wp_is_writable( $htaccess );
+				if ( ! $writable ) {
+					$notice = '.htaccess に書き込めませんでした。標準のパーマリンク設定画面に表示される内容で、.htaccess を手動で更新してください。';
+				}
+			}
 		}
-		$settings          = self::get_settings()->get_data();
+		$settings            = self::get_settings()->get_data();
 		$settings['updated'] = $updated;
 		$settings['errors']  = $errors;
+		$settings['notice']  = $notice;
 		return rest_ensure_response( $settings );
 	}
 

@@ -119,7 +119,13 @@
       setStatus(state.dirty ? '● 未保存の変更があります' : state.saved ? '保存しました（閉じるとページに反映されます）' : '');
     } else if (d.type === 'saved') {
       state.saved = { id: d.id, status: d.status, link: d.link };
-      state.dirty = false;
+      // 保存の送信後にさらに入力していた場合（dirty: true）は、未保存のまま。「保存して閉じる」でも閉じない
+      state.dirty = !!d.dirty;
+      if (state.dirty) {
+        state.closeAfterSave = false;
+        setStatus('● 保存しました。保存したあとの変更は、まだ保存されていません');
+        return;
+      }
       if (state.closeAfterSave) {
         finish();
         return;

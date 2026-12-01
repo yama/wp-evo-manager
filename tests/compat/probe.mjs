@@ -11,7 +11,10 @@ for (const p of process.argv.slice(2)) {
   const bad = [];
   const h = (r) => r.status() >= 400 && bad.push(`${r.status()} ${r.url().replace(base, '').slice(0, 140)}`);
   page.on('response', h);
-  const res = await page.goto(base + p).catch(() => null);
+  // 標準画面として開くため、Evo 管理画面への振り替えを止める wpem_classic=1 を付ける（既存のクエリは保つ）
+  const u = new URL(base + p);
+  u.searchParams.set('wpem_classic', '1');
+  const res = await page.goto(u.toString()).catch(() => null);
   await settle(page, 5000);
   const die = (await page.locator('.wp-die-message').allTextContents()).join(' ').replace(/\s+/g, ' ').slice(0, 300);
   console.log(`${p}\n  status=${res && res.status()} final=${page.url().replace(base, '')}\n  die=${die}\n  failed=${bad.join(' ; ')}`);

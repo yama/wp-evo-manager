@@ -41,11 +41,15 @@ if ! $WP core is-installed >/dev/null 2>&1; then
   $WP rewrite structure '/%postname%/' --hard || true
   # 他プラグインが有効な状態での動作確認用に、同梱プラグインを有効化しておく
   $WP plugin activate akismet hello || true
-  $WP user create editor editor@example.com --role=editor --user_pass=editor || true
-  # 権限ごとの表示を確かめるためのユーザー（tests/e2e/roles.spec.mjs）
-  $WP user create author author@example.com --role=author --user_pass=author || true
-  $WP user create contributor contributor@example.com --role=contributor --user_pass=contributor || true
 fi
+
+# 権限ごとの表示を確かめるためのユーザー（tests/e2e/roles.spec.mjs など）。
+# 既存の開発環境にも足りないユーザーを作れるよう、インストール済みかどうかにかかわらず毎回確かめる
+for wpem_user in editor author contributor; do
+  if ! $WP user get "$wpem_user" >/dev/null 2>&1; then
+    $WP user create "$wpem_user" "$wpem_user@example.com" --role="$wpem_user" --user_pass="$wpem_user"
+  fi
+done
 
 $WP plugin activate wp-evo-manager
 # 開発用テーマ（Twenty Twenty-Five の子テーマ。架空の会社サイトの見た目）

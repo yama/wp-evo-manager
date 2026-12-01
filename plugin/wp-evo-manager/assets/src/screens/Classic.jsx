@@ -29,6 +29,17 @@ function isAdminUrl(url) {
   }
 }
 
+/** URL に wpem_classic=1（振り替えを止める指定）を付ける。ハッシュは保つ。 */
+function withClassicParam(url) {
+  try {
+    const u = new URL(url, window.location.href);
+    u.searchParams.set('wpem_classic', '1');
+    return u.toString();
+  } catch (e) {
+    return url;
+  }
+}
+
 export default function Classic({ url, title }) {
   const app = useApp();
   const ref = useRef(null);
@@ -48,13 +59,50 @@ export default function Classic({ url, title }) {
 
   const onLoad = () => {
     setLoading(false);
+    // 読み込み直した（保存して移動した・再読み込みした）ので、前のページの未保存の状態は消す
+    app.setDirty(false);
     try {
       const w = ref.current.contentWindow;
       setCurrent(w.location.href);
       const h = w.document.querySelector('.wrap h1, h1');
       setDocTitle(h ? h.textContent.trim() : w.document.title.split('‹')[0].trim());
+      watchDirty(w);
     } catch (e) {
       /* noop */
+    }
+  };
+
+  /**
+   * iframe 内の標準画面で入力したら、未保存として扱う（ツリーなどで画面を移るときに確認が出るように）。
+   * iframe を外しても中のページの「離れる前の確認」は動かないため、こちらで代わりに見る。
+   * 同じオリジンのページだけが対象（管理画面なので通常は同じ）。
+   */
+  const watchDirty = (w) => {
+    const doc = w.document;
+    const mark = () => app.setDirty(true);
+    // 保存する内容を送るフォーム（method="post"。投稿の編集・設定など）の中の入力だけを数える。
+    // 一覧の検索・絞り込み（method="get"）や行のチェックボックスでは、確認を出さない
+    const markIfPostForm = (e) => {
+      const form = e.target && e.target.closest && e.target.closest('form');
+      if (form && (form.getAttribute('method') || '').toLowerCase() === 'post') mark();
+    };
+    doc.addEventListener('input', markIfPostForm, true);
+    doc.addEventListener('change', markIfPostForm, true);
+    // クラシックエディタ（TinyMCE）の本文は別の iframe の中なので、エディタのイベントで見る
+    if (w.tinymce) {
+      const attach = (ed) => ed && ed.on && ed.on('change input undo redo', mark);
+      (w.tinymce.editors || []).forEach(attach);
+      w.tinymce.on('AddEditor', (e) => attach(e.editor));
+    }
+    // ブロックエディターは、編集中の投稿が未保存かどうかをデータストアで見る
+    if (w.wp && w.wp.data && w.wp.data.select('core/editor')) {
+      w.wp.data.subscribe(() => {
+        try {
+          app.setDirty(!!w.wp.data.select('core/editor').isEditedPostDirty());
+        } catch (e) {
+          /* noop */
+        }
+      });
     }
   };
 
@@ -76,12 +124,13 @@ export default function Classic({ url, title }) {
         >
           再読み込み
         </Button>
-        <a className="wpem-btn wpem-btn--ghost" href={current.includes('?') ? `${current}&wpem_classic=1` : `${current}?wpem_classic=1`} target="_blank" rel="noreferrer">
+        <a className="wpem-btn wpem-btn--ghost" href={withClassicParam(current)} target="_blank" rel="noreferrer">
           <Icon name="external" />
           <span>新しいタブで開く</span>
         </a>
       </div>
-      <iframe ref={ref} className="wpem-classic__frame" src={url} title={docTitle || 'WordPress 標準画面'} onLoad={onLoad} />
+      {/* wpem_classic=1: Evo 管理画面への振り替えを止める（iframe からの読み込みかをブラウザが知らせない環境でも、標準画面を表示する） */}
+      <iframe ref={ref} className="wpem-classic__frame" src={withClassicParam(url)} title={docTitle || 'WordPress 標準画面'} onLoad={onLoad} />
     </div>
   );
 }

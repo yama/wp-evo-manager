@@ -568,8 +568,15 @@ class Rest_Tree {
 		}
 		foreach ( get_object_taxonomies( $src->post_type ) as $tax ) {
 			$terms = wp_get_object_terms( $src->ID, $tax, array( 'fields' => 'ids' ) );
-			if ( ! is_wp_error( $terms ) && $terms ) {
-				wp_set_object_terms( $new, $terms, $tax );
+			if ( is_wp_error( $terms ) || ! $terms ) {
+				continue;
+			}
+			// コアの REST と同じく、付けられるタームだけを付ける（タームごとの assign_term を確認）
+			$allowed = array_values( array_filter( $terms, function ( $term_id ) {
+				return current_user_can( 'assign_term', (int) $term_id );
+			} ) );
+			if ( $allowed ) {
+				wp_set_object_terms( $new, array_map( 'intval', $allowed ), $tax );
 			}
 		}
 		return $new;

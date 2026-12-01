@@ -160,6 +160,17 @@ test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
     await expect(page.locator('.wpem-tree__root', { hasText: '固定ページ' }).first()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  test('見出しの右クリックメニューが使える（一覧を表示・新規作成）', async ({ page }) => {
+    await openManager(page);
+    const root = page.locator('.wpem-tree__root .wpem-node--root', { hasText: '固定ページ' }).first();
+    await root.click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: '一覧を表示' }).click();
+    await expect(page).toHaveURL(/#\/list\/page/);
+    await root.click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: '新規作成' }).click();
+    await expect(page).toHaveURL(/#\/new\/page/);
+  });
+
   test('「＋」は、ツリーで選んでいる種類の新規作成を開く', async ({ page }) => {
     await openManager(page);
     const plus = page.locator('.wpem-tree-toolbar .wpem-tree-btn').first();

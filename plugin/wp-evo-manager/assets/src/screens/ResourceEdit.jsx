@@ -113,7 +113,18 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const [editorMode, setEditorMode] = useState('rich');
   const [revisionCount, setRevisionCount] = useState(0);
   const [dirty, setDirtyState] = useState(false);
+  // 入力の世代（編集のたびに進める）。保存の応答が返ったとき、送信後に入力があったかを判定する
+  const editGenRef = useRef(0);
+  // この編集画面がまだ表示されているか（保存の応答が、離れたあとの画面の状態を変えないように）
+  const aliveRef = useRef(true);
+  useEffect(
+    () => () => {
+      aliveRef.current = false;
+    },
+    []
+  );
   const markDirty = (v) => {
+    if (v) editGenRef.current += 1;
     setDirtyState(v);
     app.setDirty(v);
   };
@@ -142,6 +153,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           r = emptyResource(newType, newParent);
         } else {
           const info = await api(`/wpem/v1/tree/path/${id}`);
+          // 応答を待つ間に別の画面へ移っていたら、ツリーの選択や画面を変えない
+          if (cancelled) return;
           if (info.classic) {
             // 独自の編集画面を持つ投稿タイプは標準画面（右ペインの iframe）で編集する
             app.setCurrent({ id, type: info.type });
@@ -150,6 +163,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
             return;
           }
           const raw = await api(qs(`${typePath(info.type)}/${id}`, { context: 'edit' }));
+          if (cancelled) return;
           r = fromRest(raw, postType(info.type));
           r.builder = info.builder || '';
           app.setCurrent({ id: r.id, type: r.type });
@@ -222,6 +236,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   if (!res || !t) return <Spinner />;
 
   const set = (patch) => {
+    // 値が変わったときだけ未保存にする（エディタはキー操作のたびに同じ内容で呼ぶことがある）
+    const cur = resRef.current || {};
+    if (Object.keys(patch).every((k) => cur[k] === patch[k])) return;
     setRes((r) => ({ ...r, ...patch }));
     markDirty(true);
   };
@@ -281,14 +298,30 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     }
     setSaving(true);
     savingRef.current = true;
+    const gen = editGenRef.current;
     try {
       const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
       const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
       const next = fromRest(saved, t);
       next.builder = cur.builder || '';
+      lsSet(`wpem.editor.${next.id}`, editorMode);
+      // 応答を待つ間に別の画面へ移っていたら、その画面の未保存の状態や表示は変えない
+      if (!aliveRef.current) {
+        app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+        return;
+      }
+      // 送信後にさらに入力していたら、その入力は残す（応答の内容で上書きしない。未保存のまま、自動の移動もしない）
+      if (editGenRef.current !== gen) {
+        setRes((prev) => ({ ...prev, id: next.id, status: next.status, link: next.link }));
+        setOrig(next);
+        if (!cur.id) window.history.replaceState(null, '', href(`resource/${next.id}`));
+        app.toast('保存しました。保存したあとの変更は、まだ保存されていません。', 'info');
+        app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+        notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
+        return;
+      }
       markDirty(false);
       setDateTouched(false);
-      lsSet(`wpem.editor.${next.id}`, editorMode);
       app.toast(next.status === 'future' ? `予約しました（${formatDate(next.date)} に公開）。` : '保存しました。', 'success');
       // ツリーの更新（移動前・移動後の親）
       app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
@@ -309,9 +342,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       }
     } catch (e) {
       notifyParent('save-failed');
-      app.toast(errorMessage(e), 'error');
+      if (aliveRef.current) app.toast(errorMessage(e), 'error');
     } finally {
-      setSaving(false);
+      if (aliveRef.current) setSaving(false);
       savingRef.current = false;
     }
   }

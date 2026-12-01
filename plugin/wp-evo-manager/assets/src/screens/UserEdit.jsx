@@ -221,7 +221,8 @@ export default function UserEdit({ id }) {
       </ScreenHeader>
 
       <div className="wpem-panel">
-        <div className="wpem-form">
+        {/* 保存中は入力できなくする（送信後の入力が保存済み扱いになって消えないように） */}
+        <fieldset className="wpem-form" disabled={busy}>
           <h2 className="wpem-section-title">アカウント</h2>
           <Field label="ユーザー名" help={isNew ? '後から変更できません。' : 'ユーザー名は変更できません。'}>
             <TextInput value={form.username} onChange={set('username')} disabled={!isNew} autoComplete="off" />
@@ -306,7 +307,7 @@ export default function UserEdit({ id }) {
           <Field label="プロフィール情報">
             <textarea className="wpem-input" rows={4} value={form.description} onChange={(e) => set('description')(e.target.value)} />
           </Field>
-        </div>
+        </fieldset>
       </div>
 
       {deleting && user && (

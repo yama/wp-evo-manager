@@ -2,19 +2,35 @@
 /**
  * E2E テストが途中で失敗して残った一時データを削除する（wp eval-file で実行）。
  *   ./bin/wp eval-file /dev-scripts/cleanup-e2e.php
+ *
+ * テストが作るデータの名前だけを対象にする（タイトル全体が一致するものだけ。通常のページを消さないように）。
+ *   投稿・固定ページ・パターン: 「接頭辞-英数字8文字」（tests/e2e/helpers.mjs の unique()。Date.now() の 36 進表記）、
+ *     その後ろに「 改」などの追記や「（コピー）」が付いたもの、固定の名前（Ctx-elementor・Post-e2e-xss）
+ *   添付ファイル: e2e-○○（screens.spec.mjs・roles.spec.mjs がアップロードするファイル名）
+ *   自作のショートコード: e2e_○○（elements.spec.mjs）
  */
-$wpem_pattern = '/^(DnD|Rich|HTML|Parent|Child|Cycle|Ctx|After|Post)-[a-z0-9]+/';
-$wpem_count   = 0;
-foreach ( get_posts( array( 'post_type' => array( 'page', 'post' ), 'post_status' => 'any', 'posts_per_page' => -1 ) ) as $wpem_post ) {
-	if ( preg_match( $wpem_pattern, $wpem_post->post_title ) ) {
+$wpem_title = '/^(?:(?:DnD(?:-[AB])?|Rich|HTML|Parent|Child|Cycle|Ctx|After|Post)-[a-z0-9]{8}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
+$wpem_count = 0;
+
+$wpem_types = array( 'page', 'post', 'wp_block' );
+foreach ( get_posts( array( 'post_type' => $wpem_types, 'post_status' => array( 'any', 'trash' ), 'posts_per_page' => -1 ) ) as $wpem_post ) {
+	if ( preg_match( $wpem_title, $wpem_post->post_title ) ) {
 		wp_delete_post( $wpem_post->ID, true );
 		++$wpem_count;
 	}
 }
-foreach ( get_posts( array( 'post_type' => array( 'page', 'post' ), 'post_status' => 'trash', 'posts_per_page' => -1 ) ) as $wpem_post ) {
-	if ( preg_match( $wpem_pattern, $wpem_post->post_title ) ) {
-		wp_delete_post( $wpem_post->ID, true );
+foreach ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'any', 'posts_per_page' => -1 ) ) as $wpem_post ) {
+	if ( preg_match( '/^e2e-[a-z0-9-]+$/', $wpem_post->post_title ) ) {
+		wp_delete_attachment( $wpem_post->ID, true );
 		++$wpem_count;
+	}
+}
+if ( post_type_exists( 'wpem_shortcode' ) ) {
+	foreach ( get_posts( array( 'post_type' => 'wpem_shortcode', 'post_status' => 'any', 'posts_per_page' => -1 ) ) as $wpem_post ) {
+		if ( preg_match( '/^e2e_[a-z0-9]+$/', $wpem_post->post_title ) ) {
+			wp_delete_post( $wpem_post->ID, true );
+			++$wpem_count;
+		}
 	}
 }
 foreach ( get_terms( array( 'taxonomy' => array( 'category', 'post_tag' ), 'hide_empty' => false ) ) as $wpem_term ) {

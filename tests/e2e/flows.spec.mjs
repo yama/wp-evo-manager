@@ -52,6 +52,45 @@ test.describe('操作の流れ', () => {
     await expect(page.locator('.wpem-dirty')).toBeVisible();
   });
 
+  test('保存の応答を待つ間に入力した内容は、応答で消えず未保存のまま残る', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Rich'));
+    created.push(p.id);
+    await openManager(page, `resource/${p.id}`);
+    await expect(page.locator('#wpem-title')).toHaveValue(p.title.raw);
+    // 保存の通信を止めておき、その間に入力する
+    let release;
+    const gate = new Promise((r) => (release = r));
+    await page.route(`**/wp/v2/pages/${p.id}**`, async (route) => {
+      if (route.request().method() === 'POST') await gate;
+      await route.continue();
+    });
+    await page.locator('#wpem-title').fill(`${p.title.raw} A`);
+    await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+    await page.locator('#wpem-title').fill(`${p.title.raw} B`);
+    release();
+    await expect(page.locator('.wpem-toast', { hasText: 'まだ保存されていません' })).toBeVisible();
+    await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} B`);
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    await page.unroute(`**/wp/v2/pages/${p.id}**`);
+    expect((await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).title.raw).toBe(`${p.title.raw} A`);
+  });
+
+  test('標準画面（iframe）で入力したあとに画面を移るときは確認する', async ({ page }) => {
+    await openManager(page, 'settings/general');
+    await page.locator('.wpem-btn', { hasText: '標準画面で開く' }).click();
+    const frame = page.frameLocator('.wpem-classic__frame');
+    await frame.locator('#blogdescription').fill('E2E の入力（保存しない）');
+    let asked = false;
+    page.once('dialog', (d) => {
+      asked = true;
+      d.dismiss();
+    });
+    await page.locator('.wpem-tree .wpem-node--root .wpem-node__label').first().click();
+    await expect.poll(() => asked).toBe(true);
+    await expect(page.locator('.wpem-classic__frame')).toBeVisible();
+  });
+
   test('ドラッグ＆ドロップの移動を「元に戻す」で取り消せる', async ({ page }) => {
     await openManager(page);
     const a = await createPage(page, unique('DnD-A'), { menu_order: 90 });

@@ -105,6 +105,8 @@ export default function ResourceList({ type, parent, query }) {
     let alive = true;
     setData(null);
     setError(null);
+    // 条件が変わったら、前の条件で選んだ項目はすぐに外す（取得が終わる前に一括操作を押しても、別のタブの項目に効かないように）
+    setSelected([]);
     const params = {
       // 編集用（context=edit）の取得では、編集できない投稿は結果から除かれる。
       // 他人の投稿を編集できないユーザー（投稿者・寄稿者）は閲覧用で取得し、一覧には全件を出す

@@ -35,11 +35,13 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
   const app = useApp();
   // 他人のメディアを編集できないユーザー（投稿者など）は、自分がアップロードしたものだけ編集できる
   const canEdit = boot.user.caps.edit_others_posts || item.author === boot.user.id;
+  // 編集用の生の文（raw）があればそのまま使う（rendered() は文字参照を戻すため、&lt; などが < に変わってしまう）
+  const field = (v) => (v && typeof v.raw === 'string' ? v.raw : rendered(v));
   const toForm = (m) => ({
-    title: rendered(m.title),
+    title: field(m.title),
     alt_text: m.alt_text || '',
-    caption: rendered(m.caption),
-    description: rendered(m.description),
+    caption: field(m.caption),
+    description: field(m.description),
   });
   // 編集用（context=edit）の取得なら、キャプション・説明に生の文（raw）がある
   const hasRaw = (m) => !!(m.caption && typeof m.caption.raw === 'string');
@@ -164,7 +166,7 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
         </div>
       </Field>
       {!canEdit && <div className="wpem-notice">ほかのユーザーがアップロードしたメディアは、表示のみできます。</div>}
-      <fieldset className="wpem-form" disabled={!canEdit || !ready}>
+      <fieldset className="wpem-form" disabled={!canEdit || !ready || busy}>
         <Field label="タイトル">
           <TextInput value={form.title} onChange={set('title')} />
         </Field>
@@ -209,6 +211,16 @@ export default function Media({ query = {} }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState(null);
+  /** 詳細を切り替える・閉じる（画面内の切り替えなので、未保存の確認はここで行う） */
+  const selectItem = async (item) => {
+    if (item && selected && selected.id === item.id) return;
+    if (app.isDirty()) {
+      const ok = await app.confirm({ title: '未保存の変更があります', message: 'メディアの詳細の変更は保存されていません。破棄しますか？', okLabel: '破棄する', danger: true });
+      if (!ok) return;
+    }
+    app.setDirty(false);
+    setSelected(item);
+  };
   const [uploading, setUploading] = useState(0);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef(null);
@@ -327,7 +339,7 @@ export default function Media({ query = {} }) {
                     <button
                       type="button"
                       className={`wpem-media-item ${selected && selected.id === item.id ? 'is-selected' : ''}`}
-                      onClick={() => setSelected(item)}
+                      onClick={() => selectItem(item)}
                       title={title}
                     >
                       <span className="wpem-media-item__thumb">
@@ -345,12 +357,10 @@ export default function Media({ query = {} }) {
         {selected && (
           <MediaDetail
             item={selected}
-            onClose={() => {
-              app.setDirty(false);
-              setSelected(null);
-            }}
+            onClose={() => selectItem(null)}
             onSaved={(r) => {
-              setSelected(r);
+              // 保存中に別のメディアへ切り替えていたら、そちらの表示は変えない
+              setSelected((cur) => (cur && cur.id === r.id ? r : cur));
               setData((d) => (d ? { ...d, items: d.items.map((x) => (x.id === r.id ? r : x)) } : d));
             }}
             onDeleted={(id) => {

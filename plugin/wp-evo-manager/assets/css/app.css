@@ -997,6 +997,8 @@ body.wpem-resizing iframe {
 /* fieldset で包むフォーム（読むだけのときにまとめて disabled にする）の既定の枠をなくす */
 fieldset.wpem-form {
   min-width: 0;
+}
+fieldset.wpem-form:not(.wpem-panel) {
   margin: 0;
   padding: 0;
   border: 0;

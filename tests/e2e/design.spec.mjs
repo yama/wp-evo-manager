@@ -70,28 +70,43 @@ test.describe('デザイン・レイアウト', () => {
     if (await tree.isVisible()) await page.locator('.wpem-topbar__tree-toggle').click();
     await expect(tree).toBeHidden();
 
-    // 指の操作を再現する（selector の要素の上で x1 → x2 へ横に動かす）
-    const swipe = (selector, x1, x2) =>
+    // 指の操作を再現する（selector の要素の上で x1 → 途中 → x2 へ横に動かす）。
+    // end: 'cancel' で、指を離す代わりに操作の中断（touchcancel）を送る。途中の引き出しの位置（transform）を返す
+    const swipe = (selector, x1, x2, end = 'end') =>
       page.evaluate(
-        ({ selector, x1, x2 }) => {
+        ({ selector, x1, x2, end }) => {
           const el = document.querySelector(selector);
           const r = el.getBoundingClientRect();
           const y = r.top + r.height / 2;
           const touch = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
-          el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(x1)], changedTouches: [touch(x1)] }));
-          el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [touch(x2)] }));
+          const send = (type, x, touching) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: touching ? [touch(x)] : [], changedTouches: [touch(x)] }));
+          send('touchstart', x1, true);
+          send('touchmove', x1 + (x2 - x1) / 2, true);
+          send('touchmove', x2, true);
+          const pane = document.querySelector('.wpem-tree-pane');
+          const mid = pane.style.transform;
+          if (end === 'cancel') el.dispatchEvent(new TouchEvent('touchcancel', { bubbles: true, touches: [], changedTouches: [touch(x2)] }));
+          else send('touchend', x2, false);
+          return mid;
         },
-        { selector, x1, x2 }
+        { selector, x1, x2, end }
       );
+    const inlineStyle = () => page.locator('.wpem-tree-pane').evaluate((e) => e.getAttribute('style') || '');
 
     // ボタンの上から始めた操作では開かない
     await swipe('.wpem-topbar__menu-toggle', 120, 260);
     await expect(tree).toBeHidden();
-    // 何もない部分（ヘッダー右側の帯）で右へ
-    await swipe('.wpem-topbar__right', 200, 320);
+    // 何もない部分（ヘッダー右側の帯）で右へ。途中は指に合わせて動く
+    expect(await swipe('.wpem-topbar__right', 200, 320)).toMatch(/translateX\(-?\d+(\.\d+)?px\)/);
     await expect(tree).toBeVisible();
+    // 動き終わったら一時的な指定は外れる
+    await expect.poll(inlineStyle).not.toContain('transform');
     // 左へで閉じる
     await swipe('.wpem-topbar__right', 320, 200);
+    await expect(tree).toBeHidden();
+    // 途中で中断されたら元の状態（閉じたまま）に戻り、一時的な指定も残らない
+    await swipe('.wpem-topbar__right', 200, 320, 'cancel');
+    await expect.poll(inlineStyle).not.toContain('transform');
     await expect(tree).toBeHidden();
   });
 });
