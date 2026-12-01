@@ -95,6 +95,17 @@ npm run test:e2e   # E2E テスト（./bin/setup.sh 済みの環境に対して�
 - 文の一部だけを訳して組み立てない。差し込む値は `sprintf` と `%s`（複数なら `%1$s`）、文中のタグは `createInterpolateElement` を使います。
 - 値を差し込む文字列には、直前に `/* translators: %s: 投稿のタイトル */` のような説明を書きます（JSX の `{/* */}` の形は抽出に拾われないため、呼び出しの直前に書く）。
 
+英語の用語は次のように揃えます。
+
+| 日本語 | 英語 |
+|---|---|
+| Evo 管理画面 | Evo Manager |
+| 標準の管理画面・標準画面 | the standard admin（括弧書きは `(standard admin)`）|
+| 部品 | Elements（「部品を挿入」は Insert element）|
+| ゴミ箱へ移動 | Move to trash |
+| ホーム | Home |
+| 種類 | Type |
+
 文字列を足したり変えたりしたら:
 
 ```sh

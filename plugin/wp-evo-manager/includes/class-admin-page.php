@@ -129,7 +129,7 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		echo '<div id="wpem-root"><div class="wpem-boot">' . esc_html__( 'Loading…', 'wp-evo-manager' ) . '</div></div>';
 		printf(
 			/* translators: 1: opening link tag, 2: closing link tag */
-			'<noscript><p>' . esc_html__( 'Evo Manager requires JavaScript. %1$sSwitch to the standard admin screen%2$s', 'wp-evo-manager' ) . '</p></noscript>',
+			'<noscript><p>' . esc_html__( 'Evo Manager requires JavaScript. %1$sSwitch to the standard admin%2$s', 'wp-evo-manager' ) . '</p></noscript>',
 			'<a href="' . esc_url( Mode::switch_url( 'classic' ) ) . '">',
 			'</a>'
 		);
@@ -155,10 +155,10 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 <div id="wpem-fallback" hidden style="position:fixed;inset:0;z-index:100000;align-items:center;justify-content:center;padding:20px;background:rgba(243,245,247,.97);font:14px/1.7 -apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',Meiryo,sans-serif;color:#2b3640">
 	<div role="alertdialog" aria-labelledby="wpem-fallback-title" style="max-width:640px;width:100%;padding:24px 28px;background:#fff;border:1px solid #dcdfe4;border-radius:8px;box-shadow:0 8px 28px rgba(16,24,40,.18)">
 		<h1 id="wpem-fallback-title" style="margin:0 0 8px;font-size:18px;color:#1f3445"><?php esc_html_e( 'Evo Manager could not be displayed', 'wp-evo-manager' ); ?></h1>
-		<p style="margin:0 0 12px"><?php esc_html_e( 'This may be caused by a conflict with another plugin\'s JavaScript or by a network problem. You can use the standard WordPress admin screen in the following ways.', 'wp-evo-manager' ); ?></p>
+		<p style="margin:0 0 12px"><?php esc_html_e( 'This may be caused by a conflict with another plugin\'s JavaScript or by a network problem. You can use the standard WordPress admin in the following ways.', 'wp-evo-manager' ); ?></p>
 		<p style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px">
-			<a href="<?php echo esc_url( $classic ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;background:#1d5f8a;color:#fff;text-decoration:none;font-weight:600"><?php esc_html_e( 'Switch to the standard admin screen', 'wp-evo-manager' ); ?></a>
-			<a href="<?php echo esc_url( $once ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none"><?php esc_html_e( 'Open in the standard screen just this once', 'wp-evo-manager' ); ?></a>
+			<a href="<?php echo esc_url( $classic ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;background:#1d5f8a;color:#fff;text-decoration:none;font-weight:600"><?php esc_html_e( 'Switch to the standard admin', 'wp-evo-manager' ); ?></a>
+			<a href="<?php echo esc_url( $once ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none"><?php esc_html_e( 'Open in the standard admin just this once', 'wp-evo-manager' ); ?></a>
 			<a href="#" onclick="location.reload();return false;" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none"><?php esc_html_e( 'Reload', 'wp-evo-manager' ); ?></a>
 		</p>
 		<p id="wpem-fallback-detail" style="margin:0 0 12px;padding:8px 10px;background:#fdf1f0;color:#b42318;border-radius:4px;font-size:12px;word-break:break-all" hidden></p>

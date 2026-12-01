@@ -33,7 +33,7 @@ function buildMenus() {
       { sep: true },
       { label: __('Scheduled posts (site schedule)', 'wp-evo-manager'), icon: 'clock', href: href('', { focus: 'schedule' }) },
       { sep: true },
-      { label: __('Getting started & troubleshooting', 'wp-evo-manager'), icon: 'sos', href: href('welcome') },
+      { label: __('Getting started & help', 'wp-evo-manager'), icon: 'sos', href: href('welcome') },
     ],
   });
 
@@ -81,7 +81,7 @@ function buildMenus() {
   const ext = [];
   if (caps.switch_themes) ext.push({ label: __('Themes', 'wp-evo-manager'), icon: 'admin-appearance', href: href('themes') });
   if (caps.activate_plugins) ext.push({ label: __('Plugins', 'wp-evo-manager'), icon: 'admin-plugins', href: href('plugins') });
-  if (boot.urls.customize) ext.push({ label: __('Customize (standard screen)', 'wp-evo-manager'), icon: 'admin-customizer', url: boot.urls.customize, external: true });
+  if (boot.urls.customize) ext.push({ label: __('Customize (standard admin)', 'wp-evo-manager'), icon: 'admin-customizer', url: boot.urls.customize, external: true });
   if (ext.length) menus.push({ id: 'ext', label: __('Appearance & extensions', 'wp-evo-manager'), items: ext });
 
   if (caps.manage_options) {

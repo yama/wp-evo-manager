@@ -159,7 +159,7 @@ export default function Dashboard({ focus }) {
               <dt>{__('Theme', 'wp-evo-manager')}</dt>
               <dd>{data.system.theme}</dd>
               <dt>{__('Active plugins', 'wp-evo-manager')}</dt>
-              <dd>{sprintf(/* translators: %d: number of plugins */ _n('%d item', '%d items', data.system.plugins, 'wp-evo-manager'), data.system.plugins)}</dd>
+              <dd>{sprintf(/* translators: %d: number of items */ _n('%d item', '%d items', data.system.plugins, 'wp-evo-manager'), data.system.plugins)}</dd>
               <dt>{__('Search engines', 'wp-evo-manager')}</dt>
               <dd>{data.system.public ? __('Indexing allowed', 'wp-evo-manager') : <span className="wpem-text-warning">{__('Asking search engines not to index', 'wp-evo-manager')}</span>}</dd>
               <dt>Evo Manager</dt>

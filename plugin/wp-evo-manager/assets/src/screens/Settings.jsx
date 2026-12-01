@@ -28,7 +28,7 @@ const SECTIONS = {
     fields: [
       { key: 'blogname', label: __('Site Title', 'wp-evo-manager') },
       { key: 'blogdescription', label: __('Tagline', 'wp-evo-manager') },
-      { key: 'admin_email', label: __('Administration Email Address', 'wp-evo-manager'), type: 'email', help: __('Used for admin purposes. Unlike the standard screen, no confirmation email is sent and the change takes effect immediately.', 'wp-evo-manager') },
+      { key: 'admin_email', label: __('Administration Email Address', 'wp-evo-manager'), type: 'email', help: __('Used for admin purposes. Unlike the standard admin, no confirmation email is sent and the change takes effect immediately.', 'wp-evo-manager') },
       { key: 'users_can_register', label: __('Membership', 'wp-evo-manager'), type: 'bool', text: __('Anyone can register', 'wp-evo-manager') },
       { key: 'default_role', label: __('New User Default Role', 'wp-evo-manager'), type: 'select', choices: 'roles' },
       { key: 'WPLANG', label: __('Site Language', 'wp-evo-manager'), type: 'select', choices: 'languages' },
@@ -270,7 +270,7 @@ export default function Settings({ section }) {
         {sec.classic && (
           <a className="wpem-btn wpem-btn--ghost" href={classicHref(`${boot.site.admin}${sec.classic}`, classicLabel)}>
             <Icon name="wordpress" />
-            <span>{__('Open in standard admin', 'wp-evo-manager')}</span>
+            <span>{__('Open in the standard admin', 'wp-evo-manager')}</span>
           </a>
         )}
       </ScreenHeader>
@@ -295,7 +295,7 @@ export default function Settings({ section }) {
                 />
               </Field>
             ))}
-          {section !== 'manager' && <p className="wpem-muted">{__('Settings added by plugins can be edited via “Open in standard admin”.', 'wp-evo-manager')}</p>}
+          {section !== 'manager' && <p className="wpem-muted">{__('Settings added by plugins can be edited via “Open in the standard admin”.', 'wp-evo-manager')}</p>}
         </fieldset>
       )}
       {section === 'manager' && <ManagerExtras />}

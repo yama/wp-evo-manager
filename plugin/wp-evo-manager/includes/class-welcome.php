@@ -75,13 +75,13 @@ class Welcome {
 	);
 	?>
 	</p>
-	<p><?php esc_html_e( 'If you run into display or operation problems, you can return to the standard WordPress admin screen in the following ways.', 'wp-evo-manager' ); ?></p>
+	<p><?php esc_html_e( 'If you run into display or operation problems, you can return to the standard WordPress admin in the following ways.', 'wp-evo-manager' ); ?></p>
 	<ol>
 		<li>
 		<?php
 		printf(
-			/* translators: %s: link showing the URL that switches to the standard admin screen */
-			esc_html__( 'If the display looks wrong: open %s (that user\'s view returns to the standard admin screen)', 'wp-evo-manager' ),
+			/* translators: %s: link showing the URL that switches to the standard admin */
+			esc_html__( 'If the display looks wrong: open %s (that user\'s view returns to the standard admin)', 'wp-evo-manager' ),
 			'<a href="' . esc_url( Mode::switch_url( 'classic' ) ) . '"><code>' . esc_html( admin_url( '?wpem=classic' ) ) . '</code></a>'
 		);
 		?>
@@ -90,7 +90,7 @@ class Welcome {
 		<?php
 		printf(
 			/* translators: %s: plugin folder path */
-			esc_html__( 'If you cannot get into the admin screen: rename or delete the %s folder using FTP or a file manager (WordPress treats the plugin as deactivated and returns to the standard admin screen)', 'wp-evo-manager' ),
+			esc_html__( 'If you cannot get into the admin screen: rename or delete the %s folder using FTP or a file manager (WordPress treats the plugin as deactivated and returns to the standard admin)', 'wp-evo-manager' ),
 			'<code>wp-content/plugins/' . esc_html( dirname( plugin_basename( WPEM_FILE ) ) ) . '</code>'
 		);
 		?>
