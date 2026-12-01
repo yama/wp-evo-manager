@@ -59,4 +59,39 @@ test.describe('デザイン・レイアウト', () => {
     await expect(page).toHaveURL(/#\/list\/page/);
     await expect(page.locator('.wpem-menu__bar')).toBeHidden();
   });
+
+  test('スマホ幅ではヘッダーの何もない部分を右へスワイプするとツリーが開き、左へで閉じる', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('about:blank');
+    await page.goto(`${MANAGER}#/`);
+    await expect(page.locator('.wpem-topbar__menu-toggle')).toBeVisible();
+    const tree = page.locator('.wpem-tree-pane');
+    // ツリーが閉じた状態から始める（前のテストの状態が localStorage に残っている場合に備える）
+    if (await tree.isVisible()) await page.locator('.wpem-topbar__tree-toggle').click();
+    await expect(tree).toBeHidden();
+
+    // 指の操作を再現する（selector の要素の上で x1 → x2 へ横に動かす）
+    const swipe = (selector, x1, x2) =>
+      page.evaluate(
+        ({ selector, x1, x2 }) => {
+          const el = document.querySelector(selector);
+          const r = el.getBoundingClientRect();
+          const y = r.top + r.height / 2;
+          const touch = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+          el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(x1)], changedTouches: [touch(x1)] }));
+          el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [touch(x2)] }));
+        },
+        { selector, x1, x2 }
+      );
+
+    // ボタンの上から始めた操作では開かない
+    await swipe('.wpem-topbar__menu-toggle', 120, 260);
+    await expect(tree).toBeHidden();
+    // 何もない部分（ヘッダー右側の帯）で右へ
+    await swipe('.wpem-topbar__right', 200, 320);
+    await expect(tree).toBeVisible();
+    // 左へで閉じる
+    await swipe('.wpem-topbar__right', 320, 200);
+    await expect(tree).toBeHidden();
+  });
 });

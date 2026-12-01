@@ -169,6 +169,30 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
     };
   }, []);
 
+  // ツリーがいま見えているか（スマホ幅では is-tree-collapsed が「開いている」を意味する。CSS の 782px と合わせる）
+  const isTreeShown = () => {
+    const narrow = window.matchMedia && window.matchMedia('(max-width: 782px)').matches;
+    return narrow ? treeCollapsed : !treeCollapsed;
+  };
+
+  // ヘッダーの何もない部分を横にスワイプしてツリーを開閉する（右へ: 開く、左へ: 閉じる）。
+  // ボタン・リンク・メニューの上から始めた操作は対象外。画面の端ではないので OS の「戻る」操作とも重ならない。
+  const swipe = useRef(null);
+  const onTouchStart = (e) => {
+    swipe.current = null;
+    if (e.touches.length !== 1 || e.target.closest('button, a, input, select, .wpem-menu__drop, .wpem-menu.is-mobile-open')) return;
+    swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - s.x;
+    const dy = e.changedTouches[0].clientY - s.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if ((dx > 0) !== isTreeShown()) onToggleTree();
+  };
+
   const switchClassic = async () => {
     const ok = await app.confirm({
       title: '標準の管理画面に切り替え',
@@ -179,8 +203,8 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
   };
 
   return (
-    <header className="wpem-topbar" ref={ref}>
-      <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={treeCollapsed ? 'ツリーを表示' : 'ツリーを隠す'} title="ツリーの表示切替">
+    <header className="wpem-topbar" ref={ref} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => (swipe.current = null)}>
+      <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={isTreeShown() ? 'ツリーを隠す' : 'ツリーを表示'} title="ツリーの表示切替">
         <Icon name="networking" />
       </button>
       <a className="wpem-brand" href="#/" title="ホーム">
