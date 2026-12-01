@@ -13,6 +13,7 @@ import TermsField from '../components/TermsField';
 import RevisionsPanel from '../components/RevisionsPanel';
 import { isQuick, notifyParent } from '../lib/quick';
 import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
+import { useSaveShortcut } from '../lib/keys';
 
 const { useState, useEffect, useRef } = window.wp.element;
 
@@ -184,22 +185,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     };
   }, [dirty]);
 
-  // Ctrl+S / Cmd+S で保存
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-        e.preventDefault();
-        save();
-      }
-    };
-    const onSaveEvent = () => save();
-    document.addEventListener('keydown', onKey);
-    window.addEventListener('wpem:save', onSaveEvent);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('wpem:save', onSaveEvent);
-    };
-  });
+  // Ctrl+S / Cmd+S・本文エディタの中の Ctrl+S・クイック編集の「保存して閉じる」で保存（lib/keys.js）
+  useSaveShortcut(() => save());
 
   if (error) {
     return (

@@ -5,6 +5,7 @@ import { useApp, href, classicHref } from '../lib/app-context';
 import { boot } from '../lib/api';
 import { Icon } from './ui';
 import { isNarrow } from '../lib/viewport';
+import { useEscapeLayer } from '../lib/keys';
 
 const { useState, useEffect, useRef } = window.wp.element;
 
@@ -158,18 +159,16 @@ export default function TopMenu({ onToggleTree, treeShown }) {
         setMobileOpen(false);
       }
     };
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return;
-      setOpen(null);
-      setMobileOpen(false);
-    };
     document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', onKey);
     };
   }, []);
+  // メニューを開いている間だけ、Esc で閉じる（lib/keys.js）
+  useEscapeLayer(() => {
+    setOpen(null);
+    setMobileOpen(false);
+  }, !!open || mobileOpen);
 
   // ヘッダーの何もない部分を横にスワイプしてツリーを開閉する（右へ: 開く、左へ: 閉じる）。
   // ボタン・リンク・メニューの上から始めた操作は対象外。画面の端ではないので OS の「戻る」操作とも重ならない。

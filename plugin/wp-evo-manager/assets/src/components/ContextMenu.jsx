@@ -2,6 +2,7 @@
  * 右クリックメニュー（MODX の #mx_contextmenu にならい、見出し＋区切り付きの項目）。
  */
 import { Icon } from './ui';
+import { useEscapeLayer } from '../lib/keys';
 
 const { useEffect, useRef, useState, useLayoutEffect } = window.wp.element;
 
@@ -22,12 +23,14 @@ export default function ContextMenu({ x, y, items, onSelect, onClose }) {
     if (first) first.focus();
   }, [x, y]);
 
+  useEscapeLayer(onClose);
+
   useEffect(() => {
     const close = (e) => {
       if (ref.current && !ref.current.contains(e.target)) onClose();
     };
+    // 矢印キーで項目を移る（Esc は useEscapeLayer で受ける）
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         const btns = [...ref.current.querySelectorAll('button:not([disabled])')];

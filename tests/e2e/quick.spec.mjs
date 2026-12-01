@@ -98,4 +98,20 @@ test.describe('クイック編集', () => {
     await expect(frame.locator('#wpem-title')).toBeVisible();
     await expect(frame.locator('.wpem-collapsible', { hasText: 'ページ属性' })).toContainText(p.title.raw);
   });
+
+  test('パネルの中でモーダルを開いているとき、Esc はモーダルだけを閉じる', async ({ page }) => {
+    await setup(page);
+    await page.locator('#wp-admin-bar-edit > a').click();
+    const frame = page.frameLocator('.wpem-quick__frame');
+    await expect(frame.locator('#wpem-title')).toBeVisible();
+    await frame.locator('.wpem-btn', { hasText: '部品を挿入' }).click();
+    await expect(frame.locator('.wpem-modal')).toBeVisible();
+    // 1 回目: モーダルだけが閉じる（パネルは開いたまま）
+    await frame.locator('.wpem-modal').press('Escape');
+    await expect(frame.locator('.wpem-modal')).toHaveCount(0);
+    await expect(page.locator('.wpem-quick')).toHaveCount(1);
+    // 2 回目: 開いている層がないので、パネルを閉じる
+    await frame.locator('#wpem-title').press('Escape');
+    await expect(page.locator('.wpem-quick')).toHaveCount(0);
+  });
 });
