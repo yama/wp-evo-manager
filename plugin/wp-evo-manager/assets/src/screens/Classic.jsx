@@ -64,6 +64,8 @@ export default function Classic({ url, title }) {
       app.setDirty(true);
     };
     docState.current.set(doc, st);
+    // 見張りを付ける前の入力（埋め込まれたページの head のスクリプトが記録する。class-mode.php の print_embed_support）
+    if (doc.defaultView && doc.defaultView.wpemEmbedDirty) st.mark();
     // 保存する内容を送るフォーム（method="post"。投稿の編集・設定など）の中の入力だけを数える。
     // 一覧の検索・絞り込み（method="get"）や行のチェックボックスでは、確認を出さない
     const markIfPostForm = (e) => {
@@ -75,7 +77,22 @@ export default function Classic({ url, title }) {
     return st;
   };
 
+  // 埋め込まれたページは、入力するとすぐこの関数を呼ぶ（head のスクリプト。見張りを付ける前の入力も取りこぼさない）
+  useEffect(() => {
+    window.wpemEmbedInput = (doc) => {
+      try {
+        if (ref.current && doc === ref.current.contentDocument) watchInputs(doc).mark();
+      } catch (e) {
+        /* noop */
+      }
+    };
+    return () => {
+      delete window.wpemEmbedInput;
+    };
+  }, []);
+
   // 読み込み中（画像やスクリプトを待っている間）でも入力できるため、新しい文書ができたらすぐ見張り始める
+  // （head のスクリプトが動かないページの予備）
   useEffect(() => {
     const timer = setInterval(() => {
       try {
