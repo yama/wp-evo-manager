@@ -222,6 +222,12 @@ class Mode {
 				return empty( $keys ) ? 'media' : null;
 			case 'users.php':
 				return empty( $keys ) ? 'users' : null;
+			case 'profile.php':
+				// 管理バーの「プロフィールを編集」など。更新後の表示（?updated=1 など）は標準画面のまま
+				return empty( $keys ) ? 'user/' . get_current_user_id() : null;
+			case 'user-edit.php':
+				$user_id = absint( $get( 'user_id' ) );
+				return ( $user_id && array( 'user_id' ) === $keys ) ? 'user/' . $user_id : null;
 			case 'plugins.php':
 				return empty( $keys ) ? 'plugins' : null;
 			case 'themes.php':

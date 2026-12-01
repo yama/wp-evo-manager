@@ -15,6 +15,12 @@ test.describe('標準管理画面との共存', () => {
     await expect(page).toHaveURL(/#\/list\/page/);
     await page.goto('/wp-admin/upload.php');
     await expect(page).toHaveURL(/#\/media/);
+    // 管理バーの「プロフィールを編集」（profile.php）・ユーザーの編集（user-edit.php）
+    await page.goto('/wp-admin/profile.php');
+    await expect(page).toHaveURL(/#\/user\/\d+$/);
+    await expect(page.locator('.wpem-screen-title')).toBeVisible();
+    await page.goto('/wp-admin/profile.php?updated=1');
+    await expect(page.locator('#your-profile')).toBeVisible();
     // ?wpem_classic=1 はその画面だけ標準表示
     await page.goto('/wp-admin/edit.php?post_type=page&wpem_classic=1');
     await expect(page.locator('#wpadminbar')).toBeVisible();
