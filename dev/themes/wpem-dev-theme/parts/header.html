@@ -1,22 +1,40 @@
-<!-- wp:group {"tagName":"header","align":"full","className":"dev-header","style":{"spacing":{"padding":{"top":"1rem","bottom":"1rem","left":"var:preset|spacing|50","right":"var:preset|spacing|50"}}},"layout":{"type":"constrained"}} -->
-<header class="wp-block-group alignfull dev-header" style="padding-top:1rem;padding-right:var(--wp--preset--spacing--50);padding-bottom:1rem;padding-left:var(--wp--preset--spacing--50)">
-	<!-- wp:group {"align":"wide","layout":{"type":"flex","flexWrap":"wrap","justifyContent":"space-between"}} -->
-	<div class="wp-block-group alignwide">
-		<!-- wp:site-title {"level":0,"style":{"typography":{"fontSize":"1.25rem"}}} /-->
+<!-- wp:group {"tagName":"header","align":"full","className":"dev-header","layout":{"type":"default"}} -->
+<header class="wp-block-group alignfull dev-header">
+	<!-- wp:html -->
+	<div class="dev-topbar">
+		<div class="dev-container dev-topbar__inner">
+			<p class="dev-topbar__lead">企画・制作から運用まで、Web サイトを育てるパートナー</p>
+			<ul class="dev-topbar__links">
+				<li><a href="/item/">製品情報</a></li>
+				<li><a href="/manual/getting-started/">サポートマニュアル</a></li>
+				<li><a href="/faq/">よくあるご質問</a></li>
+				<li class="dev-topbar__tel">TEL 03-0000-0000<small>（平日 10:00〜18:00）</small></li>
+			</ul>
+		</div>
+	</div>
+	<!-- /wp:html -->
 
-		<!-- wp:navigation {"overlayMenu":"mobile","layout":{"type":"flex","justifyContent":"right","flexWrap":"wrap"},"style":{"spacing":{"blockGap":"1.6rem"}}} -->
-			<!-- wp:navigation-link {"label":"ホーム","url":"/","kind":"custom","isTopLevelLink":true} /-->
+	<!-- wp:group {"className":"dev-container dev-header__main","layout":{"type":"flex","flexWrap":"nowrap","justifyContent":"space-between"}} -->
+	<div class="wp-block-group dev-container dev-header__main">
+		<!-- wp:site-title {"level":0,"className":"dev-logo"} /-->
+
+		<!-- wp:navigation {"overlayMenu":"mobile","className":"dev-nav","layout":{"type":"flex","justifyContent":"right","flexWrap":"nowrap"},"style":{"spacing":{"blockGap":"1.7rem"}}} -->
 			<!-- wp:navigation-submenu {"label":"会社案内","url":"/about/","kind":"custom"} -->
+				<!-- wp:navigation-link {"label":"会社案内トップ","url":"/about/","kind":"custom"} /-->
 				<!-- wp:navigation-link {"label":"代表挨拶","url":"/about/greeting/","kind":"custom"} /-->
 				<!-- wp:navigation-link {"label":"沿革","url":"/about/history/","kind":"custom"} /-->
+				<!-- wp:navigation-link {"label":"スタッフ紹介","url":"/about/staff/","kind":"custom"} /-->
 			<!-- /wp:navigation-submenu -->
 			<!-- wp:navigation-submenu {"label":"サービス","url":"/service/","kind":"custom"} -->
+				<!-- wp:navigation-link {"label":"サービス一覧","url":"/service/","kind":"custom"} /-->
 				<!-- wp:navigation-link {"label":"Web制作","url":"/service/web-production/","kind":"custom"} /-->
+				<!-- wp:navigation-link {"label":"CMS導入・運用設計","url":"/service/cms/","kind":"custom"} /-->
 				<!-- wp:navigation-link {"label":"保守・運用","url":"/service/maintenance/","kind":"custom"} /-->
+				<!-- wp:navigation-link {"label":"アクセス解析・改善","url":"/service/analytics/","kind":"custom"} /-->
 			<!-- /wp:navigation-submenu -->
-			<!-- wp:navigation-link {"label":"製品情報","url":"/item/","kind":"custom","isTopLevelLink":true} /-->
-			<!-- wp:navigation-link {"label":"マニュアル","url":"/manual/getting-started/","kind":"custom","isTopLevelLink":true} /-->
+			<!-- wp:navigation-link {"label":"制作実績","url":"/works/","kind":"custom","isTopLevelLink":true} /-->
 			<!-- wp:navigation-link {"label":"お知らせ","url":"/news/","kind":"custom","isTopLevelLink":true} /-->
+			<!-- wp:navigation-link {"label":"採用情報","url":"/recruit/","kind":"custom","isTopLevelLink":true} /-->
 			<!-- wp:navigation-link {"label":"お問い合わせ","url":"/contact/","kind":"custom","className":"dev-nav-contact","isTopLevelLink":true} /-->
 		<!-- /wp:navigation -->
 	</div>

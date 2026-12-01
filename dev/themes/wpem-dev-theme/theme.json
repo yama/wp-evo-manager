@@ -1,0 +1,74 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"settings": {
+		"color": {
+			"palette": [
+				{ "slug": "base", "name": "背景", "color": "#ffffff" },
+				{ "slug": "contrast", "name": "文字", "color": "#1b2b3a" },
+				{ "slug": "primary", "name": "メイン（青）", "color": "#14598c" },
+				{ "slug": "primary-dark", "name": "メイン（濃い青）", "color": "#0d3b5e" },
+				{ "slug": "accent", "name": "アクセント（橙）", "color": "#f2a93b" },
+				{ "slug": "soft", "name": "淡い背景", "color": "#eef4f9" },
+				{ "slug": "line", "name": "罫線", "color": "#dbe3ea" },
+				{ "slug": "muted", "name": "補足の文字", "color": "#56636f" }
+			]
+		},
+		"layout": {
+			"contentSize": "800px",
+			"wideSize": "1120px"
+		},
+		"typography": {
+			"fontFamilies": [
+				{
+					"slug": "system-jp",
+					"name": "システムフォント（日本語）",
+					"fontFamily": "\"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", \"BIZ UDPGothic\", \"Yu Gothic UI\", \"Noto Sans JP\", \"Noto Sans CJK JP\", Meiryo, system-ui, sans-serif"
+				}
+			]
+		}
+	},
+	"styles": {
+		"color": {
+			"background": "var:preset|color|base",
+			"text": "var:preset|color|contrast"
+		},
+		"typography": {
+			"fontFamily": "var:preset|font-family|system-jp",
+			"fontSize": "1rem",
+			"lineHeight": "1.9",
+			"letterSpacing": "0.02em"
+		},
+		"elements": {
+			"heading": {
+				"typography": {
+					"fontFamily": "var:preset|font-family|system-jp",
+					"fontWeight": "700",
+					"lineHeight": "1.5",
+					"letterSpacing": "0.03em"
+				},
+				"color": { "text": "var:preset|color|contrast" }
+			},
+			"link": {
+				"color": { "text": "var:preset|color|primary" },
+				":hover": { "color": { "text": "var:preset|color|primary-dark" } }
+			},
+			"button": {
+				"color": {
+					"background": "var:preset|color|primary",
+					"text": "var:preset|color|base"
+				},
+				"border": { "radius": "999px" },
+				"typography": { "fontWeight": "700", "fontSize": "0.95rem" },
+				":hover": { "color": { "background": "var:preset|color|primary-dark", "text": "var:preset|color|base" } }
+			}
+		}
+	},
+	"templateParts": [
+		{ "name": "header", "title": "ヘッダー", "area": "header" },
+		{ "name": "footer", "title": "フッター", "area": "footer" },
+		{ "name": "cta", "title": "お問い合わせの帯", "area": "uncategorized" },
+		{ "name": "post-list", "title": "記事の一覧とサイドバー", "area": "uncategorized" }
+	],
+	"customTemplates": []
+}

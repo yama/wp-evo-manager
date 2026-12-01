@@ -1,78 +1,56 @@
 <!-- wp:template-part {"slug":"header"} /-->
 
-<!-- wp:group {"tagName":"main","layout":{"type":"default"}} -->
-<main class="wp-block-group">
+<!-- wp:group {"tagName":"main","className":"dev-main","layout":{"type":"default"}} -->
+<main class="wp-block-group dev-main">
 
-	<!-- wp:group {"align":"full","className":"dev-hero","style":{"spacing":{"padding":{"top":"var:preset|spacing|80","bottom":"var:preset|spacing|80","left":"var:preset|spacing|50","right":"var:preset|spacing|50"}}},"layout":{"type":"constrained"}} -->
-	<div class="wp-block-group alignfull dev-hero" style="padding-top:var(--wp--preset--spacing--80);padding-right:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--80);padding-left:var(--wp--preset--spacing--50)">
-		<!-- wp:group {"align":"wide","layout":{"type":"default"}} -->
-		<div class="wp-block-group alignwide">
-			<!-- wp:paragraph {"style":{"typography":{"fontSize":"0.9rem","letterSpacing":"0.2em"}}} -->
-			<p style="font-size:0.9rem;letter-spacing:0.2em">WEB PRODUCTION &amp; OPERATION</p>
-			<!-- /wp:paragraph -->
-			<!-- wp:heading {"level":1} -->
-			<h1 class="wp-block-heading">Web サイトを、<br>育てる仕組みから。</h1>
-			<!-- /wp:heading -->
-			<!-- wp:paragraph -->
-			<p>企画・制作から公開後の運用まで。更新しやすい仕組みを整え、成果につながる Web サイトを一緒に育てます。</p>
-			<!-- /wp:paragraph -->
-			<!-- wp:buttons {"style":{"spacing":{"margin":{"top":"var:preset|spacing|50"}}}} -->
-			<div class="wp-block-buttons" style="margin-top:var(--wp--preset--spacing--50)">
-				<!-- wp:button {"style":{"color":{"background":"#ffffff","text":"#1d5f8a"}}} -->
-				<div class="wp-block-button"><a class="wp-block-button__link has-text-color has-background wp-element-button" href="/contact/" style="color:#1d5f8a;background-color:#ffffff">お問い合わせ</a></div>
-				<!-- /wp:button -->
-				<!-- wp:button {"className":"is-style-outline","style":{"color":{"text":"#ffffff"}}} -->
-				<div class="wp-block-button is-style-outline"><a class="wp-block-button__link has-text-color wp-element-button" href="/service/" style="color:#ffffff">サービスを見る</a></div>
-				<!-- /wp:button -->
+	<!-- wp:html -->
+	<div class="dev-hero">
+		<div class="dev-container dev-hero__inner">
+			<div class="dev-hero__text">
+				<p class="dev-hero__eyebrow">WEB PRODUCTION &amp; OPERATION</p>
+				<h1>Web サイトを、<br>育てる仕組みから。</h1>
+				<p class="dev-hero__lead">企画・制作から公開後の運用まで。更新しやすい仕組みを整え、成果につながる Web サイトを一緒に育てます。</p>
+				<p class="dev-hero__actions">
+					<a class="dev-button dev-button--accent" href="/contact/">無料で相談する</a>
+					<a class="dev-button dev-button--ghost" href="/service/">サービスを見る</a>
+				</p>
 			</div>
-			<!-- /wp:buttons -->
+			<div class="dev-hero__art" role="presentation"></div>
+		</div>
+	</div>
+	<!-- /wp:html -->
+
+	<!-- wp:group {"className":"dev-container dev-section dev-home-content","layout":{"type":"default"}} -->
+	<div class="wp-block-group dev-container dev-section dev-home-content">
+		<!-- wp:post-content {"layout":{"type":"default"}} /-->
+	</div>
+	<!-- /wp:group -->
+
+	<!-- wp:group {"align":"full","className":"dev-band","layout":{"type":"default"}} -->
+	<div class="wp-block-group alignfull dev-band">
+		<!-- wp:group {"className":"dev-container dev-section","layout":{"type":"default"}} -->
+		<div class="wp-block-group dev-container dev-section">
+			<!-- wp:html -->
+			<div class="dev-section-head">
+				<h2 class="dev-section-title"><small>NEWS</small>お知らせ</h2>
+				<a class="dev-more" href="/news/">お知らせ一覧へ</a>
+			</div>
+			<!-- /wp:html -->
+			<!-- wp:query {"queryId":1,"query":{"perPage":5,"postType":"post","order":"desc","orderBy":"date","inherit":false},"className":"dev-news"} -->
+			<div class="wp-block-query dev-news">
+				<!-- wp:post-template -->
+					<!-- wp:post-date {"format":"Y.m.d"} /-->
+					<!-- wp:post-terms {"term":"category","className":"dev-badge"} /-->
+					<!-- wp:post-title {"isLink":true,"level":3} /-->
+				<!-- /wp:post-template -->
+			</div>
+			<!-- /wp:query -->
 		</div>
 		<!-- /wp:group -->
 	</div>
 	<!-- /wp:group -->
 
-	<!-- wp:group {"align":"full","style":{"spacing":{"padding":{"top":"var:preset|spacing|70","bottom":"var:preset|spacing|50","left":"var:preset|spacing|50","right":"var:preset|spacing|50"}}},"layout":{"type":"constrained"}} -->
-	<div class="wp-block-group alignfull" style="padding-top:var(--wp--preset--spacing--70);padding-right:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--50);padding-left:var(--wp--preset--spacing--50)">
-		<!-- wp:post-content {"layout":{"type":"constrained","contentSize":"960px"}} /-->
-	</div>
-	<!-- /wp:group -->
-
-	<!-- wp:group {"align":"full","style":{"spacing":{"padding":{"top":"var:preset|spacing|50","bottom":"var:preset|spacing|70","left":"var:preset|spacing|50","right":"var:preset|spacing|50"}}},"layout":{"type":"constrained","contentSize":"960px"}} -->
-	<div class="wp-block-group alignfull" style="padding-top:var(--wp--preset--spacing--50);padding-right:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--70);padding-left:var(--wp--preset--spacing--50)">
-		<!-- wp:heading -->
-		<h2 class="wp-block-heading">お知らせ</h2>
-		<!-- /wp:heading -->
-		<!-- wp:query {"queryId":1,"query":{"perPage":5,"postType":"post","order":"desc","orderBy":"date","inherit":false},"className":"dev-news"} -->
-		<div class="wp-block-query dev-news">
-			<!-- wp:post-template -->
-				<!-- wp:post-date /-->
-				<!-- wp:post-title {"isLink":true} /-->
-			<!-- /wp:post-template -->
-		</div>
-		<!-- /wp:query -->
-		<!-- wp:paragraph -->
-		<p><a href="/news/">お知らせ一覧へ →</a></p>
-		<!-- /wp:paragraph -->
-	</div>
-	<!-- /wp:group -->
-
-	<!-- wp:group {"align":"full","className":"dev-cta","style":{"spacing":{"padding":{"top":"var:preset|spacing|60","bottom":"var:preset|spacing|60","left":"var:preset|spacing|50","right":"var:preset|spacing|50"}}},"layout":{"type":"constrained"}} -->
-	<div class="wp-block-group alignfull dev-cta" style="padding-top:var(--wp--preset--spacing--60);padding-right:var(--wp--preset--spacing--50);padding-bottom:var(--wp--preset--spacing--60);padding-left:var(--wp--preset--spacing--50)">
-		<!-- wp:heading {"textAlign":"center"} -->
-		<h2 class="wp-block-heading has-text-align-center">Web サイトのことなら、まずはご相談ください</h2>
-		<!-- /wp:heading -->
-		<!-- wp:paragraph {"align":"center"} -->
-		<p class="has-text-align-center">新規制作・リニューアル・運用のお悩みまで、お気軽にどうぞ。</p>
-		<!-- /wp:paragraph -->
-		<!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"}} -->
-		<div class="wp-block-buttons">
-			<!-- wp:button -->
-			<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="/contact/">お問い合わせフォームへ</a></div>
-			<!-- /wp:button -->
-		</div>
-		<!-- /wp:buttons -->
-	</div>
-	<!-- /wp:group -->
+	<!-- wp:template-part {"slug":"cta"} /-->
 
 </main>
 <!-- /wp:group -->

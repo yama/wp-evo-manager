@@ -7,6 +7,7 @@
  * 見た目の部品（.dev-cards など）は開発用テーマ dev/themes/wpem-dev-theme で定義している。
  *
  * E2E テストが前提にしているため、タイトル・階層・状態・作成順（ID）は変えないこと。
+ * 本文の肉付け・ページの追加・画像の取り込みは、このあとに実行する seed-content.php が行う。
  */
 if ( get_option( 'wpem_dev_seeded' ) ) {
 	WP_CLI::log( 'サンプルデータは投入済みです。' );
