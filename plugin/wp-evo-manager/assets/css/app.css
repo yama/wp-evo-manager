@@ -602,6 +602,66 @@ body.wpem-resizing iframe {
   font-size: 12px;
   background: var(--wpem-surface);
 }
+/* 複数選択の一括操作の帯（選択中だけツリーの上に出す） */
+.wpem-tree-bulk {
+  margin: 0 8px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--wpem-accent-softer);
+  border-radius: var(--wpem-radius);
+  background: #eaf2f9;
+  font-size: 12px;
+}
+.wpem-tree-bulk__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.wpem-tree-bulk__count {
+  font-weight: 600;
+}
+.wpem-tree-bulk__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.wpem-tree-bulk__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border: 1px solid var(--wpem-border-strong);
+  border-radius: var(--wpem-radius);
+  background: var(--wpem-surface);
+  color: var(--wpem-text);
+  font: inherit;
+  cursor: pointer;
+}
+.wpem-tree-bulk__btn:hover:not(:disabled),
+.wpem-tree-bulk__btn.is-active {
+  border-color: var(--wpem-accent);
+  background: #fff;
+}
+.wpem-tree-bulk__btn.is-danger {
+  color: var(--wpem-danger);
+}
+.wpem-tree-bulk__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#wpem-root .wpem-tree-bulk__btn .dashicons {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 782px) {
+  /* スマホ幅では指で押しやすい大きさにする */
+  .wpem-tree-bulk__btn {
+    min-height: 32px;
+    padding: 4px 10px;
+  }
+}
 .wpem-tree-pick {
   display: flex;
   align-items: flex-start;
@@ -655,6 +715,20 @@ body.wpem-resizing iframe {
 .wpem-node.is-selected {
   border-color: var(--wpem-tree-selected-border);
   background: var(--wpem-accent-soft);
+}
+/* 複数選択で選んでいるもの（右ペインで開いているものの is-selected とは別に、濃い地・左の帯・チェックで示す） */
+.wpem-node.is-checked {
+  border-color: var(--wpem-accent);
+  background: var(--wpem-accent-softer);
+  box-shadow: inset 3px 0 0 var(--wpem-accent);
+}
+#wpem-root .wpem-node__check.dashicons {
+  flex: 0 0 16px;
+  margin-left: auto;
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--wpem-accent);
 }
 .wpem-node__toggle {
   flex: 0 0 18px;

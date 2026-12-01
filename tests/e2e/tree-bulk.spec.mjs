@@ -1,0 +1,280 @@
+// ツリーの複数選択と一括操作: Ctrl/Shift+クリック・Esc・公開／下書き・ゴミ箱・移動（どれも「元に戻す」付き）・選択モード
+import { test, expect } from '@playwright/test';
+import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
+
+test.describe('ツリーの複数選択と一括操作', () => {
+  const created = [];
+  test.afterEach(async ({ page }) => {
+    await deletePages(page, created.splice(0));
+  });
+
+  const item = (page, id) => page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${id}"])`);
+  const label = (page, id) => page.locator(`.wpem-tree .wpem-node[data-node-id="${id}"] .wpem-node__label`);
+  const bar = (page) => page.locator('.wpem-tree-bulk');
+  const count = (page) => page.locator('.wpem-tree-bulk__count');
+  const bulkButton = (page, text) => bar(page).locator('.wpem-tree-bulk__btn', { hasText: text });
+  const toast = (page, text) => page.locator('.wpem-toast', { hasText: text });
+  const statusOf = async (page, id) => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=status` })).status;
+  const parentOf = async (page, id) => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=parent` })).parent;
+  const orderOf = async (page, parent) =>
+    (await rest(page, { path: `/wp/v2/pages?parent=${parent}&orderby=menu_order&order=asc&per_page=20&status=publish,draft&context=edit&_fields=id` })).map((p) => p.id);
+
+  /**
+   * 親 P の下に子（names の順。statuses で状態を指定）、ルート直下に移動先 Q を作り、ツリーで P を開いた状態にする。
+   * 戻り値: { p, q, kids: [...] }
+   */
+  async function setup(page, names = ['A', 'B', 'C'], statuses = {}) {
+    await openManager(page);
+    const p = await createPage(page, unique('Bulk-P'), { menu_order: 90 });
+    const q = await createPage(page, unique('Bulk-Q'), { menu_order: 91 });
+    created.push(p.id, q.id);
+    const kids = [];
+    for (const [i, name] of names.entries()) {
+      // eslint-disable-next-line no-await-in-loop
+      const k = await createPage(page, unique(`Bulk-${name}`), { parent: p.id, menu_order: i, status: statuses[name] || 'publish' });
+      kids.push(k);
+      created.unshift(k.id);
+    }
+    await page.reload();
+    await expect(page.locator('.wpem-tree .wpem-node--root').first()).toBeVisible();
+    await ensurePagesExpanded(page);
+    await treeNode(page, p.title.raw).locator('.wpem-node__toggle').click();
+    await expect(label(page, kids[kids.length - 1].id)).toBeVisible();
+    return { p, q, kids };
+  }
+
+  test('Ctrl+クリックで 1 件ずつ、Shift+クリックで範囲を選び、Esc で解除する', async ({ page }) => {
+    const { kids } = await setup(page);
+    const [a, b, c] = kids;
+    const url = page.url();
+    await expect(page.locator('.wpem-tree[role=tree]')).toHaveAttribute('aria-multiselectable', 'true');
+    await expect(bar(page)).toHaveCount(0);
+
+    // Ctrl+クリック: 開かずに選択へ足す（もう一度で外す）
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await expect(count(page)).toHaveText('1 件を選択中');
+    await expect(item(page, a.id)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator(`.wpem-node[data-node-id="${a.id}"]`)).toHaveClass(/is-checked/);
+    await label(page, c.id).click({ modifiers: ['Control'] });
+    await expect(count(page)).toHaveText('2 件を選択中');
+    await expect(item(page, b.id)).toHaveAttribute('aria-selected', 'false');
+    await label(page, c.id).click({ modifiers: ['Control'] });
+    await expect(count(page)).toHaveText('1 件を選択中');
+    expect(page.url()).toBe(url);
+
+    // Esc で解除
+    await page.keyboard.press('Escape');
+    await expect(bar(page)).toHaveCount(0);
+    await expect(item(page, a.id)).toHaveAttribute('aria-selected', 'false');
+
+    // Shift+クリック: 起点（最後に Ctrl+クリックしたもの）から、見えている範囲を選ぶ
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await label(page, c.id).click({ modifiers: ['Shift'] });
+    await expect(count(page)).toHaveText('3 件を選択中');
+    for (const k of kids) await expect(item(page, k.id)).toHaveAttribute('aria-selected', 'true');
+    // 起点は変わらないので、範囲を縮められる
+    await label(page, b.id).click({ modifiers: ['Shift'] });
+    await expect(count(page)).toHaveText('2 件を選択中');
+    await expect(item(page, c.id)).toHaveAttribute('aria-selected', 'false');
+    expect(page.url()).toBe(url);
+
+    // 「選択解除」でも解除できる。解除後のクリックは、これまでどおり開く
+    await bar(page).locator('.wpem-link-btn', { hasText: '選択解除' }).click();
+    await expect(bar(page)).toHaveCount(0);
+    await label(page, b.id).click();
+    await expect(page).toHaveURL(new RegExp(`#/resource/${b.id}`));
+  });
+
+  test('一括で下書きへ・公開し、「元に戻す」で元の状態に戻す', async ({ page }) => {
+    const { kids } = await setup(page, ['A', 'B', 'C'], { B: 'draft' });
+    const [a, b, c] = kids;
+    const selectAll = async () => {
+      await label(page, a.id).click({ modifiers: ['Control'] });
+      await label(page, c.id).click({ modifiers: ['Shift'] });
+      await expect(count(page)).toHaveText('3 件を選択中');
+    };
+
+    // 下書きへ: すでに下書きの B は数えない。終わったら選択を解除する
+    await selectAll();
+    await bulkButton(page, '下書きへ').click();
+    await expect(toast(page, '2 件を下書きにしました')).toBeVisible();
+    await expect(bar(page)).toHaveCount(0);
+    expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['draft', 'draft', 'draft']);
+    await expect(page.locator(`.wpem-node[data-node-id="${a.id}"]`)).toHaveClass(/is-draft/);
+    // 元に戻す: 変えた 2 件だけが公開に戻る
+    await toast(page, '2 件を下書きにしました').locator('.wpem-toast__action').click();
+    await expect(toast(page, '2 件を元の状態に戻しました')).toBeVisible();
+    expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['publish', 'draft', 'publish']);
+    await expect(page.locator(`.wpem-node[data-node-id="${a.id}"]`)).toHaveClass(/is-publish/);
+
+    // 公開: 下書きの B だけが変わる
+    await selectAll();
+    await bulkButton(page, '公開').click();
+    await expect(toast(page, '1 件を公開しました')).toBeVisible();
+    expect(await statusOf(page, b.id)).toBe('publish');
+    await toast(page, '1 件を公開しました').locator('.wpem-toast__action').click();
+    await expect(toast(page, '1 件を元の状態に戻しました')).toBeVisible();
+    expect(await statusOf(page, b.id)).toBe('draft');
+  });
+
+  test('一部ができなかったときは理由を付けて知らせ、できたものは残す', async ({ page }) => {
+    const { kids } = await setup(page);
+    const [a, b, c] = kids;
+    // B の更新だけを権限エラーにする
+    await page.route(`**/wp/v2/pages/${b.id}**`, async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'rest_cannot_edit', message: '編集する権限がありません', data: { status: 403 } }) });
+    });
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await label(page, c.id).click({ modifiers: ['Shift'] });
+    await bulkButton(page, '下書きへ').click();
+    await expect(toast(page, '2 件を下書きにしました')).toBeVisible();
+    const failed = toast(page, '3 件中 1 件を変更できませんでした');
+    await expect(failed).toContainText(b.title.raw);
+    await expect(failed).toContainText('編集する権限がありません');
+    await page.unroute(`**/wp/v2/pages/${b.id}**`);
+    expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['draft', 'publish', 'draft']);
+  });
+
+  test('一括でゴミ箱へ移し、「元に戻す」で戻す（親子を選んだときは親だけが対象）', async ({ page }) => {
+    const { p, kids } = await setup(page, ['A', 'B', 'C'], { B: 'draft' });
+    const [a, b, c] = kids;
+
+    // 親とその子を選ぶと、対象はいちばん上の 1 件だけ（確認の文の件数）。キャンセルすれば選択は残る
+    await label(page, p.id).click({ modifiers: ['Control'] });
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await expect(count(page)).toHaveText('2 件を選択中');
+    await bulkButton(page, 'ゴミ箱へ').click();
+    await expect(page.locator('.wpem-modal')).toContainText('1 件');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.wpem-modal')).toHaveCount(0);
+    await expect(count(page)).toHaveText('2 件を選択中');
+    expect(await statusOf(page, p.id)).toBe('publish');
+    await page.keyboard.press('Escape');
+    await expect(bar(page)).toHaveCount(0);
+
+    // A・B をゴミ箱へ
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await label(page, b.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, 'ゴミ箱へ').click();
+    await expect(page.locator('.wpem-modal')).toContainText('2 件');
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(toast(page, '2 件をゴミ箱へ移動しました')).toBeVisible();
+    await expect(bar(page)).toHaveCount(0);
+    await expect(label(page, a.id)).toHaveCount(0);
+    expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['trash', 'trash', 'publish']);
+
+    // 元に戻す: ゴミ箱へ移す前の状態に戻る
+    await toast(page, '2 件をゴミ箱へ移動しました').locator('.wpem-toast__action').click();
+    await expect(label(page, a.id)).toBeVisible();
+    expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['publish', 'draft', 'publish']);
+    expect(await statusOf(page, c.id)).toBe('publish');
+  });
+
+  test('一括で別の親へ移動し、「元に戻す」で元の親・並び順に戻す', async ({ page }) => {
+    const { p, q, kids } = await setup(page, ['A', 'B', 'C', 'D']);
+    const [a, b, c, d] = kids;
+    // 下にあるものから選んでも、ツリーの上からの順（A → C）で移動先の末尾に付く
+    await label(page, c.id).click({ modifiers: ['Control'] });
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '移動').click();
+    await expect(page.locator('.wpem-tree-pick')).toContainText('移動先を選択');
+    await label(page, q.id).click();
+    await expect(toast(page, '2 件を移動しました')).toBeVisible();
+    await expect(page.locator('.wpem-tree-pick')).toHaveCount(0);
+    await expect(bar(page)).toHaveCount(0);
+    expect(await orderOf(page, q.id)).toEqual([a.id, c.id]);
+    expect(await orderOf(page, p.id)).toEqual([b.id, d.id]);
+    // 移動先が開き、移したものが見える
+    await expect(page.locator(`.wpem-tree__group .wpem-node[data-node-id="${a.id}"]`)).toBeVisible();
+    await expect(item(page, q.id)).toHaveAttribute('aria-expanded', 'true');
+
+    // 元に戻す: 1 回で 2 件とも元の親の元の位置へ
+    await toast(page, '2 件を移動しました').locator('.wpem-toast__action').click();
+    await expect(toast(page, '移動を取り消しました')).toBeVisible();
+    expect(await orderOf(page, p.id)).toEqual([a.id, b.id, c.id, d.id]);
+    expect(await orderOf(page, q.id)).toEqual([]);
+  });
+
+  test('見出しを移動先に選ぶとルート直下へ移り、自分の子孫の下へは移動できない', async ({ page }) => {
+    const { p, kids } = await setup(page);
+    const [a, b] = kids;
+
+    // P を、自分の子 A の下へ移そうとする → 断って、移動先を選び直せる
+    await label(page, p.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '移動').click();
+    await label(page, a.id).click();
+    await expect(toast(page, '自分自身または子孫の下には移動できません')).toBeVisible();
+    await expect(page.locator('.wpem-tree-pick')).toBeVisible();
+    expect(await parentOf(page, p.id)).toBe(0);
+    expect(await parentOf(page, a.id)).toBe(p.id);
+    // Esc: まず移動先の選択をやめ、もう一度で選択を解除する
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.wpem-tree-pick')).toHaveCount(0);
+    await expect(count(page)).toHaveText('1 件を選択中');
+    await page.keyboard.press('Escape');
+    await expect(bar(page)).toHaveCount(0);
+
+    // B を、見出し（固定ページ）へ → ルート直下
+    await label(page, b.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '移動').click();
+    await page.locator('.wpem-tree__root .wpem-node--root', { hasText: '固定ページ' }).first().locator('.wpem-node__label').click();
+    await expect(toast(page, '1 件を移動しました')).toBeVisible();
+    expect(await parentOf(page, b.id)).toBe(0);
+    await toast(page, '1 件を移動しました').locator('.wpem-toast__action').click();
+    await expect(toast(page, '移動を取り消しました')).toBeVisible();
+    expect(await parentOf(page, b.id)).toBe(p.id);
+  });
+
+  test('階層のない種類（ブログ）では「移動」を押せない', async ({ page }) => {
+    await openManager(page);
+    const blog = page.locator('.wpem-tree__root', { hasText: 'ブログ' }).first();
+    if ((await blog.getAttribute('aria-expanded')) !== 'true') await blog.locator('.wpem-node--root .wpem-node__toggle').click();
+    const first = blog.locator('.wpem-tree__group .wpem-node__label').first();
+    await first.click({ modifiers: ['Control'] });
+    await expect(count(page)).toHaveText('1 件を選択中');
+    await expect(bulkButton(page, '移動')).toBeDisabled();
+    await expect(bulkButton(page, 'ゴミ箱へ')).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await expect(bar(page)).toHaveCount(0);
+  });
+
+  test('スマホ幅: 右クリックメニューの「選択」で選択モードに入り、タップで選択を切り替える', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Bulk-P'), { menu_order: 90 });
+    const a = await createPage(page, unique('Bulk-A'), { parent: p.id, menu_order: 0 });
+    const b = await createPage(page, unique('Bulk-B'), { parent: p.id, menu_order: 1 });
+    created.push(a.id, b.id, p.id);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    const pane = page.locator('.wpem-tree-pane');
+    await expect(page.locator('.wpem-topbar__tree-toggle')).toBeVisible();
+    if (!(await pane.isVisible())) await page.locator('.wpem-topbar__tree-toggle').click();
+    await expect(pane).toBeVisible();
+    await ensurePagesExpanded(page);
+    await treeNode(page, p.title.raw).locator('.wpem-node__toggle').click();
+    await expect(label(page, b.id)).toBeVisible();
+
+    // 長押し（右クリック）のメニューから選択モードへ
+    await label(page, a.id).click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: /^選択$/ }).click();
+    await expect(count(page)).toHaveText('1 件を選択中');
+    // 選択モードでは、タップは開かずに選択を切り替える（引き出しも閉じない）
+    await label(page, b.id).click();
+    await expect(count(page)).toHaveText('2 件を選択中');
+    await label(page, a.id).click();
+    await expect(count(page)).toHaveText('1 件を選択中');
+    await expect(item(page, a.id)).toHaveAttribute('aria-selected', 'false');
+    await expect(item(page, b.id)).toHaveAttribute('aria-selected', 'true');
+    await expect(pane).toBeVisible();
+    await expect(page).not.toHaveURL(/#\/resource\//);
+    // 一括操作の帯が引き出しの幅に収まる
+    expect(await bar(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+
+    // 選択解除で選択モードを終える。その後のタップは、これまでどおり開く
+    await bar(page).locator('.wpem-link-btn', { hasText: '選択解除' }).click();
+    await expect(bar(page)).toHaveCount(0);
+    await label(page, b.id).click();
+    await expect(page).toHaveURL(new RegExp(`#/resource/${b.id}`));
+  });
+});
