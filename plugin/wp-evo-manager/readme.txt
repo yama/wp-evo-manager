@@ -18,6 +18,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * Pages are shown as a real tree. Posts and custom post types are placed in the tree as well
 * Drag and drop to reorder or change the parent, and a context menu to create, edit, duplicate or delete
 * Select several items in the tree (Ctrl/Cmd+click, Shift+click, or a selection mode for touch screens) to publish, unpublish, trash or move them at once, each with undo
+* Keyboard operation: arrow keys, Enter, Space, Shift+F10 and Delete in the tree, and shortcuts to jump to the search box (/), the tree (Alt+T), the main pane (Alt+M) or new content (Alt+N). Press ? for the list
 * Switch the content editor between rich text (TinyMCE) and plain HTML (CodeMirror)
 * Edit custom fields on the edit screen: Advanced Custom Fields fields (common field types), registered post meta and the classic custom fields
 * Revisions, media, users, taxonomies, plugins, themes and settings in the same interface

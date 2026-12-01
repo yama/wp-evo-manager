@@ -1,11 +1,15 @@
 /**
  * 上部メニュー（MODX の topMenu にならい、タブ＋ドロップダウン）。
+ *
+ * キーボード（WAI-ARIA の disclosure navigation にならう。見出しはボタン、中身はリンクの一覧のまま）:
+ *   見出しで Enter・Space・↓: 開いて最初の項目へ（↑ は最後の項目へ）/ 項目で ↑↓・Home・End: 項目を移る /
+ *   ←→: 隣のメニューへ（スマホ幅の縦並びでは使わない）/ Esc: 閉じて見出しへ戻る / Tab で外へ出たら閉じる
  */
 import { useApp, href, classicHref } from '../lib/app-context';
 import { boot } from '../lib/api';
 import { Icon } from './ui';
 import { isNarrow } from '../lib/viewport';
-import { useEscapeLayer } from '../lib/keys';
+import { useEscapeLayer, runShortcut } from '../lib/keys';
 
 const { useState, useEffect, useRef } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
@@ -34,6 +38,7 @@ function buildMenus() {
       { label: __('Scheduled posts (site schedule)', 'wp-evo-manager'), icon: 'clock', href: href('', { focus: 'schedule' }) },
       { sep: true },
       { label: __('Getting started & help', 'wp-evo-manager'), icon: 'sos', href: href('welcome') },
+      { label: __('Keyboard shortcuts', 'wp-evo-manager'), icon: 'editor-help', action: () => runShortcut('help') },
     ],
   });
 
@@ -133,6 +138,19 @@ function MenuItem({ item, onDone }) {
         <a href={item.url} target={item.external ? '_blank' : undefined} rel="noreferrer" onClick={onDone}>
           {content}
         </a>
+      ) : item.action ? (
+        // 画面を移らない項目（キーボード操作の一覧など）
+        <a
+          href="#"
+          role="button"
+          onClick={(e) => {
+            e.preventDefault();
+            onDone();
+            item.action();
+          }}
+        >
+          {content}
+        </a>
       ) : (
         <a href={item.href} onClick={onDone}>
           {content}
@@ -158,11 +176,19 @@ export default function TopMenu({ onToggleTree, treeShown }) {
   const [open, setOpen] = useState(null);
   // 狭い画面（スマホ）では、メニューを「メニュー」ボタンで開く縦並びのパネルにする
   const [mobileOpen, setMobileOpen] = useState(false);
+  const ref = useRef(null);
+  /** 開いているメニューの中にフォーカスがあれば、その見出しのボタンへ戻す（閉じるとフォーカスが行き場をなくすため） */
+  const focusOpener = () => {
+    const a = document.activeElement;
+    const top = a && a.closest && a.closest('.wpem-menu__top');
+    const btn = top && ref.current && ref.current.contains(top) ? top.querySelector('button') : null;
+    if (btn && a !== btn) btn.focus();
+  };
   const closeAll = () => {
+    focusOpener();
     setOpen(null);
     setMobileOpen(false);
   };
-  const ref = useRef(null);
   const menus = useRef(buildMenus()).current;
 
   useEffect(() => {
@@ -179,9 +205,87 @@ export default function TopMenu({ onToggleTree, treeShown }) {
   }, []);
   // メニューを開いている間だけ、Esc で閉じる（lib/keys.js）
   useEscapeLayer(() => {
+    // スマホ幅でメニューごと閉じるときは「メニュー」ボタンへ、それ以外は開いていた見出しへ戻す
+    const a = document.activeElement;
+    const inMenu = a && ref.current && ref.current.contains(a);
+    const toggle = ref.current && ref.current.querySelector('.wpem-topbar__menu-toggle');
+    if (mobileOpen && inMenu && toggle) toggle.focus();
+    else focusOpener();
     setOpen(null);
     setMobileOpen(false);
   }, !!open || mobileOpen);
+
+  // ---- キーボード操作 ----
+  const focusOnOpen = useRef(null); // 開いたあとにフォーカスを移す項目（'first' / 'last'）
+  const dropLinks = (top) => [...top.querySelectorAll('.wpem-menu__drop a')];
+  useEffect(() => {
+    const where = focusOnOpen.current;
+    focusOnOpen.current = null;
+    if (!where || !open || !ref.current) return;
+    const top = ref.current.querySelector('.wpem-menu__top.is-open');
+    const links = top ? dropLinks(top) : [];
+    const el = where === 'last' ? links[links.length - 1] : links[0];
+    if (el) el.focus();
+  }, [open]);
+  const onKeyDown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !ref.current) return;
+    const top = e.target.closest && e.target.closest('.wpem-menu__top');
+    if (!top || !ref.current.contains(top)) return;
+    const id = top.dataset.menu;
+    const btn = top.querySelector('button');
+    const onButton = e.target === btn;
+    const links = dropLinks(top);
+    const at = links.indexOf(e.target);
+    if (!onButton && at < 0) return;
+    // 隣のメニューへ（開いていれば隣を開く）
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !mobileOpen) {
+      const tops = [...ref.current.querySelectorAll('.wpem-menu__top')];
+      const next = tops[(tops.indexOf(top) + (e.key === 'ArrowRight' ? 1 : -1) + tops.length) % tops.length];
+      if (!next || next === top) return;
+      e.preventDefault();
+      if (open) {
+        focusOnOpen.current = onButton ? null : 'first';
+        setOpen(next.dataset.menu);
+      }
+      if (onButton || !open) next.querySelector('button').focus();
+      return;
+    }
+    if (onButton) {
+      const opens = e.key === 'ArrowDown' || e.key === 'ArrowUp' || ((e.key === 'Enter' || e.key === ' ') && open !== id);
+      if (!opens) return; // 開いているときの Enter・Space は、ボタンの動作のまま閉じる
+      e.preventDefault();
+      const where = e.key === 'ArrowUp' ? 'last' : 'first';
+      if (open === id) {
+        const el = where === 'last' ? links[links.length - 1] : links[0];
+        if (el) el.focus();
+      } else {
+        focusOnOpen.current = where;
+        setOpen(id);
+      }
+      return;
+    }
+    let next = -1;
+    if (e.key === 'ArrowDown') next = (at + 1) % links.length;
+    else if (e.key === 'ArrowUp') next = (at - 1 + links.length) % links.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = links.length - 1;
+    else if (e.key === ' ') {
+      // リンクは Space で開かない（ページがスクロールする）ので、ボタンと同じように選べるようにする
+      e.preventDefault();
+      e.target.click();
+      return;
+    }
+    if (next < 0) return;
+    e.preventDefault();
+    links[next].focus();
+  };
+  // Tab などでフォーカスがメニューの外へ出たら閉じる（開いたまま後ろに残さない）
+  const onBlur = (e) => {
+    const to = e.relatedTarget;
+    if (!open || !to || mobileOpen) return;
+    const top = e.target.closest && e.target.closest('.wpem-menu__top');
+    if (top && !top.contains(to)) setOpen((cur) => (cur === top.dataset.menu ? null : cur));
+  };
 
   // ヘッダーの何もない部分を横にスワイプしてツリーを開閉する（右へ: 開く、左へ: 閉じる）。
   // ボタン・リンク・メニューの上から始めた操作は対象外。画面の端ではないので OS の「戻る」操作とも重ならない。
@@ -265,7 +369,7 @@ export default function TopMenu({ onToggleTree, treeShown }) {
   };
 
   return (
-    <header className="wpem-topbar" ref={ref} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
+    <header className="wpem-topbar" ref={ref} onKeyDown={onKeyDown} onBlur={onBlur} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
       <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={treeShown ? __('Hide tree', 'wp-evo-manager') : __('Show tree', 'wp-evo-manager')} aria-expanded={treeShown} title={__('Toggle tree', 'wp-evo-manager')}>
         <Icon name="networking" />
       </button>
@@ -289,7 +393,7 @@ export default function TopMenu({ onToggleTree, treeShown }) {
       <nav className={`wpem-menu ${mobileOpen ? 'is-mobile-open' : ''}`} id="wpem-main-menu" aria-label={__('Main menu', 'wp-evo-manager')}>
         <ul className="wpem-menu__bar">
           {menus.map((m) => (
-            <li key={m.id} className={`wpem-menu__top ${open === m.id ? 'is-open' : ''}`} onMouseEnter={() => open && setOpen(m.id)}>
+            <li key={m.id} data-menu={m.id} className={`wpem-menu__top ${open === m.id ? 'is-open' : ''}`} onMouseEnter={() => open && setOpen(m.id)}>
               <button type="button" aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>
                 {m.label}
                 <Icon name="arrow-down-alt2" className="wpem-menu__caret" />
@@ -310,7 +414,7 @@ export default function TopMenu({ onToggleTree, treeShown }) {
           <Icon name="visibility" />
           <span>{__('View site', 'wp-evo-manager')}</span>
         </a>
-        <div className={`wpem-menu__top wpem-usermenu ${open === 'user' ? 'is-open' : ''}`}>
+        <div data-menu="user" className={`wpem-menu__top wpem-usermenu ${open === 'user' ? 'is-open' : ''}`}>
           <button type="button" aria-expanded={open === 'user'} onClick={() => setOpen(open === 'user' ? null : 'user')}>
             {boot.user.avatar && <img src={boot.user.avatar} alt="" className="wpem-avatar" />}
             <span>{boot.user.name}</span>
@@ -318,13 +422,13 @@ export default function TopMenu({ onToggleTree, treeShown }) {
           </button>
           {open === 'user' && (
             <ul className="wpem-menu__drop is-right">
-              <MenuItem item={{ label: __('Profile', 'wp-evo-manager'), icon: 'id', href: href(`user/${boot.user.id}`) }} onDone={() => setOpen(null)} />
+              <MenuItem item={{ label: __('Profile', 'wp-evo-manager'), icon: 'id', href: href(`user/${boot.user.id}`) }} onDone={closeAll} />
               <li>
                 <a
                   href={boot.urls.classic}
                   onClick={(e) => {
                     e.preventDefault();
-                    setOpen(null);
+                    closeAll();
                     switchClassic();
                   }}
                 >
@@ -333,7 +437,7 @@ export default function TopMenu({ onToggleTree, treeShown }) {
                 </a>
               </li>
               <li className="wpem-menu__sep" role="separator" />
-              <MenuItem item={{ label: __('Log out', 'wp-evo-manager'), icon: 'migrate', url: boot.urls.logout }} onDone={() => setOpen(null)} />
+              <MenuItem item={{ label: __('Log out', 'wp-evo-manager'), icon: 'migrate', url: boot.urls.logout }} onDone={closeAll} />
             </ul>
           )}
         </div>

@@ -7,6 +7,11 @@
  * - 右クリック: コンテキストメニュー（MODX の DocumentMenu の項目構成にならう）
  * - 複数選択: Ctrl/Cmd+クリックで 1 件ずつ、Shift+クリックで範囲、右クリックメニューの「選択」で選択モード（タップで切り替え）。
  *   選択中はツリーの上に一括操作の帯（公開・下書きへ・ゴミ箱へ・移動）を出す。選択は 1 つの種類（投稿タイプ）の中だけ
+ * - キーボード: WAI-ARIA のツリービューにならう。Tab で入れるのは 1 項目だけ（roving tabindex）で、矢印キーで項目を移る。
+ *   フォーカスは項目（li[role=treeitem]）に置き、中のボタンは Tab の順路から外す（マウスで押したときは、クリックのあとで項目へ移す）。
+ *   ↑↓: 前後の項目 / →: 開く・最初の子へ / ←: 閉じる・親へ / Home・End / 文字: その文字で始まる項目へ /
+ *   Enter: 開く（クリックと同じ）/ Space: 選択の切り替え / Shift+↑↓: 範囲選択 / Shift+F10・メニューキー: 右クリックメニュー /
+ *   Delete: ゴミ箱へ（確認と「元に戻す」付き）
  * - 状態の色分けは MODX の tree.css（unpublishedNode / deletedNode など）にならう
  */
 import { api, boot, qs, errorMessage, STATUS_LABELS } from '../lib/api';
@@ -16,9 +21,9 @@ import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
 import { trashWithUndo, trashManyWithUndo, restore, deletePermanently, setStatus, setStatusManyWithUndo, moveWithUndo, moveManyWithUndo } from '../lib/content-actions';
 import { keyOf, nodesOfType, parentOf, ancestorsOf, isUnder, orderedNodes } from '../lib/tree-cache';
-import { useEscapeLayer } from '../lib/keys';
+import { useEscapeLayer, useShortcut } from '../lib/keys';
 
-const { useState, useEffect, useRef, useCallback } = window.wp.element;
+const { useState, useEffect, useLayoutEffect, useRef, useCallback } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const EXPANDED_KEY = 'wpem.tree.expanded';
@@ -55,6 +60,17 @@ function nodeTooltip(node) {
     .filter(Boolean)
     .join('\n');
 }
+
+/** 項目の読み上げ名（タイトルと、公開以外なら状態） */
+function nodeLabel(node) {
+  const title = node.title || __('(no title)', 'wp-evo-manager');
+  if (!node.status || node.status === 'publish' || !STATUS_LABELS[node.status]) return title;
+  /* translators: 1: title, 2: status */
+  return sprintf(__('%1$s (%2$s)', 'wp-evo-manager'), title, STATUS_LABELS[node.status]);
+}
+
+/** 文字の入力で項目を探すとき、続けて打った文字をひとまとまりとして扱う時間 */
+const TYPE_AHEAD_MS = 700;
 
 /**
  * 子の一覧の開閉アニメーション（MODX 1.3 のツリーにならう）。
@@ -111,6 +127,14 @@ export default function Tree() {
   const [selMode, setSelMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const anchorRef = useRef(null); // Shift+クリックの起点 { id, type }
+  // キーボード操作: Tab で入る項目（枝のキーと同じ「種類:ID」。見出しは ID が 0）
+  const [focusKey, setFocusKey] = useState(null);
+  const treeRef = useRef(null);
+  const searchRef = useRef(null);
+  const treeFocusRef = useRef(false); // フォーカスがツリーの中にあるか（項目が消えたときに、代わりの項目へ移すため）
+  const prevVisibleRef = useRef({ results: false, keys: [] });
+  const activeKeyRef = useRef(null);
+  const typeRef = useRef({ buf: '', timer: 0 });
   const dragRef = useRef(null);
   const cacheRef = useRef(cache);
   const reqRef = useRef({}); // 枝ごとの最新の要求の番号（load を参照）
@@ -232,6 +256,15 @@ export default function Tree() {
             const key = keyOf(ev.type, p);
             if (cacheRef.current[key] || p === 0) load(ev.type, p);
           });
+        }
+        // キーボードのショートカット（index.jsx がツリーを見える状態にしてから知らせる）
+        if (ev.kind === 'focus-tree') window.setTimeout(() => focusDom(activeKeyRef.current), 0);
+        if (ev.kind === 'focus-search') {
+          window.setTimeout(() => {
+            if (!searchRef.current) return;
+            searchRef.current.focus();
+            searchRef.current.select();
+          }, 0);
         }
         if (ev.kind === 'reveal' && ev.id) {
           try {
@@ -674,17 +707,273 @@ export default function Tree() {
     }
   };
 
+  // ---- キーボード操作 ----
+  // 見えている項目を上から順に並べたもの（見出しとノード。検索中は検索結果）。
+  // 矢印キーの行き先と、Tab で入る 1 項目（roving tabindex）を決めるのに使う
+  const visible = [];
+  if (results) {
+    results.forEach((node) => visible.push({ key: keyOf(node.type, node.id), kind: 'result', node, t: types.find((x) => x.name === node.type), parentKey: null }));
+  } else {
+    types.forEach((t) => {
+      const rootKey = keyOf(t.name, 0);
+      visible.push({ key: rootKey, kind: 'root', t, parentKey: null, expandable: true });
+      const walk = (parent, parentKey, guard) => {
+        const c = cache[keyOf(t.name, parent)];
+        if (!c || guard > 100 || !expanded.has(keyOf(t.name, parent))) return;
+        c.nodes.forEach((node) => {
+          const key = keyOf(t.name, node.id);
+          const expandable = !!(t.hierarchical && node.children > 0);
+          visible.push({ key, kind: 'node', t, node, parentKey, expandable });
+          if (expandable) walk(node.id, key, guard + 1);
+        });
+      };
+      walk(0, rootKey, 0);
+    });
+  }
+  const visibleKeys = visible.map((v) => v.key);
+  // Tab で入る項目。覚えている項目が見えなくなっていたら代わりを決める:
+  //   閉じた枝の中にある → 見えているいちばん近い祖先 / なくなった（ゴミ箱へ移したなど）→ 同じ位置に来た項目 /
+  //   どちらでもない（最初など）→ 右ペインで開いているもの、なければ先頭
+  let activeKey = focusKey;
+  if (!visibleKeys.includes(activeKey)) {
+    activeKey = null;
+    const prev = prevVisibleRef.current;
+    if (focusKey && prev.results === !!results) {
+      const [type, idStr] = focusKey.split(':');
+      const id = parseInt(idStr, 10) || 0;
+      if (!results && id && parentOf(cache, type, id) !== null) {
+        const up = [...ancestorsOf(cache, type, id), 0].map((a) => keyOf(type, a)).find((k) => visibleKeys.includes(k));
+        if (up) activeKey = up;
+      }
+      const was = prev.keys.indexOf(focusKey);
+      if (!activeKey && was >= 0 && visibleKeys.length) activeKey = visibleKeys[Math.min(was, visibleKeys.length - 1)];
+    }
+    const cur = app.current ? keyOf(app.current.type, app.current.id) : null;
+    if (!activeKey) activeKey = cur && visibleKeys.includes(cur) ? cur : visibleKeys[0] || null;
+  }
+  activeKeyRef.current = activeKey;
+
+  /** その項目へフォーカスを移す（li は子の一覧も含むので、スクロールは行だけを見える位置へ） */
+  const focusDom = (key) => {
+    const el = key && treeRef.current && [...treeRef.current.querySelectorAll('[role="treeitem"]')].find((x) => x.dataset.key === key);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    const row = el.querySelector('.wpem-node');
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+  };
+  const focusItem = (key) => {
+    setFocusKey(key);
+    focusDom(key);
+  };
+
+  useLayoutEffect(() => {
+    prevVisibleRef.current = { results: !!results, keys: visibleKeys };
+    if (activeKey !== focusKey) setFocusKey(activeKey);
+    // フォーカスのあった項目がなくなった・閉じた枝に隠れたら、代わりの項目へ移す（フォーカスが行き場をなくさないように）
+    if (!treeFocusRef.current || !activeKey) return;
+    const a = document.activeElement;
+    const inTree = a && treeRef.current && treeRef.current.contains(a);
+    const gone = !a || a === document.body || (inTree && a.matches('[role="treeitem"]') && !visibleKeys.includes(a.dataset.key));
+    if (gone) focusDom(activeKey);
+  });
+
+  const onTreeFocus = (e) => {
+    treeFocusRef.current = true;
+    const li = e.target.closest('[role="treeitem"]');
+    if (!li) return;
+    // 中のボタンをマウスで押したときも、Tab で入る項目はその項目にする
+    if (e.target !== li && !e.target.matches('.wpem-node__label, .wpem-node__toggle')) return;
+    if (li.dataset.key !== focusKey) setFocusKey(li.dataset.key);
+  };
+  /** 行の中のボタンにフォーカスがあれば、その項目（li）を返す */
+  const itemOfButton = (el) => (el && el.matches && el.matches('.wpem-node__label, .wpem-node__toggle') ? el.closest('[role="treeitem"]') : null);
+  // 中のボタンをクリックしたあとは、項目へフォーカスを移す（続けて矢印キーなどで操作できる）。
+  // 押した時点（mousedown）で移すと、ブラウザがドラッグを始めなくなるので、クリックが済んでから移す
+  const onTreeClick = (e) => {
+    const li = itemOfButton(e.target.closest('button'));
+    if (li && li.isConnected && treeRef.current && treeRef.current.contains(document.activeElement)) li.focus({ preventScroll: true });
+  };
+  const onTreeBlur = (e) => {
+    // ツリーの外へ移った（Tab・クリック）ときだけ「ツリーの外」とする。項目が消えてフォーカスを失ったときは、代わりの項目へ移す
+    const to = e.relatedTarget;
+    if (to ? !e.currentTarget.contains(to) : e.target.isConnected && document.activeElement !== e.target) treeFocusRef.current = false;
+  };
+
+  /** キーボードで右クリックメニューを開く（項目の行のすぐ下に出す） */
+  const openMenuFor = (item, li) => {
+    if (item.kind === 'result') return;
+    const label = li.querySelector('.wpem-node__label');
+    const r = (label || li).getBoundingClientRect();
+    const at = { x: r.left + 16, y: r.bottom };
+    if (item.kind === 'root') setMenu({ ...at, items: rootMenuItems(item.t), onSelect: (id) => action(id, {}, item.t) });
+    else setMenu({ ...at, items: nodeMenuItems(item.node), onSelect: (id) => action(id, item.node, item.t) });
+  };
+
+  /** Delete: ゴミ箱へ。選択の中の 1 つにいるときは選択全体（一括操作の「ゴミ箱へ移動」と同じ） */
+  const trashFocused = (item) => {
+    if (item.kind !== 'node' || app.pick || item.node.status === 'trash') return undefined;
+    const many = sel.size > 1 && sel.has(item.node.id);
+    if (many && bulkBusy) return undefined;
+    if (many ? !(bulkType && bulkType.caps.delete) : !item.node.can_delete) {
+      return app.toast(__('You do not have permission to move this to the trash.', 'wp-evo-manager'), 'error');
+    }
+    return many ? bulkTrash() : action('trash', item.node, item.t);
+  };
+
+  /** Shift+↑↓: 範囲選択を広げる（Shift+クリックと同じ。起点がなければ、いまの項目を起点にする） */
+  const extendSelection = (from, to) => {
+    const anchor = anchorRef.current;
+    if (!anchor || anchor.type !== to.type || !sel.size) anchorRef.current = { id: from.id, type: from.type };
+    selectRange(to);
+  };
+
+  /** 文字の入力: その文字（続けて打った文字）で始まる次の項目へ。同じ文字の連打は、その文字で始まる項目を順に巡る */
+  const typeAhead = (ch, idx) => {
+    const ta = typeRef.current;
+    window.clearTimeout(ta.timer);
+    ta.buf += ch.toLocaleLowerCase();
+    ta.timer = window.setTimeout(() => {
+      ta.buf = '';
+    }, TYPE_AHEAD_MS);
+    const chars = [...ta.buf];
+    const same = chars.every((c) => c === chars[0]);
+    const q = same ? chars[0] : ta.buf;
+    const start = same ? idx + 1 : idx;
+    const titleOf = (v) => String(v.kind === 'root' ? v.t.label : v.node.title || '').toLocaleLowerCase();
+    for (let i = 0; i < visible.length; i++) {
+      const v = visible[(start + i) % visible.length];
+      if (titleOf(v).startsWith(q)) {
+        focusItem(v.key);
+        return;
+      }
+    }
+  };
+
+  const onTreeKeyDown = (e) => {
+    let li = e.target;
+    if (e.isComposing || !li.matches) return;
+    // 行の中のボタンにフォーカスが残っているとき（ドラッグしたあとなど）は、項目へ移してから受ける
+    const owner = itemOfButton(li);
+    if (owner) {
+      owner.focus({ preventScroll: true });
+      li = owner;
+    }
+    if (!li.matches('[role="treeitem"]')) return;
+    const idx = visibleKeys.indexOf(li.dataset.key);
+    if (idx < 0) return;
+    const item = visible[idx];
+    const { node, t } = item;
+    const mod = e.ctrlKey || e.metaKey || e.altKey;
+    // macOS のノート型には Delete キーがないので、Cmd+Backspace（Finder と同じ）でも受ける
+    if ((e.key === 'Delete' && !mod && !e.shiftKey) || (e.key === 'Backspace' && e.metaKey && !e.ctrlKey && !e.altKey)) {
+      e.preventDefault();
+      trashFocused(item);
+      return;
+    }
+    if ((e.key === 'F10' && e.shiftKey && !mod) || e.key === 'ContextMenu') {
+      e.preventDefault();
+      openMenuFor(item, li);
+      return;
+    }
+    if (mod) return;
+    const isOpen = item.expandable && expanded.has(item.key);
+    switch (e.key) {
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        e.preventDefault();
+        const next = visible[idx + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (!next) return;
+        if (e.shiftKey && !app.pick && item.kind === 'node' && next.kind === 'node' && next.t === t) extendSelection(node, next.node);
+        focusItem(next.key);
+        return;
+      }
+      case 'ArrowRight':
+        e.preventDefault();
+        if (!item.expandable) return;
+        if (!isOpen) toggle(t.name, node ? node.id : 0);
+        else if (visible[idx + 1] && visible[idx + 1].parentKey === item.key) focusItem(visible[idx + 1].key);
+        return;
+      case 'ArrowLeft':
+        e.preventDefault();
+        if (isOpen) toggle(t.name, node ? node.id : 0);
+        else if (item.parentKey) focusItem(item.parentKey);
+        return;
+      case 'Home':
+        e.preventDefault();
+        focusItem(visibleKeys[0]);
+        return;
+      case 'End':
+        e.preventDefault();
+        focusItem(visibleKeys[visibleKeys.length - 1]);
+        return;
+      case 'Enter':
+        e.preventDefault();
+        if (item.kind === 'root') openRoot(t);
+        else if (item.kind === 'result') open(node);
+        else onNodeClick({}, node);
+        return;
+      case ' ':
+        e.preventDefault();
+        if (item.kind === 'node' && !app.pick) toggleSelect(node);
+        return;
+      default:
+    }
+    // 「/」「?」は画面全体のショートカット（lib/keys.js）に任せる
+    if (e.key.length === 1 && e.key !== '/' && e.key !== '?') {
+      e.preventDefault();
+      typeAhead(e.key, idx);
+    }
+  };
+
+  // メニューキー・Shift+F10 を離したときにブラウザが出す右クリックメニューを止め、自前のメニューを出す
+  const onTreeContextMenu = (e) => {
+    const li = e.target;
+    if (!li.matches || !li.matches('[role="treeitem"]')) return;
+    e.preventDefault();
+    const item = visible.find((v) => v.key === li.dataset.key);
+    if (item && !menu) openMenuFor(item, li);
+  };
+
+  const treeProps = { ref: treeRef, onKeyDown: onTreeKeyDown, onClick: onTreeClick, onFocus: onTreeFocus, onBlur: onTreeBlur, onContextMenu: onTreeContextMenu };
+  /** 項目（li[role=treeitem]）に共通の属性。Tab で入れるのは 1 つだけ */
+  const itemProps = (key) => ({ 'data-key': key, tabIndex: key === activeKey ? 0 : -1 });
+
+  // 値を選ぶモード（親の選択・一括移動の移動先）: 始まったらツリーへフォーカスを移し（Enter で選ぶ）、終わったら元の場所へ戻す。
+  // 編集画面の「ツリーから選択」は Esc でやめられる（一括移動の移動先の Esc は、上の選択の解除と同じ層で受ける）
+  const picking = !!app.pick;
+  useEscapeLayer(() => app.cancelPick(), picking && !app.pick.bulk);
+  useEffect(() => {
+    if (!picking) return undefined;
+    const opener = document.activeElement;
+    focusDom(activeKeyRef.current);
+    return () => {
+      const a = document.activeElement;
+      const lost = !a || a === document.body || (treeRef.current && treeRef.current.contains(a));
+      if (lost && opener && opener !== document.body && document.contains(opener) && !opener.disabled) opener.focus({ preventScroll: true });
+    };
+  }, [picking]);
+
+  // Alt+N: 新規作成。ツリーの項目にフォーカスがあればその種類、なければ「＋」ボタンと同じ種類
+  useShortcut('new', () => {
+    const a = document.activeElement;
+    const item = a && treeRef.current && treeRef.current.contains(a) ? visible.find((v) => v.key === a.dataset.key) : null;
+    const t = item && item.t && item.t.caps.create ? item.t : pageType;
+    if (!t) return false;
+    app.navigate(href(`new/${t.name}`));
+    return true;
+  });
+
   // ---- 描画 ----
   const renderNodes = (t, parent, depth) => {
     const c = cache[keyOf(t.name, parent)];
-    if (!c || (c.loading && !c.loaded)) return <li className="wpem-tree__loading" style={{ '--depth': depth }}>{__('Loading…', 'wp-evo-manager')}</li>;
-    if (c.error) return <li className="wpem-tree__error" style={{ '--depth': depth }}>{c.error}</li>;
-    if (!c.nodes.length) return <li className="wpem-tree__empty" style={{ '--depth': depth }}>{__('(None)', 'wp-evo-manager')}</li>;
+    if (!c || (c.loading && !c.loaded)) return <li role="none" className="wpem-tree__loading" style={{ '--depth': depth }}>{__('Loading…', 'wp-evo-manager')}</li>;
+    if (c.error) return <li role="none" className="wpem-tree__error" style={{ '--depth': depth }}>{c.error}</li>;
+    if (!c.nodes.length) return <li role="none" className="wpem-tree__empty" style={{ '--depth': depth }}>{__('(None)', 'wp-evo-manager')}</li>;
     return (
       <>
-        {c.nodes.map((node) => renderNode(t, node, depth))}
+        {c.nodes.map((node, i) => renderNode(t, node, depth, i + 1, c.nodes.length + (c.more > 0 ? c.more : 0)))}
         {c.more > 0 && (
-          <li className="wpem-tree__more-row" style={{ '--depth': depth }}>
+          <li role="none" className="wpem-tree__more-row" style={{ '--depth': depth }}>
             <button type="button" className="wpem-tree__more" disabled={c.loading} onClick={() => load(t.name, parent, { more: true })}>
               {t.hierarchical
                 ? /* translators: %d: number of remaining items */
@@ -701,16 +990,28 @@ export default function Tree() {
     );
   };
 
-  const renderNode = (t, node, depth) => {
+  const renderNode = (t, node, depth, pos, size) => {
     const key = keyOf(t.name, node.id);
     const isOpen = expanded.has(key);
     const hasChildren = t.hierarchical && node.children > 0;
     const dropCls = drop && drop.id === node.id && drop.type === node.type ? `is-drop-${drop.pos}` : '';
     const draggable = t.hierarchical && node.can_edit && !app.pick;
     const checked = sel.has(node.id);
-    // aria-selected は複数選択の状態。右ペインで開いているもの（is-selected）は aria-current で伝える
+    // aria-selected は複数選択の状態。右ペインで開いているもの（is-selected）は aria-current で伝える。
+    // li は子の一覧も含むので、読み上げ名は aria-label で付ける（付けないと子孫のタイトルまで名前になる）
     return (
-      <li key={node.id} role="treeitem" aria-expanded={hasChildren ? isOpen : undefined} aria-selected={node.status === 'trash' ? undefined : checked} aria-current={selectedId === node.id ? 'page' : undefined}>
+      <li
+        key={node.id}
+        role="treeitem"
+        {...itemProps(key)}
+        aria-label={nodeLabel(node)}
+        aria-level={depth + 1}
+        aria-posinset={pos}
+        aria-setsize={size}
+        aria-expanded={hasChildren ? isOpen : undefined}
+        aria-selected={node.status === 'trash' ? undefined : checked}
+        aria-current={selectedId === node.id ? 'page' : undefined}
+      >
         <div
           className={`wpem-node is-${node.status} ${selectedId === node.id ? 'is-selected' : ''} ${checked ? 'is-checked' : ''} ${dropCls} ${dragRef.current && dragRef.current.id === node.id ? 'is-dragging' : ''}`}
           style={{ '--depth': depth }}
@@ -728,7 +1029,7 @@ export default function Tree() {
           }}
         >
           {hasChildren ? (
-            <button type="button" className="wpem-node__toggle" onClick={() => toggle(t.name, node.id)} aria-label={isOpen ? __('Collapse', 'wp-evo-manager') : __('Expand', 'wp-evo-manager')}>
+            <button type="button" tabIndex={-1} className="wpem-node__toggle" onClick={() => toggle(t.name, node.id)} aria-label={isOpen ? __('Collapse', 'wp-evo-manager') : __('Expand', 'wp-evo-manager')}>
               <Icon name="arrow-right" className={`wpem-node__arrow ${isOpen ? 'is-open' : ''}`} />
             </button>
           ) : (
@@ -736,6 +1037,7 @@ export default function Tree() {
           )}
           <button
             type="button"
+            tabIndex={-1}
             className="wpem-node__label"
             // Shift+クリックで画面の文字が範囲選択されないようにする
             onMouseDown={(e) => e.shiftKey && e.preventDefault()}
@@ -772,7 +1074,18 @@ export default function Tree() {
     const active = app.route.name === 'list' && app.route.parts[0] === t.name && !app.route.query.parent;
     const dropCls = drop && drop.id === 0 && drop.type === t.name ? 'is-drop-inside' : '';
     return (
-      <li key={t.name} role="treeitem" aria-expanded={isOpen} className="wpem-tree__root">
+      <li
+        key={t.name}
+        role="treeitem"
+        {...itemProps(key)}
+        aria-label={t.label}
+        aria-level={1}
+        aria-posinset={types.indexOf(t) + 1}
+        aria-setsize={types.length}
+        aria-expanded={isOpen}
+        aria-current={active ? 'page' : undefined}
+        className="wpem-tree__root"
+      >
         <div
           className={`wpem-node wpem-node--root ${t.hierarchical ? '' : 'is-virtual'} ${active ? 'is-selected' : ''} ${dropCls} ${app.pick && app.pick.type === t.name ? 'is-pickable' : ''}`}
           style={{ '--depth': 0 }}
@@ -791,10 +1104,10 @@ export default function Tree() {
             setMenu({ x: e.clientX, y: e.clientY, items: rootMenuItems(t), onSelect: (id) => action(id, {}, t) });
           }}
         >
-          <button type="button" className="wpem-node__toggle" onClick={() => toggle(t.name, 0)} aria-label={isOpen ? __('Collapse', 'wp-evo-manager') : __('Expand', 'wp-evo-manager')}>
+          <button type="button" tabIndex={-1} className="wpem-node__toggle" onClick={() => toggle(t.name, 0)} aria-label={isOpen ? __('Collapse', 'wp-evo-manager') : __('Expand', 'wp-evo-manager')}>
             <Icon name="arrow-right" className={`wpem-node__arrow ${isOpen ? 'is-open' : ''}`} />
           </button>
-          <button type="button" className="wpem-node__label" onClick={() => openRoot(t)}>
+          <button type="button" tabIndex={-1} className="wpem-node__label" onClick={() => openRoot(t)}>
             <Icon name={t.icon} className="wpem-node__icon" />
             <span className="wpem-node__title">{t.label}</span>
             {c && c.loaded && <span className="wpem-node__count">{c.total}</span>}
@@ -853,7 +1166,7 @@ export default function Tree() {
       </div>
       <div className="wpem-tree-search">
         <Icon name="search" />
-        <input type="search" placeholder={__('Search by title or ID', 'wp-evo-manager')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={__('Search content', 'wp-evo-manager')} />
+        <input ref={searchRef} type="search" placeholder={__('Search by title or ID', 'wp-evo-manager')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={__('Search content', 'wp-evo-manager')} />
       </div>
       {(sel.size > 0 || selMode) && (
         <div className="wpem-tree-bulk" role="toolbar" aria-label={__('Bulk actions', 'wp-evo-manager')}>
@@ -905,15 +1218,24 @@ export default function Tree() {
         </div>
       )}
       {results ? (
-        <ul className="wpem-tree wpem-tree--results" role="tree" aria-label={__('Search results', 'wp-evo-manager')}>
-          {results.length === 0 && <li className="wpem-tree__empty">{__('No matches', 'wp-evo-manager')}</li>}
-          {results.map((node) => {
+        <ul {...treeProps} className="wpem-tree wpem-tree--results" role="tree" aria-label={__('Search results', 'wp-evo-manager')}>
+          {results.length === 0 && <li role="none" className="wpem-tree__empty">{__('No matches', 'wp-evo-manager')}</li>}
+          {results.map((node, i) => {
             const t = types.find((x) => x.name === node.type);
             return (
-              <li key={node.id}>
+              <li
+                key={node.id}
+                role="treeitem"
+                {...itemProps(keyOf(node.type, node.id))}
+                aria-label={nodeLabel(node)}
+                aria-level={1}
+                aria-posinset={i + 1}
+                aria-setsize={results.length}
+                aria-current={selectedId === node.id ? 'page' : undefined}
+              >
                 <div className={`wpem-node is-${node.status} ${selectedId === node.id ? 'is-selected' : ''}`} style={{ '--depth': 0 }} title={nodeTooltip(node)}>
                   <span className="wpem-node__toggle is-leaf" />
-                  <button type="button" className="wpem-node__label" onClick={() => open(node)}>
+                  <button type="button" tabIndex={-1} className="wpem-node__label" onClick={() => open(node)}>
                     <Icon name={t ? t.icon : 'media-default'} className="wpem-node__icon" />
                     <span className="wpem-node__title">{node.title || __('(no title)', 'wp-evo-manager')}</span>
                     <span className="wpem-node__id">({node.id})</span>
@@ -924,7 +1246,7 @@ export default function Tree() {
           })}
         </ul>
       ) : (
-        <ul className={`wpem-tree ${app.pick ? 'is-picking' : ''} ${selMode ? 'is-selecting' : ''}`} role="tree" aria-multiselectable={app.pick ? undefined : 'true'} aria-label={__('Content tree', 'wp-evo-manager')}>
+        <ul {...treeProps} className={`wpem-tree ${app.pick ? 'is-picking' : ''} ${selMode ? 'is-selecting' : ''}`} role="tree" aria-multiselectable={app.pick ? undefined : 'true'} aria-label={__('Content tree', 'wp-evo-manager')}>
           {types.map(renderRoot)}
         </ul>
       )}

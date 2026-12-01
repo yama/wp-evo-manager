@@ -13,7 +13,8 @@ import Tree from './components/Tree';
 import Router from './screens/Router';
 import { isQuick, notifyParent, onParentMessage } from './lib/quick';
 import { useIsNarrow } from './lib/viewport';
-import { requestSave, onUnhandledEscape } from './lib/keys';
+import { requestSave, onUnhandledEscape, useShortcut } from './lib/keys';
+import KeyboardHelp from './components/KeyboardHelp';
 import { storageGet, storageSet } from './lib/storage';
 import { AppBoundary, ScreenBoundary } from './components/ErrorBoundary';
 
@@ -55,6 +56,7 @@ function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const treeShown = narrow ? drawerOpen : !treeHidden;
   const [current, setCurrent] = useState(null); // 右ペインで開いているコンテンツ { id, type }
+  const [helpOpen, setHelpOpen] = useState(false); // キーボード操作の一覧
   const dirtyRef = useRef(false);
   const lastHashRef = useRef(window.location.hash);
   const busRef = useRef(createBus());
@@ -243,6 +245,46 @@ function App() {
     });
   };
 
+  // ---- 画面全体のショートカット（キーの割り当ては lib/keys.js の SHORTCUTS） ----
+  /** ツリーを見える状態にする（PC 幅: ツリー欄、スマホ幅: 引き出し） */
+  const showTree = () => {
+    if (narrow) {
+      setDrawerOpen(true);
+      return;
+    }
+    setTreeHidden(false);
+    storageSet(TREE_HIDDEN_KEY, '0');
+  };
+  // Alt+T: ツリーへ / 「/」: ツリーの検索欄へ（フォーカスを移すのはツリーの側。見える状態になってから移す）
+  useShortcut(
+    'tree',
+    () => {
+      showTree();
+      busRef.current.emit({ kind: 'focus-tree' });
+    },
+    !isQuick
+  );
+  useShortcut(
+    'search',
+    () => {
+      showTree();
+      busRef.current.emit({ kind: 'focus-search' });
+    },
+    !isQuick
+  );
+  // Alt+M: 右ペインの見出しへ（見出しのない画面は右ペインそのものへ）
+  useShortcut('main', () => {
+    setDrawerOpen(false);
+    const main = document.getElementById('wpem-main');
+    const el = (main && main.querySelector('.wpem-screen-title')) || main;
+    if (!el) return false;
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    el.focus();
+    return true;
+  });
+  // 「?」: キーボード操作の一覧
+  useShortcut('help', () => setHelpOpen(true));
+
   const shellClass = ['wpem-shell', isQuick && 'is-quick', !isQuick && treeHidden && 'is-tree-hidden', !isQuick && drawerOpen && 'is-drawer-open'].filter(Boolean).join(' ');
 
   return (
@@ -281,6 +323,7 @@ function App() {
             <Router route={route} />
           </ScreenBoundary>
         </main>
+        {helpOpen && <KeyboardHelp onClose={() => setHelpOpen(false)} />}
         <Toasts items={toasts} onDismiss={(id) => setToasts((l) => l.filter((t) => t.id !== id))} />
         {confirmState && (
           <ConfirmDialog

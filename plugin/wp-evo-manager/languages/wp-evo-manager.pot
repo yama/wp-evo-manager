@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T19:16:16+00:00\n"
+"POT-Creation-Date: 2026-12-01T20:10:07+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -43,7 +43,7 @@ msgstr ""
 
 #: includes/class-admin-page.php:129
 #: assets/src/components/TermsField.jsx:95
-#: assets/src/components/Tree.jsx:680
+#: assets/src/components/Tree.jsx:969
 #: assets/src/components/ui.jsx:26
 #: assets/src/screens/Classic.jsx:163
 msgid "Loading…"
@@ -76,7 +76,7 @@ msgstr ""
 #: includes/class-admin-page.php:160
 #: includes/class-mode.php:338
 #: assets/src/components/ErrorBoundary.jsx:48
-#: assets/src/components/TopMenu.jsx:332
+#: assets/src/components/TopMenu.jsx:436
 #: assets/src/screens/Settings.jsx:321
 msgid "Switch to the standard admin"
 msgstr ""
@@ -88,7 +88,7 @@ msgstr ""
 
 #: includes/class-admin-page.php:162
 #: assets/src/components/ErrorBoundary.jsx:42
-#: assets/src/components/Tree.jsx:611
+#: assets/src/components/Tree.jsx:644
 #: assets/src/screens/Classic.jsx:173
 msgid "Reload"
 msgstr ""
@@ -154,7 +154,7 @@ msgid "Edit this %s"
 msgstr ""
 
 #: includes/class-quick-edit.php:103
-#: assets/src/components/Tree.jsx:581
+#: assets/src/components/Tree.jsx:614
 msgid "Create a child page here"
 msgstr ""
 
@@ -338,7 +338,7 @@ msgstr ""
 #: includes/class-rest-tree.php:413
 #: includes/class-rest-tree.php:416
 #: includes/class-rest-tree.php:433
-#: assets/src/components/Tree.jsx:439
+#: assets/src/components/Tree.jsx:472
 msgid "Invalid destination."
 msgstr ""
 
@@ -355,7 +355,7 @@ msgid "This post type is not hierarchical."
 msgstr ""
 
 #: includes/class-rest-tree.php:436
-#: assets/src/components/Tree.jsx:444
+#: assets/src/components/Tree.jsx:477
 msgid "An item cannot be moved under itself or its descendants."
 msgstr ""
 
@@ -441,8 +441,9 @@ msgid "Save and close"
 msgstr ""
 
 #: assets/js/quick.js:55
-#: assets/src/components/ui.jsx:241
-#: assets/src/components/ui.jsx:270
+#: assets/src/components/KeyboardHelp.jsx:88
+#: assets/src/components/ui.jsx:266
+#: assets/src/components/ui.jsx:295
 #: assets/src/screens/Media.jsx:130
 #: assets/src/screens/ResourceEdit.jsx:579
 msgid "Close"
@@ -675,20 +676,20 @@ msgid "Add field"
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:46
-#: assets/src/components/TopMenu.jsx:59
+#: assets/src/components/TopMenu.jsx:64
 #: assets/src/screens/Elements.jsx:118
 msgid "Shortcodes"
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:47
-#: assets/src/components/TopMenu.jsx:60
+#: assets/src/components/TopMenu.jsx:65
 #: assets/src/screens/Elements.jsx:124
 #: assets/src/screens/Elements.jsx:239
 msgid "Patterns"
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:48
-#: assets/src/components/TopMenu.jsx:61
+#: assets/src/components/TopMenu.jsx:66
 #: assets/src/screens/Elements.jsx:130
 msgid "Forms"
 msgstr ""
@@ -705,9 +706,10 @@ msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:67
 #: assets/src/components/RevisionsPanel.jsx:84
-#: assets/src/components/Tree.jsx:569
-#: assets/src/components/Tree.jsx:746
-#: assets/src/components/Tree.jsx:918
+#: assets/src/components/Tree.jsx:66
+#: assets/src/components/Tree.jsx:602
+#: assets/src/components/Tree.jsx:1048
+#: assets/src/components/Tree.jsx:1240
 #: assets/src/lib/content-actions.js:16
 #: assets/src/screens/Dashboard.jsx:22
 #: assets/src/screens/Elements.jsx:153
@@ -737,6 +739,123 @@ msgstr ""
 
 #: assets/src/components/ErrorBoundary.jsx:37
 msgid "This screen could not be displayed."
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:60
+msgid "Move to the tree search box"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:61
+msgid "Move to the tree (opens the tree if it is hidden)"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:63
+msgid "Move to the heading of the main pane"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:64
+msgid "Create new content (of the type focused in the tree, otherwise the same as the “+” button)"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:65
+msgid "Save (on screens that can be saved)"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:66
+msgid "Close the dialog or menu, clear the selection, or stop choosing from the tree"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:67
+msgid "Show this list"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:70
+msgid "Move to the previous or next item"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:71
+msgid "Expand the item, or move to its first child"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:72
+msgid "Collapse the item, or move to its parent"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:73
+msgid "Move to the first or last item"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:74
+msgid "Letters"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:74
+msgid "Move to the next item whose title starts with the typed letters"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:75
+msgid "Open the item (while choosing from the tree: choose it)"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:76
+msgid "Select or deselect the item"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:77
+msgid "Extend the selection"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:78
+msgid "Menu key"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:78
+msgid "Open the context menu of the item"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:79
+msgid "Move to trash (with a confirmation and undo). When the item is part of a selection, the whole selection"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:82
+msgid "Open the menu and move to its first item"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:83
+msgid "Move between the items"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:84
+msgid "Move to the next menu (top menu)"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:85
+msgid "Close the menu and return to where you were"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:88
+#: assets/src/components/TopMenu.jsx:41
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:90
+msgid "Anywhere"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:91
+msgid "In the tree"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:92
+msgid "In menus"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:95
+msgid "“/”, “?” and the Option shortcuts do not work while you are typing in a field (Option+letter types a character on macOS). Press Tab to leave the field first."
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:96
+msgid "“/” and “?” do not work while you are typing in a field. The Alt shortcuts work there too, except inside the rich text editor."
 msgstr ""
 
 #: assets/src/components/RecoveryInfo.jsx:14
@@ -919,270 +1038,278 @@ msgstr ""
 msgid "Press Enter or type a comma to add."
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:20
+#: assets/src/components/TopMenu.jsx:24
 msgid "Site"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:22
-#: assets/src/components/TopMenu.jsx:272
+#: assets/src/components/TopMenu.jsx:26
+#: assets/src/components/TopMenu.jsx:376
 #: assets/src/screens/Dashboard.jsx:76
 msgid "Home"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:23
-#: assets/src/components/TopMenu.jsx:309
-#: assets/src/components/TopMenu.jsx:311
+#: assets/src/components/TopMenu.jsx:27
+#: assets/src/components/TopMenu.jsx:413
+#: assets/src/components/TopMenu.jsx:415
 #: assets/src/screens/Dashboard.jsx:71
 msgid "View site"
 msgstr ""
 
 #. translators: %s: post type name (singular)
-#: assets/src/components/TopMenu.jsx:29
+#: assets/src/components/TopMenu.jsx:33
 #, js-format
 msgid "New: %s"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:34
+#: assets/src/components/TopMenu.jsx:38
 msgid "Scheduled posts (site schedule)"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:36
+#: assets/src/components/TopMenu.jsx:40
 #: assets/src/screens/Welcome.jsx:44
 msgid "Getting started & help"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:42
+#: assets/src/components/TopMenu.jsx:47
 #: assets/src/screens/Dashboard.jsx:116
 msgid "Content"
 msgstr ""
 
 #. translators: %s: post type label
-#: assets/src/components/TopMenu.jsx:46
+#: assets/src/components/TopMenu.jsx:51
 #: assets/src/screens/ResourceList.jsx:178
 #, js-format
 msgid "%s list"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:50
+#: assets/src/components/TopMenu.jsx:55
 #: assets/src/screens/Dashboard.jsx:66
 #: assets/src/screens/Media.jsx:291
 #: assets/src/screens/Settings.jsx:100
 msgid "Media"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:57
+#: assets/src/components/TopMenu.jsx:62
 #: assets/src/screens/Elements.jsx:227
 msgid "Elements"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:70
+#: assets/src/components/TopMenu.jsx:75
 #: assets/src/screens/ResourceEdit.jsx:504
 msgid "Taxonomies"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:76
+#: assets/src/components/TopMenu.jsx:81
 msgid "All users"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:77
+#: assets/src/components/TopMenu.jsx:82
 #: assets/src/screens/UserEdit.jsx:203
 #: assets/src/screens/UserEdit.jsx:211
 #: assets/src/screens/Users.jsx:59
 msgid "New user"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:78
-#: assets/src/components/TopMenu.jsx:321
+#: assets/src/components/TopMenu.jsx:83
+#: assets/src/components/TopMenu.jsx:425
 #: assets/src/screens/UserEdit.jsx:213
 #: assets/src/screens/UserEdit.jsx:326
 msgid "Profile"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:79
+#: assets/src/components/TopMenu.jsx:84
 #: assets/src/screens/Dashboard.jsx:67
 #: assets/src/screens/Users.jsx:41
 #: assets/src/screens/Users.jsx:56
 msgid "Users"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:82
+#: assets/src/components/TopMenu.jsx:87
 #: assets/src/screens/Dashboard.jsx:69
 #: assets/src/screens/Themes.jsx:65
 #: assets/src/screens/Themes.jsx:76
 msgid "Themes"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:83
+#: assets/src/components/TopMenu.jsx:88
 #: assets/src/screens/Dashboard.jsx:68
 #: assets/src/screens/Plugins.jsx:128
 #: assets/src/screens/Plugins.jsx:139
 msgid "Plugins"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:84
+#: assets/src/components/TopMenu.jsx:89
 msgid "Customize (standard admin)"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:85
+#: assets/src/components/TopMenu.jsx:90
 msgid "Appearance & extensions"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:90
+#: assets/src/components/TopMenu.jsx:95
 #: assets/src/screens/Dashboard.jsx:70
 msgid "Settings"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:92
+#: assets/src/components/TopMenu.jsx:97
 msgctxt "settings section"
 msgid "General"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:93
+#: assets/src/components/TopMenu.jsx:98
 msgctxt "settings section"
 msgid "Writing"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:94
+#: assets/src/components/TopMenu.jsx:99
 msgctxt "settings section"
 msgid "Reading"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:95
+#: assets/src/components/TopMenu.jsx:100
 msgctxt "settings section"
 msgid "Discussion"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:96
+#: assets/src/components/TopMenu.jsx:101
 msgctxt "settings section"
 msgid "Media"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:97
+#: assets/src/components/TopMenu.jsx:102
 msgctxt "settings section"
 msgid "Permalinks"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:99
+#: assets/src/components/TopMenu.jsx:104
 msgid "Evo Manager settings"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:260
+#: assets/src/components/TopMenu.jsx:364
 #: assets/src/screens/Settings.jsx:307
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:261
+#: assets/src/components/TopMenu.jsx:365
 msgid "This switches to the standard WordPress admin. You can come back at any time from “Switch to Evo Manager” in the admin bar."
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:262
+#: assets/src/components/TopMenu.jsx:366
 #: assets/src/screens/Settings.jsx:307
 msgid "Switch"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:269
-#: assets/src/index.jsx:273
+#: assets/src/components/TopMenu.jsx:373
+#: assets/src/index.jsx:315
 msgid "Hide tree"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:269
-#: assets/src/index.jsx:273
+#: assets/src/components/TopMenu.jsx:373
+#: assets/src/index.jsx:315
 msgid "Show tree"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:269
+#: assets/src/components/TopMenu.jsx:373
 msgid "Toggle tree"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:287
+#: assets/src/components/TopMenu.jsx:391
 msgid "Menu"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:289
+#: assets/src/components/TopMenu.jsx:393
 msgid "Main menu"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:336
+#: assets/src/components/TopMenu.jsx:440
 msgid "Log out"
 msgstr ""
 
 #. translators: %s: slug
-#: assets/src/components/Tree.jsx:46
+#: assets/src/components/Tree.jsx:51
 #: assets/src/screens/ResourceEdit.jsx:490
 #, js-format
 msgid "Slug: %s"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:46
+#: assets/src/components/Tree.jsx:51
 msgid "(not set)"
 msgstr ""
 
 #. translators: %s: status
-#: assets/src/components/Tree.jsx:48
+#: assets/src/components/Tree.jsx:53
 #, js-format
 msgid "Status: %s"
 msgstr ""
 
 #. translators: %s: order number
-#: assets/src/components/Tree.jsx:50
+#: assets/src/components/Tree.jsx:55
 #, js-format
 msgid "Order: %s"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:51
+#: assets/src/components/Tree.jsx:56
 msgid "Protected by a password"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:52
+#: assets/src/components/Tree.jsx:57
 #: assets/src/screens/ResourceEdit.jsx:587
 #: assets/src/screens/ResourceList.jsx:329
 msgid "Front page"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:53
+#: assets/src/components/Tree.jsx:58
 #: assets/src/screens/ResourceEdit.jsx:588
 #: assets/src/screens/Settings.jsx:64
 msgid "Posts page"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:296
+#. translators: 1: title, 2: status
+#. translators: 1: display name, 2: username
+#: assets/src/components/Tree.jsx:69
+#: assets/src/screens/UserEdit.jsx:69
+#, js-format
+msgid "%1$s (%2$s)"
+msgstr ""
+
+#: assets/src/components/Tree.jsx:329
 msgid "Select content of the same type."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:309
+#: assets/src/components/Tree.jsx:342
 #: assets/src/screens/ResourceEdit.jsx:222
 msgid "(Root)"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:363
+#: assets/src/components/Tree.jsx:396
 msgid "Only content of the same type can be selected together. The selection was started again."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:423
-#: assets/src/components/Tree.jsx:520
+#: assets/src/components/Tree.jsx:456
+#: assets/src/components/Tree.jsx:553
 msgid "Child pages will be kept as they are."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:436
+#: assets/src/components/Tree.jsx:469
 msgid "Choose a destination: click the page to move under in the tree (click the heading to move to the top level)"
 msgstr ""
 
 #. translators: 1: page title, 2: reason
-#: assets/src/components/Tree.jsx:488
+#: assets/src/components/Tree.jsx:521
 #: assets/src/lib/content-actions.js:29
 #, js-format
 msgid "“%1$s” (%2$s)"
 msgstr ""
 
 #. translators: %s: page title
-#: assets/src/components/Tree.jsx:490
+#: assets/src/components/Tree.jsx:523
 #, js-format
 msgid "“%s” (no permission to edit)"
 msgstr ""
 
 #. translators: %d: number of child pages
-#: assets/src/components/Tree.jsx:493
+#: assets/src/components/Tree.jsx:526
 #, js-format
 msgid "%d child page that you cannot view"
 msgid_plural "%d child pages that you cannot view"
@@ -1190,13 +1317,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: page title, 2: list of child pages
-#: assets/src/components/Tree.jsx:498
+#: assets/src/components/Tree.jsx:531
 #, js-format
 msgid "“%1$s” was duplicated, but the following child pages could not be duplicated: %2$s"
 msgstr ""
 
 #. translators: used between list items, there is a space after the comma
-#: assets/src/components/Tree.jsx:501
+#: assets/src/components/Tree.jsx:534
 #: assets/src/lib/content-actions.js:31
 #: assets/src/screens/ResourceList.jsx:308
 #: assets/src/screens/UserEdit.jsx:13
@@ -1205,47 +1332,47 @@ msgid ", "
 msgstr ""
 
 #. translators: %s: page title
-#: assets/src/components/Tree.jsx:507
+#: assets/src/components/Tree.jsx:540
 #, js-format
 msgid "“%s” was duplicated (as a draft)."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:515
+#: assets/src/components/Tree.jsx:548
 msgid "Published."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:515
+#: assets/src/components/Tree.jsx:548
 msgid "Unpublished (changed to draft)."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:528
+#: assets/src/components/Tree.jsx:561
 msgid "Set as the front page."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:545
-#: assets/src/components/Tree.jsx:616
+#: assets/src/components/Tree.jsx:578
+#: assets/src/components/Tree.jsx:649
 msgid "Empty trash"
 msgstr ""
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:547
+#: assets/src/components/Tree.jsx:580
 #, js-format
 msgid "Everything in the trash for %s will be permanently deleted. This action cannot be undone."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:548
+#: assets/src/components/Tree.jsx:581
 msgid "Empty"
 msgstr ""
 
 #. translators: %d: number of items
-#: assets/src/components/Tree.jsx:554
+#: assets/src/components/Tree.jsx:587
 #, js-format
 msgid "%d item was deleted."
 msgid_plural "%d items were deleted."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/components/Tree.jsx:571
+#: assets/src/components/Tree.jsx:604
 #: assets/src/screens/Elements.jsx:296
 #: assets/src/screens/Elements.jsx:359
 #: assets/src/screens/Elements.jsx:400
@@ -1255,39 +1382,39 @@ msgstr[1] ""
 msgid "Edit"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:575
+#: assets/src/components/Tree.jsx:608
 msgctxt "remove the item from the selection in the tree"
 msgid "Deselect"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:575
+#: assets/src/components/Tree.jsx:608
 msgctxt "add the item to the selection in the tree"
 msgid "Select"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:580
+#: assets/src/components/Tree.jsx:613
 msgid "List child pages"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:583
+#: assets/src/components/Tree.jsx:616
 #: assets/src/screens/ResourceEdit.jsx:559
 msgid "Duplicate"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:584
+#: assets/src/components/Tree.jsx:617
 msgid "Duplicate including child pages"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:587
+#: assets/src/components/Tree.jsx:620
 msgid "Unpublish (back to draft)"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:589
+#: assets/src/components/Tree.jsx:622
 #: assets/src/screens/ResourceEdit.jsx:534
 msgid "Publish"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:591
+#: assets/src/components/Tree.jsx:624
 #: assets/src/lib/content-actions.js:163
 #: assets/src/lib/content-actions.js:170
 #: assets/src/lib/content-actions.js:199
@@ -1295,23 +1422,23 @@ msgstr ""
 msgid "Move to trash"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:593
+#: assets/src/components/Tree.jsx:626
 msgid "View on site"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:595
+#: assets/src/components/Tree.jsx:628
 msgid "Set as front page"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:597
+#: assets/src/components/Tree.jsx:630
 msgid "Reload children"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:599
+#: assets/src/components/Tree.jsx:632
 msgid "Restore from trash"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:600
+#: assets/src/components/Tree.jsx:633
 #: assets/src/lib/content-actions.js:258
 #: assets/src/lib/content-actions.js:261
 #: assets/src/screens/Media.jsx:100
@@ -1320,28 +1447,32 @@ msgstr ""
 msgid "Delete permanently"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:609
+#: assets/src/components/Tree.jsx:642
 #: assets/src/screens/ResourceEdit.jsx:551
 #: assets/src/screens/ResourceList.jsx:186
 msgid "Create new"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:610
+#: assets/src/components/Tree.jsx:643
 msgid "Show list"
 msgstr ""
 
 #. translators: %s: number of items in the trash
-#: assets/src/components/Tree.jsx:616
+#: assets/src/components/Tree.jsx:649
 #, js-format
 msgid "Empty trash (%s)"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:682
+#: assets/src/components/Tree.jsx:818
+msgid "You do not have permission to move this to the trash."
+msgstr ""
+
+#: assets/src/components/Tree.jsx:971
 msgid "(None)"
 msgstr ""
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:691
+#: assets/src/components/Tree.jsx:980
 #, js-format
 msgid "Show %d more item"
 msgid_plural "Show %d more items"
@@ -1349,7 +1480,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:693
+#: assets/src/components/Tree.jsx:982
 #, js-format
 msgid "Show more (%d item remaining)"
 msgid_plural "Show more (%d items remaining)"
@@ -1357,118 +1488,118 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: total number of items
-#: assets/src/components/Tree.jsx:696
+#: assets/src/components/Tree.jsx:985
 #, js-format
 msgid "View as a list (%d item in total)"
 msgid_plural "View as a list (%d items in total)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/components/Tree.jsx:731
-#: assets/src/components/Tree.jsx:794
+#: assets/src/components/Tree.jsx:1032
+#: assets/src/components/Tree.jsx:1107
 msgid "Collapse"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:731
-#: assets/src/components/Tree.jsx:794
+#: assets/src/components/Tree.jsx:1032
+#: assets/src/components/Tree.jsx:1107
 msgid "Expand"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:748
+#: assets/src/components/Tree.jsx:1050
 #: assets/src/screens/ResourceEdit.jsx:476
 msgid "Draft"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:749
+#: assets/src/components/Tree.jsx:1051
 #: assets/src/screens/ResourceEdit.jsx:477
 msgid "Pending review"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:750
+#: assets/src/components/Tree.jsx:1052
 msgid "Scheduled"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:751
+#: assets/src/components/Tree.jsx:1053
 msgid "Private"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:752
+#: assets/src/components/Tree.jsx:1054
 #: assets/src/screens/ResourceEdit.jsx:586
 #: assets/src/screens/ResourceList.jsx:341
 msgid "Password protected"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:753
+#: assets/src/components/Tree.jsx:1055
 #: assets/src/screens/ResourceEdit.jsx:737
 msgid "Sticky"
 msgstr ""
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:782
+#: assets/src/components/Tree.jsx:1095
 #, js-format
 msgid "%s (drop here to move to the top level)"
 msgstr ""
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:784
+#: assets/src/components/Tree.jsx:1097
 #, js-format
 msgid "%s (click to show the list)"
 msgstr ""
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:824
+#: assets/src/components/Tree.jsx:1137
 #, js-format
 msgid "Create new %s"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:828
+#: assets/src/components/Tree.jsx:1141
 msgid "Tree actions"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:840
+#: assets/src/components/Tree.jsx:1153
 msgid "Reload tree"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:843
+#: assets/src/components/Tree.jsx:1156
 msgid "Show items in the trash"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:846
-#: assets/src/components/Tree.jsx:847
+#: assets/src/components/Tree.jsx:1159
+#: assets/src/components/Tree.jsx:1160
 #: assets/src/screens/ResourceEdit.jsx:646
 #: assets/src/screens/ResourceList.jsx:291
 msgid "Order"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:848
+#: assets/src/components/Tree.jsx:1161
 #: assets/src/screens/Media.jsx:173
 #: assets/src/screens/ResourceEdit.jsx:608
 #: assets/src/screens/ResourceList.jsx:289
 msgid "Title"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:849
+#: assets/src/components/Tree.jsx:1162
 msgid "Publish date"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:850
+#: assets/src/components/Tree.jsx:1163
 msgid "Modified date"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:856
+#: assets/src/components/Tree.jsx:1169
 msgid "Search by title or ID"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:856
+#: assets/src/components/Tree.jsx:1169
 msgid "Search content"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:859
+#: assets/src/components/Tree.jsx:1172
 msgid "Bulk actions"
 msgstr ""
 
 #. translators: %d: number of selected items
-#: assets/src/components/Tree.jsx:862
+#: assets/src/components/Tree.jsx:1175
 #: assets/src/screens/ResourceList.jsx:246
 #, js-format
 msgid "%d item selected"
@@ -1476,55 +1607,55 @@ msgid_plural "%d items selected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/components/Tree.jsx:865
+#: assets/src/components/Tree.jsx:1178
 #: assets/src/screens/ResourceList.jsx:272
 msgid "Clear selection"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:872
+#: assets/src/components/Tree.jsx:1185
 #: assets/src/screens/ResourceList.jsx:260
 msgctxt "bulk action"
 msgid "Publish"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:877
+#: assets/src/components/Tree.jsx:1190
 #: assets/src/screens/ResourceList.jsx:264
 msgid "Move to draft"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:882
+#: assets/src/components/Tree.jsx:1195
 #: assets/src/screens/ResourceList.jsx:267
 msgctxt "bulk action"
 msgid "Move to trash"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:889
+#: assets/src/components/Tree.jsx:1202
 msgid "This type of content has no parent and child structure, so it cannot be moved."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:893
+#: assets/src/components/Tree.jsx:1206
 msgid "Move to…"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:901
+#: assets/src/components/Tree.jsx:1214
 msgid "Click an item in the tree to select it"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:903
+#: assets/src/components/Tree.jsx:1216
 msgctxt "picking in the tree"
 msgid "Cancel"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:908
+#: assets/src/components/Tree.jsx:1221
 msgid "Search results"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:909
+#: assets/src/components/Tree.jsx:1222
 msgid "No matches"
 msgstr ""
 
-#: assets/src/components/Tree.jsx:927
-#: assets/src/index.jsx:255
+#: assets/src/components/Tree.jsx:1249
+#: assets/src/index.jsx:297
 msgid "Content tree"
 msgstr ""
 
@@ -1558,11 +1689,11 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: assets/src/components/ui.jsx:284
+#: assets/src/components/ui.jsx:309
 msgid "Confirm"
 msgstr ""
 
-#: assets/src/components/ui.jsx:288
+#: assets/src/components/ui.jsx:313
 #: assets/src/screens/Elements.jsx:76
 #: assets/src/screens/ResourceEdit.jsx:579
 #: assets/src/screens/Terms.jsx:217
@@ -1570,15 +1701,15 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: assets/src/index.jsx:93
+#: assets/src/index.jsx:95
 msgid "You have unsaved changes. Discard them and leave?"
 msgstr ""
 
-#: assets/src/index.jsx:265
+#: assets/src/index.jsx:307
 msgid "Resize the tree"
 msgstr ""
 
-#: assets/src/index.jsx:266
+#: assets/src/index.jsx:308
 msgid "Drag to resize, double-click to restore the width, click to collapse"
 msgstr ""
 
@@ -3251,12 +3382,6 @@ msgstr ""
 #: assets/src/screens/UserEdit.jsx:58
 #, js-format
 msgid "User “%s” was deleted."
-msgstr ""
-
-#. translators: 1: display name, 2: username
-#: assets/src/screens/UserEdit.jsx:69
-#, js-format
-msgid "%1$s (%2$s)"
 msgstr ""
 
 #: assets/src/screens/UserEdit.jsx:74
