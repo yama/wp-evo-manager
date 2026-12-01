@@ -193,9 +193,18 @@ class Rest_System {
 		$theme    = wp_get_theme();
 		$comments = wp_count_comments();
 
+		$unpublishing = array();
+		foreach ( Unpublish::upcoming( $types ) as $p ) {
+			if ( current_user_can( 'edit_post', $p->ID ) ) {
+				$unpublishing[] = Rest_Tree::node( $p );
+			}
+		}
+
 		return rest_ensure_response( array(
 			'recent'    => $q( array( 'orderby' => 'modified', 'order' => 'DESC', 'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private' ) ) ),
 			'scheduled' => $q( array( 'orderby' => 'date', 'order' => 'ASC', 'post_status' => 'future' ) ),
+			// 公開終了を待っているコンテンツ（日時の早い順。各項目の unpublish がその日時）
+			'unpublishing' => $unpublishing,
 			'drafts'    => $q( array( 'orderby' => 'modified', 'order' => 'DESC', 'post_status' => array( 'draft', 'pending' ), 'author' => get_current_user_id() ) ),
 			'counts'    => $counts,
 			'comments'  => array( 'moderated' => (int) $comments->moderated, 'approved' => (int) $comments->approved ),
