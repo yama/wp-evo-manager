@@ -180,6 +180,7 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
     created.push(r.id, ...copies.map((x) => x.id));
     expect(r.partial).toBe(false);
     expect(r.failed).toEqual([]);
+    expect(r.skipped_hidden).toBe(0);
     expect(copies).toHaveLength(1);
   });
 });

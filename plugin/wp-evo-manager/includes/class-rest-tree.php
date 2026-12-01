@@ -473,7 +473,11 @@ class Rest_Tree {
 		// 途中の 1 行が失敗して並びが中途半端にならないよう、まとめて適用し、失敗したらすべて取り消す。
 		global $wpdb;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery
-		$wpdb->query( 'START TRANSACTION' );
+		// query() は失敗すると false を返す（成功時の 0 と区別するため === で判定する）
+		if ( $changed && false === $wpdb->query( 'START TRANSACTION' ) ) {
+			// 何も変更していない
+			return new \WP_Error( 'wpem_move_failed', '並び順を保存できませんでした（データベースの処理を開始できません）。', array( 'status' => 500 ) );
+		}
 		foreach ( $changed as $id => $data ) {
 			$cols = array( 'menu_order' => (int) $data['menu_order'] );
 			if ( isset( $data['post_parent'] ) ) {
@@ -484,7 +488,14 @@ class Rest_Tree {
 				return new \WP_Error( 'wpem_move_failed', '並び順を保存できませんでした。変更は取り消しました。', array( 'status' => 500 ) );
 			}
 		}
-		$wpdb->query( 'COMMIT' );
+		if ( $changed && false === $wpdb->query( 'COMMIT' ) ) {
+			// 確定できなかった（MySQL では確定に失敗したトランザクションは反映されない）。念のため取り消しを送る
+			$wpdb->query( 'ROLLBACK' );
+			foreach ( array_keys( $changed ) as $id ) {
+				clean_post_cache( $id );
+			}
+			return new \WP_Error( 'wpem_move_failed', '並び順を保存できませんでした。変更は取り消しました。', array( 'status' => 500 ) );
+		}
 		// phpcs:enable
 		foreach ( array_keys( $changed ) as $id ) {
 			clean_post_cache( $id );
@@ -558,16 +569,19 @@ class Rest_Tree {
 		}
 		$failed  = array();
 		$skipped = array();
+		$hidden  = 0;
 		if ( $req['children'] ) {
-			self::copy_children( $src->ID, $new, $failed, $skipped );
+			self::copy_children( $src->ID, $new, $failed, $skipped, $hidden );
 		}
-		// 子の一部を複製できなかったときは、その枝を返す（作成済みの下書きは残す。画面で一部だけ複製されたことを知らせる）
+		// 子の一部を複製できなかったときは、その枝を返す（作成済みの下書きは残す。画面で一部だけ複製されたことを知らせる）。
+		// 閲覧できない子は、タイトルを出さずに件数だけを返す
 		return rest_ensure_response( array(
-			'id'      => $new,
-			'node'    => self::node( get_post( $new ) ),
-			'partial' => (bool) ( $failed || $skipped ),
-			'failed'  => $failed,
-			'skipped' => $skipped,
+			'id'             => $new,
+			'node'           => self::node( get_post( $new ) ),
+			'partial'        => (bool) ( $failed || $skipped || $hidden ),
+			'failed'         => $failed,
+			'skipped'        => $skipped,
+			'skipped_hidden' => $hidden,
 		) );
 	}
 
@@ -578,8 +592,9 @@ class Rest_Tree {
 	 * @param int   $new_parent 複製先の親。
 	 * @param array $failed     複製に失敗した子（タイトルと理由）を追加する。
 	 * @param array $skipped    権限がなく複製しなかった子（タイトル）を追加する。
+	 * @param int   $hidden     権限がなく複製しなかった子のうち、閲覧もできないもの（タイトルは返さない）の数。
 	 */
-	private static function copy_children( $src_parent, $new_parent, &$failed, &$skipped ) {
+	private static function copy_children( $src_parent, $new_parent, &$failed, &$skipped, &$hidden ) {
 		$children = get_children( array(
 			'post_parent' => $src_parent,
 			'post_type'   => get_post_type( $src_parent ),
@@ -587,7 +602,12 @@ class Rest_Tree {
 		) );
 		foreach ( $children as $child ) {
 			if ( ! current_user_can( 'edit_post', $child->ID ) ) {
-				$skipped[] = $child->post_title;
+				// 他人の下書き・非公開のページなど、閲覧できないもののタイトルは知らせない（件数だけ）
+				if ( current_user_can( 'read_post', $child->ID ) ) {
+					$skipped[] = $child->post_title;
+				} else {
+					++$hidden;
+				}
 				continue;
 			}
 			$id = self::copy_post( $child, $new_parent, $child->post_title, (int) $child->menu_order );
@@ -596,7 +616,7 @@ class Rest_Tree {
 				$failed[] = array( 'title' => $child->post_title, 'message' => $id->get_error_message() );
 				continue;
 			}
-			self::copy_children( $child->ID, $id, $failed, $skipped );
+			self::copy_children( $child->ID, $id, $failed, $skipped, $hidden );
 		}
 	}
 

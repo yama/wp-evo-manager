@@ -334,7 +334,12 @@ export default function Tree() {
           const r = await api({ path: '/wpem/v1/tree/duplicate', method: 'POST', data: { id: node.id, children: kind === 'duplicate-tree' } });
           if (r.partial) {
             // 子の一部を複製できなかった（作成できた分は下書きとして残っている）
-            const lost = [...(r.failed || []).map((f) => `「${f.title}」（${f.message}）`), ...(r.skipped || []).map((title) => `「${title}」（編集する権限がない）`)];
+            const lost = [
+              ...(r.failed || []).map((f) => `「${f.title}」（${f.message}）`),
+              ...(r.skipped || []).map((title) => `「${title}」（編集する権限がない）`),
+              // 閲覧できない子ページはタイトルを出さない
+              ...(r.skipped_hidden ? [`閲覧できない子ページ ${r.skipped_hidden} 件`] : []),
+            ];
             app.toast(`「${node.title}」を複製しましたが、次の子ページは複製できませんでした: ${lost.join('、')}`, 'error');
           } else {
             app.toast(`「${node.title}」を複製しました（下書き）。`, 'success');
