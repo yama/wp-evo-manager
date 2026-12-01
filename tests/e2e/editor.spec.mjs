@@ -135,3 +135,65 @@ test.describe('リソース編集', () => {
     await expect(page.locator('#wpem-title')).toHaveValue('会社案内（未保存）');
   });
 });
+
+test.describe('本文エディタの種類の記録', () => {
+  const created = [];
+  test.afterEach(async ({ page }) => {
+    await deletePages(page, created.splice(0));
+  });
+  const activeMode = (page) => page.locator('.wpem-editor-switch label.is-active');
+  const record = (page) => page.evaluate(() => JSON.parse(window.localStorage.getItem('wpem.editor') || 'null'));
+  const setStorage = (page, items) =>
+    page.evaluate((entries) => {
+      window.localStorage.clear();
+      Object.entries(entries).forEach(([k, v]) => window.localStorage.setItem(k, v));
+    }, items);
+
+  test('以前の形式の記録（wpem.editor.default など）を引き継ぐ', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('HTML'), { content: '<p>本文</p>' });
+    created.push(p.id);
+    await setStorage(page, { 'wpem.editor.default': 'html' });
+    await openManager(page, `resource/${p.id}`);
+    await expect(activeMode(page)).toContainText('HTML 直接編集');
+    // 新しい形式に移し、以前のキーは消える
+    expect((await record(page)).default).toBe('html');
+    expect(await page.evaluate(() => window.localStorage.getItem('wpem.editor.default'))).toBeNull();
+  });
+
+  test('保存しても既定のエディタは変わらない（ブロックの本文を HTML で開いて保存しても）', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('HTML'), { content: '<!-- wp:paragraph -->\n<p>ブロック</p>\n<!-- /wp:paragraph -->' });
+    created.push(p.id);
+    await setStorage(page, {});
+    await openManager(page, `resource/${p.id}`);
+    await expect(activeMode(page)).toContainText('HTML 直接編集');
+    await page.locator('#wpem-title').fill(`${p.title.raw} 改`);
+    await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    expect((await record(page)).default).toBe('rich');
+    await openManager(page, 'new/page');
+    await expect(activeMode(page)).toContainText('リッチテキスト');
+  });
+
+  test('上限を超えたら、最近使ったものではなく最も古い記録から消す', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('HTML'), { content: '<p>本文</p>' });
+    const q = await createPage(page, unique('HTML'), { content: '<p>本文</p>' });
+    created.push(p.id, q.id);
+    // 200 件の記録。p は最近使ったもの（最後）で、ID は他より小さい
+    const posts = [...Array.from({ length: 199 }, (_, i) => [900001 + i, 'rich']), [p.id, 'html']];
+    await setStorage(page, { 'wpem.editor': JSON.stringify({ default: 'rich', posts }) });
+    // q を保存して記録を 1 件増やす
+    await openManager(page, `resource/${q.id}`);
+    await page.locator('#wpem-title').fill(`${q.title.raw} 改`);
+    await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    const ids = (await record(page)).posts.map(([id]) => id);
+    expect(ids).toHaveLength(200);
+    expect(ids).toContain(p.id);
+    expect(ids).not.toContain(900001);
+    await openManager(page, `resource/${p.id}`);
+    await expect(activeMode(page)).toContainText('HTML 直接編集');
+  });
+});

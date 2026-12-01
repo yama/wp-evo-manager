@@ -612,7 +612,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               apiRef={editorApi}
               onModeChange={(m) => {
                 setEditorMode(m);
-                rememberEditorMode(res.id, m);
+                rememberEditorMode(res.id, m, { asDefault: true });
               }}
             />
           </div>

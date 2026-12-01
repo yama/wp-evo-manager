@@ -53,7 +53,8 @@ test.describe('見た目の比較', () => {
   });
 
   test('ホーム', async ({ page }) => {
-    await show(page, '', '.wpem-screen-title');
+    // 見出しはデータの取得より先に出るため、取得後に描かれる本体を待つ
+    await show(page, '', '.wpem-dash-grid');
     await expect(page).toHaveScreenshot('home.png', { ...OPTIONS, mask: volatile(page) });
   });
 
@@ -81,7 +82,8 @@ test.describe('見た目の比較', () => {
   });
 
   test('メディア', async ({ page }) => {
-    await show(page, 'media', '.wpem-screen-title');
+    // 一覧は取得後に描かれる（メディアがなければ「ありません」の案内）
+    await show(page, 'media', '.wpem-media-grid, .wpem-empty');
     await expect(page).toHaveScreenshot('media.png', { ...OPTIONS, mask: volatile(page) });
   });
 
