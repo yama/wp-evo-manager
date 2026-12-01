@@ -3,9 +3,21 @@
  * iframe 内では管理メニューと管理バーを隠す（class-mode.php の print_embed_support）。
  */
 import { boot } from '../lib/api';
+import { useApp } from '../lib/app-context';
 import { Button, Icon, EmptyState } from '../components/ui';
 
-const { useRef, useState } = window.wp.element;
+const { useEffect, useRef, useState } = window.wp.element;
+
+/** 標準の編集画面（post.php?post=ID&action=edit）なら、その投稿 ID。 */
+function editedPostId(url) {
+  try {
+    const u = new URL(url, window.location.href);
+    if (!/\/post\.php$/.test(u.pathname) || u.searchParams.get('action') !== 'edit') return 0;
+    return parseInt(u.searchParams.get('post'), 10) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
 
 function isAdminUrl(url) {
   try {
@@ -18,10 +30,19 @@ function isAdminUrl(url) {
 }
 
 export default function Classic({ url, title }) {
+  const app = useApp();
   const ref = useRef(null);
   const [current, setCurrent] = useState(url);
   const [docTitle, setDocTitle] = useState(title || '');
   const [loading, setLoading] = useState(true);
+
+  // 標準の編集画面（WooCommerce の商品など）を開いているときは、ツリーでその投稿まで開いて選択する。
+  // iframe 内で保存して新しい ID に移った場合も追従する。
+  const postId = editedPostId(current);
+  useEffect(() => {
+    app.setCurrent(postId ? { id: postId, type: null } : null);
+    if (postId) app.revealInTree(postId);
+  }, [postId]);
 
   if (!url || !isAdminUrl(url)) return <EmptyState icon="warning">管理画面以外の URL は開けません。</EmptyState>;
 

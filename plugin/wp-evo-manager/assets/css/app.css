@@ -481,6 +481,31 @@ body.wpem-resizing iframe {
   width: 16px;
   height: 16px;
 }
+/* 開閉の三角は回転させる */
+#wpem-root .wpem-node__toggle .wpem-node__arrow {
+  transition: transform 0.2s ease;
+}
+#wpem-root .wpem-node__toggle .wpem-node__arrow.is-open {
+  transform: rotate(90deg);
+}
+/* 子の一覧の開閉: 高さを 0 ⇔ 中身の高さで伸び縮みさせる（Tree.jsx の TreeCollapse） */
+.wpem-tree__collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.2s ease, opacity 0.2s ease;
+}
+.wpem-tree__collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.wpem-tree__collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.wpem-tree__collapse.is-settled > .wpem-tree__collapse-inner {
+  overflow: visible;
+}
 .wpem-node__toggle.is-leaf {
   cursor: default;
 }

@@ -128,3 +128,35 @@ test.describe('リソースツリー', () => {
     await expect(page.locator('#wpem-title')).toHaveValue('沿革');
   });
 });
+
+test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
+  const item = (page, title) => page.locator('.wpem-tree li[role=treeitem]', { has: page.locator('> .wpem-node .wpem-node__title', { hasText: new RegExp(`^${title}$`) }) }).first();
+
+  test('別のノードを開くと、その祖先以外で開いていた枝を閉じる', async ({ page }) => {
+    await openManager(page);
+    await ensurePagesExpanded(page);
+    await item(page, '会社案内').locator('> .wpem-node .wpem-node__toggle').click();
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
+    await item(page, 'サービス').locator('> .wpem-node .wpem-node__toggle').click();
+    await expect(item(page, 'サービス')).toHaveAttribute('aria-expanded', 'true');
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'false');
+    // 祖先（固定ページの見出し）は開いたまま。閉じた枝の子はアニメーションのあと外れる
+    await expect(page.locator('.wpem-tree__root', { hasText: '固定ページ' }).first()).toHaveAttribute('aria-expanded', 'true');
+    await expect(item(page, '会社案内').locator('.wpem-tree__group')).toHaveCount(0);
+  });
+
+  test('標準の編集画面（商品など）の URL を直接開くと、ツリーでその投稿まで開いて選択する', async ({ page }) => {
+    await openManager(page);
+    const types = await page.evaluate(() => (window.wpemBoot || {}).postTypes || []);
+    test.skip(!types.some((t) => t.name === 'product'), 'WooCommerce が入っていない');
+    const r = await rest(page, { path: '/wpem/v1/tree/children?post_type=product&parent=0' });
+    test.skip(!r.nodes.length, '商品がない');
+    const id = r.nodes[r.nodes.length - 1].id;
+    const url = encodeURIComponent(`${new URL(page.url()).origin}/wp-admin/post.php?post=${id}&action=edit`);
+    await page.goto('about:blank');
+    await page.goto(`/wp-admin/admin.php?page=wp-evo-manager#/classic?url=${url}&title=Product`);
+    await expect(page.locator(`.wpem-tree [data-node-id="${id}"]`)).toHaveClass(/is-selected/);
+    // ほかの枝は閉じている
+    await expect(page.locator('.wpem-tree__root', { hasText: '固定ページ' }).first()).toHaveAttribute('aria-expanded', 'false');
+  });
+});

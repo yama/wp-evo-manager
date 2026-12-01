@@ -36,9 +36,9 @@ export default function Router({ route }) {
   const app = useApp();
   const { name, parts, query } = route;
 
-  // リソース以外の画面ではツリーの選択を解除
+  // 編集画面以外ではツリーの選択を解除（標準画面の iframe は、開いている投稿に合わせて Classic.jsx が決める）
   useEffect(() => {
-    if (name !== 'resource') app.setCurrent(null);
+    if (name !== 'resource' && name !== 'classic') app.setCurrent(null);
     app.setDirty(false);
     const main = document.getElementById('wpem-main');
     if (main) main.scrollTop = 0;

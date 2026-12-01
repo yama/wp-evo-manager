@@ -57,6 +57,45 @@ function nodeTooltip(node) {
     .join('\n');
 }
 
+/**
+ * 子の一覧の開閉アニメーション（MODX 1.3 のツリーにならう）。
+ * 高さを 0 から中身の高さまで伸び縮みさせる（grid-template-rows: 0fr ⇔ 1fr）。閉じるときは縮み終わってから中身を外す。
+ * 最初から開いている枝（前回の展開状態）は、アニメーションせずにそのまま表示する。
+ */
+const COLLAPSE_MS = 200;
+function TreeCollapse({ open, children }) {
+  const [mounted, setMounted] = useState(open);
+  const [shown, setShown] = useState(open);
+  const [settled, setSettled] = useState(open);
+  useEffect(() => {
+    let raf = 0;
+    let timer = 0;
+    if (open) {
+      setMounted(true);
+      // 閉じた状態で一度描いてから開く（そうしないと伸びるアニメーションにならない）
+      raf = window.requestAnimationFrame(() => {
+        raf = window.requestAnimationFrame(() => setShown(true));
+      });
+      timer = window.setTimeout(() => setSettled(true), COLLAPSE_MS + 50);
+    } else {
+      setSettled(false);
+      setShown(false);
+      timer = window.setTimeout(() => setMounted(false), COLLAPSE_MS);
+    }
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [open]);
+  if (!mounted) return null;
+  // 開ききったら overflow を戻す（ドラッグ＆ドロップの挿入線などがはみ出せるように）
+  return (
+    <div className={`wpem-tree__collapse ${shown ? 'is-open' : ''} ${settled ? 'is-settled' : ''}`}>
+      <div className="wpem-tree__collapse-inner">{children}</div>
+    </div>
+  );
+}
+
 export default function Tree() {
   const app = useApp();
   const types = boot.postTypes || [];
@@ -149,10 +188,36 @@ export default function Tree() {
     });
   };
 
+  /** そのノードの祖先（見出しを含む）の展開キー。読み込み済みの子の一覧をたどって求める。 */
+  const ancestorKeys = (type, id) => {
+    const keys = [keyOf(type, 0)];
+    const c = cacheRef.current;
+    let cur = id;
+    for (let guard = 0; cur && guard < 100; guard++) {
+      const holder = Object.keys(c).find((k) => k.startsWith(`${type}:`) && c[k].nodes.some((n) => n.id === cur));
+      if (!holder) break;
+      const parent = parseInt(holder.split(':')[1], 10) || 0;
+      if (!parent) break;
+      keys.push(holder);
+      cur = parent;
+    }
+    return keys;
+  };
+
   const toggle = (type, id) => {
     const key = keyOf(type, id);
     const on = !expanded.has(key);
-    setExpand(key, on);
+    if (on) {
+      // 開きっぱなしにしない（MODX 1.3 にならう）: 別のノードを開いたら、その祖先以外で開いていた枝は閉じる
+      const keep = new Set([...ancestorKeys(type, id), key]);
+      setExpanded(() => {
+        const n = new Set(keep);
+        saveExpanded(n);
+        return n;
+      });
+    } else {
+      setExpand(key, false);
+    }
     if (on && !cache[key]) load(type, id);
   };
 
@@ -174,9 +239,9 @@ export default function Tree() {
             const t = types.find((x) => x.name === r.type);
             if (!t) return;
             const chain = t.hierarchical ? [0, ...r.ancestors] : [0];
-            setExpanded((s) => {
-              const n = new Set(s);
-              chain.forEach((p) => n.add(keyOf(r.type, p)));
+            // 開きっぱなしにしない: 対象までの枝だけを開き、ほかに開いていた枝は閉じる（ノードを開いたときと同じ）
+            setExpanded(() => {
+              const n = new Set(chain.map((p) => keyOf(r.type, p)));
               saveExpanded(n);
               return n;
             });
@@ -503,7 +568,7 @@ export default function Tree() {
         >
           {hasChildren ? (
             <button type="button" className="wpem-node__toggle" onClick={() => toggle(t.name, node.id)} aria-label={isOpen ? '折りたたむ' : '展開する'}>
-              <Icon name={isOpen ? 'arrow-down' : 'arrow-right'} />
+              <Icon name="arrow-right" className={`wpem-node__arrow ${isOpen ? 'is-open' : ''}`} />
             </button>
           ) : (
             <span className="wpem-node__toggle is-leaf" />
@@ -520,10 +585,12 @@ export default function Tree() {
             {node.sticky && <Icon name="sticky" className="wpem-node__flag" title="先頭に固定" />}
           </button>
         </div>
-        {hasChildren && isOpen && (
-          <ul role="group" className="wpem-tree__group">
-            {renderNodes(t, node.id, depth + 1)}
-          </ul>
+        {hasChildren && (
+          <TreeCollapse open={isOpen}>
+            <ul role="group" className="wpem-tree__group">
+              {renderNodes(t, node.id, depth + 1)}
+            </ul>
+          </TreeCollapse>
         )}
       </li>
     );
@@ -550,7 +617,7 @@ export default function Tree() {
           }}
         >
           <button type="button" className="wpem-node__toggle" onClick={() => toggle(t.name, 0)} aria-label={isOpen ? '折りたたむ' : '展開する'}>
-            <Icon name={isOpen ? 'arrow-down' : 'arrow-right'} />
+            <Icon name="arrow-right" className={`wpem-node__arrow ${isOpen ? 'is-open' : ''}`} />
           </button>
           <button type="button" className="wpem-node__label" onClick={() => openRoot(t)}>
             <Icon name={t.icon} className="wpem-node__icon" />
@@ -558,11 +625,11 @@ export default function Tree() {
             {c && c.loaded && <span className="wpem-node__count">{c.total}</span>}
           </button>
         </div>
-        {isOpen && (
+        <TreeCollapse open={isOpen}>
           <ul role="group" className="wpem-tree__group">
             {renderNodes(t, 0, 1)}
           </ul>
-        )}
+        </TreeCollapse>
       </li>
     );
   };
