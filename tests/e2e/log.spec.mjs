@@ -180,6 +180,26 @@ test.describe('操作の記録', () => {
     await expect(page.locator('.wpem-menu__drop a', { hasText: '操作の記録' })).toHaveAttribute('href', '#/log');
   });
 
+  test('2 ページ目以降から項目の履歴を開くと、その履歴を 1 ページ目から表示する', async ({ page }) => {
+    await openManager(page);
+    // 記録を 2 ページ（1 ページ 30 件）以上にする（作成と公開で 1 件につき 2 件）
+    for (let i = 0; i < 16; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      const p = await createPage(page, unique('Log'));
+      created.push(p.id);
+    }
+    await openManager(page, 'log?page=2');
+    const rows = page.locator('.wpem-log-table tbody tr');
+    await expect(rows.first()).toBeVisible();
+    const link = rows.locator('.wpem-log-history').first();
+    const target = await link.getAttribute('href');
+    await link.click();
+    // 履歴へ移ると、ページ番号は URL から消え、その項目の記録が表示される
+    await expect(page).toHaveURL(new RegExp(`${target.replace('?', '\\?')}$`));
+    await expect(rows.first()).toBeVisible();
+    await expect(page.locator('.wpem-empty')).toHaveCount(0);
+  });
+
   test('ホームに「自分が最近編集したもの」を表示する', async ({ page }) => {
     await openManager(page);
     const title = unique('Log');
