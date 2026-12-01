@@ -69,6 +69,21 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
   if (apiRef) {
     apiRef.current = {
       isDirty: () => !isEmptyDraft(draftRef.current),
+      /**
+       * 項目の定義と値を読み直す（本体の保存のあと。ページテンプレート・親・分類などで、当てはまる ACF のフィールドグループが変わるため）。
+       * 入力中の値は残す。当てはまらなくなった ACF の項目の入力は捨てる（保存しても受け付けられないため）
+       */
+      reload: async () => {
+        const r = await api(`/wpem/v1/fields/${postId}`);
+        const keys = {};
+        r.groups.forEach((g) => g.fields.forEach((f) => (keys[`${g.source}:${f.key || f.name}`] = true)));
+        const cur = draftRef.current;
+        const acf = {};
+        Object.keys(cur.acf).forEach((k) => keys[`acf:${k}`] && (acf[k] = cur.acf[k]));
+        setData(r);
+        setDraft({ ...cur, acf });
+        if (onLoaded) onLoaded(r.groups.length > 0 || r.custom.supported);
+      },
       /** 変更した項目を保存する。戻り値: { ok: 項目ごとのエラーがない, dirty: 未保存の入力が残っている }。通信の失敗は例外 */
       save: async () => {
         const sent = draftRef.current;
@@ -112,11 +127,20 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
           if (errs.rows[mid] || !(mid in sent.rows) || !same(cur.rows[mid], sent.rows[mid])) next.rows[mid] = cur.rows[mid];
         });
         next.deleted = cur.deleted.filter((mid) => !sent.deleted.includes(mid) || deleteFailed.includes(mid));
+        // 追加できた行は、サーバーが返した meta_id の行になる。送信後にさらに編集していたら、その行の更新として残す
+        // （追加行のまま残すと、次の保存でもう一度追加して重複する）
+        const addedId = {};
+        (r.added || []).forEach((a) => {
+          if (sentAdded[a.index]) addedId[sentAdded[a.index].tmp] = a.meta_id;
+        });
         next.added = cur.added.filter((a) => {
           const s = sent.added.find((x) => x.tmp === a.tmp);
           if (!s) return true;
-          if (errs.added[a.tmp] || !same(a, s)) return true;
-          return false;
+          if (addedId[a.tmp]) {
+            if (!same(a, s)) next.rows[addedId[a.tmp]] = { key: a.key, value: a.value };
+            return false;
+          }
+          return !!errs.added[a.tmp] || !same(a, s);
         });
         setData(r);
         setErrors(errs);

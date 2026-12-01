@@ -56,6 +56,21 @@ add_action( 'acf/init', function () {
 		),
 	) );
 
+	// 下書きの固定ページだけに当てはまるグループ（本体の保存で当てはまるグループが変わったときに、タブが追従するかの確認用）
+	acf_add_local_field_group( array(
+		'key'      => 'group_wpemdev_draft',
+		'title'    => '下書きのときの項目',
+		'location' => array(
+			array(
+				array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ),
+				array( 'param' => 'post_status', 'operator' => '==', 'value' => 'draft' ),
+			),
+		),
+		'fields'   => array(
+			array( 'key' => 'field_wpemdev_draft_note', 'name' => 'wpemdev_draft_note', 'label' => '下書きのメモ', 'type' => 'text' ),
+		),
+	) );
+
 	acf_add_local_field_group( array(
 		'key'      => 'group_wpemdev_post',
 		'title'    => 'サンプル項目（投稿）',

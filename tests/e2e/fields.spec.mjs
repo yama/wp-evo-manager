@@ -209,6 +209,53 @@ test.describe('カスタムフィールド', () => {
     await expect(custom.locator('.wpem-cf-row:not(.wpem-cf-row--head)')).toHaveCount(0);
   });
 
+  test('追加した行を保存中にさらに編集すると、次の保存はその行の更新になる（重複して追加しない）', async ({ page }) => {
+    const id = created[0];
+    await openFieldsTab(page, id);
+    const custom = page.locator('.wpem-cf-custom');
+    await custom.locator('.wpem-btn', { hasText: '項目を追加' }).click();
+    const added = custom.locator('.wpem-cf-row.is-new');
+    await added.locator('input').fill('e2e_inflight');
+    await added.locator('textarea').fill('送信した値');
+    // カスタムフィールドの保存を遅らせ、その間に追加行を編集する
+    let release;
+    const gate = new Promise((r) => (release = r));
+    const fieldsPost = /wpem(\/|%2F)v1(\/|%2F)fields(\/|%2F)\d+/;
+    await page.route(fieldsPost, async (route) => {
+      if (route.request().method() === 'POST') await gate;
+      await route.continue();
+    });
+    const posted = page.waitForRequest((r) => fieldsPost.test(r.url()) && r.method() === 'POST');
+    await page.keyboard.press('Control+s');
+    await posted;
+    await added.locator('textarea').fill('保存中に変えた値');
+    release();
+    await expect(page.locator('.wpem-toast', { hasText: 'まだ保存されていません' }).first()).toBeVisible();
+    await page.unrouteAll({ behavior: 'wait' });
+    expect((await getFields(page, id)).custom.rows.map((r) => [r.key, r.value])).toEqual([['e2e_inflight', '送信した値']]);
+    // 画面には保存中に変えた値が残り、未保存のまま
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    await saveAndWait(page);
+    const rows = (await getFields(page, id)).custom.rows;
+    expect(rows.map((r) => [r.key, r.value])).toEqual([['e2e_inflight', '保存中に変えた値']]);
+  });
+
+  test('本体の保存で当てはまるフィールドグループが変わると、カスタムフィールドのタブも読み直す', async ({ page }) => {
+    test.skip(!hasAcf, 'ACF が入っていない');
+    // 下書きのページを作る（「下書きのときの項目」が当てはまる）
+    const p = await createPage(page, unique('Field'), { status: 'draft' });
+    created.push(p.id);
+    await openFieldsTab(page, p.id);
+    await expect(page.locator('.wpem-cf')).toContainText('下書きのときの項目');
+    // 項目は変えずに公開する（本体だけの保存）
+    await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
+    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    // 公開したので、下書きのときの項目は当てはまらなくなる
+    await page.locator('.wpem-tab', { hasText: 'カスタムフィールド' }).click();
+    await expect(page.locator('.wpem-cf')).not.toContainText('下書きのときの項目');
+    await expect(page.locator('.wpem-cf')).toContainText('サンプル項目（固定ページ）');
+  });
+
   test('未保存の項目があるまま画面を離れようとすると確認が出る', async ({ page }) => {
     const id = created[0];
     await openFieldsTab(page, id);

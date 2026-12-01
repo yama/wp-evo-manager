@@ -745,6 +745,7 @@ class Rest_Fields {
 			++$saved;
 		}
 
+		$added = array();
 		foreach ( isset( $custom['add'] ) && is_array( $custom['add'] ) ? array_values( $custom['add'] ) : array() as $index => $item ) {
 			$ref   = array( 'index' => $index );
 			$key   = is_array( $item ) && isset( $item['key'] ) ? self::clean_key( $item['key'] ) : '';
@@ -765,10 +766,13 @@ class Rest_Fields {
 				$fail( 'add', $ref, $forbidden );
 				continue;
 			}
-			if ( ! add_post_meta( $id, wp_slash( $key ), wp_slash( self::filter_html( (string) $value ) ) ) ) {
+			$mid = add_post_meta( $id, wp_slash( $key ), wp_slash( self::filter_html( (string) $value ) ) );
+			if ( ! $mid ) {
 				$fail( 'add', $ref, __( 'Could not add the custom field.', 'wp-evo-manager' ) );
 				continue;
 			}
+			// 追加した行の meta_id（画面側で、保存中にさらに編集された追加行を、この行の更新として扱うため）
+			$added[] = array( 'index' => $index, 'meta_id' => (int) $mid );
 			++$saved;
 		}
 
@@ -776,6 +780,7 @@ class Rest_Fields {
 		$fresh           = self::describe( get_post( $id ) );
 		$out             = $fresh['response'];
 		$out['saved']    = $saved;
+		$out['added']    = $added;
 		$out['errors']   = array(
 			'acf'    => (object) $errors['acf'],
 			'meta'   => (object) $errors['meta'],

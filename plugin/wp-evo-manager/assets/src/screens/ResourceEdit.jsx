@@ -303,6 +303,10 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
           return;
         }
+      } else if (cur.id && fieldsApi.current) {
+        // 項目に変更がなくても、本体の変更（ページテンプレート・親・分類など）で当てはまる ACF のフィールドグループが変わるため読み直す
+        // （変更があったときは、保存の応答が保存後の定義を返す）
+        fieldsApi.current.reload().catch(() => {});
       }
       // 送信後にさらに入力していたら、その入力は残す（応答の内容で上書きしない。未保存のまま、自動の移動もしない）
       if (editGenRef.current !== gen) {
