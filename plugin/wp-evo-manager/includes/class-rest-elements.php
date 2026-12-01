@@ -76,7 +76,7 @@ class Rest_Elements {
 			if ( isset( $custom[ $tag ] ) && $custom[ $tag ]['active'] ) {
 				$out[] = array(
 					'tag'         => $tag,
-					'provider'    => array( 'type' => 'custom', 'slug' => 'wpem', 'name' => 'この管理画面で作成', 'order' => -1 ),
+					'provider'    => array( 'type' => 'custom', 'slug' => 'wpem', 'name' => __( 'Created in this admin screen', 'wp-evo-manager' ), 'order' => -1 ),
 					'code'        => $custom[ $tag ]['code'],
 					'description' => $custom[ $tag ]['description'],
 					'custom'      => $custom[ $tag ]['id'],
@@ -127,16 +127,18 @@ class Rest_Elements {
 			return array( 'type' => 'plugin', 'slug' => $slug, 'name' => self::plugin_name( $slug ), 'order' => 1 );
 		}
 		if ( $file && 0 === strpos( $file, $mu_dir ) ) {
-			return array( 'type' => 'mu-plugin', 'slug' => basename( $file, '.php' ), 'name' => '必須プラグイン（' . basename( $file ) . '）', 'order' => 2 );
+			/* translators: %s: file name of the must-use plugin */
+			return array( 'type' => 'mu-plugin', 'slug' => basename( $file, '.php' ), 'name' => sprintf( __( 'Must-use plugin (%s)', 'wp-evo-manager' ), basename( $file ) ), 'order' => 2 );
 		}
 		if ( $file && 0 === strpos( $file, $theme_dir ) ) {
 			$slug = strtok( substr( $file, strlen( $theme_dir ) ), '/' );
-			return array( 'type' => 'theme', 'slug' => $slug, 'name' => 'テーマ: ' . wp_get_theme( $slug )->get( 'Name' ), 'order' => 3 );
+			/* translators: %s: theme name */
+			return array( 'type' => 'theme', 'slug' => $slug, 'name' => sprintf( __( 'Theme: %s', 'wp-evo-manager' ), wp_get_theme( $slug )->get( 'Name' ) ), 'order' => 3 );
 		}
 		if ( $file && 0 === strpos( $file, wp_normalize_path( ABSPATH ) ) ) {
-			return array( 'type' => 'core', 'slug' => 'wordpress', 'name' => 'WordPress 本体', 'order' => 0 );
+			return array( 'type' => 'core', 'slug' => 'wordpress', 'name' => __( 'WordPress core', 'wp-evo-manager' ), 'order' => 0 );
 		}
-		return array( 'type' => 'unknown', 'slug' => '', 'name' => '不明', 'order' => 4 );
+		return array( 'type' => 'unknown', 'slug' => '', 'name' => __( 'Unknown', 'wp-evo-manager' ), 'order' => 4 );
 	}
 
 	/**

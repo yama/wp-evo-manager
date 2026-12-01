@@ -16,7 +16,8 @@ import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../li
 import { useSaveShortcut } from '../lib/keys';
 import { trashWithUndo, restore } from '../lib/resource-actions';
 
-const { useState, useEffect, useRef } = window.wp.element;
+const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
+const { __, _x, sprintf } = window.wp.i18n;
 
 const AFTER_SAVE_KEY = 'wpem.afterSave';
 
@@ -124,10 +125,12 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       try {
         let r;
         if (isNew) {
-          if (!postType(newType)) throw new Error('この投稿タイプは編集できません。');
+          if (!postType(newType)) throw new Error(__('This post type cannot be edited.', 'wp-evo-manager'));
           // 独自の編集画面を持つ投稿タイプ（WooCommerce の商品など）は標準画面で作成する
           if (postType(newType).classicEditor) {
-            app.navigate(classicHref(`${boot.site.admin}post-new.php?post_type=${newType}`, `${postType(newType).singular || postType(newType).label}の新規作成`), { force: true, replace: true });
+            /* translators: %s: post type name */
+            const classicTitle = sprintf(__('New %s', 'wp-evo-manager'), postType(newType).singular || postType(newType).label);
+            app.navigate(classicHref(`${boot.site.admin}post-new.php?post_type=${newType}`, classicTitle), { force: true, replace: true });
             return;
           }
           r = emptyResource(newType, newParent);
@@ -157,7 +160,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       } catch (e) {
         if (cancelled) return;
         const notFound = e && (e.code === 'wpem_not_found' || e.code === 'rest_post_invalid_id' || (e.data && e.data.status === 404));
-        setError(notFound ? 'このコンテンツは見つかりません。削除された可能性があります。' : errorMessage(e));
+        setError(notFound ? __('This content was not found. It may have been deleted.', 'wp-evo-manager') : errorMessage(e));
       }
     })();
     return () => {
@@ -169,11 +172,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   useEffect(() => {
     if (!res || !t || !t.hierarchical) return;
     if (!res.parent) {
-      setParentTitle('（ルート）');
+      setParentTitle(__('(Root)', 'wp-evo-manager'));
       return;
     }
     api(qs(`${typePath(res.type)}/${res.parent}`, { context: 'edit', _fields: 'id,title' }))
-      .then((p) => setParentTitle(`${rendered(p.title) || '(無題)'} (${p.id})`))
+      .then((p) => setParentTitle(`${rendered(p.title) || __('(no title)', 'wp-evo-manager')} (${p.id})`))
       .catch(() => setParentTitle(`ID ${res.parent}`));
   }, [res && res.parent, type]);
 
@@ -194,7 +197,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       <EmptyState icon="warning">
         <p>{error}</p>
         <p>
-          <a href={href(`list/${newType || 'page'}`)}>一覧へ戻る</a> ／ <a href={href('')}>ホームへ</a>
+          <a href={href(`list/${newType || 'page'}`)}>{__('Back to list', 'wp-evo-manager')}</a> {_x('/', 'separator between links', 'wp-evo-manager')} <a href={href('')}>{__('Go to Home', 'wp-evo-manager')}</a>
         </p>
       </EmptyState>
     );
@@ -251,9 +254,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
     if (!cur.title.trim()) {
       const ok = await app.confirm({
-        title: 'タイトルが空です',
-        message: 'タイトルなしで保存しますか？ ツリーや一覧では「(無題)」と表示されます。',
-        okLabel: 'このまま保存',
+        title: __('The title is empty', 'wp-evo-manager'),
+        message: __('Save without a title? It will be shown as “(no title)” in the tree and lists.', 'wp-evo-manager'),
+        okLabel: __('Save anyway', 'wp-evo-manager'),
       });
       if (!ok) {
         notifyParent('save-failed');
@@ -281,14 +284,15 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         setRes((prev) => ({ ...prev, id: next.id, status: next.status, link: next.link }));
         setOrig(next);
         if (!cur.id) window.history.replaceState(null, '', href(`resource/${next.id}`));
-        app.toast('保存しました。保存したあとの変更は、まだ保存されていません。', 'info');
+        app.toast(__('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), 'info');
         app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
         notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
         return;
       }
       markDirty(false);
       setDateTouched(false);
-      app.toast(next.status === 'future' ? `予約しました（${formatDate(next.date)} に公開）。` : '保存しました。', 'success');
+      /* translators: %s: publish date */
+      app.toast(next.status === 'future' ? sprintf(__('Scheduled (will be published on %s).', 'wp-evo-manager'), formatDate(next.date)) : __('Saved.', 'wp-evo-manager'), 'success');
       // ツリーの更新（移動前・移動後の親）
       app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
       // クイック編集: 公開ページへ保存を知らせる（閉じると再読み込みして反映）
@@ -316,10 +320,10 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   }
 
   const duplicate = async () => {
-    if (app.isDirty() && !(await app.confirm('保存されていない変更は複製に含まれません。続けますか？'))) return;
+    if (app.isDirty() && !(await app.confirm(__('Unsaved changes will not be included in the copy. Continue?', 'wp-evo-manager')))) return;
     try {
       const r = await api({ path: '/wpem/v1/tree/duplicate', method: 'POST', data: { id: res.id } });
-      app.toast('複製しました（下書き）。', 'success');
+      app.toast(__('Duplicated (as a draft).', 'wp-evo-manager'), 'success');
       app.refreshTree({ type: res.type, parents: [res.parent] });
       app.navigate(href(`resource/${r.id}`), { force: true });
     } catch (e) {
@@ -357,10 +361,10 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const pickParent = () => {
     app.startPick({
       type: res.type,
-      label: '親にするページをツリーでクリックしてください（最上位にする場合は見出しをクリック）',
+      label: __('Click the page to use as the parent in the tree (click the heading to make it top level)', 'wp-evo-manager'),
       onPick: (node) => {
         if (node.id && node.id === res.id) {
-          app.toast('自分自身は親にできません。', 'error');
+          app.toast(__('A page cannot be its own parent.', 'wp-evo-manager'), 'error');
           return;
         }
         set({ parent: node.id });
@@ -369,7 +373,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   };
 
   const pickFeatured = () => {
-    const frame = window.wp.media({ title: 'アイキャッチ画像を選択', library: { type: 'image' }, multiple: false, button: { text: '設定' } });
+    const frame = window.wp.media({ title: __('Select featured image', 'wp-evo-manager'), library: { type: 'image' }, multiple: false, button: { text: _x('Set', 'verb', 'wp-evo-manager') } });
     frame.on('select', () => set({ featured_media: frame.state().get('selection').first().id }));
     frame.open();
   };
@@ -379,48 +383,54 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const scheduled = !!(res.date && (res.date_gmt || dateTouched) && new Date(res.date) > new Date());
   const previewUrl = res.link ? (res.status === 'publish' ? res.link : `${res.link}${res.link.includes('?') ? '&' : '?'}preview=true`) : '';
   const statusOptions = [
-    { value: 'draft', label: '下書き' },
-    { value: 'pending', label: 'レビュー待ち' },
+    { value: 'draft', label: __('Draft', 'wp-evo-manager') },
+    { value: 'pending', label: __('Pending review', 'wp-evo-manager') },
     ...(t.caps.publish || res.status === 'publish' || res.status === 'future'
       ? [
-          { value: res.status === 'future' ? 'future' : 'publish', label: res.status === 'future' ? '公開（予約）' : '公開' },
-          { value: 'private', label: '非公開（ログインユーザーのみ）' },
+          { value: res.status === 'future' ? 'future' : 'publish', label: res.status === 'future' ? __('Published (scheduled)', 'wp-evo-manager') : __('Published', 'wp-evo-manager') },
+          { value: 'private', label: __('Private (logged-in users only)', 'wp-evo-manager') },
         ]
       : []),
-    ...(trashed ? [{ value: 'trash', label: 'ゴミ箱' }] : []),
+    ...(trashed ? [{ value: 'trash', label: __('Trash', 'wp-evo-manager') }] : []),
   ];
 
-  const templateName = res.template ? (t.templates.find((x) => x.file === res.template) || { name: res.template }).name : 'デフォルトテンプレート';
+  const templateName = res.template ? (t.templates.find((x) => x.file === res.template) || { name: res.template }).name : __('Default template', 'wp-evo-manager');
   const attributesSummary = [
-    `スラッグ: ${res.slug || res.generated_slug || '（自動）'}`,
-    supports('excerpt') ? (res.excerpt ? '抜粋あり' : '抜粋なし') : '',
+    /* translators: %s: slug */
+    sprintf(__('Slug: %s', 'wp-evo-manager'), res.slug || res.generated_slug || __('(auto)', 'wp-evo-manager')),
+    supports('excerpt') ? (res.excerpt ? __('Has excerpt', 'wp-evo-manager') : __('No excerpt', 'wp-evo-manager')) : '',
     t.templates.length > 0 ? templateName : '',
-    t.hierarchical ? `親: ${parentTitle}` : '',
-    t.hierarchical || supports('page-attributes') ? `並び順 ${res.menu_order}` : '',
+    /* translators: %s: parent page title */
+    t.hierarchical ? sprintf(__('Parent: %s', 'wp-evo-manager'), parentTitle) : '',
+    /* translators: %s: order number */
+    t.hierarchical || supports('page-attributes') ? sprintf(__('Order %s', 'wp-evo-manager'), res.menu_order) : '',
   ]
     .filter(Boolean)
-    .join(' ・ ');
+    .join(` ${_x('·', 'separator between summary items', 'wp-evo-manager')} `);
 
   const tabs = [
-    { id: 'general', label: '一般' },
-    { id: 'settings', label: '公開設定' },
-    ...(t.taxonomies.length ? [{ id: 'terms', label: '分類' }] : []),
-    ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: 'リビジョン', badge: revisionCount || undefined }] : []),
+    { id: 'general', label: __('General', 'wp-evo-manager') },
+    { id: 'settings', label: __('Publishing', 'wp-evo-manager') },
+    ...(t.taxonomies.length ? [{ id: 'terms', label: __('Taxonomies', 'wp-evo-manager') }] : []),
+    ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: __('Revisions', 'wp-evo-manager'), badge: revisionCount || undefined }] : []),
   ];
+
+  /* translators: %s: post type name */
+  const newTitle = sprintf(__('New %s', 'wp-evo-manager'), t.singular || t.label);
 
   return (
     <div className="wpem-screen wpem-edit">
-      <ScreenHeader title={isNew ? `${t.singular || t.label}の新規作成` : res.title || '(無題)'} icon={t.icon} sub={isNew ? t.label : `${t.label} / ID: ${res.id}`}>
+      <ScreenHeader title={isNew ? newTitle : res.title || __('(no title)', 'wp-evo-manager')} icon={t.icon} sub={isNew ? t.label : `${t.label} / ID: ${res.id}`}>
         {dirty && (
           <span className="wpem-dirty" role="status">
             <span className="wpem-dirty__dot" aria-hidden="true" />
-            未保存の変更があります
+            {__('You have unsaved changes', 'wp-evo-manager')}
           </span>
         )}
         <div className="wpem-save-group">
           {unpublished && t.caps.publish && (
-            <Button icon="edit" onClick={() => save()} busy={saving} disabled={trashed} title="下書きとして保存（Ctrl+S）">
-              {res.status === 'pending' ? 'レビュー待ちのまま保存' : '下書き保存'}
+            <Button icon="edit" onClick={() => save()} busy={saving} disabled={trashed} title={__('Save as draft (Ctrl+S)', 'wp-evo-manager')}>
+              {res.status === 'pending' ? __('Save as pending review', 'wp-evo-manager') : __('Save draft', 'wp-evo-manager')}
             </Button>
           )}
           <Button
@@ -429,9 +439,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
             onClick={() => (unpublished && t.caps.publish ? save({ status: 'publish' }) : save())}
             busy={saving}
             disabled={trashed}
-            title={unpublished && t.caps.publish ? '公開する' : '保存（Ctrl+S）'}
+            title={unpublished && t.caps.publish ? __('Publish', 'wp-evo-manager') : __('Save (Ctrl+S)', 'wp-evo-manager')}
           >
-            {unpublished && t.caps.publish ? (scheduled ? '予約公開' : '公開') : isNew ? '保存' : '更新'}
+            {unpublished && t.caps.publish ? (scheduled ? __('Schedule', 'wp-evo-manager') : _x('Publish', 'button', 'wp-evo-manager')) : isNew ? __('Save', 'wp-evo-manager') : __('Update', 'wp-evo-manager')}
           </Button>
           {!isQuick && (
             <>
@@ -439,107 +449,109 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               <select
                 className="wpem-input wpem-after-save"
                 value={afterSave}
-                aria-label="保存後の動作"
+                aria-label={__('After saving', 'wp-evo-manager')}
                 onChange={(e) => {
                   setAfterSave(e.target.value);
                   storageSet(AFTER_SAVE_KEY, e.target.value);
                 }}
               >
-                <option value="stay">続けて編集</option>
-                <option value="new">新規作成</option>
-                <option value="close">一覧へ戻る</option>
+                <option value="stay">{__('Continue editing', 'wp-evo-manager')}</option>
+                <option value="new">{__('Create new', 'wp-evo-manager')}</option>
+                <option value="close">{__('Back to list', 'wp-evo-manager')}</option>
               </select>
             </>
           )}
         </div>
         {!isNew && !trashed && t.caps.create && (
           <Button icon="admin-page" onClick={duplicate}>
-            複製
+            {__('Duplicate', 'wp-evo-manager')}
           </Button>
         )}
         {!isNew && !trashed && (
           <Button icon="trash" variant="danger-ghost" onClick={trash}>
-            削除
+            {__('Delete', 'wp-evo-manager')}
           </Button>
         )}
         {trashed && (
           <Button icon="undo" onClick={untrash}>
-            復元
+            {__('Restore', 'wp-evo-manager')}
           </Button>
         )}
         {previewUrl && !(isQuick && res.status === 'publish') && (
           <a className="wpem-btn wpem-btn--default" href={previewUrl} target="_blank" rel="noreferrer">
             <Icon name="visibility" />
-            <span>{res.status === 'publish' ? '表示' : 'プレビュー'}</span>
+            <span>{res.status === 'publish' ? __('View', 'wp-evo-manager') : __('Preview', 'wp-evo-manager')}</span>
           </a>
         )}
         <Button icon="no-alt" variant="ghost" onClick={() => (isQuick ? notifyParent('close') : app.navigate(href(`list/${type}`)))}>
-          {isQuick ? '閉じる' : 'キャンセル'}
+          {isQuick ? __('Close', 'wp-evo-manager') : __('Cancel', 'wp-evo-manager')}
         </Button>
       </ScreenHeader>
 
       {!isNew && (
         <div className="wpem-edit-meta">
           <StatusBadge status={res.status} />
-          {res.password && <span className="wpem-badge wpem-badge--private">パスワード保護</span>}
-          {boot.site.frontPage === res.id && <span className="wpem-badge wpem-badge--info">フロントページ</span>}
-          {boot.site.postsPage === res.id && <span className="wpem-badge wpem-badge--info">投稿ページ</span>}
-          <span className="wpem-muted">最終更新: {formatDate(res.modified)}</span>
+          {res.password && <span className="wpem-badge wpem-badge--private">{__('Password protected', 'wp-evo-manager')}</span>}
+          {boot.site.frontPage === res.id && <span className="wpem-badge wpem-badge--info">{__('Front page', 'wp-evo-manager')}</span>}
+          {boot.site.postsPage === res.id && <span className="wpem-badge wpem-badge--info">{__('Posts page', 'wp-evo-manager')}</span>}
+          <span className="wpem-muted">
+            {sprintf(/* translators: %s: last modified date */ __('Last modified: %s', 'wp-evo-manager'), formatDate(res.modified))}
+          </span>
           {res.link && (
             <a href={res.link} target="_blank" rel="noreferrer" className="wpem-edit-permalink">
               {safeDecode(res.link)}
             </a>
           )}
           <a className="wpem-muted wpem-edit-classic" href={`${boot.site.admin}post.php?post=${res.id}&action=edit&wpem_classic=1`} target="_blank" rel="noreferrer">
-            標準の編集画面で開く <Icon name="external" />
+            {__('Open in the standard editor', 'wp-evo-manager')} <Icon name="external" />
           </a>
         </div>
       )}
-      {trashed && <div className="wpem-notice wpem-notice--warning">このコンテンツはゴミ箱にあります。編集するには復元してください。</div>}
+      {trashed && <div className="wpem-notice wpem-notice--warning">{__('This content is in the trash. Restore it to edit.', 'wp-evo-manager')}</div>}
 
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
 
       <div className={`wpem-tab-panel ${tab === 'general' ? '' : 'is-hidden'}`}>
         <div className="wpem-form wpem-panel">
-          <Field label="タイトル" htmlFor="wpem-title">
-            <TextInput id="wpem-title" className="wpem-input wpem-input--title" value={res.title} onChange={(v) => set({ title: v })} placeholder="タイトルを入力" />
+          <Field label={__('Title', 'wp-evo-manager')} htmlFor="wpem-title">
+            <TextInput id="wpem-title" className="wpem-input wpem-input--title" value={res.title} onChange={(v) => set({ title: v })} placeholder={__('Enter title', 'wp-evo-manager')} />
           </Field>
           {/* 頻繁には変えない項目は畳む。畳んでいる間も現在の値を 1 行で見せる */}
-          <Collapsible id="attributes" title={t.hierarchical ? 'ページ属性' : '詳細'} summary={attributesSummary}>
-            <Field label="スラッグ" help="URL に使われる名前です。空欄ならタイトルから自動で作られます（MODX のエイリアスにあたります）。" htmlFor="wpem-slug">
+          <Collapsible id="attributes" title={t.hierarchical ? __('Page attributes', 'wp-evo-manager') : __('Details', 'wp-evo-manager')} summary={attributesSummary}>
+            <Field label={__('Slug', 'wp-evo-manager')} help={__('The name used in the URL. If left blank, it is generated from the title (the MODX equivalent of the alias).', 'wp-evo-manager')} htmlFor="wpem-slug">
               <TextInput id="wpem-slug" value={res.slug} onChange={(v) => set({ slug: v })} placeholder={res.generated_slug || ''} />
             </Field>
             {supports('excerpt') && (
-              <Field label="抜粋" help="一覧や検索結果、meta description などに使われる要約。" htmlFor="wpem-excerpt">
+              <Field label={__('Excerpt', 'wp-evo-manager')} help={__('A summary used in lists, search results, the meta description, and so on.', 'wp-evo-manager')} htmlFor="wpem-excerpt">
                 <textarea id="wpem-excerpt" className="wpem-input" rows={3} value={res.excerpt} onChange={(e) => set({ excerpt: e.target.value })} />
               </Field>
             )}
             {t.templates.length > 0 && (
-              <Field label="テンプレート" htmlFor="wpem-template">
-                <Select id="wpem-template" value={res.template} onChange={(v) => set({ template: v })} options={[{ value: '', label: 'デフォルトテンプレート' }, ...t.templates.map((x) => ({ value: x.file, label: x.name }))]} />
+              <Field label={__('Template', 'wp-evo-manager')} htmlFor="wpem-template">
+                <Select id="wpem-template" value={res.template} onChange={(v) => set({ template: v })} options={[{ value: '', label: __('Default template', 'wp-evo-manager') }, ...t.templates.map((x) => ({ value: x.file, label: x.name }))]} />
               </Field>
             )}
             {t.hierarchical && (
-              <Field label="親ページ" help="「ツリーから選択」を押してから、左のツリーで親にするページをクリックします。">
+              <Field label={__('Parent page', 'wp-evo-manager')} help={__('Press “Select from tree”, then click the page to use as the parent in the tree on the left.', 'wp-evo-manager')}>
                 <div className="wpem-parent-field">
                   <span className="wpem-parent-field__value">
                     <Icon name="category" /> {parentTitle}
                   </span>
                   {!isQuick && (
                     <Button icon="location" onClick={pickParent} variant={app.pick ? 'primary' : 'default'}>
-                      ツリーから選択
+                      {__('Select from tree', 'wp-evo-manager')}
                     </Button>
                   )}
                   {res.parent > 0 && (
                     <Button variant="ghost" onClick={() => set({ parent: 0 })}>
-                      ルートにする
+                      {__('Move to root', 'wp-evo-manager')}
                     </Button>
                   )}
                 </div>
               </Field>
             )}
             {(t.hierarchical || supports('page-attributes')) && (
-              <Field label="並び順" help="ツリーとメニューでの表示順です。ツリーのドラッグ＆ドロップでも変更できます（MODX のメニューインデックスにあたります）。" htmlFor="wpem-order">
+              <Field label={__('Order', 'wp-evo-manager')} help={__('The display order in the tree and menus. It can also be changed by drag and drop in the tree (the MODX equivalent of the menu index).', 'wp-evo-manager')} htmlFor="wpem-order">
                 <input id="wpem-order" type="number" className="wpem-input wpem-input--short" value={res.menu_order} onChange={(e) => set({ menu_order: e.target.value })} />
               </Field>
             )}
@@ -547,22 +559,28 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         </div>
         {supports('editor') && res.builder && (
           <div className="wpem-panel wpem-content-panel">
-            <h2 className="wpem-panel__title">本文</h2>
+            <h2 className="wpem-panel__title">{_x('Content', 'post body', 'wp-evo-manager')}</h2>
             <div className="wpem-notice wpem-notice--warning wpem-builder-notice">
               <p>
-                <strong>このページは {res.builder === 'elementor' ? 'Elementor' : 'ページビルダー'} で作成されています。</strong>
-                公開ページはビルダーのデータで表示されるため、ここで本文を編集しても反映されません。本文はビルダーで編集してください。タイトル・スラッグ・親・並び順・公開設定はこの画面で変更できます。
+                {createInterpolateElement(
+                  sprintf(
+                    /* translators: %s: page builder name (e.g. Elementor) */
+                    __('<strong>This page was created with %s.</strong> The public page is rendered from the builder data, so editing the content here has no effect. Edit the content in the builder. The title, slug, parent, order, and publishing settings can be changed on this screen.', 'wp-evo-manager'),
+                    res.builder === 'elementor' ? 'Elementor' : __('a page builder', 'wp-evo-manager')
+                  ),
+                  { strong: <strong /> }
+                )}
               </p>
               <p className="wpem-inline">
                 {res.builder === 'elementor' && (
                   <a className="wpem-btn wpem-btn--primary" href={`${boot.site.admin}post.php?post=${res.id}&action=elementor`} target="_blank" rel="noreferrer">
                     <Icon name="external" />
-                    <span>Elementor で編集</span>
+                    <span>{__('Edit with Elementor', 'wp-evo-manager')}</span>
                   </a>
                 )}
                 <a className="wpem-btn wpem-btn--default" href={classicHref(`${boot.site.admin}post.php?post=${res.id}&action=edit`, res.title)}>
                   <Icon name="wordpress" />
-                  <span>標準の編集画面で開く</span>
+                  <span>{__('Open in the standard editor', 'wp-evo-manager')}</span>
                 </a>
               </p>
             </div>
@@ -570,7 +588,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         )}
         {supports('editor') && !res.builder && (
           <div className="wpem-panel wpem-content-panel">
-            <h2 className="wpem-panel__title">本文</h2>
+            <h2 className="wpem-panel__title">{_x('Content', 'post body', 'wp-evo-manager')}</h2>
             <ContentEditor
               id={`wpem-content-${res.id || 'new'}`}
               value={res.content}
@@ -590,10 +608,10 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
       <div className={`wpem-tab-panel ${tab === 'settings' ? '' : 'is-hidden'}`}>
         <div className="wpem-form wpem-panel">
-          <Field label="公開状態" htmlFor="wpem-status">
+          <Field label={__('Publish status', 'wp-evo-manager')} htmlFor="wpem-status">
             <Select id="wpem-status" value={res.status} onChange={(v) => set({ status: v })} options={statusOptions} disabled={trashed} />
           </Field>
-          <Field label="公開日時" help="未来の日時を指定して「公開」で保存すると予約投稿になります。空欄なら保存時の日時です。" htmlFor="wpem-date">
+          <Field label={__('Publish date and time', 'wp-evo-manager')} help={__('If you set a future date and save as “Published”, the content will be scheduled. If left blank, the time of saving is used.', 'wp-evo-manager')} htmlFor="wpem-date">
             <div className="wpem-inline">
               <input
                 id="wpem-date"
@@ -613,36 +631,36 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
                     set({ date: '' });
                   }}
                 >
-                  クリア
+                  {__('Clear', 'wp-evo-manager')}
                 </Button>
               )}
             </div>
           </Field>
           {res.status !== 'private' && (
-            <Field label="パスワード保護" help="設定するとパスワードを知っている人だけが閲覧できます。" htmlFor="wpem-password">
+            <Field label={__('Password protection', 'wp-evo-manager')} help={__('When set, only people who know the password can view it.', 'wp-evo-manager')} htmlFor="wpem-password">
               <TextInput id="wpem-password" value={res.password} onChange={(v) => set({ password: v })} autoComplete="off" />
             </Field>
           )}
           {type === 'post' && (
-            <Field label="先頭に固定">
-              <Checkbox checked={res.sticky} onChange={(v) => set({ sticky: v })} label="ブログの先頭に固定表示する" />
+            <Field label={__('Sticky', 'wp-evo-manager')}>
+              <Checkbox checked={res.sticky} onChange={(v) => set({ sticky: v })} label={__('Stick to the top of the blog', 'wp-evo-manager')} />
             </Field>
           )}
           {(supports('comments') || supports('trackbacks')) && (
-            <Field label="ディスカッション">
-              {supports('comments') && <Checkbox checked={res.comment_status === 'open'} onChange={(v) => set({ comment_status: v ? 'open' : 'closed' })} label="コメントを許可" />}
-              {supports('trackbacks') && <Checkbox checked={res.ping_status === 'open'} onChange={(v) => set({ ping_status: v ? 'open' : 'closed' })} label="トラックバック・ピンバックを許可" />}
+            <Field label={__('Discussion', 'wp-evo-manager')}>
+              {supports('comments') && <Checkbox checked={res.comment_status === 'open'} onChange={(v) => set({ comment_status: v ? 'open' : 'closed' })} label={__('Allow comments', 'wp-evo-manager')} />}
+              {supports('trackbacks') && <Checkbox checked={res.ping_status === 'open'} onChange={(v) => set({ ping_status: v ? 'open' : 'closed' })} label={__('Allow trackbacks and pingbacks', 'wp-evo-manager')} />}
             </Field>
           )}
           {supports('thumbnail') && (
-            <Field label="アイキャッチ画像">
+            <Field label={__('Featured image', 'wp-evo-manager')}>
               <FeaturedImage id={res.featured_media} onPick={pickFeatured} onRemove={() => set({ featured_media: 0 })} />
             </Field>
           )}
           {!isNew && (
-            <Field label="情報">
+            <Field label={__('Information', 'wp-evo-manager')}>
               <div className="wpem-muted">
-                ID: {res.id} / 状態: {STATUS_LABELS[res.status] || res.status} / 公開日: {res.date_gmt ? formatDate(res.date) : '未設定'} / 更新: {formatDate(res.modified)}
+                {sprintf(/* translators: 1: ID, 2: status, 3: publish date, 4: last modified date */ __('ID: %1$s / Status: %2$s / Published: %3$s / Modified: %4$s', 'wp-evo-manager'), res.id, STATUS_LABELS[res.status] || res.status, res.date_gmt ? formatDate(res.date) : __('Not set', 'wp-evo-manager'), formatDate(res.modified))}
               </div>
             </Field>
           )}
@@ -693,11 +711,11 @@ function FeaturedImage({ id, onPick, onRemove }) {
       {media && <img src={thumb ? thumb.source_url : media.source_url} alt={media.alt_text || ''} />}
       <div className="wpem-inline">
         <Button icon="format-image" onClick={onPick} disabled={!window.wp.media}>
-          {id ? '変更' : '画像を選択'}
+          {id ? __('Change', 'wp-evo-manager') : __('Select image', 'wp-evo-manager')}
         </Button>
         {id > 0 && (
           <Button variant="ghost" onClick={onRemove}>
-            削除
+            {__('Remove', 'wp-evo-manager')}
           </Button>
         )}
       </div>

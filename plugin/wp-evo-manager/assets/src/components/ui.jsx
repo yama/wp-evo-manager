@@ -7,6 +7,7 @@ import { STATUS_LABELS } from '../lib/api';
 import { useEscapeLayer } from '../lib/keys';
 
 const { useState, useEffect, useRef } = window.wp.element;
+const { __, _n, sprintf } = window.wp.i18n;
 
 export function Icon({ name, className = '', title }) {
   return <span className={`dashicons dashicons-${name.replace(/^dashicons-/, '')} wpem-icon ${className}`} aria-hidden={title ? undefined : 'true'} title={title} />;
@@ -22,7 +23,7 @@ export function Button({ variant = 'default', icon, children, className = '', bu
   );
 }
 
-export function Spinner({ label = '読み込み中…' }) {
+export function Spinner({ label = __('Loading…', 'wp-evo-manager') }) {
   return (
     <div className="wpem-spinner" role="status">
       <span className="wpem-spinner__dot" />
@@ -176,12 +177,18 @@ function pageWindow(page, pages) {
   return out;
 }
 
+/** 件数の表示（「12 件」） */
+function itemCount(n) {
+  /* translators: %d: number of items */
+  return sprintf(_n('%d item', '%d items', n, 'wp-evo-manager'), n);
+}
+
 export function Pagination({ page, pages, onChange, total }) {
-  if (pages <= 1) return total ? <div className="wpem-pagination"><span className="wpem-muted">{total} 件</span></div> : null;
+  if (pages <= 1) return total ? <div className="wpem-pagination"><span className="wpem-muted">{itemCount(total)}</span></div> : null;
   return (
-    <nav className="wpem-pagination" aria-label="ページ送り">
-      <span className="wpem-muted wpem-pagination__total">{total !== undefined ? `${total} 件` : ''}</span>
-      <Button icon="arrow-left-alt2" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="前のページ" />
+    <nav className="wpem-pagination" aria-label={__('Pagination', 'wp-evo-manager')}>
+      <span className="wpem-muted wpem-pagination__total">{total !== undefined ? itemCount(total) : ''}</span>
+      <Button icon="arrow-left-alt2" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label={__('Previous page', 'wp-evo-manager')} />
       {pageWindow(page, pages).map((n, i) =>
         n === '…' ? (
           <span key={`gap${i}`} className="wpem-pagination__gap" aria-hidden="true">
@@ -193,14 +200,17 @@ export function Pagination({ page, pages, onChange, total }) {
             type="button"
             className={`wpem-pagination__num ${n === page ? 'is-current' : ''}`}
             aria-current={n === page ? 'page' : undefined}
-            aria-label={`${n} ページ目`}
+            aria-label={
+              /* translators: %d: page number */
+              sprintf(__('Page %d', 'wp-evo-manager'), n)
+            }
             onClick={() => n !== page && onChange(n)}
           >
             {n}
           </button>
         )
       )}
-      <Button icon="arrow-right-alt2" disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label="次のページ" />
+      <Button icon="arrow-right-alt2" disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label={__('Next page', 'wp-evo-manager')} />
     </nav>
   );
 }
@@ -228,7 +238,7 @@ export function Modal({ title, onClose, children, footer, width }) {
       <div className="wpem-modal" role="dialog" aria-modal="true" aria-label={title} ref={ref} style={width ? { width } : undefined}>
         <div className="wpem-modal__header">
           <h2>{title}</h2>
-          {onClose && <Button variant="ghost" icon="no-alt" onClick={onClose} aria-label="閉じる" />}
+          {onClose && <Button variant="ghost" icon="no-alt" onClick={onClose} aria-label={__('Close', 'wp-evo-manager')} />}
         </div>
         <div className="wpem-modal__body">{children}</div>
         {footer && <div className="wpem-modal__footer">{footer}</div>}
@@ -257,7 +267,7 @@ export function Toasts({ items, onDismiss }) {
               {t.action.label}
             </button>
           )}
-          <button type="button" className="wpem-toast__close" aria-label="閉じる" onClick={() => onDismiss(t.id)}>
+          <button type="button" className="wpem-toast__close" aria-label={__('Close', 'wp-evo-manager')} onClick={() => onDismiss(t.id)}>
             <Icon name="no-alt" />
           </button>
         </div>
@@ -271,11 +281,11 @@ export function ConfirmDialog({ options, onResult }) {
   const [checked, setChecked] = useState(false);
   return (
     <Modal
-      title={options.title || '確認'}
+      title={options.title || __('Confirm', 'wp-evo-manager')}
       onClose={() => onResult(false)}
       footer={
         <>
-          <Button onClick={() => onResult(false)}>キャンセル</Button>
+          <Button onClick={() => onResult(false)}>{__('Cancel', 'wp-evo-manager')}</Button>
           <Button variant={options.danger ? 'danger' : 'primary'} disabled={options.requireCheck && !checked} onClick={() => onResult(true)}>
             {options.okLabel || 'OK'}
           </Button>

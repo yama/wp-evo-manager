@@ -8,6 +8,7 @@ import { isNarrow } from '../lib/viewport';
 import { useEscapeLayer } from '../lib/keys';
 
 const { useState, useEffect, useRef } = window.wp.element;
+const { __, _x, sprintf } = window.wp.i18n;
 
 function buildMenus() {
   const caps = boot.user.caps;
@@ -16,36 +17,48 @@ function buildMenus() {
 
   menus.push({
     id: 'site',
-    label: 'サイト',
+    label: __('Site', 'wp-evo-manager'),
     items: [
-      { label: 'ホーム', icon: 'admin-home', href: href('') },
-      { label: 'サイトを表示', icon: 'external', url: boot.site.home, external: true },
+      { label: __('Home', 'wp-evo-manager'), icon: 'admin-home', href: href('') },
+      { label: __('View site', 'wp-evo-manager'), icon: 'external', url: boot.site.home, external: true },
       { sep: true },
-      ...types.filter((t) => t.caps.create).map((t) => ({ label: `新規作成: ${t.singular || t.label}`, icon: 'plus-alt2', href: href(`new/${t.name}`) })),
+      ...types
+        .filter((t) => t.caps.create)
+        .map((t) => ({
+          /* translators: %s: post type name (singular) */
+          label: sprintf(__('New: %s', 'wp-evo-manager'), t.singular || t.label),
+          icon: 'plus-alt2',
+          href: href(`new/${t.name}`),
+        })),
       { sep: true },
-      { label: '予約投稿（サイトスケジュール）', icon: 'clock', href: href('', { focus: 'schedule' }) },
+      { label: __('Scheduled posts (site schedule)', 'wp-evo-manager'), icon: 'clock', href: href('', { focus: 'schedule' }) },
       { sep: true },
-      { label: 'はじめに・困ったとき', icon: 'sos', href: href('welcome') },
+      { label: __('Getting started & troubleshooting', 'wp-evo-manager'), icon: 'sos', href: href('welcome') },
     ],
   });
 
   menus.push({
     id: 'content',
-    label: 'コンテンツ',
+    label: __('Content', 'wp-evo-manager'),
     items: [
-      ...types.map((t) => ({ label: `${t.label} 一覧`, icon: t.icon, href: href(`list/${t.name}`) })),
-      ...(caps.upload_files ? [{ sep: true }, { label: 'メディア', icon: 'admin-media', href: href('media') }] : []),
+      ...types.map((t) => ({
+        /* translators: %s: post type label */
+        label: sprintf(__('%s list', 'wp-evo-manager'), t.label),
+        icon: t.icon,
+        href: href(`list/${t.name}`),
+      })),
+      ...(caps.upload_files ? [{ sep: true }, { label: __('Media', 'wp-evo-manager'), icon: 'admin-media', href: href('media') }] : []),
     ],
   });
 
   // 部品（MODX のエレメント管理にあたる。ショートコード・パターン・フォームを一覧・挿入）
   menus.push({
     id: 'elements',
-    label: '部品',
+    label: __('Elements', 'wp-evo-manager'),
     items: [
-      { label: 'ショートコード', icon: 'shortcode', href: href('elements/shortcodes') },
-      { label: 'パターン', icon: 'block-default', href: href('elements/patterns') },
-      { label: 'フォーム', icon: 'feedback', href: href('elements/forms') },
+      { label: __('Shortcodes', 'wp-evo-manager'), icon: 'shortcode', href: href('elements/shortcodes') },
+      { label: __('Patterns', 'wp-evo-manager'), icon: 'block-default', href: href('elements/patterns') },
+      { label: __('Forms', 'wp-evo-manager'), icon: 'feedback', href: href('elements/forms') },
     ],
   });
 
@@ -54,36 +67,36 @@ function buildMenus() {
   if (taxes.length) {
     menus.push({
       id: 'terms',
-      label: '分類',
+      label: __('Taxonomies', 'wp-evo-manager'),
       items: taxes.map((t) => ({ label: t.label, icon: t.hierarchical ? 'category' : 'tag', href: href(`terms/${t.name}`) })),
     });
   }
 
   const userItems = [];
-  if (caps.list_users) userItems.push({ label: 'ユーザー一覧', icon: 'admin-users', href: href('users') });
-  if (caps.create_users) userItems.push({ label: '新規ユーザー', icon: 'plus-alt2', href: href('user/new') });
-  userItems.push({ label: 'プロフィール', icon: 'id', href: href(`user/${boot.user.id}`) });
-  menus.push({ id: 'users', label: 'ユーザー', items: userItems });
+  if (caps.list_users) userItems.push({ label: __('All users', 'wp-evo-manager'), icon: 'admin-users', href: href('users') });
+  if (caps.create_users) userItems.push({ label: __('New user', 'wp-evo-manager'), icon: 'plus-alt2', href: href('user/new') });
+  userItems.push({ label: __('Profile', 'wp-evo-manager'), icon: 'id', href: href(`user/${boot.user.id}`) });
+  menus.push({ id: 'users', label: __('Users', 'wp-evo-manager'), items: userItems });
 
   const ext = [];
-  if (caps.switch_themes) ext.push({ label: 'テーマ', icon: 'admin-appearance', href: href('themes') });
-  if (caps.activate_plugins) ext.push({ label: 'プラグイン', icon: 'admin-plugins', href: href('plugins') });
-  if (boot.urls.customize) ext.push({ label: 'カスタマイズ（標準画面）', icon: 'admin-customizer', url: boot.urls.customize, external: true });
-  if (ext.length) menus.push({ id: 'ext', label: '外観・拡張', items: ext });
+  if (caps.switch_themes) ext.push({ label: __('Themes', 'wp-evo-manager'), icon: 'admin-appearance', href: href('themes') });
+  if (caps.activate_plugins) ext.push({ label: __('Plugins', 'wp-evo-manager'), icon: 'admin-plugins', href: href('plugins') });
+  if (boot.urls.customize) ext.push({ label: __('Customize (standard screen)', 'wp-evo-manager'), icon: 'admin-customizer', url: boot.urls.customize, external: true });
+  if (ext.length) menus.push({ id: 'ext', label: __('Appearance & extensions', 'wp-evo-manager'), items: ext });
 
   if (caps.manage_options) {
     menus.push({
       id: 'settings',
-      label: '設定',
+      label: __('Settings', 'wp-evo-manager'),
       items: [
-        { label: '一般', href: href('settings/general') },
-        { label: '投稿', href: href('settings/writing') },
-        { label: '表示', href: href('settings/reading') },
-        { label: 'ディスカッション', href: href('settings/discussion') },
-        { label: 'メディア', href: href('settings/media') },
-        { label: 'パーマリンク', href: href('settings/permalink') },
+        { label: _x('General', 'settings section', 'wp-evo-manager'), href: href('settings/general') },
+        { label: _x('Writing', 'settings section', 'wp-evo-manager'), href: href('settings/writing') },
+        { label: _x('Reading', 'settings section', 'wp-evo-manager'), href: href('settings/reading') },
+        { label: _x('Discussion', 'settings section', 'wp-evo-manager'), href: href('settings/discussion') },
+        { label: _x('Media', 'settings section', 'wp-evo-manager'), href: href('settings/media') },
+        { label: _x('Permalinks', 'settings section', 'wp-evo-manager'), href: href('settings/permalink') },
         { sep: true },
-        { label: 'Evo 管理画面の設定', icon: 'networking', href: href('settings/manager') },
+        { label: __('Evo Manager settings', 'wp-evo-manager'), icon: 'networking', href: href('settings/manager') },
       ],
     });
   }
@@ -244,19 +257,19 @@ export default function TopMenu({ onToggleTree, treeShown }) {
 
   const switchClassic = async () => {
     const ok = await app.confirm({
-      title: '標準の管理画面に切り替え',
-      message: 'WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。',
-      okLabel: '切り替える',
+      title: _x('Switch to the standard admin', 'dialog title', 'wp-evo-manager'),
+      message: __('This switches to the standard WordPress admin. You can come back at any time from “Switch to Evo Manager” in the admin bar.', 'wp-evo-manager'),
+      okLabel: __('Switch', 'wp-evo-manager'),
     });
     if (ok) window.location.href = boot.urls.classic;
   };
 
   return (
     <header className="wpem-topbar" ref={ref} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
-      <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={treeShown ? 'ツリーを隠す' : 'ツリーを表示'} aria-expanded={treeShown} title="ツリーの表示切替">
+      <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={treeShown ? __('Hide tree', 'wp-evo-manager') : __('Show tree', 'wp-evo-manager')} aria-expanded={treeShown} title={__('Toggle tree', 'wp-evo-manager')}>
         <Icon name="networking" />
       </button>
-      <a className="wpem-brand" href="#/" title="ホーム">
+      <a className="wpem-brand" href="#/" title={__('Home', 'wp-evo-manager')}>
         <Icon name="admin-home" />
         <span className="wpem-brand__name">{boot.site.name || 'WordPress'}</span>
       </a>
@@ -271,9 +284,9 @@ export default function TopMenu({ onToggleTree, treeShown }) {
         }}
       >
         <Icon name={mobileOpen ? 'no-alt' : 'menu-alt'} />
-        <span>メニュー</span>
+        <span>{__('Menu', 'wp-evo-manager')}</span>
       </button>
-      <nav className={`wpem-menu ${mobileOpen ? 'is-mobile-open' : ''}`} id="wpem-main-menu" aria-label="メインメニュー">
+      <nav className={`wpem-menu ${mobileOpen ? 'is-mobile-open' : ''}`} id="wpem-main-menu" aria-label={__('Main menu', 'wp-evo-manager')}>
         <ul className="wpem-menu__bar">
           {menus.map((m) => (
             <li key={m.id} className={`wpem-menu__top ${open === m.id ? 'is-open' : ''}`} onMouseEnter={() => open && setOpen(m.id)}>
@@ -293,9 +306,9 @@ export default function TopMenu({ onToggleTree, treeShown }) {
         </ul>
       </nav>
       <div className="wpem-topbar__right">
-        <a className="wpem-topbar__link" href={boot.site.home} target="_blank" rel="noreferrer" title="サイトを表示">
+        <a className="wpem-topbar__link" href={boot.site.home} target="_blank" rel="noreferrer" title={__('View site', 'wp-evo-manager')}>
           <Icon name="visibility" />
-          <span>サイトを表示</span>
+          <span>{__('View site', 'wp-evo-manager')}</span>
         </a>
         <div className={`wpem-menu__top wpem-usermenu ${open === 'user' ? 'is-open' : ''}`}>
           <button type="button" aria-expanded={open === 'user'} onClick={() => setOpen(open === 'user' ? null : 'user')}>
@@ -305,7 +318,7 @@ export default function TopMenu({ onToggleTree, treeShown }) {
           </button>
           {open === 'user' && (
             <ul className="wpem-menu__drop is-right">
-              <MenuItem item={{ label: 'プロフィール', icon: 'id', href: href(`user/${boot.user.id}`) }} onDone={() => setOpen(null)} />
+              <MenuItem item={{ label: __('Profile', 'wp-evo-manager'), icon: 'id', href: href(`user/${boot.user.id}`) }} onDone={() => setOpen(null)} />
               <li>
                 <a
                   href={boot.urls.classic}
@@ -316,11 +329,11 @@ export default function TopMenu({ onToggleTree, treeShown }) {
                   }}
                 >
                   <Icon name="wordpress" />
-                  <span>標準の管理画面に切り替える</span>
+                  <span>{__('Switch to the standard admin', 'wp-evo-manager')}</span>
                 </a>
               </li>
               <li className="wpem-menu__sep" role="separator" />
-              <MenuItem item={{ label: 'ログアウト', icon: 'migrate', url: boot.urls.logout }} onDone={() => setOpen(null)} />
+              <MenuItem item={{ label: __('Log out', 'wp-evo-manager'), icon: 'migrate', url: boot.urls.logout }} onDone={() => setOpen(null)} />
             </ul>
           )}
         </div>

@@ -8,8 +8,9 @@ import { trashManyWithUndo, apiUntrash, apiDeletePermanently } from '../lib/reso
 import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
+const { __, _n, _x, sprintf } = window.wp.i18n;
 
-const FILTERS = [{ id: 'any', label: 'すべて' }, ...LIST_STATUSES.map((id) => ({ id, label: STATUS_LABELS[id] }))];
+const FILTERS = [{ id: 'any', label: __('All', 'wp-evo-manager') }, ...LIST_STATUSES.map((id) => ({ id, label: STATUS_LABELS[id] }))];
 
 // 一括操作の帯。見出しの帯の下に固定し、その高さを表の見出し行の位置に使う
 function SelectionDock({ children }) {
@@ -64,9 +65,11 @@ export default function ResourceList({ type, parent, query }) {
   // 見出しのセル（部品にすると描画のたびに作り直され、クリック後にフォーカスが外れるため関数で描く）
   const sortHeader = (orderby, label, className = '') => {
     const active = sort.orderby === orderby;
+    /* translators: %s: column name */
+    const sortTitle = sprintf(__('Sort by %s', 'wp-evo-manager'), label);
     return (
       <th className={`wpem-sortable ${active ? 'is-sorted' : ''} ${className}`} aria-sort={active ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'}>
-        <button type="button" onClick={() => sortBy(orderby)} title={`${label}で並べ替え`}>
+        <button type="button" onClick={() => sortBy(orderby)} title={sortTitle}>
           <span>{label}</span>
           {/* 山形（∨）はアコーディオンの開閉に見えるため、軸の付いた矢印（↑↓）で並べ替えの向きを示す */}
           <Icon name={active ? (sort.order === 'asc' ? 'arrow-up-alt' : 'arrow-down-alt') : 'sort'} className="wpem-sortable__icon" />
@@ -84,11 +87,11 @@ export default function ResourceList({ type, parent, query }) {
   useEffect(() => {
     if (!t || parent === undefined) return;
     if (!parent) {
-      setParentTitle('ルート');
+      setParentTitle(__('Root', 'wp-evo-manager'));
       return;
     }
     api(qs(`${typePath(type)}/${parent}`, { context: 'edit', _fields: 'id,title' }))
-      .then((p) => setParentTitle(rendered(p.title) || '(無題)'))
+      .then((p) => setParentTitle(rendered(p.title) || __('(no title)', 'wp-evo-manager')))
       .catch(() => setParentTitle(`ID ${parent}`));
   }, [type, parent]);
 
@@ -126,7 +129,7 @@ export default function ResourceList({ type, parent, query }) {
     };
   }, [type, parent, status, search, page, reload, sort]);
 
-  if (!t) return <EmptyState icon="warning">この投稿タイプは表示できません。</EmptyState>;
+  if (!t) return <EmptyState icon="warning">{__('This post type cannot be displayed.', 'wp-evo-manager')}</EmptyState>;
 
   const bulk = async (action) => {
     if (!selected.length) return;
@@ -143,7 +146,16 @@ export default function ResourceList({ type, parent, query }) {
       if (moved) setReload((n) => n + 1);
       return;
     }
-    if (action === 'delete' && !(await app.confirm({ title: '完全に削除', message: `${selected.length} 件を完全に削除します。取り消せません。`, danger: true, okLabel: '削除' }))) return;
+    if (action === 'delete') {
+      const confirmed = await app.confirm({
+        title: __('Delete permanently', 'wp-evo-manager'),
+        /* translators: %d: number of items */
+        message: sprintf(_n('%d item will be permanently deleted. This cannot be undone.', '%d items will be permanently deleted. This cannot be undone.', selected.length, 'wp-evo-manager'), selected.length),
+        danger: true,
+        okLabel: __('Delete', 'wp-evo-manager'),
+      });
+      if (!confirmed) return;
+    }
     setBusy(true);
     let ok = 0;
     const errors = [];
@@ -162,7 +174,8 @@ export default function ResourceList({ type, parent, query }) {
       }
     }
     setBusy(false);
-    if (ok) app.toast(`${ok} 件を処理しました。`, 'success');
+    /* translators: %d: number of items */
+    if (ok) app.toast(sprintf(_n('%d item processed.', '%d items processed.', ok, 'wp-evo-manager'), ok), 'success');
     if (errors.length) app.toast(errors.join(' / '), 'error');
     app.refreshTree({ type });
     setReload((n) => n + 1);
@@ -172,24 +185,30 @@ export default function ResourceList({ type, parent, query }) {
   // 一括操作の対象にできるのは編集できる投稿だけ
   const selectable = items.filter((p) => t.caps.edit_others || p.author === boot.user.id).map((p) => p.id);
   const allChecked = selectable.length > 0 && selected.length === selectable.length;
-  const title = parent !== undefined ? `${parentTitle} の子ページ` : `${t.label} 一覧`;
+  const title =
+    parent !== undefined
+      ? /* translators: %s: parent page title */
+        sprintf(__('Child pages of %s', 'wp-evo-manager'), parentTitle)
+      : /* translators: %s: post type label */
+        sprintf(__('%s list', 'wp-evo-manager'), t.label);
+  const resetSortTitle = defaultSort.orderby === 'menu_order' ? __('Reset to the default (menu order)', 'wp-evo-manager') : __('Reset to the default (newest first)', 'wp-evo-manager');
 
   return (
     <div className="wpem-screen">
       <ScreenHeader title={title} icon={t.icon} sub={parent !== undefined ? t.label : ''}>
         {t.caps.create && (
           <Button variant="primary" icon="plus-alt2" onClick={() => app.navigate(href(`new/${type}`, parent ? { parent } : undefined))}>
-            新規作成
+            {__('Create new', 'wp-evo-manager')}
           </Button>
         )}
         {parent !== undefined && parent > 0 && (
           <Button icon="edit" onClick={() => app.navigate(href(`resource/${parent}`))}>
-            親を編集
+            {__('Edit parent', 'wp-evo-manager')}
           </Button>
         )}
         {parent !== undefined && (
           <Button icon="list-view" onClick={() => app.navigate(href(`list/${type}`))}>
-            すべて表示
+            {__('Show all', 'wp-evo-manager')}
           </Button>
         )}
       </ScreenHeader>
@@ -215,13 +234,13 @@ export default function ResourceList({ type, parent, query }) {
             variant="ghost"
             icon="undo"
             className="wpem-sort-reset"
-            title={`初期状態（${defaultSort.orderby === 'menu_order' ? '並び順' : '日付の新しい順'}）に戻す`}
+            title={resetSortTitle}
             onClick={() => {
               setSort(defaultSort);
               setPage(1);
             }}
           >
-            並び順を戻す
+            {__('Reset order', 'wp-evo-manager')}
           </Button>
         )}
         <form
@@ -232,79 +251,83 @@ export default function ResourceList({ type, parent, query }) {
             setPage(1);
           }}
         >
-          <input type="search" className="wpem-input" placeholder="検索" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} aria-label="検索" />
-          <Button type="submit" icon="search" aria-label="検索" />
+          <input type="search" className="wpem-input" placeholder={__('Search', 'wp-evo-manager')} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} aria-label={__('Search', 'wp-evo-manager')} />
+          <Button type="submit" icon="search" aria-label={__('Search', 'wp-evo-manager')} />
         </form>
       </div>
 
       {selected.length > 0 && (
         <SelectionDock>
-          <span>{selected.length} 件を選択中</span>
+          <span>{sprintf(/* translators: %d: number of selected items */ _n('%d item selected', '%d items selected', selected.length, 'wp-evo-manager'), selected.length)}</span>
           {status === 'trash' ? (
             <>
               <Button icon="undo" onClick={() => bulk('untrash')} busy={busy}>
-                復元
+                {__('Restore', 'wp-evo-manager')}
               </Button>
               <Button icon="dismiss" variant="danger" onClick={() => bulk('delete')} busy={busy}>
-                完全に削除
+                {__('Delete permanently', 'wp-evo-manager')}
               </Button>
             </>
           ) : (
             <>
               {t.caps.publish && (
                 <Button icon="visibility" onClick={() => bulk('publish')} busy={busy}>
-                  公開
+                  {_x('Publish', 'bulk action', 'wp-evo-manager')}
                 </Button>
               )}
               <Button icon="hidden" onClick={() => bulk('draft')} busy={busy}>
-                下書きへ
+                {__('Move to draft', 'wp-evo-manager')}
               </Button>
               <Button icon="trash" variant="danger" onClick={() => bulk('trash')} busy={busy}>
-                ゴミ箱へ
+                {_x('Move to trash', 'bulk action', 'wp-evo-manager')}
               </Button>
             </>
           )}
           <button type="button" className="wpem-link-btn" onClick={() => setSelected([])}>
-            選択解除
+            {__('Clear selection', 'wp-evo-manager')}
           </button>
         </SelectionDock>
       )}
 
       {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
       {!data && !error && <Spinner />}
-      {data && items.length === 0 && <EmptyState icon="media-default">{t.label}はまだありません。</EmptyState>}
+      {data && items.length === 0 && <EmptyState icon="media-default">{sprintf(/* translators: %s: post type label */ __('There are no %s yet.', 'wp-evo-manager'), t.label)}</EmptyState>}
       {data && items.length > 0 && (
         <div className="wpem-panel wpem-panel--flush">
           <table className="wpem-table">
             <thead>
               <tr>
                 <th className="wpem-col-check">
-                  <input type="checkbox" checked={allChecked} disabled={!selectable.length} onChange={(e) => setSelected(e.target.checked ? selectable : [])} aria-label="すべて選択" />
+                  <input type="checkbox" checked={allChecked} disabled={!selectable.length} onChange={(e) => setSelected(e.target.checked ? selectable : [])} aria-label={__('Select all', 'wp-evo-manager')} />
                 </th>
                 {sortHeader('id', 'ID', 'wpem-col-id wpem-hide-sm')}
-                {sortHeader('title', 'タイトル')}
-                <th>状態</th>
-                {t.hierarchical && sortHeader('menu_order', '並び順', 'wpem-col-num wpem-hide-sm')}
-                {sortHeader('author', '作成者', 'wpem-hide-sm')}
-                {t.taxonomies.length > 0 && <th className="wpem-hide-sm">分類</th>}
-                {sortHeader('date', '日付')}
+                {sortHeader('title', __('Title', 'wp-evo-manager'))}
+                <th>{__('Status', 'wp-evo-manager')}</th>
+                {t.hierarchical && sortHeader('menu_order', __('Order', 'wp-evo-manager'), 'wpem-col-num wpem-hide-sm')}
+                {sortHeader('author', __('Author', 'wp-evo-manager'), 'wpem-hide-sm')}
+                {t.taxonomies.length > 0 && <th className="wpem-hide-sm">{__('Terms', 'wp-evo-manager')}</th>}
+                {sortHeader('date', __('Date', 'wp-evo-manager'))}
               </tr>
             </thead>
             <tbody>
               {items.map((p) => {
                 const author = p._embedded && p._embedded.author && p._embedded.author[0];
                 const terms = p._embedded && p._embedded['wp:term'] ? p._embedded['wp:term'].flat().map((x) => decodeEntities(x.name)) : [];
-                const name = rendered(p.title) || '(無題)';
+                const name = rendered(p.title) || __('(no title)', 'wp-evo-manager');
                 // 他人の投稿を編集できないユーザーでは、自分の投稿だけを編集画面へのリンクにする
                 const canEdit = t.caps.edit_others || p.author === boot.user.id;
                 const toggleSelect = () => setSelected(selected.includes(p.id) ? selected.filter((x) => x !== p.id) : [...selected, p.id]);
+                /* translators: %s: content title */
+                const selectLabel = sprintf(__('Select %s', 'wp-evo-manager'), name);
+                /* translators: list separator between term names */
+                const termSeparator = __(', ', 'wp-evo-manager');
                 // 行のどこをクリック（タップ）しても編集画面を開く（チェックボックスの列は選択の切り替え）
                 const row = canEdit ? rowLinkProps(app, href(`resource/${p.id}`), { onCheckCell: toggleSelect }) : { className: '' };
                 return (
                   <tr key={p.id} {...row} className={`${row.className} ${selected.includes(p.id) ? 'is-selected' : ''}`}>
                     <td className="wpem-col-check">
                       {canEdit && (
-                        <input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, p.id] : selected.filter((x) => x !== p.id))} aria-label={`${name} を選択`} />
+                        <input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, p.id] : selected.filter((x) => x !== p.id))} aria-label={selectLabel} />
                       )}
                     </td>
                     <td className="wpem-col-id wpem-hide-sm">{p.id}</td>
@@ -314,30 +337,30 @@ export default function ResourceList({ type, parent, query }) {
                           {name}
                         </a>
                       ) : (
-                        <span className={`wpem-title-link is-${p.status}`} title="編集する権限がありません">
+                        <span className={`wpem-title-link is-${p.status}`} title={__('You do not have permission to edit this.', 'wp-evo-manager')}>
                           {name}
                         </span>
                       )}
-                      {boot.site.frontPage === p.id && <span className="wpem-badge wpem-badge--info">フロントページ</span>}
-                      {p.sticky && <span className="wpem-badge wpem-badge--info">先頭固定</span>}
+                      {boot.site.frontPage === p.id && <span className="wpem-badge wpem-badge--info">{__('Front page', 'wp-evo-manager')}</span>}
+                      {p.sticky && <span className="wpem-badge wpem-badge--info">{_x('Sticky', 'list badge', 'wp-evo-manager')}</span>}
                       <div className="wpem-row-actions">
-                        {canEdit && <a href={href(`resource/${p.id}`)}>編集</a>}
-                        {t.hierarchical && <a href={href(`list/${type}`, { parent: p.id })}>子ページ</a>}
+                        {canEdit && <a href={href(`resource/${p.id}`)}>{__('Edit', 'wp-evo-manager')}</a>}
+                        {t.hierarchical && <a href={href(`list/${type}`, { parent: p.id })}>{__('Child pages', 'wp-evo-manager')}</a>}
                         <a href={p.link} target="_blank" rel="noreferrer">
-                          表示
+                          {__('View', 'wp-evo-manager')}
                         </a>
                       </div>
                     </td>
                     <td>
                       <StatusBadge status={p.status} />
-                      {p.password && <Icon name="lock" title="パスワード保護" />}
+                      {p.password && <Icon name="lock" title={__('Password protected', 'wp-evo-manager')} />}
                     </td>
                     {t.hierarchical && <td className="wpem-col-num wpem-hide-sm">{p.menu_order}</td>}
                     <td className="wpem-hide-sm">{author ? author.name : ''}</td>
-                    {t.taxonomies.length > 0 && <td className="wpem-muted wpem-hide-sm">{terms.join('、')}</td>}
+                    {t.taxonomies.length > 0 && <td className="wpem-muted wpem-hide-sm">{terms.join(termSeparator)}</td>}
                     <td className="wpem-muted">
                       {formatDate(p.date)}
-                      <small className="wpem-date-sub wpem-hide-sm">更新 {formatDate(p.modified)}</small>
+                      <small className="wpem-date-sub wpem-hide-sm">{sprintf(/* translators: %s: last modified date */ __('Updated %s', 'wp-evo-manager'), formatDate(p.modified))}</small>
                     </td>
                   </tr>
                 );

@@ -7,6 +7,7 @@ import { useApp } from '../lib/app-context';
 import { Button, Icon, EmptyState } from '../components/ui';
 
 const { useEffect, useRef, useState } = window.wp.element;
+const { __ } = window.wp.i18n;
 
 /** 標準の編集画面（post.php?post=ID&action=edit）なら、その投稿 ID。 */
 function editedPostId(url) {
@@ -55,7 +56,7 @@ export default function Classic({ url, title }) {
     if (postId) app.revealInTree(postId);
   }, [postId]);
 
-  if (!url || !isAdminUrl(url)) return <EmptyState icon="warning">管理画面以外の URL は開けません。</EmptyState>;
+  if (!url || !isAdminUrl(url)) return <EmptyState icon="warning">{__('Only admin URLs can be opened.', 'wp-evo-manager')}</EmptyState>;
 
   const onLoad = () => {
     setLoading(false);
@@ -110,9 +111,9 @@ export default function Classic({ url, title }) {
     <div className="wpem-classic">
       <div className="wpem-classic__bar">
         <Icon name="wordpress" />
-        <strong>{docTitle || 'WordPress 標準画面'}</strong>
+        <strong>{docTitle || __('WordPress standard screen', 'wp-evo-manager')}</strong>
         <span className="wpem-muted wpem-classic__url">{current.replace(boot.site.admin, 'wp-admin/')}</span>
-        {loading && <span className="wpem-muted">読み込み中…</span>}
+        {loading && <span className="wpem-muted">{__('Loading…', 'wp-evo-manager')}</span>}
         <span className="wpem-spacer" />
         <Button
           variant="ghost"
@@ -122,15 +123,15 @@ export default function Classic({ url, title }) {
             ref.current.contentWindow.location.reload();
           }}
         >
-          再読み込み
+          {__('Reload', 'wp-evo-manager')}
         </Button>
         <a className="wpem-btn wpem-btn--ghost" href={withClassicParam(current)} target="_blank" rel="noreferrer">
           <Icon name="external" />
-          <span>新しいタブで開く</span>
+          <span>{__('Open in a new tab', 'wp-evo-manager')}</span>
         </a>
       </div>
       {/* wpem_classic=1: Evo 管理画面への振り替えを止める（iframe からの読み込みかをブラウザが知らせない環境でも、標準画面を表示する） */}
-      <iframe ref={ref} className="wpem-classic__frame" src={withClassicParam(url)} title={docTitle || 'WordPress 標準画面'} onLoad={onLoad} />
+      <iframe ref={ref} className="wpem-classic__frame" src={withClassicParam(url)} title={docTitle || __('WordPress standard screen', 'wp-evo-manager')} onLoad={onLoad} />
     </div>
   );
 }

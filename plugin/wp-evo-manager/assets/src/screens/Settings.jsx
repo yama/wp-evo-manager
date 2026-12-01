@@ -9,126 +9,127 @@ import { Button, Icon, ScreenHeader, Tabs, Field, Spinner, Checkbox, EmptyState 
 import RecoveryInfo from '../components/RecoveryInfo';
 
 const { useState, useEffect } = window.wp.element;
+const { __, _x, sprintf } = window.wp.i18n;
 
-const WEEKDAYS = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'].map((label, value) => ({ value, label }));
+const WEEKDAYS = [__('Sunday', 'wp-evo-manager'), __('Monday', 'wp-evo-manager'), __('Tuesday', 'wp-evo-manager'), __('Wednesday', 'wp-evo-manager'), __('Thursday', 'wp-evo-manager'), __('Friday', 'wp-evo-manager'), __('Saturday', 'wp-evo-manager')].map((label, value) => ({ value, label }));
 
 const PERMALINKS = [
-  { value: '', label: '基本（?p=123）' },
-  { value: '/%year%/%monthnum%/%day%/%postname%/', label: '日付と投稿名' },
-  { value: '/%year%/%monthnum%/%postname%/', label: '月と投稿名' },
-  { value: '/archives/%post_id%', label: '数字ベース' },
-  { value: '/%postname%/', label: '投稿名' },
+  { value: '', label: __('Plain (?p=123)', 'wp-evo-manager') },
+  { value: '/%year%/%monthnum%/%day%/%postname%/', label: __('Day and name', 'wp-evo-manager') },
+  { value: '/%year%/%monthnum%/%postname%/', label: __('Month and name', 'wp-evo-manager') },
+  { value: '/archives/%post_id%', label: __('Numeric', 'wp-evo-manager') },
+  { value: '/%postname%/', label: __('Post name', 'wp-evo-manager') },
 ];
 
 const SECTIONS = {
   general: {
-    label: '一般',
+    label: __('General', 'wp-evo-manager'),
     classic: 'options-general.php',
     fields: [
-      { key: 'blogname', label: 'サイトのタイトル' },
-      { key: 'blogdescription', label: 'キャッチフレーズ' },
-      { key: 'admin_email', label: '管理者メールアドレス', type: 'email', help: '管理目的で使われます。標準画面と異なり確認メールは送られず、すぐに変更されます。' },
-      { key: 'users_can_register', label: 'メンバーシップ', type: 'bool', text: 'だれでもユーザー登録ができるようにする' },
-      { key: 'default_role', label: '新規ユーザーのデフォルト権限グループ', type: 'select', choices: 'roles' },
-      { key: 'WPLANG', label: 'サイトの言語', type: 'select', choices: 'languages' },
-      { key: 'timezone_string', label: 'タイムゾーン', type: 'select', choices: 'timezones' },
-      { key: 'date_format', label: '日付形式', type: 'format', presets: ['Y年n月j日', 'Y-m-d', 'm/d/Y', 'd/m/Y'] },
-      { key: 'time_format', label: '時刻形式', type: 'format', presets: ['g:i A', 'H:i'] },
-      { key: 'start_of_week', label: '週の始まり', type: 'select', options: WEEKDAYS, int: true },
+      { key: 'blogname', label: __('Site Title', 'wp-evo-manager') },
+      { key: 'blogdescription', label: __('Tagline', 'wp-evo-manager') },
+      { key: 'admin_email', label: __('Administration Email Address', 'wp-evo-manager'), type: 'email', help: __('Used for admin purposes. Unlike the standard screen, no confirmation email is sent and the change takes effect immediately.', 'wp-evo-manager') },
+      { key: 'users_can_register', label: __('Membership', 'wp-evo-manager'), type: 'bool', text: __('Anyone can register', 'wp-evo-manager') },
+      { key: 'default_role', label: __('New User Default Role', 'wp-evo-manager'), type: 'select', choices: 'roles' },
+      { key: 'WPLANG', label: __('Site Language', 'wp-evo-manager'), type: 'select', choices: 'languages' },
+      { key: 'timezone_string', label: __('Timezone', 'wp-evo-manager'), type: 'select', choices: 'timezones' },
+      { key: 'date_format', label: __('Date Format', 'wp-evo-manager'), type: 'format', presets: ['Y年n月j日', 'Y-m-d', 'm/d/Y', 'd/m/Y'] },
+      { key: 'time_format', label: __('Time Format', 'wp-evo-manager'), type: 'format', presets: ['g:i A', 'H:i'] },
+      { key: 'start_of_week', label: __('Week Starts On', 'wp-evo-manager'), type: 'select', options: WEEKDAYS, int: true },
     ],
   },
   writing: {
-    label: '投稿',
+    label: __('Writing', 'wp-evo-manager'),
     classic: 'options-writing.php',
     fields: [
-      { key: 'default_category', label: '投稿用カテゴリーの初期設定', type: 'select', choices: 'categories', int: true },
-      { key: 'default_post_format', label: '投稿フォーマットの初期設定', type: 'select', choices: 'formats' },
+      { key: 'default_category', label: __('Default Post Category', 'wp-evo-manager'), type: 'select', choices: 'categories', int: true },
+      { key: 'default_post_format', label: __('Default Post Format', 'wp-evo-manager'), type: 'select', choices: 'formats' },
     ],
   },
   reading: {
-    label: '表示',
+    label: __('Reading', 'wp-evo-manager'),
     classic: 'options-reading.php',
     fields: [
       {
         key: 'show_on_front',
-        label: 'ホームページの表示',
+        label: __('Your homepage displays', 'wp-evo-manager'),
         type: 'radio',
         options: [
-          { value: 'posts', label: '最新の投稿' },
-          { value: 'page', label: '固定ページ（以下で選択）' },
+          { value: 'posts', label: __('Your latest posts', 'wp-evo-manager') },
+          { value: 'page', label: __('A static page (select below)', 'wp-evo-manager') },
         ],
       },
-      { key: 'page_on_front', label: 'ホームページ', type: 'select', choices: 'pages', int: true, empty: '— 選択 —', when: (v) => v.show_on_front === 'page' },
-      { key: 'page_for_posts', label: '投稿ページ', type: 'select', choices: 'pages', int: true, empty: '— 選択 —', when: (v) => v.show_on_front === 'page' },
-      { key: 'posts_per_page', label: '1ページに表示する最大投稿数', type: 'number' },
-      { key: 'posts_per_rss', label: 'RSS/Atom フィードで表示する最新の投稿数', type: 'number' },
+      { key: 'page_on_front', label: __('Homepage', 'wp-evo-manager'), type: 'select', choices: 'pages', int: true, empty: __('— Select —', 'wp-evo-manager'), when: (v) => v.show_on_front === 'page' },
+      { key: 'page_for_posts', label: __('Posts page', 'wp-evo-manager'), type: 'select', choices: 'pages', int: true, empty: __('— Select —', 'wp-evo-manager'), when: (v) => v.show_on_front === 'page' },
+      { key: 'posts_per_page', label: __('Blog pages show at most', 'wp-evo-manager'), type: 'number' },
+      { key: 'posts_per_rss', label: __('Syndication feeds show the most recent', 'wp-evo-manager'), type: 'number' },
       {
         key: 'rss_use_excerpt',
-        label: 'フィードの各投稿に含める内容',
+        label: __('For each post in a feed, include', 'wp-evo-manager'),
         type: 'radio',
         bool: true,
         options: [
-          { value: false, label: '全文を表示' },
-          { value: true, label: '抜粋' },
+          { value: false, label: __('Full text', 'wp-evo-manager') },
+          { value: true, label: __('Excerpt', 'wp-evo-manager') },
         ],
       },
-      { key: 'blog_public', label: '検索エンジンでの表示', type: 'bool', invert: true, text: '検索エンジンがサイトをインデックスしないようにする' },
+      { key: 'blog_public', label: __('Search engine visibility', 'wp-evo-manager'), type: 'bool', invert: true, text: __('Discourage search engines from indexing this site', 'wp-evo-manager') },
     ],
   },
   discussion: {
-    label: 'ディスカッション',
+    label: __('Discussion', 'wp-evo-manager'),
     classic: 'options-discussion.php',
     fields: [
-      { key: 'default_pingback_flag', label: '投稿のデフォルト設定', type: 'bool', text: '投稿中からリンクしたすべてのブログへの通知を試みる' },
-      { key: 'default_ping_status', type: 'bool', text: '新しい投稿に対し他のブログからの通知（ピンバック・トラックバック）を受け付ける' },
-      { key: 'default_comment_status', type: 'bool', text: '新しい投稿へのコメントを許可' },
-      { key: 'require_name_email', label: '他のコメント設定', type: 'bool', text: 'コメントの投稿者の名前とメールアドレスの入力を必須にする' },
-      { key: 'comment_registration', type: 'bool', text: 'ユーザー登録してログインしたユーザーのみコメントをつけられるようにする' },
-      { key: 'close_comments_for_old_posts', type: 'bool', text: '古い投稿のコメントフォームを自動的に閉じる' },
-      { key: 'close_comments_days_old', label: 'コメントを閉じるまでの日数', type: 'number' },
-      { key: 'thread_comments', type: 'bool', text: 'コメントを入れ子（スレッド形式）にする' },
-      { key: 'comments_notify', label: 'メール送信', type: 'bool', text: 'コメントが投稿されたとき' },
-      { key: 'moderation_notify', type: 'bool', text: 'コメントがモデレーションのために保留されたとき' },
-      { key: 'comment_moderation', label: 'コメント表示条件', type: 'bool', text: 'コメントを手動で承認する' },
-      { key: 'comment_previously_approved', type: 'bool', text: 'すでに承認されたコメントの投稿者のコメントを許可し、それ以外のコメントを承認待ちにする' },
-      { key: 'show_avatars', label: 'アバター', type: 'bool', text: 'アバターを表示する' },
+      { key: 'default_pingback_flag', label: __('Default post settings', 'wp-evo-manager'), type: 'bool', text: __('Attempt to notify any blogs linked to from the post', 'wp-evo-manager') },
+      { key: 'default_ping_status', type: 'bool', text: __('Allow link notifications from other blogs (pingbacks and trackbacks) on new posts', 'wp-evo-manager') },
+      { key: 'default_comment_status', type: 'bool', text: __('Allow people to submit comments on new posts', 'wp-evo-manager') },
+      { key: 'require_name_email', label: __('Other comment settings', 'wp-evo-manager'), type: 'bool', text: __('Comment author must fill out name and email', 'wp-evo-manager') },
+      { key: 'comment_registration', type: 'bool', text: __('Users must be registered and logged in to comment', 'wp-evo-manager') },
+      { key: 'close_comments_for_old_posts', type: 'bool', text: __('Automatically close comments on old posts', 'wp-evo-manager') },
+      { key: 'close_comments_days_old', label: __('Days before comments are closed', 'wp-evo-manager'), type: 'number' },
+      { key: 'thread_comments', type: 'bool', text: __('Enable threaded (nested) comments', 'wp-evo-manager') },
+      { key: 'comments_notify', label: __('Email me whenever', 'wp-evo-manager'), type: 'bool', text: __('Anyone posts a comment', 'wp-evo-manager') },
+      { key: 'moderation_notify', type: 'bool', text: __('A comment is held for moderation', 'wp-evo-manager') },
+      { key: 'comment_moderation', label: __('Before a comment appears', 'wp-evo-manager'), type: 'bool', text: __('Comment must be manually approved', 'wp-evo-manager') },
+      { key: 'comment_previously_approved', type: 'bool', text: __('Allow comments from authors with a previously approved comment and hold all others for moderation', 'wp-evo-manager') },
+      { key: 'show_avatars', label: __('Avatars', 'wp-evo-manager'), type: 'bool', text: __('Show Avatars', 'wp-evo-manager') },
     ],
   },
   media: {
-    label: 'メディア',
+    label: __('Media', 'wp-evo-manager'),
     classic: 'options-media.php',
     fields: [
-      { key: 'thumbnail_size_w', label: 'サムネイルの幅', type: 'number' },
-      { key: 'thumbnail_size_h', label: 'サムネイルの高さ', type: 'number' },
-      { key: 'thumbnail_crop', type: 'bool', text: 'サムネイルを実寸法にトリミングする（通常は相対的な縮小）' },
-      { key: 'medium_size_w', label: '中サイズの最大幅', type: 'number' },
-      { key: 'medium_size_h', label: '中サイズの最大高さ', type: 'number' },
-      { key: 'large_size_w', label: '大サイズの最大幅', type: 'number' },
-      { key: 'large_size_h', label: '大サイズの最大高さ', type: 'number' },
-      { key: 'uploads_use_yearmonth_folders', label: 'ファイルアップロード', type: 'bool', text: 'アップロードしたファイルを年月ベースのフォルダーに整理' },
+      { key: 'thumbnail_size_w', label: __('Thumbnail width', 'wp-evo-manager'), type: 'number' },
+      { key: 'thumbnail_size_h', label: __('Thumbnail height', 'wp-evo-manager'), type: 'number' },
+      { key: 'thumbnail_crop', type: 'bool', text: __('Crop thumbnail to exact dimensions (normally thumbnails are proportional)', 'wp-evo-manager') },
+      { key: 'medium_size_w', label: __('Medium size max width', 'wp-evo-manager'), type: 'number' },
+      { key: 'medium_size_h', label: __('Medium size max height', 'wp-evo-manager'), type: 'number' },
+      { key: 'large_size_w', label: __('Large size max width', 'wp-evo-manager'), type: 'number' },
+      { key: 'large_size_h', label: __('Large size max height', 'wp-evo-manager'), type: 'number' },
+      { key: 'uploads_use_yearmonth_folders', label: __('Uploading Files', 'wp-evo-manager'), type: 'bool', text: __('Organize my uploads into month- and year-based folders', 'wp-evo-manager') },
     ],
   },
   permalink: {
-    label: 'パーマリンク',
+    label: __('Permalinks', 'wp-evo-manager'),
     classic: 'options-permalink.php',
     fields: [
-      { key: 'permalink_structure', label: 'パーマリンク構造', type: 'permalink' },
-      { key: 'category_base', label: 'カテゴリーベース', help: '空欄なら「category」' },
-      { key: 'tag_base', label: 'タグベース', help: '空欄なら「tag」' },
+      { key: 'permalink_structure', label: __('Permalink structure', 'wp-evo-manager'), type: 'permalink' },
+      { key: 'category_base', label: __('Category base', 'wp-evo-manager'), help: __('Defaults to “category” when left blank.', 'wp-evo-manager') },
+      { key: 'tag_base', label: __('Tag base', 'wp-evo-manager'), help: __('Defaults to “tag” when left blank.', 'wp-evo-manager') },
     ],
   },
   manager: {
-    label: 'Evo 管理画面',
+    label: __('Evo Manager', 'wp-evo-manager'),
     fields: [
       {
         key: 'wpem_default_mode',
-        label: 'サイト既定の管理画面',
+        label: __('Site default admin screen', 'wp-evo-manager'),
         type: 'radio',
         options: [
-          { value: 'evo', label: 'Evo 管理画面（このプラグイン）' },
-          { value: 'classic', label: 'WordPress 標準の管理画面' },
+          { value: 'evo', label: __('Evo Manager (this plugin)', 'wp-evo-manager') },
+          { value: 'classic', label: __('Standard WordPress admin', 'wp-evo-manager') },
         ],
-        help: '各ユーザーが自分で切り替えていない場合に使われます。',
+        help: __('Used when a user has not chosen one themselves.', 'wp-evo-manager'),
       },
     ],
   },
@@ -178,7 +179,7 @@ function FieldInput({ f, value, onChange, choices }) {
           ))}
           <label className="wpem-check">
             <input type="radio" checked={!f.presets.includes(value)} onChange={() => onChange(value)} />
-            <span>カスタム:</span>
+            <span>{__('Custom:', 'wp-evo-manager')}</span>
             <input type="text" className="wpem-input wpem-input--short" value={value} onChange={(e) => onChange(e.target.value)} />
           </label>
         </div>
@@ -195,7 +196,7 @@ function FieldInput({ f, value, onChange, choices }) {
           ))}
           <label className="wpem-check">
             <input type="radio" checked={!preset} onChange={() => onChange(value || '/%category%/%postname%/')} />
-            <span>カスタム構造:</span>
+            <span>{__('Custom structure:', 'wp-evo-manager')}</span>
             <input type="text" className="wpem-input" value={value} onChange={(e) => onChange(e.target.value)} />
           </label>
         </div>
@@ -223,7 +224,7 @@ export default function Settings({ section }) {
       .catch((e) => setError(errorMessage(e)));
   }, []);
 
-  if (!sec) return <EmptyState icon="warning">設定が見つかりません。</EmptyState>;
+  if (!sec) return <EmptyState icon="warning">{__('Settings not found.', 'wp-evo-manager')}</EmptyState>;
 
   const tabs = Object.entries(SECTIONS).map(([id, s]) => ({ id, label: s.label }));
 
@@ -240,7 +241,7 @@ export default function Settings({ section }) {
       app.setDirty(false);
       const errs = Object.values(r.errors || {});
       if (errs.length) app.toast(errs.join(' / '), 'error');
-      else app.toast('設定を保存しました。', 'success');
+      else app.toast(__('Settings saved.', 'wp-evo-manager'), 'success');
       // パーマリンクの変更で .htaccess に書き込めなかったときなど
       if (r.notice) app.toast(r.notice, 'error');
       if (section === 'reading') {
@@ -255,16 +256,21 @@ export default function Settings({ section }) {
     }
   };
 
+  /* translators: %s: settings section name */
+  const title = sprintf(__('Settings: %s', 'wp-evo-manager'), sec.label);
+  /* translators: %s: settings section name */
+  const classicLabel = sprintf(__('Settings › %s', 'wp-evo-manager'), sec.label);
+
   return (
     <div className="wpem-screen">
-      <ScreenHeader title={`設定: ${sec.label}`} icon="admin-settings">
+      <ScreenHeader title={title} icon="admin-settings">
         <Button variant="primary" icon="saved" onClick={save} busy={saving} disabled={!values}>
-          保存
+          {__('Save', 'wp-evo-manager')}
         </Button>
         {sec.classic && (
-          <a className="wpem-btn wpem-btn--ghost" href={classicHref(`${boot.site.admin}${sec.classic}`, `設定 › ${sec.label}`)}>
+          <a className="wpem-btn wpem-btn--ghost" href={classicHref(`${boot.site.admin}${sec.classic}`, classicLabel)}>
             <Icon name="wordpress" />
-            <span>標準画面で開く</span>
+            <span>{__('Open in standard admin', 'wp-evo-manager')}</span>
           </a>
         )}
       </ScreenHeader>
@@ -289,7 +295,7 @@ export default function Settings({ section }) {
                 />
               </Field>
             ))}
-          {section !== 'manager' && <p className="wpem-muted">プラグインが追加した設定項目は「標準画面で開く」から編集できます。</p>}
+          {section !== 'manager' && <p className="wpem-muted">{__('Settings added by plugins can be edited via “Open in standard admin”.', 'wp-evo-manager')}</p>}
         </fieldset>
       )}
       {section === 'manager' && <ManagerExtras />}
@@ -300,7 +306,7 @@ export default function Settings({ section }) {
 function ManagerExtras() {
   const app = useApp();
   const switchMine = async () => {
-    if (!(await app.confirm({ title: '標準の管理画面に切り替え', message: 'あなたの表示を WordPress 標準の管理画面に切り替えます。管理バーからいつでも戻せます。', okLabel: '切り替える' }))) return;
+    if (!(await app.confirm({ title: _x('Switch to the standard admin', 'dialog title', 'wp-evo-manager'), message: __('Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar.', 'wp-evo-manager'), okLabel: __('Switch', 'wp-evo-manager') }))) return;
     try {
       const r = await api({ path: '/wpem/v1/mode', method: 'POST', data: { mode: 'classic' } });
       window.location.href = r.redirect;
@@ -310,17 +316,17 @@ function ManagerExtras() {
   };
   return (
     <div className="wpem-panel wpem-form">
-      <h2 className="wpem-panel__title">あなたの表示</h2>
-      <p>現在、Evo 管理画面を使用しています。</p>
+      <h2 className="wpem-panel__title">{__('Your view', 'wp-evo-manager')}</h2>
+      <p>{__('You are currently using Evo Manager.', 'wp-evo-manager')}</p>
       <div className="wpem-inline">
         <Button icon="wordpress" onClick={switchMine}>
-          標準の管理画面に切り替える
+          {__('Switch to the standard admin', 'wp-evo-manager')}
         </Button>
       </div>
-      <h2 className="wpem-panel__title">困ったときの戻し方</h2>
+      <h2 className="wpem-panel__title">{__('How to switch back if something goes wrong', 'wp-evo-manager')}</h2>
       <RecoveryInfo />
-      <h2 className="wpem-panel__title">利用をやめるとき</h2>
-      <p>プラグイン画面で WP Evo Manager を無効化・削除してください。作成・編集したコンテンツはそのまま残ります。削除すると、当プラグインの設定（各ユーザーの表示切替など）も消去されます。</p>
+      <h2 className="wpem-panel__title">{__('To stop using this plugin', 'wp-evo-manager')}</h2>
+      <p>{__('Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference).', 'wp-evo-manager')}</p>
     </div>
   );
 }

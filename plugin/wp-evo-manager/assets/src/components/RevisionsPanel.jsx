@@ -8,7 +8,8 @@ import { api, qs, errorMessage, formatDate, typePath } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { Button, Icon, Modal, Spinner, EmptyState } from './ui';
 
-const { useState, useEffect } = window.wp.element;
+const { useState, useEffect, createInterpolateElement } = window.wp.element;
+const { __, _n, _x, sprintf } = window.wp.i18n;
 
 export default function RevisionsPanel({ resource, onRestored, onCount }) {
   const app = useApp();
@@ -34,23 +35,23 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
 
   const restore = async (rev) => {
     const ok = await app.confirm({
-      title: 'このリビジョンに戻す',
+      title: __('Revert to this revision', 'wp-evo-manager'),
       message: (
         <>
           <p>
-            {formatDate(rev.date)}（{rev.author}）の内容に戻します。タイトル・本文・抜粋が置き換わります。
+            {sprintf(/* translators: 1: revision date, 2: author name */ __('The content will be reverted to the revision from %1$s (%2$s). The title, content, and excerpt will be replaced.', 'wp-evo-manager'), formatDate(rev.date), rev.author)}
           </p>
-          <p>現在の内容もリビジョンとして残るので、あとから元に戻せます。</p>
-          {app.isDirty() && <p className="wpem-text-warning">保存していない変更は破棄されます。</p>}
+          <p>{__('The current content is also kept as a revision, so you can undo this later.', 'wp-evo-manager')}</p>
+          {app.isDirty() && <p className="wpem-text-warning">{__('Unsaved changes will be discarded.', 'wp-evo-manager')}</p>}
         </>
       ),
-      okLabel: '戻す',
+      okLabel: __('Revert', 'wp-evo-manager'),
     });
     if (!ok) return;
     setBusy(rev.id);
     try {
       await api({ path: '/wpem/v1/revisions/restore', method: 'POST', data: { id: rev.id } });
-      app.toast('リビジョンの内容に戻しました。', 'success');
+      app.toast(__('Reverted to the revision.', 'wp-evo-manager'), 'success');
       onRestored();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
@@ -65,7 +66,7 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
     try {
       const p = await api(qs(`${typePath(resource.type)}/${resource.id}`, { context: 'edit', _fields: 'modified' }));
       if (p.modified !== resource.modified) {
-        app.toast('比較画面でリビジョンが復元されたため、内容を読み込み直しました。', 'info');
+        app.toast(__('A revision was restored on the comparison screen, so the content was reloaded.', 'wp-evo-manager'), 'info');
         onRestored();
       }
     } catch (e) {
@@ -75,35 +76,46 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
 
   if (error) return <div className="wpem-notice wpem-notice--error">{error}</div>;
   if (!data) return <Spinner />;
-  if (!data.supported) return <EmptyState icon="backup">この投稿タイプはリビジョンを保存しない設定です。</EmptyState>;
+  if (!data.supported) return <EmptyState icon="backup">{__('This post type is configured not to keep revisions.', 'wp-evo-manager')}</EmptyState>;
 
   const revisions = data.revisions;
   const saved = revisions.filter((r) => !r.autosave);
+  /* translators: %s: content title */
+  const compareTitle = sprintf(__('Compare revisions — %s', 'wp-evo-manager'), resource.title || __('(no title)', 'wp-evo-manager'));
 
   return (
     <div className="wpem-panel wpem-panel--flush wpem-revisions">
       <div className="wpem-revisions__head">
         <span>
-          <Icon name="backup" /> 保存のたびに WordPress がリビジョンを残します。
-          {data.keep === 0 && <strong className="wpem-text-warning"> このサイトではリビジョンを保存しない設定です（WP_POST_REVISIONS）。</strong>}
-          {data.keep > 0 && <span className="wpem-muted">（このサイトでは最新 {data.keep} 件まで保存）</span>}
+          <Icon name="backup" />{' '}
+          {data.keep > 0
+            ? createInterpolateElement(
+                sprintf(
+                  /* translators: %d: number of revisions kept */
+                  _n('WordPress keeps a revision every time you save. <span>(This site keeps only the latest %d.)</span>', 'WordPress keeps a revision every time you save. <span>(This site keeps only the latest %d.)</span>', data.keep, 'wp-evo-manager'),
+                  data.keep
+                ),
+                { span: <span className="wpem-muted" /> }
+              )
+            : __('WordPress keeps a revision every time you save.', 'wp-evo-manager')}
+          {data.keep === 0 && <strong className="wpem-text-warning"> {__('This site is configured not to keep revisions (WP_POST_REVISIONS).', 'wp-evo-manager')}</strong>}
         </span>
         {saved.length > 1 && (
           <Button icon="image-flip-horizontal" onClick={() => setCompare(saved[0])}>
-            変更を比較
+            {__('Compare changes', 'wp-evo-manager')}
           </Button>
         )}
       </div>
       {revisions.length === 0 ? (
-        <EmptyState icon="backup">まだリビジョンはありません。保存すると作成されます。</EmptyState>
+        <EmptyState icon="backup">{__('There are no revisions yet. One is created when you save.', 'wp-evo-manager')}</EmptyState>
       ) : (
         <table className="wpem-table">
           <thead>
             <tr>
-              <th>日時</th>
-              <th className="wpem-hide-sm">作成者</th>
-              <th>種類</th>
-              <th className="wpem-col-num wpem-hide-sm">文字数</th>
+              <th>{__('Date and time', 'wp-evo-manager')}</th>
+              <th className="wpem-hide-sm">{_x('Author', 'revision', 'wp-evo-manager')}</th>
+              <th>{__('Kind', 'wp-evo-manager')}</th>
+              <th className="wpem-col-num wpem-hide-sm">{__('Characters', 'wp-evo-manager')}</th>
               <th />
             </tr>
           </thead>
@@ -116,24 +128,23 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
                 </td>
                 <td className="wpem-hide-sm">{rev.author}</td>
                 <td>
-                  {rev.current ? <span className="wpem-badge wpem-badge--publish">現在の内容</span> : rev.autosave ? <span className="wpem-badge wpem-badge--pending">自動保存</span> : <span className="wpem-badge">リビジョン</span>}
+                  {rev.current ? <span className="wpem-badge wpem-badge--publish">{__('Current content', 'wp-evo-manager')}</span> : rev.autosave ? <span className="wpem-badge wpem-badge--pending">{__('Autosave', 'wp-evo-manager')}</span> : <span className="wpem-badge">{__('Revision', 'wp-evo-manager')}</span>}
                 </td>
                 <td className="wpem-col-num wpem-hide-sm">
                   {rev.length.toLocaleString()}
                   {!rev.current && rev.length !== data.current_length && (
                     <div className={`wpem-revisions__delta ${rev.length > data.current_length ? 'is-plus' : 'is-minus'}`}>
-                      現在比 {rev.length > data.current_length ? '+' : ''}
-                      {(rev.length - data.current_length).toLocaleString()}
+                      {sprintf(/* translators: %s: signed difference in the number of characters (e.g. +120) */ __('%s vs. current', 'wp-evo-manager'), `${rev.length > data.current_length ? '+' : ''}${(rev.length - data.current_length).toLocaleString()}`)}
                     </div>
                   )}
                 </td>
                 <td className="wpem-col-actions wpem-revisions__actions">
                   <Button variant="ghost" icon="image-flip-horizontal" onClick={() => setCompare(rev)}>
-                    比較
+                    {__('Compare', 'wp-evo-manager')}
                   </Button>
                   {!rev.current && (
-                    <Button icon="undo" onClick={() => restore(rev)} busy={busy === rev.id} disabled={!!busy} title="このリビジョンに戻す">
-                      <span className="wpem-hide-sm">このリビジョンに</span>戻す
+                    <Button icon="undo" onClick={() => restore(rev)} busy={busy === rev.id} disabled={!!busy} title={__('Revert to this revision', 'wp-evo-manager')}>
+                      {createInterpolateElement(__('Revert<span> to this revision</span>', 'wp-evo-manager'), { span: <span className="wpem-hide-sm" /> })}
                     </Button>
                   )}
                 </td>
@@ -143,8 +154,8 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
         </table>
       )}
       {compare && (
-        <Modal title={`リビジョンの比較 — ${resource.title || '(無題)'}`} onClose={closeCompare} width="min(1200px, 96vw)">
-          <iframe className="wpem-revisions__frame" src={compare.compare_url} title="リビジョンの比較（WordPress 標準）" />
+        <Modal title={compareTitle} onClose={closeCompare} width="min(1200px, 96vw)">
+          <iframe className="wpem-revisions__frame" src={compare.compare_url} title={__('Compare revisions (WordPress standard)', 'wp-evo-manager')} />
         </Modal>
       )}
     </div>

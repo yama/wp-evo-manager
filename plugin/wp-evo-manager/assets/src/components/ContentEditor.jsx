@@ -10,6 +10,7 @@ import ElementPicker from './ElementPicker';
 import { requestSave } from '../lib/keys';
 
 const { useEffect, useRef, useState } = window.wp.element;
+const { __ } = window.wp.i18n;
 
 const TINYMCE = {
   wpautop: false,
@@ -169,7 +170,7 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
 
   // メディアライブラリ（WordPress 標準）から選んで、カーソル位置に挿入する。リッチテキスト・HTML の両方で使える
   const insertMedia = () => {
-    const frame = window.wp.media({ title: 'メディアを挿入', multiple: false, button: { text: '挿入' } });
+    const frame = window.wp.media({ title: __('Insert media', 'wp-evo-manager'), multiple: false, button: { text: __('Insert', 'wp-evo-manager') } });
     frame.on('select', () => {
       const a = frame.state().get('selection').first().toJSON();
       const esc = (x) => String(x || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -186,24 +187,24 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
 
   return (
     <div className="wpem-content-editor">
-      <div className="wpem-editor-switch" role="radiogroup" aria-label="エディタ">
-        <span className="wpem-muted">エディタ:</span>
+      <div className="wpem-editor-switch" role="radiogroup" aria-label={__('Editor', 'wp-evo-manager')}>
+        <span className="wpem-muted">{__('Editor:', 'wp-evo-manager')}</span>
         <label className={mode === 'rich' ? 'is-active' : ''}>
           <input type="radio" name={`${id}-mode`} checked={mode === 'rich'} onChange={() => onModeChange('rich')} />
-          リッチテキスト
+          {__('Rich text', 'wp-evo-manager')}
         </label>
         <label className={mode === 'html' ? 'is-active' : ''}>
           <input type="radio" name={`${id}-mode`} checked={mode === 'html'} onChange={() => onModeChange('html')} />
-          HTML 直接編集
+          {__('Direct HTML editing', 'wp-evo-manager')}
         </label>
         <span className="wpem-spacer" />
         {boot.user.caps.upload_files && window.wp.media && (
           <Button icon="admin-media" onClick={insertMedia}>
-            メディアを挿入
+            {__('Insert media', 'wp-evo-manager')}
           </Button>
         )}
         <Button icon="screenoptions" onClick={() => setPicking(true)}>
-          部品を挿入
+          {__('Insert element', 'wp-evo-manager')}
         </Button>
       </div>
       {picking && (
@@ -216,7 +217,7 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
         />
       )}
       {isBlock && mode === 'rich' && (
-        <div className="wpem-notice wpem-notice--warning">ブロックエディタで作成された本文です。リッチテキストで編集するとブロックの区切り（&lt;!-- wp: --&gt;）が失われることがあります。HTML 直接編集をおすすめします。</div>
+        <div className="wpem-notice wpem-notice--warning">{__('This content was created with the block editor. Editing it as rich text may lose the block delimiters (<!-- wp: -->). Direct HTML editing is recommended.', 'wp-evo-manager')}</div>
       )}
       {mode === 'rich' ? (
         <RichEditor key={`${id}-rich`} id={`${id}-rich`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} />

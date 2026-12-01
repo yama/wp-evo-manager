@@ -37,8 +37,8 @@ class Admin_Page {
 	 */
 	public static function register_page() {
 		self::$hook = add_menu_page(
-			'Evo 管理画面',
-			'Evo 管理画面',
+			__( 'Evo Manager', 'wp-evo-manager' ),
+			__( 'Evo Manager', 'wp-evo-manager' ),
 			Mode::MIN_CAPABILITY,
 			Mode::PAGE,
 			array( __CLASS__, 'render' ),
@@ -101,10 +101,12 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		wp_enqueue_script(
 			'wpem-app',
 			WPEM_URL . $js,
-			array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready', 'wp-url', 'jquery', 'editor', 'media-editor' ),
+			array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready', 'wp-url', 'wp-i18n', 'jquery', 'editor', 'media-editor' ),
 			self::asset_version( $js ),
 			true
 		);
+		// 画面の文字列の翻訳（languages/wp-evo-manager-{locale}-{md5}.json。wp.i18n で使う）
+		wp_set_script_translations( 'wpem-app', 'wp-evo-manager', WPEM_DIR . 'languages' );
 		$boot                = self::boot_data();
 		$boot['codeEditor']  = $code_editor ? $code_editor : null;
 		wp_add_inline_script( 'wpem-app', 'window.wpemManager = true; window.wpemBoot = ' . wp_json_encode( $boot ) . ';', 'before' );
@@ -124,10 +126,12 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 	 * 描画。
 	 */
 	public static function render() {
-		echo '<div id="wpem-root"><div class="wpem-boot">読み込み中…</div></div>';
+		echo '<div id="wpem-root"><div class="wpem-boot">' . esc_html__( 'Loading…', 'wp-evo-manager' ) . '</div></div>';
 		printf(
-			'<noscript><p>Evo 管理画面には JavaScript が必要です。<a href="%s">標準の管理画面に切り替える</a></p></noscript>',
-			esc_url( Mode::switch_url( 'classic' ) )
+			/* translators: 1: opening link tag, 2: closing link tag */
+			'<noscript><p>' . esc_html__( 'Evo Manager requires JavaScript. %1$sSwitch to the standard admin screen%2$s', 'wp-evo-manager' ) . '</p></noscript>',
+			'<a href="' . esc_url( Mode::switch_url( 'classic' ) ) . '">',
+			'</a>'
 		);
 		self::render_fallback();
 	}
@@ -144,18 +148,29 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		$classic = Mode::switch_url( 'classic' );
 		$once    = admin_url( 'index.php?wpem_classic=1' );
 		$dir     = 'wp-content/plugins/' . dirname( plugin_basename( WPEM_FILE ) );
+		/* translators: %s: URL of the script that failed to load */
+		$msg_load    = __( 'Could not load: %s', 'wp-evo-manager' );
+		$msg_timeout = __( 'The screen did not start within the expected time.', 'wp-evo-manager' );
 		?>
 <div id="wpem-fallback" hidden style="position:fixed;inset:0;z-index:100000;align-items:center;justify-content:center;padding:20px;background:rgba(243,245,247,.97);font:14px/1.7 -apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',Meiryo,sans-serif;color:#2b3640">
 	<div role="alertdialog" aria-labelledby="wpem-fallback-title" style="max-width:640px;width:100%;padding:24px 28px;background:#fff;border:1px solid #dcdfe4;border-radius:8px;box-shadow:0 8px 28px rgba(16,24,40,.18)">
-		<h1 id="wpem-fallback-title" style="margin:0 0 8px;font-size:18px;color:#1f3445">Evo 管理画面を表示できませんでした</h1>
-		<p style="margin:0 0 12px">他のプラグインの JavaScript との競合や、通信の問題が考えられます。次の方法で WordPress 標準の管理画面を使えます。</p>
+		<h1 id="wpem-fallback-title" style="margin:0 0 8px;font-size:18px;color:#1f3445"><?php esc_html_e( 'Evo Manager could not be displayed', 'wp-evo-manager' ); ?></h1>
+		<p style="margin:0 0 12px"><?php esc_html_e( 'This may be caused by a conflict with another plugin\'s JavaScript or by a network problem. You can use the standard WordPress admin screen in the following ways.', 'wp-evo-manager' ); ?></p>
 		<p style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px">
-			<a href="<?php echo esc_url( $classic ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;background:#1d5f8a;color:#fff;text-decoration:none;font-weight:600">標準の管理画面に切り替える</a>
-			<a href="<?php echo esc_url( $once ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none">今回だけ標準画面で開く</a>
-			<a href="#" onclick="location.reload();return false;" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none">再読み込み</a>
+			<a href="<?php echo esc_url( $classic ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;background:#1d5f8a;color:#fff;text-decoration:none;font-weight:600"><?php esc_html_e( 'Switch to the standard admin screen', 'wp-evo-manager' ); ?></a>
+			<a href="<?php echo esc_url( $once ); ?>" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none"><?php esc_html_e( 'Open in the standard screen just this once', 'wp-evo-manager' ); ?></a>
+			<a href="#" onclick="location.reload();return false;" style="display:inline-block;padding:8px 14px;border-radius:4px;border:1px solid #c3c9d0;color:#2b3640;text-decoration:none"><?php esc_html_e( 'Reload', 'wp-evo-manager' ); ?></a>
 		</p>
 		<p id="wpem-fallback-detail" style="margin:0 0 12px;padding:8px 10px;background:#fdf1f0;color:#b42318;border-radius:4px;font-size:12px;word-break:break-all" hidden></p>
-		<p style="margin:0;font-size:12px;color:#6b7680">管理画面にまったく入れない場合は、FTP やファイルマネージャーで <code><?php echo esc_html( $dir ); ?></code> のフォルダー名を変更するか削除してください。WordPress が自動でプラグインを無効として扱います。</p>
+		<p style="margin:0;font-size:12px;color:#6b7680">
+		<?php
+		printf(
+			/* translators: %s: plugin folder path */
+			esc_html__( 'If you cannot get into the admin screen at all, rename or delete the %s folder using FTP or a file manager. WordPress will automatically treat the plugin as deactivated.', 'wp-evo-manager' ),
+			'<code>' . esc_html( $dir ) . '</code>'
+		);
+		?>
+		</p>
 	</div>
 </div>
 <script>
@@ -176,7 +191,7 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 	window.addEventListener('error', function (e) {
 		var t = e.target;
 		if (t && t.tagName === 'SCRIPT' && t.src && t.src.indexOf('/wp-evo-manager/') !== -1) {
-			show('読み込めませんでした: ' + t.src.split('?')[0]);
+			show(<?php echo wp_json_encode( $msg_load ); ?>.replace('%s', t.src.split('?')[0]));
 			return;
 		}
 		// 起動前のエラーは、少し待っても起動しなければ表示する（他プラグインの無害なエラーで誤表示しないため）
@@ -185,7 +200,7 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			setTimeout(function () { show(); }, 3000);
 		}
 	}, true);
-	setTimeout(function () { show('一定時間内に起動しませんでした。'); }, <?php echo (int) apply_filters( 'wpem_boot_timeout', 15000 ); ?>);
+	setTimeout(function () { show(<?php echo wp_json_encode( $msg_timeout ); ?>); }, <?php echo (int) apply_filters( 'wpem_boot_timeout', 15000 ); ?>);
 })();
 </script>
 		<?php
@@ -294,7 +309,7 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			}
 			$out[] = array(
 				'name'          => $type,
-				'label'         => 'post' === $type ? 'ブログ' : $obj->labels->name,
+				'label'         => 'post' === $type ? __( 'Blog', 'wp-evo-manager' ) : $obj->labels->name,
 				'singular'      => self::singular_label( $obj ),
 				'hierarchical'  => (bool) $obj->hierarchical,
 				'restBase'      => $obj->rest_base ? $obj->rest_base : $type,

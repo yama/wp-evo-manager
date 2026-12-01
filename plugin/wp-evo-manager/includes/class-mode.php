@@ -321,19 +321,19 @@ class Mode {
 		if ( 'evo' === self::get_mode() ) {
 			$bar->add_node( array(
 				'id'    => 'wpem-manager',
-				'title' => 'Evo 管理画面',
+				'title' => esc_html__( 'Evo Manager', 'wp-evo-manager' ),
 				'href'  => self::manager_url(),
 			) );
 			$bar->add_node( array(
 				'id'     => 'wpem-classic',
 				'parent' => 'wpem-manager',
-				'title'  => '標準の管理画面に切り替える',
+				'title'  => esc_html__( 'Switch to the standard admin screen', 'wp-evo-manager' ),
 				'href'   => self::switch_url( 'classic' ),
 			) );
 		} else {
 			$bar->add_node( array(
 				'id'    => 'wpem-manager',
-				'title' => 'Evo 管理画面に切り替える',
+				'title' => esc_html__( 'Switch to Evo Manager', 'wp-evo-manager' ),
 				'href'  => self::switch_url( 'evo' ),
 			) );
 		}
@@ -376,7 +376,11 @@ html.wpem-compact .revisions-control-frame{margin-top:0}
 	 */
 	public static function disabled_notice() {
 		if ( current_user_can( 'activate_plugins' ) ) {
-			echo '<div class="notice notice-warning"><p>WP Evo Manager は <code>WPEM_DISABLE</code> 定数により無効化されています。標準の管理画面で動作しています。</p></div>';
+			printf(
+				/* translators: %s: name of the PHP constant (WPEM_DISABLE) */
+				'<div class="notice notice-warning"><p>' . esc_html__( 'WP Evo Manager is disabled by the %s constant. The standard admin screen is in use.', 'wp-evo-manager' ) . '</p></div>',
+				'<code>WPEM_DISABLE</code>'
+			);
 		}
 	}
 }

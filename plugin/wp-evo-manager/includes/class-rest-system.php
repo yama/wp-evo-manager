@@ -334,24 +334,24 @@ class Rest_System {
 				continue;
 			}
 			if ( 'timezone_string' === $key && ! in_array( $value, timezone_identifiers_list(), true ) ) {
-				$errors[ $key ] = 'タイムゾーンが不正です。';
+				$errors[ $key ] = __( 'Invalid timezone.', 'wp-evo-manager' );
 				continue;
 			}
 			if ( 'admin_email' === $key && ! is_email( $value ) ) {
-				$errors[ $key ] = 'メールアドレスが不正です。';
+				$errors[ $key ] = __( 'Invalid email address.', 'wp-evo-manager' );
 				continue;
 			}
 			// 新規ユーザーの既定の権限グループは、存在する権限グループのみ。管理者は不可（登録を許可した場合に危険なため）。
 			if ( 'default_role' === $key && ( ! get_role( $value ) || 'administrator' === $value ) ) {
-				$errors[ $key ] = '新規ユーザーのデフォルト権限グループが不正です。';
+				$errors[ $key ] = __( 'Invalid default role for new users.', 'wp-evo-manager' );
 				continue;
 			}
 			if ( in_array( $key, array( 'page_on_front', 'page_for_posts' ), true ) && $value && 'page' !== get_post_type( $value ) ) {
-				$errors[ $key ] = '固定ページを指定してください。';
+				$errors[ $key ] = __( 'Please specify a page.', 'wp-evo-manager' );
 				continue;
 			}
 			if ( 'WPLANG' === $key && '' !== $value && ! in_array( $value, get_available_languages(), true ) ) {
-				$errors[ $key ] = '言語が不正です。';
+				$errors[ $key ] = __( 'Invalid language.', 'wp-evo-manager' );
 				continue;
 			}
 
@@ -387,7 +387,7 @@ class Rest_System {
 				// 標準のパーマリンク設定画面（wp-admin/options-permalink.php）と同じ判定。wp_is_writable() は WordPress の関数
 				$writable = ( ! file_exists( $htaccess ) && wp_is_writable( get_home_path() ) ) || wp_is_writable( $htaccess );
 				if ( ! $writable ) {
-					$notice = '.htaccess に書き込めませんでした。標準のパーマリンク設定画面に表示される内容で、.htaccess を手動で更新してください。';
+					$notice = __( 'Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen.', 'wp-evo-manager' );
 				}
 			}
 		}
@@ -406,7 +406,7 @@ class Rest_System {
 	public static function activate_theme( $req ) {
 		$theme = wp_get_theme( (string) $req['stylesheet'] );
 		if ( ! $theme->exists() || ! $theme->is_allowed() ) {
-			return new \WP_Error( 'wpem_theme_not_found', 'テーマが見つかりません。', array( 'status' => 404 ) );
+			return new \WP_Error( 'wpem_theme_not_found', __( 'Theme not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
 		}
 		if ( $theme->errors() ) {
 			return new \WP_Error( 'wpem_theme_broken', $theme->errors()->get_error_message(), array( 'status' => 400 ) );

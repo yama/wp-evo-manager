@@ -15,6 +15,7 @@ import ContextMenu from './ContextMenu';
 import { trashWithUndo, restore, deletePermanently } from '../lib/resource-actions';
 
 const { useState, useEffect, useRef, useCallback } = window.wp.element;
+const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const EXPANDED_KEY = 'wpem.tree.expanded';
 
@@ -39,12 +40,15 @@ function nodeIcon(node, expanded) {
 function nodeTooltip(node) {
   return [
     `ID: ${node.id}`,
-    `スラッグ: ${node.slug || '（未設定）'}`,
-    `状態: ${STATUS_LABELS[node.status] || node.status}`,
-    node.menu_order !== undefined ? `並び順: ${node.menu_order}` : '',
-    node.password ? 'パスワード保護あり' : '',
-    node.is_front ? 'フロントページ' : '',
-    node.is_posts ? '投稿ページ' : '',
+    /* translators: %s: slug */
+    sprintf(__('Slug: %s', 'wp-evo-manager'), node.slug || __('(not set)', 'wp-evo-manager')),
+    /* translators: %s: status */
+    sprintf(__('Status: %s', 'wp-evo-manager'), STATUS_LABELS[node.status] || node.status),
+    /* translators: %s: order number */
+    node.menu_order !== undefined ? sprintf(__('Order: %s', 'wp-evo-manager'), node.menu_order) : '',
+    node.password ? __('Protected by a password', 'wp-evo-manager') : '',
+    node.is_front ? __('Front page', 'wp-evo-manager') : '',
+    node.is_posts ? __('Posts page', 'wp-evo-manager') : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -284,7 +288,7 @@ export default function Tree() {
   const open = (node) => {
     if (app.pick) {
       if (app.pick.type && app.pick.type !== node.type) {
-        app.toast('同じ種類のコンテンツを選んでください。', 'error');
+        app.toast(__('Select content of the same type.', 'wp-evo-manager'), 'error');
         return;
       }
       app.pick.onPick(node);
@@ -297,7 +301,7 @@ export default function Tree() {
   const openRoot = (t) => {
     if (app.pick) {
       if (app.pick.type === t.name && t.hierarchical) {
-        app.pick.onPick({ id: 0, title: '（ルート）', type: t.name });
+        app.pick.onPick({ id: 0, title: __('(Root)', 'wp-evo-manager'), type: t.name });
         app.cancelPick();
       }
       return;
@@ -333,14 +337,27 @@ export default function Tree() {
           if (r.partial) {
             // 子の一部を複製できなかった（作成できた分は下書きとして残っている）
             const lost = [
-              ...(r.failed || []).map((f) => `「${f.title}」（${f.message}）`),
-              ...(r.skipped || []).map((title) => `「${title}」（編集する権限がない）`),
+              /* translators: 1: page title, 2: reason */
+              ...(r.failed || []).map((f) => sprintf(__('“%1$s” (%2$s)', 'wp-evo-manager'), f.title, f.message)),
+              /* translators: %s: page title */
+              ...(r.skipped || []).map((title) => sprintf(__('“%s” (no permission to edit)', 'wp-evo-manager'), title)),
               // 閲覧できない子ページはタイトルを出さない
-              ...(r.skipped_hidden ? [`閲覧できない子ページ ${r.skipped_hidden} 件`] : []),
+              /* translators: %d: number of child pages */
+              ...(r.skipped_hidden ? [sprintf(_n('%d child page that you cannot view', '%d child pages that you cannot view', r.skipped_hidden, 'wp-evo-manager'), r.skipped_hidden)] : []),
             ];
-            app.toast(`「${node.title}」を複製しましたが、次の子ページは複製できませんでした: ${lost.join('、')}`, 'error');
+            app.toast(
+              sprintf(
+                /* translators: 1: page title, 2: list of child pages */
+                __('“%1$s” was duplicated, but the following child pages could not be duplicated: %2$s', 'wp-evo-manager'),
+                node.title,
+                /* translators: used between list items, there is a space after the comma */
+                lost.join(__(', ', 'wp-evo-manager'))
+              ),
+              'error'
+            );
           } else {
-            app.toast(`「${node.title}」を複製しました（下書き）。`, 'success');
+            /* translators: %s: page title */
+            app.toast(sprintf(__('“%s” was duplicated (as a draft).', 'wp-evo-manager'), node.title), 'success');
           }
           refreshParents(node.type, [node.parent]);
           return app.navigate(href(`resource/${r.id}`));
@@ -348,11 +365,11 @@ export default function Tree() {
         case 'publish':
         case 'unpublish':
           await api({ path, method: 'POST', data: { status: kind === 'publish' ? 'publish' : 'draft' } });
-          app.toast(kind === 'publish' ? '公開しました。' : '非公開（下書き）にしました。', 'success');
+          app.toast(kind === 'publish' ? __('Published.', 'wp-evo-manager') : __('Unpublished (changed to draft).', 'wp-evo-manager'), 'success');
           return refreshParents(node.type, [node.parent]);
         case 'trash':
           // 編集中のコンテンツなら、ゴミ箱にある状態・戻した状態で読み込み直す（古い状態のまま保存されないように）
-          return trashWithUndo(app, node, { extraMessage: '子ページはそのまま残ります。', onTrashed: reloadIfEditing(node), onRestored: reloadIfEditing(node) });
+          return trashWithUndo(app, node, { extraMessage: __('Child pages will be kept as they are.', 'wp-evo-manager'), onTrashed: reloadIfEditing(node), onRestored: reloadIfEditing(node) });
         case 'untrash':
           return restore(app, node, { onRestored: reloadIfEditing(node) });
         case 'delete':
@@ -363,7 +380,7 @@ export default function Tree() {
         case 'front':
           await api({ path: '/wpem/v1/settings', method: 'POST', data: { show_on_front: 'page', page_on_front: node.id } });
           boot.site.frontPage = node.id;
-          app.toast('フロントページに設定しました。', 'success');
+          app.toast(__('Set as the front page.', 'wp-evo-manager'), 'success');
           return app.refreshTree({ type: 'page' });
         case 'refresh':
           return load(node.type, node.id);
@@ -375,9 +392,17 @@ export default function Tree() {
         case 'root-refresh':
           return reloadAll(t.name);
         case 'root-empty-trash': {
-          if (!(await app.confirm({ title: 'ゴミ箱を空にする', message: `${t.label} のゴミ箱の中身をすべて完全に削除します。この操作は取り消せません。`, okLabel: '空にする', danger: true }))) return undefined;
+          const ok = await app.confirm({
+            title: __('Empty trash', 'wp-evo-manager'),
+            /* translators: %s: post type name */
+            message: sprintf(__('Everything in the trash for %s will be permanently deleted. This action cannot be undone.', 'wp-evo-manager'), t.label),
+            okLabel: __('Empty', 'wp-evo-manager'),
+            danger: true,
+          });
+          if (!ok) return undefined;
           const r = await api({ path: '/wpem/v1/tree/empty-trash', method: 'POST', data: { post_type: t.name } });
-          app.toast(`${r.deleted} 件を削除しました。`, 'success');
+          /* translators: %d: number of items */
+          app.toast(sprintf(_n('%d item was deleted.', '%d items were deleted.', r.deleted, 'wp-evo-manager'), r.deleted), 'success');
           return reloadAll(t.name);
         }
         default:
@@ -392,31 +417,31 @@ export default function Tree() {
   const nodeMenuItems = (node) => {
     const t = types.find((x) => x.name === node.type) || {};
     const trashed = node.status === 'trash';
-    const items = [{ header: `${node.title || '(無題)'} (${node.id})` }];
+    const items = [{ header: `${node.title || __('(no title)', 'wp-evo-manager')} (${node.id})` }];
     if (!trashed) {
-      items.push({ id: 'edit', label: '編集', icon: 'edit', disabled: !node.can_edit });
+      items.push({ id: 'edit', label: __('Edit', 'wp-evo-manager'), icon: 'edit', disabled: !node.can_edit });
       if (t.hierarchical) {
-        items.push({ id: 'children', label: '子ページの一覧', icon: 'list-view' });
-        items.push({ id: 'create', label: 'ここに子ページを作成', icon: 'plus-alt2', disabled: !t.caps.create });
+        items.push({ id: 'children', label: __('List child pages', 'wp-evo-manager'), icon: 'list-view' });
+        items.push({ id: 'create', label: __('Create a child page here', 'wp-evo-manager'), icon: 'plus-alt2', disabled: !t.caps.create });
       }
-      items.push({ id: 'duplicate', label: '複製', icon: 'admin-page', disabled: !t.caps.create || !node.can_edit });
-      if (t.hierarchical && node.children > 0) items.push({ id: 'duplicate-tree', label: '子ページも含めて複製', icon: 'admin-page', disabled: !t.caps.create || !node.can_edit });
+      items.push({ id: 'duplicate', label: __('Duplicate', 'wp-evo-manager'), icon: 'admin-page', disabled: !t.caps.create || !node.can_edit });
+      if (t.hierarchical && node.children > 0) items.push({ id: 'duplicate-tree', label: __('Duplicate including child pages', 'wp-evo-manager'), icon: 'admin-page', disabled: !t.caps.create || !node.can_edit });
       items.push({ sep: true });
       if (node.status === 'publish' || node.status === 'future' || node.status === 'private') {
-        items.push({ id: 'unpublish', label: '公開を取り消す（下書きへ）', icon: 'hidden', disabled: !node.can_edit });
+        items.push({ id: 'unpublish', label: __('Unpublish (back to draft)', 'wp-evo-manager'), icon: 'hidden', disabled: !node.can_edit });
       } else {
-        items.push({ id: 'publish', label: '公開する', icon: 'visibility', disabled: !node.can_edit || !node.can_publish });
+        items.push({ id: 'publish', label: __('Publish', 'wp-evo-manager'), icon: 'visibility', disabled: !node.can_edit || !node.can_publish });
       }
-      items.push({ id: 'trash', label: 'ゴミ箱へ移動', icon: 'trash', danger: true, disabled: !node.can_delete });
+      items.push({ id: 'trash', label: __('Move to trash', 'wp-evo-manager'), icon: 'trash', danger: true, disabled: !node.can_delete });
       items.push({ sep: true });
-      items.push({ id: 'view', label: 'サイトで表示', icon: 'external' });
+      items.push({ id: 'view', label: __('View on site', 'wp-evo-manager'), icon: 'external' });
       if (node.type === 'page' && boot.user.caps.manage_options && !node.is_front && node.status === 'publish') {
-        items.push({ id: 'front', label: 'フロントページに設定', icon: 'admin-home' });
+        items.push({ id: 'front', label: __('Set as front page', 'wp-evo-manager'), icon: 'admin-home' });
       }
-      if (t.hierarchical) items.push({ id: 'refresh', label: '子を再読み込み', icon: 'update' });
+      if (t.hierarchical) items.push({ id: 'refresh', label: __('Reload children', 'wp-evo-manager'), icon: 'update' });
     } else {
-      items.push({ id: 'untrash', label: 'ゴミ箱から復元', icon: 'undo', disabled: !node.can_delete });
-      items.push({ id: 'delete', label: '完全に削除', icon: 'dismiss', danger: true, disabled: !node.can_delete });
+      items.push({ id: 'untrash', label: __('Restore from trash', 'wp-evo-manager'), icon: 'undo', disabled: !node.can_delete });
+      items.push({ id: 'delete', label: __('Delete permanently', 'wp-evo-manager'), icon: 'dismiss', danger: true, disabled: !node.can_delete });
     }
     return items;
   };
@@ -425,11 +450,18 @@ export default function Tree() {
     const c = cache[keyOf(t.name, 0)];
     return [
       { header: t.label },
-      { id: 'root-new', label: `新規作成`, icon: 'plus-alt2', disabled: !t.caps.create },
-      { id: 'root-list', label: '一覧を表示', icon: 'list-view' },
-      { id: 'root-refresh', label: '再読み込み', icon: 'update' },
+      { id: 'root-new', label: __('Create new', 'wp-evo-manager'), icon: 'plus-alt2', disabled: !t.caps.create },
+      { id: 'root-list', label: __('Show list', 'wp-evo-manager'), icon: 'list-view' },
+      { id: 'root-refresh', label: __('Reload', 'wp-evo-manager'), icon: 'update' },
       { sep: true },
-      { id: 'root-empty-trash', label: `ゴミ箱を空にする${c && c.trashed ? `（${c.trashed}）` : ''}`, icon: 'trash', danger: true, disabled: !t.caps.delete || !(c && c.trashed) },
+      {
+        id: 'root-empty-trash',
+        /* translators: %s: number of items in the trash */
+        label: c && c.trashed ? sprintf(__('Empty trash (%s)', 'wp-evo-manager'), c.trashed) : __('Empty trash', 'wp-evo-manager'),
+        icon: 'trash',
+        danger: true,
+        disabled: !t.caps.delete || !(c && c.trashed),
+      },
     ];
   };
 
@@ -490,14 +522,15 @@ export default function Tree() {
         }
       });
       refreshParents(src.type, parents);
-      app.toast(`「${src.title}」を移動しました。`, 'success', {
+      /* translators: %s: content title */
+      app.toast(sprintf(__('“%s” was moved.', 'wp-evo-manager'), src.title), 'success', {
         action: {
-          label: '元に戻す',
+          label: __('Undo', 'wp-evo-manager'),
           onClick: async () => {
             try {
               await api({ path: '/wpem/v1/tree/move', method: 'POST', data: { id: src.id, ...back } });
               refreshParents(src.type, parents);
-              app.toast('移動を取り消しました。', 'info');
+              app.toast(__('The move was undone.', 'wp-evo-manager'), 'info');
             } catch (e2) {
               app.toast(errorMessage(e2), 'error');
             }
@@ -512,19 +545,23 @@ export default function Tree() {
   // ---- 描画 ----
   const renderNodes = (t, parent, depth) => {
     const c = cache[keyOf(t.name, parent)];
-    if (!c || (c.loading && !c.loaded)) return <li className="wpem-tree__loading" style={{ '--depth': depth }}>読み込み中…</li>;
+    if (!c || (c.loading && !c.loaded)) return <li className="wpem-tree__loading" style={{ '--depth': depth }}>{__('Loading…', 'wp-evo-manager')}</li>;
     if (c.error) return <li className="wpem-tree__error" style={{ '--depth': depth }}>{c.error}</li>;
-    if (!c.nodes.length) return <li className="wpem-tree__empty" style={{ '--depth': depth }}>（なし）</li>;
+    if (!c.nodes.length) return <li className="wpem-tree__empty" style={{ '--depth': depth }}>{__('(None)', 'wp-evo-manager')}</li>;
     return (
       <>
         {c.nodes.map((node) => renderNode(t, node, depth))}
         {c.more > 0 && (
           <li className="wpem-tree__more-row" style={{ '--depth': depth }}>
             <button type="button" className="wpem-tree__more" disabled={c.loading} onClick={() => load(t.name, parent, { more: true })}>
-              {t.hierarchical ? `残り ${c.more} 件を表示` : `さらに表示（残り ${c.more} 件）`}
+              {t.hierarchical
+                ? /* translators: %d: number of remaining items */
+                  sprintf(_n('Show %d more item', 'Show %d more items', c.more, 'wp-evo-manager'), c.more)
+                : /* translators: %d: number of remaining items */
+                  sprintf(_n('Show more (%d item remaining)', 'Show more (%d items remaining)', c.more, 'wp-evo-manager'), c.more)}
             </button>
             <a className="wpem-tree__list-link" href={href(`list/${t.name}`, t.hierarchical && parent ? { parent } : undefined)}>
-              一覧で見る（全 {c.total} 件）
+              {sprintf(/* translators: %d: total number of items */ _n('View as a list (%d item in total)', 'View as a list (%d items in total)', c.total, 'wp-evo-manager'), c.total)}
             </a>
           </li>
         )}
@@ -557,7 +594,7 @@ export default function Tree() {
           }}
         >
           {hasChildren ? (
-            <button type="button" className="wpem-node__toggle" onClick={() => toggle(t.name, node.id)} aria-label={isOpen ? '折りたたむ' : '展開する'}>
+            <button type="button" className="wpem-node__toggle" onClick={() => toggle(t.name, node.id)} aria-label={isOpen ? __('Collapse', 'wp-evo-manager') : __('Expand', 'wp-evo-manager')}>
               <Icon name="arrow-right" className={`wpem-node__arrow ${isOpen ? 'is-open' : ''}`} />
             </button>
           ) : (
@@ -565,14 +602,14 @@ export default function Tree() {
           )}
           <button type="button" className="wpem-node__label" onClick={() => open(node)} onDoubleClick={() => hasChildren && toggle(t.name, node.id)}>
             <Icon name={nodeIcon(node, isOpen)} className="wpem-node__icon" />
-            <span className="wpem-node__title">{node.title || '(無題)'}</span>
+            <span className="wpem-node__title">{node.title || __('(no title)', 'wp-evo-manager')}</span>
             <span className="wpem-node__id">({node.id})</span>
-            {node.status === 'draft' && <Icon name="edit" className="wpem-node__flag" title="下書き" />}
-            {node.status === 'pending' && <Icon name="flag" className="wpem-node__flag" title="レビュー待ち" />}
-            {node.status === 'future' && <Icon name="clock" className="wpem-node__flag" title="予約" />}
-            {node.status === 'private' && <Icon name="hidden" className="wpem-node__flag" title="非公開" />}
-            {node.password && <Icon name="lock" className="wpem-node__flag" title="パスワード保護" />}
-            {node.sticky && <Icon name="sticky" className="wpem-node__flag" title="先頭に固定" />}
+            {node.status === 'draft' && <Icon name="edit" className="wpem-node__flag" title={__('Draft', 'wp-evo-manager')} />}
+            {node.status === 'pending' && <Icon name="flag" className="wpem-node__flag" title={__('Pending review', 'wp-evo-manager')} />}
+            {node.status === 'future' && <Icon name="clock" className="wpem-node__flag" title={__('Scheduled', 'wp-evo-manager')} />}
+            {node.status === 'private' && <Icon name="hidden" className="wpem-node__flag" title={__('Private', 'wp-evo-manager')} />}
+            {node.password && <Icon name="lock" className="wpem-node__flag" title={__('Password protected', 'wp-evo-manager')} />}
+            {node.sticky && <Icon name="sticky" className="wpem-node__flag" title={__('Sticky', 'wp-evo-manager')} />}
           </button>
         </div>
         {hasChildren && (
@@ -597,7 +634,13 @@ export default function Tree() {
         <div
           className={`wpem-node wpem-node--root ${t.hierarchical ? '' : 'is-virtual'} ${active ? 'is-selected' : ''} ${dropCls} ${app.pick && app.pick.type === t.name ? 'is-pickable' : ''}`}
           style={{ '--depth': 0 }}
-          title={t.hierarchical ? `${t.label}（ドロップでルート直下へ移動）` : `${t.label}（クリックで一覧を表示）`}
+          title={
+            t.hierarchical
+              ? /* translators: %s: post type name */
+                sprintf(__('%s (drop here to move to the top level)', 'wp-evo-manager'), t.label)
+              : /* translators: %s: post type name */
+                sprintf(__('%s (click to show the list)', 'wp-evo-manager'), t.label)
+          }
           onDragOver={(e) => onRootDragOver(e, t)}
           onDragLeave={() => drop && drop.id === 0 && setDrop(null)}
           onDrop={(e) => doDrop(e, { id: 0, parent: 0 })}
@@ -606,7 +649,7 @@ export default function Tree() {
             setMenu({ x: e.clientX, y: e.clientY, items: rootMenuItems(t), onSelect: (id) => action(id, {}, t) });
           }}
         >
-          <button type="button" className="wpem-node__toggle" onClick={() => toggle(t.name, 0)} aria-label={isOpen ? '折りたたむ' : '展開する'}>
+          <button type="button" className="wpem-node__toggle" onClick={() => toggle(t.name, 0)} aria-label={isOpen ? __('Collapse', 'wp-evo-manager') : __('Expand', 'wp-evo-manager')}>
             <Icon name="arrow-right" className={`wpem-node__arrow ${isOpen ? 'is-open' : ''}`} />
           </button>
           <button type="button" className="wpem-node__label" onClick={() => openRoot(t)}>
@@ -629,51 +672,53 @@ export default function Tree() {
   const pageType = [routeType, 'page']
     .map((name) => types.find((t) => t.name === name))
     .find((t) => t && t.caps.create) || types.find((t) => t.caps.create);
+  /* translators: %s: post type name */
+  const newLabel = pageType ? sprintf(__('Create new %s', 'wp-evo-manager'), pageType.singular || pageType.label) : '';
 
   return (
     <div className="wpem-tree-wrap">
-      <div className="wpem-tree-toolbar" role="toolbar" aria-label="ツリーの操作">
+      <div className="wpem-tree-toolbar" role="toolbar" aria-label={__('Tree actions', 'wp-evo-manager')}>
         {pageType && (
           <button
             type="button"
             className="wpem-tree-btn"
-            title={`${pageType.singular || pageType.label}を新規作成`}
-            aria-label={`${pageType.singular || pageType.label}を新規作成`}
+            title={newLabel}
+            aria-label={newLabel}
             onClick={() => app.navigate(href(`new/${pageType.name}`))}
           >
             <Icon name="plus-alt2" />
           </button>
         )}
-        <button type="button" className="wpem-tree-btn" title="ツリーを再読み込み" onClick={() => reloadAll()}>
+        <button type="button" className="wpem-tree-btn" title={__('Reload tree', 'wp-evo-manager')} onClick={() => reloadAll()}>
           <Icon name="update" />
         </button>
-        <button type="button" className={`wpem-tree-btn ${showTrash ? 'is-active' : ''}`} aria-pressed={showTrash} title="ゴミ箱の中身を表示" onClick={() => setShowTrash((v) => !v)}>
+        <button type="button" className={`wpem-tree-btn ${showTrash ? 'is-active' : ''}`} aria-pressed={showTrash} title={__('Show items in the trash', 'wp-evo-manager')} onClick={() => setShowTrash((v) => !v)}>
           <Icon name="trash" />
         </button>
-        <select className="wpem-tree-sort" value={orderby} onChange={(e) => setOrderby(e.target.value)} title="並び順" aria-label="並び順">
-          <option value="menu_order">並び順</option>
-          <option value="title">タイトル</option>
-          <option value="date">公開日</option>
-          <option value="modified">更新日</option>
+        <select className="wpem-tree-sort" value={orderby} onChange={(e) => setOrderby(e.target.value)} title={__('Order', 'wp-evo-manager')} aria-label={__('Order', 'wp-evo-manager')}>
+          <option value="menu_order">{__('Order', 'wp-evo-manager')}</option>
+          <option value="title">{__('Title', 'wp-evo-manager')}</option>
+          <option value="date">{__('Publish date', 'wp-evo-manager')}</option>
+          <option value="modified">{__('Modified date', 'wp-evo-manager')}</option>
           <option value="id">ID</option>
         </select>
       </div>
       <div className="wpem-tree-search">
         <Icon name="search" />
-        <input type="search" placeholder="タイトル・ID で検索" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="コンテンツを検索" />
+        <input type="search" placeholder={__('Search by title or ID', 'wp-evo-manager')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={__('Search content', 'wp-evo-manager')} />
       </div>
       {app.pick && (
         <div className="wpem-tree-pick">
           <Icon name="location" />
-          <span>{app.pick.label || 'ツリーで項目をクリックして選択してください'}</span>
+          <span>{app.pick.label || __('Click an item in the tree to select it', 'wp-evo-manager')}</span>
           <button type="button" className="wpem-link-btn" onClick={() => app.cancelPick()}>
-            取消
+            {_x('Cancel', 'picking in the tree', 'wp-evo-manager')}
           </button>
         </div>
       )}
       {results ? (
-        <ul className="wpem-tree wpem-tree--results" role="tree" aria-label="検索結果">
-          {results.length === 0 && <li className="wpem-tree__empty">該当なし</li>}
+        <ul className="wpem-tree wpem-tree--results" role="tree" aria-label={__('Search results', 'wp-evo-manager')}>
+          {results.length === 0 && <li className="wpem-tree__empty">{__('No matches', 'wp-evo-manager')}</li>}
           {results.map((node) => {
             const t = types.find((x) => x.name === node.type);
             return (
@@ -682,7 +727,7 @@ export default function Tree() {
                   <span className="wpem-node__toggle is-leaf" />
                   <button type="button" className="wpem-node__label" onClick={() => open(node)}>
                     <Icon name={t ? t.icon : 'media-default'} className="wpem-node__icon" />
-                    <span className="wpem-node__title">{node.title || '(無題)'}</span>
+                    <span className="wpem-node__title">{node.title || __('(no title)', 'wp-evo-manager')}</span>
                     <span className="wpem-node__id">({node.id})</span>
                   </button>
                 </div>
@@ -691,7 +736,7 @@ export default function Tree() {
           })}
         </ul>
       ) : (
-        <ul className={`wpem-tree ${app.pick ? 'is-picking' : ''}`} role="tree" aria-label="コンテンツツリー">
+        <ul className={`wpem-tree ${app.pick ? 'is-picking' : ''}`} role="tree" aria-label={__('Content tree', 'wp-evo-manager')}>
           {types.map(renderRoot)}
         </ul>
       )}

@@ -62,7 +62,7 @@ class Quick_Edit {
 			return;
 		}
 		$type  = get_post_type_object( $post->post_type );
-		$label = $type && ! empty( $type->labels->singular_name ) ? $type->labels->singular_name : 'ページ';
+		$label = $type && ! empty( $type->labels->singular_name ) ? $type->labels->singular_name : _x( 'page', 'fallback post type name', 'wp-evo-manager' );
 
 		// 管理バーにもともとある「○○を編集」（鉛筆）を、クイック編集のパネルで開くようにする。
 		// リンク先は Evo 管理画面の編集画面にしておき、Ctrl/Cmd+クリックや JS なしでは管理画面で開く。
@@ -72,7 +72,7 @@ class Quick_Edit {
 				'href' => Mode::manager_url( 'resource/' . $post->ID ),
 				'meta' => array(
 					'class' => 'wpem-quick-link',
-					'title' => 'このページを離れずに編集（クイック編集）',
+					'title' => __( 'Edit without leaving this page (Quick edit)', 'wp-evo-manager' ),
 				),
 			) );
 		}
@@ -81,8 +81,8 @@ class Quick_Edit {
 			$bar->add_node( array(
 				'id'     => 'wpem-quick-new-child',
 				'parent' => 'new-content',
-				/* translators: %s: 投稿タイプの名前（固定ページなど） */
-				'title'  => sprintf( 'この%sの子ページ', esc_html( $label ) ),
+				/* translators: %s: post type name (e.g. Page) */
+				'title'  => sprintf( esc_html__( 'Child page of this %s', 'wp-evo-manager' ), esc_html( $label ) ),
 				'href'   => Mode::manager_url( 'new/' . $post->post_type . '?parent=' . $post->ID ),
 				'meta'   => array( 'class' => 'wpem-quick-link' ),
 			) );
@@ -91,8 +91,8 @@ class Quick_Edit {
 		$bar->add_node( array(
 			'id'     => 'wpem-quick-edit',
 			'parent' => 'wpem-manager',
-			/* translators: %s: 投稿タイプの名前（固定ページなど） */
-			'title'  => sprintf( 'この%sを編集', esc_html( $label ) ),
+			/* translators: %s: post type name (e.g. Page) */
+			'title'  => sprintf( esc_html__( 'Edit this %s', 'wp-evo-manager' ), esc_html( $label ) ),
 			'href'   => Mode::manager_url( 'resource/' . $post->ID ),
 			'meta'   => array( 'class' => 'wpem-quick-link' ),
 		) );
@@ -100,7 +100,7 @@ class Quick_Edit {
 			$bar->add_node( array(
 				'id'     => 'wpem-quick-child',
 				'parent' => 'wpem-manager',
-				'title'  => 'ここに子ページを作成',
+				'title'  => esc_html__( 'Create a child page here', 'wp-evo-manager' ),
 				'href'   => Mode::manager_url( 'new/' . $post->post_type . '?parent=' . $post->ID ),
 				'meta'   => array( 'class' => 'wpem-quick-link' ),
 			) );
@@ -108,7 +108,7 @@ class Quick_Edit {
 		$bar->add_node( array(
 			'id'     => 'wpem-quick-tree',
 			'parent' => 'wpem-manager',
-			'title'  => '管理画面のツリーで開く',
+			'title'  => esc_html__( 'Open in the admin tree', 'wp-evo-manager' ),
 			'href'   => Mode::manager_url( 'resource/' . $post->ID ),
 		) );
 	}
@@ -122,7 +122,8 @@ class Quick_Edit {
 			return;
 		}
 		wp_enqueue_style( 'wpem-quick', WPEM_URL . 'assets/css/quick.css', array(), WPEM_VERSION );
-		wp_enqueue_script( 'wpem-quick', WPEM_URL . 'assets/js/quick.js', array(), WPEM_VERSION, true );
+		wp_enqueue_script( 'wpem-quick', WPEM_URL . 'assets/js/quick.js', array( 'wp-i18n' ), WPEM_VERSION, true );
+		wp_set_script_translations( 'wpem-quick', 'wp-evo-manager', WPEM_DIR . 'languages' );
 		wp_localize_script( 'wpem-quick', 'wpemQuick', array(
 			'id'          => $post->ID,
 			'home'        => home_url( '/' ),

@@ -3,28 +3,37 @@
  */
 import { boot } from '../lib/api';
 
+const { createInterpolateElement } = window.wp.element;
+const { __ } = window.wp.i18n;
+
 export default function RecoveryInfo() {
   const r = boot.recovery || {};
   return (
     <ol className="wpem-recovery">
       <li>
-        <strong>表示や操作がおかしいとき</strong>
+        <strong>{__('When the display or behavior looks wrong', 'wp-evo-manager')}</strong>
         <br />
-        <a href={boot.urls.classic}>
-          <code>{r.classicUrl}</code>
-        </a>{' '}
-        を開くと、あなたの表示が標準の管理画面に戻ります（管理バーからいつでも Evo 管理画面に戻せます）。
+        {createInterpolateElement(__('Open <url /> to return your view to the standard admin (you can switch back to Evo Manager at any time from the admin bar).', 'wp-evo-manager'), {
+          url: (
+            <a href={boot.urls.classic}>
+              <code>{r.classicUrl}</code>
+            </a>
+          ),
+        })}
       </li>
       <li>
-        <strong>管理画面に入れない・真っ白になるとき</strong>
+        <strong>{__('When you cannot get into the admin or it shows a blank page', 'wp-evo-manager')}</strong>
         <br />
-        FTP やサーバーのファイルマネージャーで <code>{r.pluginDir}</code> のフォルダー名を変更するか、削除してください。WordPress が自動でプラグインを無効として扱い、標準の管理画面に戻ります。
-        当プラグインはコンテンツや他のプラグインの設定に手を加えないため、削除しても失われるのは当プラグインの表示設定だけです。
+        {createInterpolateElement(__('Using FTP or your server’s file manager, rename or delete the <dir /> folder. WordPress will automatically treat the plugin as inactive and return to the standard admin.', 'wp-evo-manager'), { dir: <code>{r.pluginDir}</code> })}{' '}
+        {__('This plugin does not modify content or other plugins’ settings, so deleting it only loses this plugin’s own display settings.', 'wp-evo-manager')}
       </li>
       <li>
-        <strong>サイト全体で止めたいとき</strong>
+        <strong>{__('When you want to turn it off for the whole site', 'wp-evo-manager')}</strong>
         <br />
-        <code>wp-config.php</code> に <code>define( 'WPEM_DISABLE', true );</code> を追加すると、全ユーザーで標準の管理画面になります。
+        {createInterpolateElement(__('Add <define /> to <file /> to use the standard admin for all users.', 'wp-evo-manager'), {
+          file: <code>wp-config.php</code>,
+          define: <code>define( 'WPEM_DISABLE', true );</code>,
+        })}
       </li>
     </ol>
   );

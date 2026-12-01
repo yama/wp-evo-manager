@@ -66,7 +66,7 @@ class Rest_Revisions {
 	public static function index( $req ) {
 		$post = get_post( (int) $req['post'] );
 		if ( ! $post ) {
-			return new \WP_Error( 'wpem_not_found', 'コンテンツが見つかりません。', array( 'status' => 404 ) );
+			return new \WP_Error( 'wpem_not_found', __( 'Content not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
 		}
 		if ( ! post_type_supports( $post->post_type, 'revisions' ) ) {
 			return rest_ensure_response( array( 'supported' => false, 'revisions' => array() ) );
@@ -138,7 +138,7 @@ class Rest_Revisions {
 			$r = wp_restore_post_revision( $rev->ID );
 		}
 		if ( ! $r || is_wp_error( $r ) ) {
-			return is_wp_error( $r ) ? $r : new \WP_Error( 'wpem_restore_failed', 'リビジョンに戻せませんでした。', array( 'status' => 500 ) );
+			return is_wp_error( $r ) ? $r : new \WP_Error( 'wpem_restore_failed', __( 'Could not restore the revision.', 'wp-evo-manager' ), array( 'status' => 500 ) );
 		}
 		return rest_ensure_response( array( 'post' => $parent, 'restored' => $rev->ID ) );
 	}

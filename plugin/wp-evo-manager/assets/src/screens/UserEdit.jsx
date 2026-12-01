@@ -5,7 +5,11 @@ import { api, qs, boot, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, Modal, Spinner } from '../components/ui';
 
-const { useState, useEffect } = window.wp.element;
+const { useState, useEffect, createInterpolateElement } = window.wp.element;
+const { __, _x, sprintf } = window.wp.i18n;
+
+/* translators: used between list items, there is a space after the comma */
+const LIST_SEP = __(', ', 'wp-evo-manager');
 
 const EMPTY = {
   username: '',
@@ -49,7 +53,8 @@ function DeleteUserModal({ user, onClose, onDeleted }) {
     setBusy(true);
     try {
       await api({ path: qs(`/wp/v2/users/${user.id}`, { force: true, reassign }), method: 'DELETE' });
-      app.toast(`ユーザー「${user.username}」を削除しました。`, 'success');
+      /* translators: %s: username */
+      app.toast(sprintf(__('User “%s” was deleted.', 'wp-evo-manager'), user.username), 'success');
       onDeleted();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
@@ -57,30 +62,36 @@ function DeleteUserModal({ user, onClose, onDeleted }) {
     }
   };
 
+  const reassignOptions = (users || []).map((u) => ({
+    value: String(u.id),
+    /* translators: 1: display name, 2: username */
+    label: sprintf(__('%1$s (%2$s)', 'wp-evo-manager'), u.name, u.username),
+  }));
+
   return (
     <Modal
-      title="ユーザーを削除"
+      title={__('Delete user', 'wp-evo-manager')}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>キャンセル</Button>
+          <Button onClick={onClose}>{__('Cancel', 'wp-evo-manager')}</Button>
           <Button variant="danger" icon="trash" busy={busy} disabled={!reassign} onClick={doDelete}>
-            削除する
+            {_x('Delete', 'confirm button', 'wp-evo-manager')}
           </Button>
         </>
       }
     >
       <p>
-        ユーザー「<strong>{user.username}</strong>」を削除します。この操作は取り消せません。
+        {createInterpolateElement(__('User “<name />” will be deleted. This action cannot be undone.', 'wp-evo-manager'), { name: <strong>{user.username}</strong> })}
       </p>
-      <p>このユーザーが作成したコンテンツは、次のユーザーに引き継ぎます。</p>
+      <p>{__('Content created by this user will be reassigned to the following user.', 'wp-evo-manager')}</p>
       {!users ? (
         <Spinner />
       ) : users.length === 0 ? (
-        <div className="wpem-notice wpem-notice--error">引き継ぎ先のユーザーがいないため削除できません。</div>
+        <div className="wpem-notice wpem-notice--error">{__('This user cannot be deleted because there is no other user to reassign content to.', 'wp-evo-manager')}</div>
       ) : (
-        <Field label="引き継ぎ先">
-          <Select value={reassign} onChange={setReassign} options={users.map((u) => ({ value: String(u.id), label: `${u.name}（${u.username}）` }))} />
+        <Field label={__('Reassign to', 'wp-evo-manager')}>
+          <Select value={reassign} onChange={setReassign} options={reassignOptions} />
         </Field>
       )}
     </Modal>
@@ -137,9 +148,9 @@ export default function UserEdit({ id }) {
 
   const save = async () => {
     const errs = {};
-    if (isNew && !form.username.trim()) errs.username = 'ユーザー名を入力してください。';
-    if (!form.email.trim()) errs.email = 'メールアドレスを入力してください。';
-    if (isNew && !password) errs.password = 'パスワードを入力してください。';
+    if (isNew && !form.username.trim()) errs.username = __('Please enter a username.', 'wp-evo-manager');
+    if (!form.email.trim()) errs.email = __('Please enter an email address.', 'wp-evo-manager');
+    if (isNew && !password) errs.password = __('Please enter a password.', 'wp-evo-manager');
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -160,7 +171,8 @@ export default function UserEdit({ id }) {
     try {
       const r = await api({ path: isNew ? '/wp/v2/users?context=edit' : `/wp/v2/users/${id}?context=edit`, method: 'POST', data });
       app.setDirty(false);
-      app.toast(isNew ? `ユーザー「${r.username}」を作成しました。` : 'ユーザー情報を保存しました。', 'success');
+      /* translators: %s: username */
+      app.toast(isNew ? sprintf(__('User “%s” was created.', 'wp-evo-manager'), r.username) : __('User details saved.', 'wp-evo-manager'), 'success');
       if (isNew) {
         app.navigate(href(`user/${r.id}`), { force: true });
       } else {
@@ -179,43 +191,53 @@ export default function UserEdit({ id }) {
   if (!isNew && user === null) {
     return (
       <div className="wpem-screen">
-        <ScreenHeader title="ユーザー" icon="admin-users" />
-        <div className="wpem-notice wpem-notice--error">ユーザーを読み込めませんでした。</div>
+        <ScreenHeader title={__('User', 'wp-evo-manager')} icon="admin-users" />
+        <div className="wpem-notice wpem-notice--error">{__('Could not load the user.', 'wp-evo-manager')}</div>
       </div>
     );
   }
   if (isNew && !caps.create_users) {
     return (
       <div className="wpem-screen">
-        <ScreenHeader title="新規ユーザー" icon="admin-users" />
-        <div className="wpem-notice wpem-notice--warning">ユーザーを作成する権限がありません。</div>
+        <ScreenHeader title={__('New user', 'wp-evo-manager')} icon="admin-users" />
+        <div className="wpem-notice wpem-notice--warning">{__('You do not have permission to create users.', 'wp-evo-manager')}</div>
       </div>
     );
   }
 
   const roleOptions = Object.keys(boot.roles || {}).map((k) => ({ value: k, label: boot.roles[k] }));
-  const title = isNew ? '新規ユーザー' : isSelf ? 'プロフィール' : `ユーザーの編集: ${user.username}`;
+  const title = isNew
+    ? __('New user', 'wp-evo-manager')
+    : isSelf
+      ? __('Profile', 'wp-evo-manager')
+      : sprintf(
+          /* translators: %s: username */
+          __('Edit user: %s', 'wp-evo-manager'),
+          user.username
+        );
+  /* translators: %s: screen title */
+  const classicLabel = sprintf(__('%s (standard admin)', 'wp-evo-manager'), title);
 
   return (
     <div className="wpem-screen">
       <ScreenHeader title={title} icon={isNew ? 'plus-alt2' : 'admin-users'} sub={!isNew ? `ID: ${id}` : ''}>
         <Button variant="primary" icon="saved" busy={busy} onClick={save}>
-          {isNew ? '作成' : '保存'}
+          {isNew ? __('Create', 'wp-evo-manager') : __('Save', 'wp-evo-manager')}
         </Button>
         {!isNew && (
-          <a className="wpem-btn wpem-btn--default" href={classicHref(`${boot.site.admin}${isSelf ? 'profile.php' : `user-edit.php?user_id=${id}`}`, `${title}（標準画面）`)}>
+          <a className="wpem-btn wpem-btn--default" href={classicHref(`${boot.site.admin}${isSelf ? 'profile.php' : `user-edit.php?user_id=${id}`}`, classicLabel)}>
             <Icon name="wordpress" />
-            <span>標準のプロフィール画面</span>
+            <span>{__('Standard profile screen', 'wp-evo-manager')}</span>
           </a>
         )}
         {!isNew && !isSelf && caps.delete_users && (
           <Button variant="danger" icon="trash" onClick={() => setDeleting(true)}>
-            削除
+            {__('Delete', 'wp-evo-manager')}
           </Button>
         )}
         {caps.list_users && (
           <Button icon="no-alt" onClick={() => app.navigate(href('users'))}>
-            一覧へ戻る
+            {__('Back to list', 'wp-evo-manager')}
           </Button>
         )}
       </ScreenHeader>
@@ -223,26 +245,26 @@ export default function UserEdit({ id }) {
       <div className="wpem-panel">
         {/* 保存中は入力できなくする（送信後の入力が保存済み扱いになって消えないように） */}
         <fieldset className="wpem-form" disabled={busy}>
-          <h2 className="wpem-section-title">アカウント</h2>
-          <Field label="ユーザー名" help={isNew ? '後から変更できません。' : 'ユーザー名は変更できません。'}>
+          <h2 className="wpem-section-title">{__('Account', 'wp-evo-manager')}</h2>
+          <Field label={__('Username', 'wp-evo-manager')} help={isNew ? __('Cannot be changed later.', 'wp-evo-manager') : __('Usernames cannot be changed.', 'wp-evo-manager')}>
             <TextInput value={form.username} onChange={set('username')} disabled={!isNew} autoComplete="off" />
             {errors.username && <p className="wpem-field__error">{errors.username}</p>}
           </Field>
-          <Field label="メールアドレス">
+          <Field label={__('Email address', 'wp-evo-manager')}>
             <TextInput type="email" value={form.email} onChange={set('email')} autoComplete="off" />
             {errors.email && <p className="wpem-field__error">{errors.email}</p>}
           </Field>
           {(canEditRoles || isNew) && (
-            <Field label="権限グループ">
-              <Select value={form.roles[0] || ''} onChange={(v) => set('roles')(v ? [v] : [])} options={[{ value: '', label: '（このサイトでの権限なし）' }, ...roleOptions]} />
+            <Field label={__('Role', 'wp-evo-manager')}>
+              <Select value={form.roles[0] || ''} onChange={(v) => set('roles')(v ? [v] : [])} options={[{ value: '', label: __('— No role for this site —', 'wp-evo-manager') }, ...roleOptions]} />
             </Field>
           )}
           {!canEditRoles && !isNew && (
-            <Field label="権限グループ">
-              <span>{(form.roles || []).map((r) => (boot.roles && boot.roles[r]) || r).join('、') || 'なし'}</span>
+            <Field label={__('Role', 'wp-evo-manager')}>
+              <span>{(form.roles || []).map((r) => (boot.roles && boot.roles[r]) || r).join(LIST_SEP) || __('None', 'wp-evo-manager')}</span>
             </Field>
           )}
-          <Field label={isNew ? 'パスワード' : '新しいパスワード'} help={isNew ? '' : '変更する場合のみ入力してください。'}>
+          <Field label={isNew ? __('Password', 'wp-evo-manager') : __('New password', 'wp-evo-manager')} help={isNew ? '' : __('Enter only if you want to change it.', 'wp-evo-manager')}>
             {showPass ? (
               <div className="wpem-password">
                 <input
@@ -256,8 +278,8 @@ export default function UserEdit({ id }) {
                   autoComplete="new-password"
                   spellCheck="false"
                 />
-                <Button icon="randomize" onClick={() => setPassword(generatePassword())} title="パスワードを生成">
-                  生成
+                <Button icon="randomize" onClick={() => setPassword(generatePassword())} title={__('Generate password', 'wp-evo-manager')}>
+                  {__('Generate', 'wp-evo-manager')}
                 </Button>
                 {!isNew && (
                   <Button
@@ -267,7 +289,7 @@ export default function UserEdit({ id }) {
                       setShowPass(false);
                     }}
                   >
-                    取消
+                    {_x('Cancel', 'password change', 'wp-evo-manager')}
                   </Button>
                 )}
               </div>
@@ -280,31 +302,31 @@ export default function UserEdit({ id }) {
                   app.setDirty(true);
                 }}
               >
-                新しいパスワードを設定
+                {__('Set new password', 'wp-evo-manager')}
               </Button>
             )}
             {errors.password && <p className="wpem-field__error">{errors.password}</p>}
           </Field>
 
-          <h2 className="wpem-section-title">名前</h2>
-          <Field label="姓">
+          <h2 className="wpem-section-title">{__('Name', 'wp-evo-manager')}</h2>
+          <Field label={__('Last name', 'wp-evo-manager')}>
             <TextInput value={form.last_name} onChange={set('last_name')} />
           </Field>
-          <Field label="名">
+          <Field label={__('First name', 'wp-evo-manager')}>
             <TextInput value={form.first_name} onChange={set('first_name')} />
           </Field>
-          <Field label="ニックネーム" help="空欄の場合はユーザー名を使います。">
+          <Field label={__('Nickname', 'wp-evo-manager')} help={__('If left blank, the username is used.', 'wp-evo-manager')}>
             <TextInput value={form.nickname} onChange={set('nickname')} />
           </Field>
-          <Field label="表示名" help="サイト上に表示される名前です。">
+          <Field label={__('Display name', 'wp-evo-manager')} help={__('The name shown on the site.', 'wp-evo-manager')}>
             <TextInput value={form.name} onChange={set('name')} />
           </Field>
 
-          <h2 className="wpem-section-title">プロフィール</h2>
-          <Field label="サイト">
+          <h2 className="wpem-section-title">{__('Profile', 'wp-evo-manager')}</h2>
+          <Field label={__('Website', 'wp-evo-manager')}>
             <TextInput type="url" value={form.url} onChange={set('url')} placeholder="https://" />
           </Field>
-          <Field label="プロフィール情報">
+          <Field label={__('Biographical info', 'wp-evo-manager')}>
             <textarea className="wpem-input" rows={4} value={form.description} onChange={(e) => set('description')(e.target.value)} />
           </Field>
         </fieldset>

@@ -9,15 +9,16 @@ import { useApp, href } from '../lib/app-context';
 import { Button, Icon, ScreenHeader } from '../components/ui';
 import RecoveryInfo from '../components/RecoveryInfo';
 
-const { useState } = window.wp.element;
+const { useState, createInterpolateElement } = window.wp.element;
+const { __ } = window.wp.i18n;
 
 const TIPS = [
-  { icon: 'networking', title: 'ツリーが中心', text: '左のツリーに固定ページの親子関係がそのまま並びます。投稿は「ブログ」、カスタム投稿タイプもツリーから開けます。' },
-  { icon: 'move', title: 'ドラッグ＆ドロップ', text: 'ページを別のページの上端・下端へ落とすと並び替え、中央へ落とすとその子になります。' },
-  { icon: 'menu-alt', title: '右クリック', text: 'ツリーの項目を右クリックすると、子ページの作成・複製・公開切替・ゴミ箱などができます。' },
-  { icon: 'location', title: '親はツリーで選ぶ', text: '編集画面の「ツリーから選択」を押してから、ツリーで親にしたいページをクリックします。' },
-  { icon: 'editor-code', title: 'エディタの切替', text: '本文はリッチテキストと HTML 直接編集を切り替えられます。HTML はそのまま保存されます。' },
-  { icon: 'wordpress', title: 'WordPress の画面も使える', text: '上部メニュー「WordPress」から、コメントや他のプラグインの設定画面を右側に開けます。' },
+  { icon: 'networking', title: __('The tree is the center', 'wp-evo-manager'), text: __('The tree on the left shows the parent–child hierarchy of pages as it is. Posts are under “Blog”, and custom post types can also be opened from the tree.', 'wp-evo-manager') },
+  { icon: 'move', title: __('Drag and drop', 'wp-evo-manager'), text: __('Drop a page on the top or bottom edge of another page to reorder it, or on the middle to make it a child of that page.', 'wp-evo-manager') },
+  { icon: 'menu-alt', title: __('Right-click', 'wp-evo-manager'), text: __('Right-click a tree item to create a child page, duplicate it, toggle its published state, move it to the trash, and more.', 'wp-evo-manager') },
+  { icon: 'location', title: __('Pick the parent in the tree', 'wp-evo-manager'), text: __('On the edit screen, press “Select from tree”, then click the page in the tree that you want as the parent.', 'wp-evo-manager') },
+  { icon: 'editor-code', title: __('Switching editors', 'wp-evo-manager'), text: __('The content can be switched between rich text and direct HTML editing. HTML is saved as is.', 'wp-evo-manager') },
+  { icon: 'wordpress', title: __('WordPress screens are available too', 'wp-evo-manager'), text: __('From the “WordPress” top menu, you can open comments and other plugins’ settings screens on the right.', 'wp-evo-manager') },
 ];
 
 export default function Welcome() {
@@ -40,25 +41,27 @@ export default function Welcome() {
 
   return (
     <div className="wpem-screen wpem-welcome">
-      <ScreenHeader title="はじめに・困ったとき" icon="sos">
+      <ScreenHeader title={__('Getting started & help', 'wp-evo-manager')} icon="sos">
         {first ? (
           <Button variant="primary" icon="yes" onClick={start} busy={busy}>
-            はじめる
+            {__('Get started', 'wp-evo-manager')}
           </Button>
         ) : (
           <Button icon="admin-home" onClick={() => app.navigate(href(''))}>
-            ホームへ
+            {__('Go to home', 'wp-evo-manager')}
           </Button>
         )}
       </ScreenHeader>
 
       <section className="wpem-panel">
         <h2 className="wpem-panel__title">
-          <Icon name="info-outline" /> Evo 管理画面について
+          <Icon name="info-outline" /> {__('About Evo Manager', 'wp-evo-manager')}
         </h2>
         <p>
-          MODX Evolution のツリーを中心とした操作感で、WordPress のコンテンツや設定を管理するための画面です。データは WordPress のものをそのまま使い、保存も WordPress の仕組み（権限・REST API・各プラグインの保存処理）で行います。
-          <strong>公開サイトの表示や、他のプラグインの有効・無効には一切手を加えません。</strong>
+          {createInterpolateElement(
+            __('This screen lets you manage WordPress content and settings with the tree-centered feel of MODX Evolution. It uses the WordPress data as is, and saves through WordPress itself (capabilities, the REST API and each plugin’s save handling). <strong>It never changes how the public site is displayed or whether other plugins are active.</strong>', 'wp-evo-manager'),
+            { strong: <strong /> }
+          )}
         </p>
         <div className="wpem-tips">
           {TIPS.map((t) => (
@@ -75,16 +78,16 @@ export default function Welcome() {
 
       <section className="wpem-panel wpem-panel--notice">
         <h2 className="wpem-panel__title">
-          <Icon name="sos" /> 困ったときの戻し方（控えておいてください）
+          <Icon name="sos" /> {__('How to switch back if something goes wrong (keep a note of this)', 'wp-evo-manager')}
         </h2>
-        <p>他のプラグインとの相性などで表示や操作に問題が起きたときは、次の方法で WordPress 標準の管理画面に戻せます。この画面は上部メニュー「サイト」→「はじめに・困ったとき」からいつでも開けます。</p>
+        <p>{__('If a conflict with another plugin or the like causes display or operation problems, you can return to the standard WordPress admin in the following ways. You can open this screen at any time from the top menu “Site” → “Getting started & help”.', 'wp-evo-manager')}</p>
         <RecoveryInfo />
       </section>
 
       {first && (
         <div className="wpem-inline">
           <Button variant="primary" icon="yes" onClick={start} busy={busy}>
-            はじめる
+            {__('Get started', 'wp-evo-manager')}
           </Button>
         </div>
       )}
