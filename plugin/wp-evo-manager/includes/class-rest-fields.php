@@ -1,0 +1,787 @@
+<?php
+/**
+ * カスタムフィールド用 REST API（/wpem/v1/fields/{id}）。MODX のテンプレート変数にあたる。
+ *
+ * 編集画面の「カスタムフィールド」タブ向けに、その投稿で編集できる項目を 3 つの出どころからまとめて返し、保存する。
+ *   - ACF（Advanced Custom Fields）のフィールドグループ（ACF が有効なときだけ）
+ *   - 登録済みのメタ（register_post_meta() で REST に公開された、単一・スカラーのもの）
+ *   - カスタムフィールド（標準の編集画面の「カスタムフィールド」欄と同じ、キーと値の行）
+ *
+ * 安全のための決まり:
+ *   - 書けるのは、同じ投稿の GET が返した項目だけ（任意のメタキーへの書き込みはできない）
+ *   - 投稿の編集権限（edit_post）に加え、登録済みのメタとカスタムフィールドはキーごとに edit_post_meta / add_post_meta /
+ *     delete_post_meta を確かめる（ACF の項目は ACF 自身と同じく edit_post で判断する。describe() のコメントを参照）
+ *   - 保護されたメタ（アンダースコア始まりなど。is_protected_meta()）は読み書きしない
+ *   - 値は種類ごとに検証・無害化する。1 つの値が不正でも全体は止めず、項目ごとのエラーとして返す
+ *
+ * @package WpEvoManager
+ */
+
+namespace WpEvoManager;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * カスタムフィールド API。
+ */
+class Rest_Fields {
+
+	const NS = 'wpem/v1';
+
+	/**
+	 * この画面で編集できる ACF のフィールドタイプ。
+	 */
+	const ACF_TYPES = array( 'text', 'textarea', 'number', 'email', 'url', 'select', 'checkbox', 'radio', 'button_group', 'true_false', 'date_picker', 'date_time_picker', 'time_picker', 'color_picker', 'wysiwyg', 'image', 'file' );
+
+	/**
+	 * 値を持たない ACF のフィールドタイプ（見出し・説明として表示するだけで、保存しない）。
+	 */
+	const ACF_LAYOUT_TYPES = array( 'tab', 'accordion', 'message' );
+
+	/**
+	 * 登録済みのメタのうち、この画面に出さないキー（ブロックエディタが内部で使うもの）。
+	 */
+	const EXCLUDED_META = array( 'footnotes' );
+
+	/**
+	 * ルート登録。
+	 */
+	public static function register_routes() {
+		$permission = function ( $req ) {
+			$id = (int) $req['id'];
+			if ( ! get_post( $id ) ) {
+				return new \WP_Error( 'wpem_not_found', __( 'Content not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
+			}
+			return current_user_can( 'edit_post', $id );
+		};
+
+		register_rest_route( self::NS, '/fields/(?P<id>\d+)', array(
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'get' ),
+				'permission_callback' => $permission,
+			),
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'save' ),
+				'permission_callback' => $permission,
+			),
+		) );
+	}
+
+	/**
+	 * ACF が使えるか。
+	 */
+	private static function has_acf() {
+		return function_exists( 'acf_get_field_groups' ) && function_exists( 'acf_get_fields' ) && function_exists( 'get_field' ) && function_exists( 'update_field' );
+	}
+
+	/**
+	 * その投稿タイプに、カスタムフィールドのタブで扱う項目がありそうか（起動データ用。新規作成の画面でタブを出すかどうか）。
+	 *
+	 * @param string $type 投稿タイプ。
+	 */
+	public static function type_has_fields( $type ) {
+		if ( post_type_supports( $type, 'custom-fields' ) || self::registered_meta( $type ) ) {
+			return true;
+		}
+		return self::has_acf() && (bool) acf_get_field_groups( array( 'post_type' => $type ) );
+	}
+
+	/**
+	 * 編集できる登録済みのメタ（REST に公開・単一・スカラー・保護されていないもの）。
+	 *
+	 * @param string $type 投稿タイプ。
+	 * @return array キー => register_meta() の引数。
+	 */
+	private static function registered_meta( $type ) {
+		$out = array();
+		$all = array_merge( get_registered_meta_keys( 'post', '' ), get_registered_meta_keys( 'post', $type ) );
+		foreach ( $all as $key => $args ) {
+			$key = (string) $key;
+			if ( empty( $args['show_in_rest'] ) || empty( $args['single'] ) || ! in_array( $args['type'], array( 'string', 'number', 'integer', 'boolean' ), true ) ) {
+				continue;
+			}
+			if ( is_protected_meta( $key, 'post' ) || in_array( $key, self::EXCLUDED_META, true ) ) {
+				continue;
+			}
+			$out[ $key ] = $args;
+		}
+		ksort( $out );
+		return $out;
+	}
+
+	/**
+	 * ACF の選択肢（値 => ラベル。グループ分けは平らにする）を、順序を保った配列にする。
+	 *
+	 * @param mixed $choices ACF の choices。
+	 * @return array[] { value, label } の配列。
+	 */
+	private static function acf_choices( $choices ) {
+		$out = array();
+		foreach ( (array) $choices as $value => $label ) {
+			if ( is_array( $label ) ) {
+				$out = array_merge( $out, self::acf_choices( $label ) );
+			} else {
+				$out[] = array( 'value' => (string) $value, 'label' => (string) $label );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * 添付ファイルの表示用の情報（画像・ファイルの項目）。
+	 *
+	 * @param int $id 添付ファイルの ID。
+	 */
+	private static function media_info( $id ) {
+		$id = (int) $id;
+		if ( ! $id || 'attachment' !== get_post_type( $id ) ) {
+			return null;
+		}
+		$thumb = wp_attachment_is_image( $id ) ? wp_get_attachment_image_url( $id, 'medium' ) : '';
+		$url   = wp_get_attachment_url( $id );
+		return array(
+			'id'       => $id,
+			'title'    => get_the_title( $id ),
+			'filename' => $url ? wp_basename( $url ) : '',
+			'url'      => $url ? $url : '',
+			'thumb'    => $thumb ? $thumb : '',
+		);
+	}
+
+	/**
+	 * ACF の値（未整形）を画面用にそろえる。
+	 *
+	 * @param array $field ACF のフィールド。
+	 * @param mixed $value get_field( key, id, false ) の値。
+	 */
+	private static function acf_output_value( $field, $value ) {
+		$multiple = 'checkbox' === $field['type'] || ( 'select' === $field['type'] && ! empty( $field['multiple'] ) );
+		if ( $multiple ) {
+			$list = array();
+			foreach ( (array) $value as $v ) {
+				if ( is_scalar( $v ) && '' !== (string) $v ) {
+					$list[] = (string) $v;
+				}
+			}
+			return $list;
+		}
+		if ( is_array( $value ) ) {
+			$value = reset( $value );
+		}
+		if ( ! is_scalar( $value ) ) {
+			$value = '';
+		}
+		switch ( $field['type'] ) {
+			case 'true_false':
+				return $value ? 1 : 0;
+			case 'image':
+			case 'file':
+				return (int) $value;
+			default:
+				return (string) $value;
+		}
+	}
+
+	/**
+	 * その投稿で扱える項目を調べる。
+	 *
+	 * @param \WP_Post $post 投稿。
+	 * @return array {
+	 *     response: 画面へ返す内容, acf: 編集できる ACF のフィールド（キー => フィールド）,
+	 *     meta: 登録済みのメタ（キー => 引数）, rows: カスタムフィールドの行（meta_id => 行）, owned: 行に出さないキーの判定用
+	 * }
+	 */
+	private static function describe( $post ) {
+		$id     = $post->ID;
+		$groups = array();
+		$acf    = array();
+		// ACF が持つメタのキー（カスタムフィールドの行には出さない）。prefix は繰り返しなどの子の値（名前_0_子 の形）
+		$owned = array( 'names' => array(), 'prefixes' => array() );
+
+		if ( self::has_acf() ) {
+			foreach ( (array) acf_get_field_groups( array( 'post_id' => $id ) ) as $group ) {
+				$fields = array();
+				foreach ( (array) acf_get_fields( $group ) as $field ) {
+					if ( empty( $field['key'] ) || empty( $field['type'] ) ) {
+						continue;
+					}
+					$type = $field['type'];
+					// 値を持たない項目: タブ・アコーディオンは見出し、メッセージは説明文として返す
+					if ( in_array( $type, self::ACF_LAYOUT_TYPES, true ) ) {
+						if ( 'message' === $type ) {
+							$fields[] = array(
+								'key'     => $field['key'],
+								'layout'  => 'message',
+								'label'   => (string) $field['label'],
+								'message' => trim( wp_strip_all_tags( (string) ( isset( $field['message'] ) ? $field['message'] : '' ) ) ),
+							);
+						} elseif ( 'accordion' === $type && ! empty( $field['endpoint'] ) ) {
+							// 終点のアコーディオンは、前の区切りを閉じるだけ
+							$fields[] = array( 'key' => $field['key'], 'layout' => 'section_end' );
+						} else {
+							$fields[] = array( 'key' => $field['key'], 'layout' => 'section', 'label' => (string) $field['label'] );
+						}
+						continue;
+					}
+					if ( '' === (string) $field['name'] ) {
+						continue;
+					}
+					$name                    = (string) $field['name'];
+					$owned['names'][ $name ] = true;
+					$supported               = in_array( $type, self::ACF_TYPES, true );
+					if ( ! $supported ) {
+						$owned['prefixes'][] = $name . '_';
+					}
+					// ACF は自分のメタを「保護されたメタ」にする（is_protected_meta のフィルター。標準のカスタムフィールド欄に出さないため）ので、
+					// edit_post_meta は常に通らない。ACF 自身の保存と同じく、投稿の編集権限（ルートの edit_post）で判断する
+					$editable = $supported;
+					$item     = array(
+						'key'          => $field['key'],
+						'name'         => $name,
+						'label'        => '' !== (string) $field['label'] ? (string) $field['label'] : $name,
+						'type'         => $type,
+						'instructions' => trim( wp_strip_all_tags( (string) ( isset( $field['instructions'] ) ? $field['instructions'] : '' ) ) ),
+						'required'     => ! empty( $field['required'] ),
+						'editable'     => $editable,
+					);
+					if ( $supported ) {
+						$value            = get_field( $field['key'], $id, false );
+						$item['value']    = self::acf_output_value( $field, $value );
+						$item['default']  = isset( $field['default_value'] ) ? $field['default_value'] : '';
+						$item['multiple'] = 'checkbox' === $type || ( 'select' === $type && ! empty( $field['multiple'] ) );
+						if ( in_array( $type, array( 'select', 'checkbox', 'radio', 'button_group' ), true ) ) {
+							$item['choices']    = self::acf_choices( isset( $field['choices'] ) ? $field['choices'] : array() );
+							$item['allow_null'] = ! empty( $field['allow_null'] );
+						}
+						if ( 'number' === $type ) {
+							foreach ( array( 'min', 'max', 'step' ) as $k ) {
+								if ( isset( $field[ $k ] ) && '' !== $field[ $k ] ) {
+									$item[ $k ] = $field[ $k ];
+								}
+							}
+						}
+						if ( 'true_false' === $type && ! empty( $field['message'] ) ) {
+							$item['message'] = wp_strip_all_tags( (string) $field['message'] );
+						}
+						if ( in_array( $type, array( 'text', 'textarea' ), true ) && ! empty( $field['maxlength'] ) ) {
+							$item['maxlength'] = (int) $field['maxlength'];
+						}
+						if ( in_array( $type, array( 'image', 'file' ), true ) ) {
+							$item['media'] = self::media_info( $item['value'] );
+						}
+						if ( $editable ) {
+							$acf[ $field['key'] ] = $field;
+						}
+					}
+					$fields[] = $item;
+				}
+				if ( $fields ) {
+					$groups[] = array(
+						'source' => 'acf',
+						'key'    => (string) $group['key'],
+						'title'  => (string) $group['title'],
+						'fields' => $fields,
+					);
+				}
+			}
+		}
+
+		// 登録済みのメタ
+		$meta   = array();
+		$fields = array();
+		foreach ( self::registered_meta( $post->post_type ) as $key => $args ) {
+			if ( isset( $owned['names'][ $key ] ) ) {
+				continue;
+			}
+			$editable = current_user_can( 'edit_post_meta', $id, $key );
+			$default  = array_key_exists( 'default', $args ) ? $args['default'] : '';
+			$value    = metadata_exists( 'post', $id, $key ) ? get_post_meta( $id, $key, true ) : $default;
+			if ( 'boolean' === $args['type'] ) {
+				$value = rest_sanitize_boolean( $value );
+			} elseif ( ! is_scalar( $value ) ) {
+				$value    = '';
+				$editable = false;
+			} else {
+				$value = (string) $value;
+			}
+			$fields[] = array(
+				'key'          => $key,
+				'name'         => $key,
+				'label'        => $key,
+				'type'         => $args['type'],
+				'instructions' => isset( $args['description'] ) ? (string) $args['description'] : '',
+				'required'     => false,
+				'editable'     => $editable,
+				'value'        => $value,
+			);
+			if ( $editable ) {
+				$meta[ $key ] = $args;
+			}
+			$owned['names'][ $key ] = true;
+		}
+		if ( $fields ) {
+			$groups[] = array( 'source' => 'meta', 'key' => 'meta', 'title' => '', 'fields' => $fields );
+		}
+
+		// カスタムフィールド（キーと値の行）
+		$supported = post_type_supports( $post->post_type, 'custom-fields' );
+		$rows      = array();
+		$out_rows  = array();
+		if ( $supported ) {
+			if ( ! function_exists( 'has_meta' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/post.php';
+			}
+			foreach ( (array) has_meta( $id ) as $row ) {
+				$key = (string) $row['meta_key'];
+				if ( ! self::is_custom_key( $key, $owned ) ) {
+					continue;
+				}
+				$value    = $row['meta_value'];
+				$editable = true;
+				if ( is_serialized( $value ) ) {
+					// 文字列をシリアライズしたものだけは、標準の画面と同じく元の文字列として扱う
+					if ( is_serialized_string( $value ) ) {
+						$value = maybe_unserialize( $value );
+					} else {
+						$editable = false;
+					}
+				}
+				$editable = $editable && current_user_can( 'edit_post_meta', $id, $key );
+				$mid      = (int) $row['meta_id'];
+				$item     = array(
+					'meta_id'  => $mid,
+					'key'      => $key,
+					'value'    => (string) $value,
+					'editable' => $editable,
+				);
+				$rows[ $mid ] = $item;
+				$out_rows[]   = $item;
+			}
+		}
+
+		return array(
+			'response' => array(
+				'post'   => $id,
+				'acf'    => self::has_acf(),
+				'groups' => $groups,
+				'custom' => array(
+					'supported' => $supported,
+					'rows'      => $out_rows,
+				),
+			),
+			'acf'      => $acf,
+			'meta'     => $meta,
+			'rows'     => $rows,
+			'owned'    => $owned,
+		);
+	}
+
+	/**
+	 * カスタムフィールドの行として扱えるキーか（保護されたメタ・ACF のメタ・登録済みのメタは扱わない）。
+	 *
+	 * @param string $key   メタキー。
+	 * @param array  $owned describe() の owned。
+	 */
+	private static function is_custom_key( $key, $owned ) {
+		if ( '' === $key || is_protected_meta( $key, 'post' ) || isset( $owned['names'][ $key ] ) ) {
+			return false;
+		}
+		foreach ( $owned['prefixes'] as $prefix ) {
+			if ( 0 === strpos( $key, $prefix ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * 項目の一覧。
+	 *
+	 * @param \WP_REST_Request $req リクエスト。
+	 */
+	public static function get( $req ) {
+		$info = self::describe( get_post( (int) $req['id'] ) );
+		return rest_ensure_response( $info['response'] );
+	}
+
+	/**
+	 * 検証のエラー。
+	 *
+	 * @param string $message メッセージ。
+	 */
+	private static function invalid( $message ) {
+		return new \WP_Error( 'wpem_invalid_value', $message );
+	}
+
+	/**
+	 * HTML を含みうる文字列の無害化（unfiltered_html の権限がなければ、投稿の本文と同じ規則で取り除く）。
+	 *
+	 * @param string $value 値。
+	 */
+	private static function filter_html( $value ) {
+		return current_user_can( 'unfiltered_html' ) ? $value : wp_kses_post( $value );
+	}
+
+	/**
+	 * ACF の値を種類ごとに検証・無害化する。
+	 *
+	 * @param array $field ACF のフィールド。
+	 * @param mixed $value 送られた値。
+	 * @return mixed|\WP_Error 保存する値。
+	 */
+	private static function sanitize_acf( $field, $value ) {
+		$type     = $field['type'];
+		$multiple = 'checkbox' === $type || ( 'select' === $type && ! empty( $field['multiple'] ) );
+		$bad_type = self::invalid( __( 'The value has an invalid format.', 'wp-evo-manager' ) );
+
+		if ( $multiple ) {
+			if ( null === $value || '' === $value ) {
+				$value = array();
+			}
+			if ( ! is_array( $value ) ) {
+				return $bad_type;
+			}
+		} elseif ( null === $value ) {
+			$value = '';
+		} elseif ( is_bool( $value ) ) {
+			$value = $value ? '1' : '0';
+		} elseif ( ! is_scalar( $value ) ) {
+			return $bad_type;
+		} else {
+			$value = (string) $value;
+		}
+
+		$choices = array();
+		if ( in_array( $type, array( 'select', 'checkbox', 'radio', 'button_group' ), true ) ) {
+			$choices = wp_list_pluck( self::acf_choices( isset( $field['choices'] ) ? $field['choices'] : array() ), 'value' );
+		}
+		$not_choice = self::invalid( __( 'The value is not one of the available choices.', 'wp-evo-manager' ) );
+
+		switch ( $type ) {
+			case 'text':
+				$value = sanitize_text_field( $value );
+				break;
+			case 'textarea':
+				$value = sanitize_textarea_field( $value );
+				break;
+			case 'wysiwyg':
+				$value = self::filter_html( $value );
+				break;
+			case 'number':
+				$value = trim( $value );
+				if ( '' !== $value ) {
+					if ( ! is_numeric( $value ) ) {
+						return self::invalid( __( 'Enter a number.', 'wp-evo-manager' ) );
+					}
+					if ( isset( $field['min'] ) && '' !== $field['min'] && is_numeric( $field['min'] ) && (float) $value < (float) $field['min'] ) {
+						/* translators: %s: minimum value */
+						return self::invalid( sprintf( __( 'The value must be %s or more.', 'wp-evo-manager' ), $field['min'] ) );
+					}
+					if ( isset( $field['max'] ) && '' !== $field['max'] && is_numeric( $field['max'] ) && (float) $value > (float) $field['max'] ) {
+						/* translators: %s: maximum value */
+						return self::invalid( sprintf( __( 'The value must be %s or less.', 'wp-evo-manager' ), $field['max'] ) );
+					}
+				}
+				break;
+			case 'email':
+				$value = trim( $value );
+				if ( '' !== $value ) {
+					$value = sanitize_email( $value );
+					if ( ! is_email( $value ) ) {
+						return self::invalid( __( 'Enter a valid email address.', 'wp-evo-manager' ) );
+					}
+				}
+				break;
+			case 'url':
+				$value = trim( $value );
+				if ( '' !== $value ) {
+					$value = esc_url_raw( $value );
+					if ( '' === $value ) {
+						return self::invalid( __( 'Enter a valid URL.', 'wp-evo-manager' ) );
+					}
+				}
+				break;
+			case 'select':
+			case 'checkbox':
+				if ( $multiple ) {
+					$list = array();
+					foreach ( $value as $v ) {
+						if ( ! is_scalar( $v ) || ! in_array( (string) $v, $choices, true ) ) {
+							return $not_choice;
+						}
+						$list[] = (string) $v;
+					}
+					$value = array_values( array_unique( $list ) );
+					break;
+				}
+				// 単一の選択はラジオと同じ
+			case 'radio':
+			case 'button_group':
+				if ( '' !== $value && ! in_array( $value, $choices, true ) ) {
+					return $not_choice;
+				}
+				break;
+			case 'true_false':
+				$value = rest_sanitize_boolean( $value ) ? 1 : 0;
+				break;
+			case 'date_picker':
+				if ( '' !== $value ) {
+					if ( ! preg_match( '/^(\d{4})-?(\d{2})-?(\d{2})$/', $value, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+						return self::invalid( __( 'Enter a valid date.', 'wp-evo-manager' ) );
+					}
+					$value = $m[1] . $m[2] . $m[3]; // ACF の保存形式（Ymd）
+				}
+				break;
+			case 'date_time_picker':
+				if ( '' !== $value ) {
+					if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/', $value, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) || $m[4] > 23 || $m[5] > 59 || ( isset( $m[6] ) && $m[6] > 59 ) ) {
+						return self::invalid( __( 'Enter a valid date and time.', 'wp-evo-manager' ) );
+					}
+					$value = sprintf( '%s-%s-%s %s:%s:%s', $m[1], $m[2], $m[3], $m[4], $m[5], isset( $m[6] ) ? $m[6] : '00' ); // ACF の保存形式
+				}
+				break;
+			case 'time_picker':
+				if ( '' !== $value ) {
+					if ( ! preg_match( '/^(\d{2}):(\d{2})(?::(\d{2}))?$/', $value, $m ) || $m[1] > 23 || $m[2] > 59 || ( isset( $m[3] ) && $m[3] > 59 ) ) {
+						return self::invalid( __( 'Enter a valid time.', 'wp-evo-manager' ) );
+					}
+					$value = sprintf( '%s:%s:%s', $m[1], $m[2], isset( $m[3] ) ? $m[3] : '00' );
+				}
+				break;
+			case 'color_picker':
+				$value = trim( $value );
+				if ( '' !== $value ) {
+					$rgba = '/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\)$/';
+					if ( ! sanitize_hex_color( $value ) && ! ( ! empty( $field['enable_opacity'] ) && preg_match( $rgba, $value ) ) ) {
+						return self::invalid( __( 'Enter a color code such as #1d6fa5.', 'wp-evo-manager' ) );
+					}
+				}
+				break;
+			case 'image':
+			case 'file':
+				if ( '' !== $value && ! preg_match( '/^\d+$/', $value ) ) {
+					return $bad_type;
+				}
+				$value = (int) $value;
+				if ( $value ) {
+					if ( 'attachment' !== get_post_type( $value ) ) {
+						return self::invalid( __( 'The selected file was not found in the media library.', 'wp-evo-manager' ) );
+					}
+					if ( 'image' === $type && ! wp_attachment_is_image( $value ) ) {
+						return self::invalid( __( 'Select an image.', 'wp-evo-manager' ) );
+					}
+				}
+				break;
+			default:
+				return self::invalid( __( 'This field cannot be edited on this screen.', 'wp-evo-manager' ) );
+		}
+
+		$empty = is_array( $value ) ? ! $value : ( in_array( $type, array( 'image', 'file' ), true ) ? ! $value : '' === $value );
+		if ( $empty && ! empty( $field['required'] ) && 'true_false' !== $type ) {
+			return self::invalid( __( 'This field is required.', 'wp-evo-manager' ) );
+		}
+		if ( is_string( $value ) && in_array( $type, array( 'text', 'textarea' ), true ) && ! empty( $field['maxlength'] ) && mb_strlen( $value ) > (int) $field['maxlength'] ) {
+			/* translators: %d: maximum number of characters */
+			return self::invalid( sprintf( __( 'Enter %d characters or fewer.', 'wp-evo-manager' ), (int) $field['maxlength'] ) );
+		}
+		return $value;
+	}
+
+	/**
+	 * カスタムフィールドの行のキーを整える。
+	 *
+	 * @param mixed $key 送られたキー。
+	 */
+	private static function clean_key( $key ) {
+		return is_scalar( $key ) ? trim( sanitize_text_field( (string) $key ) ) : '';
+	}
+
+	/**
+	 * 保存。項目ごとに検証し、不正な値はその項目のエラーとして返す（ほかの項目は保存する）。
+	 *
+	 * @param \WP_REST_Request $req リクエスト。
+	 */
+	public static function save( $req ) {
+		$post = get_post( (int) $req['id'] );
+		$id   = $post->ID;
+		$info = self::describe( $post );
+
+		$errors    = array( 'acf' => array(), 'meta' => array(), 'custom' => array() );
+		$saved     = 0;
+		$forbidden = __( 'This field cannot be edited on this screen.', 'wp-evo-manager' );
+		$bad_type  = __( 'The value has an invalid format.', 'wp-evo-manager' );
+
+		// ACF
+		$acf = $req['acf'];
+		foreach ( is_array( $acf ) ? $acf : array() as $key => $value ) {
+			$key = (string) $key;
+			if ( ! isset( $info['acf'][ $key ] ) ) {
+				$errors['acf'][ $key ] = $forbidden;
+				continue;
+			}
+			$field = $info['acf'][ $key ];
+			$clean = self::sanitize_acf( $field, $value );
+			if ( is_wp_error( $clean ) ) {
+				$errors['acf'][ $key ] = $clean->get_error_message();
+				continue;
+			}
+			// ACF は update_metadata() へそのまま渡す（そこでスラッシュが外される）ため、付けてから渡す
+			update_field( $key, wp_slash( $clean ), $id );
+			++$saved;
+		}
+
+		// 登録済みのメタ
+		$meta = $req['meta'];
+		foreach ( is_array( $meta ) ? $meta : array() as $key => $value ) {
+			$key = (string) $key;
+			if ( ! isset( $info['meta'][ $key ] ) ) {
+				$errors['meta'][ $key ] = $forbidden;
+				continue;
+			}
+			$type = $info['meta'][ $key ]['type'];
+			if ( is_bool( $value ) && 'boolean' !== $type ) {
+				$errors['meta'][ $key ] = $bad_type;
+				continue;
+			}
+			if ( null !== $value && ! is_scalar( $value ) ) {
+				$errors['meta'][ $key ] = $bad_type;
+				continue;
+			}
+			if ( 'boolean' === $type ) {
+				$clean = rest_sanitize_boolean( $value );
+			} elseif ( 'string' === $type ) {
+				$clean = self::filter_html( (string) $value );
+			} else {
+				$clean = trim( (string) $value );
+				if ( '' === $clean ) {
+					// 数値を空にしたら、メタを消して既定値に戻す
+					if ( ! current_user_can( 'delete_post_meta', $id, $key ) ) {
+						$errors['meta'][ $key ] = $forbidden;
+						continue;
+					}
+					delete_post_meta( $id, wp_slash( $key ) );
+					++$saved;
+					continue;
+				}
+				if ( ! is_numeric( $clean ) || ( 'integer' === $type && (string) (int) $clean !== $clean ) ) {
+					$errors['meta'][ $key ] = 'integer' === $type ? __( 'Enter a whole number.', 'wp-evo-manager' ) : __( 'Enter a number.', 'wp-evo-manager' );
+					continue;
+				}
+				$clean = 'integer' === $type ? (int) $clean : (float) $clean;
+			}
+			update_post_meta( $id, wp_slash( $key ), is_string( $clean ) ? wp_slash( $clean ) : $clean );
+			++$saved;
+		}
+
+		// カスタムフィールド（行）
+		$custom = $req['custom'];
+		$custom = is_array( $custom ) ? $custom : array();
+		$fail   = function ( $op, $ref, $message ) use ( &$errors ) {
+			$errors['custom'][] = array_merge( array( 'op' => $op, 'message' => $message ), $ref );
+		};
+		// 行が、この投稿の、この画面で扱える行かを確かめる（describe() が返した行だけ。ほかの投稿の meta_id は通らない）
+		$own_row = function ( $mid ) use ( $info, $id ) {
+			if ( ! isset( $info['rows'][ $mid ] ) ) {
+				return null;
+			}
+			$row = get_metadata_by_mid( 'post', $mid );
+			return ( $row && (int) $row->post_id === $id && $row->meta_key === $info['rows'][ $mid ]['key'] ) ? $row : null;
+		};
+		if ( $custom && ! $info['response']['custom']['supported'] ) {
+			$fail( 'custom', array(), __( 'This post type does not support custom fields.', 'wp-evo-manager' ) );
+			$custom = array();
+		}
+		$not_found = __( 'This custom field was not found. It may have been deleted.', 'wp-evo-manager' );
+		$bad_key   = __( 'This name cannot be used for a custom field.', 'wp-evo-manager' );
+
+		foreach ( isset( $custom['delete'] ) && is_array( $custom['delete'] ) ? $custom['delete'] : array() as $mid ) {
+			$mid = is_scalar( $mid ) ? (int) $mid : 0;
+			$row = $own_row( $mid );
+			if ( ! $row ) {
+				$fail( 'delete', array( 'meta_id' => $mid ), $not_found );
+			} elseif ( ! current_user_can( 'delete_post_meta', $id, $row->meta_key ) ) {
+				$fail( 'delete', array( 'meta_id' => $mid ), $forbidden );
+			} else {
+				delete_metadata_by_mid( 'post', $mid );
+				unset( $info['rows'][ $mid ] );
+				++$saved;
+			}
+		}
+
+		foreach ( isset( $custom['update'] ) && is_array( $custom['update'] ) ? $custom['update'] : array() as $item ) {
+			$mid = is_array( $item ) && isset( $item['meta_id'] ) && is_scalar( $item['meta_id'] ) ? (int) $item['meta_id'] : 0;
+			$ref = array( 'meta_id' => $mid );
+			$row = $own_row( $mid );
+			if ( ! $row ) {
+				$fail( 'update', $ref, $not_found );
+				continue;
+			}
+			if ( ! $info['rows'][ $mid ]['editable'] ) {
+				$fail( 'update', $ref, $forbidden );
+				continue;
+			}
+			$key   = array_key_exists( 'key', $item ) ? self::clean_key( $item['key'] ) : $row->meta_key;
+			$value = array_key_exists( 'value', $item ) ? $item['value'] : $info['rows'][ $mid ]['value'];
+			if ( ! is_scalar( $value ) && null !== $value ) {
+				$fail( 'update', $ref, $bad_type );
+				continue;
+			}
+			if ( '' === $key ) {
+				$fail( 'update', $ref, __( 'Enter a name for the custom field.', 'wp-evo-manager' ) );
+				continue;
+			}
+			if ( $key !== $row->meta_key && ! self::is_custom_key( $key, $info['owned'] ) ) {
+				$fail( 'update', $ref, $bad_key );
+				continue;
+			}
+			if ( ! current_user_can( 'edit_post_meta', $id, $row->meta_key ) || ! current_user_can( 'edit_post_meta', $id, $key ) ) {
+				$fail( 'update', $ref, $forbidden );
+				continue;
+			}
+			// update_metadata_by_mid() はスラッシュを外さないので、そのまま渡す
+			update_metadata_by_mid( 'post', $mid, self::filter_html( (string) $value ), $key );
+			++$saved;
+		}
+
+		foreach ( isset( $custom['add'] ) && is_array( $custom['add'] ) ? array_values( $custom['add'] ) : array() as $index => $item ) {
+			$ref   = array( 'index' => $index );
+			$key   = is_array( $item ) && isset( $item['key'] ) ? self::clean_key( $item['key'] ) : '';
+			$value = is_array( $item ) && isset( $item['value'] ) ? $item['value'] : '';
+			if ( ! is_scalar( $value ) ) {
+				$fail( 'add', $ref, $bad_type );
+				continue;
+			}
+			if ( '' === $key ) {
+				$fail( 'add', $ref, __( 'Enter a name for the custom field.', 'wp-evo-manager' ) );
+				continue;
+			}
+			if ( strlen( $key ) > 255 || ! self::is_custom_key( $key, $info['owned'] ) ) {
+				$fail( 'add', $ref, $bad_key );
+				continue;
+			}
+			if ( ! current_user_can( 'add_post_meta', $id, $key ) ) {
+				$fail( 'add', $ref, $forbidden );
+				continue;
+			}
+			if ( ! add_post_meta( $id, wp_slash( $key ), wp_slash( self::filter_html( (string) $value ) ) ) ) {
+				$fail( 'add', $ref, __( 'Could not add the custom field.', 'wp-evo-manager' ) );
+				continue;
+			}
+			++$saved;
+		}
+
+		// 保存後の値を読み直して返す
+		$fresh           = self::describe( get_post( $id ) );
+		$out             = $fresh['response'];
+		$out['saved']    = $saved;
+		$out['errors']   = array(
+			'acf'    => (object) $errors['acf'],
+			'meta'   => (object) $errors['meta'],
+			'custom' => $errors['custom'],
+		);
+		$out['has_errors'] = (bool) ( $errors['acf'] || $errors['meta'] || $errors['custom'] );
+		return rest_ensure_response( $out );
+	}
+}
