@@ -11,6 +11,7 @@ import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, S
 import ContentEditor from '../components/ContentEditor';
 import TermsField from '../components/TermsField';
 import RevisionsPanel from '../components/RevisionsPanel';
+import { isQuick, notifyParent } from '../lib/quick';
 
 const { useState, useEffect, useRef } = window.wp.element;
 
@@ -266,6 +267,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         okLabel: 'このまま保存',
       });
       if (!ok) {
+        notifyParent('save-failed');
         const el = document.getElementById('wpem-title');
         if (el) el.focus();
         return;
@@ -284,9 +286,13 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       app.toast(next.status === 'future' ? `予約しました（${formatDate(next.date)} に公開）。` : '保存しました。', 'success');
       // ツリーの更新（移動前・移動後の親）
       app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
-      if (afterSave === 'new') {
+      // クイック編集: 公開ページへ保存を知らせる（閉じると再読み込みして反映）
+      notifyParent('saved', { id: next.id, status: next.status, link: saved.link });
+      // クイック編集では「保存後の動作」は使わず、その場で続けて編集する
+      const after = isQuick ? 'stay' : afterSave;
+      if (after === 'new') {
         app.navigate(href(`new/${next.type}`, t.hierarchical && next.parent ? { parent: next.parent } : undefined), { force: true });
-      } else if (afterSave === 'close') {
+      } else if (after === 'close') {
         app.navigate(href(`list/${next.type}`), { force: true });
       } else if (!cur.id) {
         app.navigate(href(`resource/${next.id}`), { force: true });
@@ -296,6 +302,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         app.revealInTree(next.id, next.type);
       }
     } catch (e) {
+      notifyParent('save-failed');
       app.toast(errorMessage(e), 'error');
     } finally {
       setSaving(false);
@@ -319,6 +326,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     if (!(await app.confirm({ title: 'ゴミ箱へ移動', message: `「${res.title || '(無題)'}」をゴミ箱へ移動しますか？`, okLabel: 'ゴミ箱へ移動', danger: true }))) return;
     try {
       await api({ path: `${typePath(res.type)}/${res.id}`, method: 'DELETE' });
+      if (isQuick) {
+        // クイック編集: 表示中のページが無くなるので、公開ページ側でサイトのトップへ移る
+        notifyParent('trashed', { id: res.id });
+        return;
+      }
       const trashed = { id: res.id, type: res.type, parent: res.parent };
       app.toast(`「${res.title || '(無題)'}」をゴミ箱へ移動しました。`, 'success', {
         action: {
@@ -435,20 +447,24 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           >
             {unpublished && t.caps.publish ? (scheduled ? '予約公開' : '公開') : isNew ? '保存' : '更新'}
           </Button>
-          <span className="wpem-and">＋</span>
-          <select
-            className="wpem-input wpem-after-save"
-            value={afterSave}
-            aria-label="保存後の動作"
-            onChange={(e) => {
-              setAfterSave(e.target.value);
-              lsSet(AFTER_SAVE_KEY, e.target.value);
-            }}
-          >
-            <option value="stay">続けて編集</option>
-            <option value="new">新規作成</option>
-            <option value="close">一覧へ戻る</option>
-          </select>
+          {!isQuick && (
+            <>
+              <span className="wpem-and">＋</span>
+              <select
+                className="wpem-input wpem-after-save"
+                value={afterSave}
+                aria-label="保存後の動作"
+                onChange={(e) => {
+                  setAfterSave(e.target.value);
+                  lsSet(AFTER_SAVE_KEY, e.target.value);
+                }}
+              >
+                <option value="stay">続けて編集</option>
+                <option value="new">新規作成</option>
+                <option value="close">一覧へ戻る</option>
+              </select>
+            </>
+          )}
         </div>
         {!isNew && !trashed && t.caps.create && (
           <Button icon="admin-page" onClick={duplicate}>
@@ -465,14 +481,14 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
             復元
           </Button>
         )}
-        {previewUrl && (
+        {previewUrl && !(isQuick && res.status === 'publish') && (
           <a className="wpem-btn wpem-btn--default" href={previewUrl} target="_blank" rel="noreferrer">
             <Icon name="visibility" />
             <span>{res.status === 'publish' ? '表示' : 'プレビュー'}</span>
           </a>
         )}
-        <Button icon="no-alt" variant="ghost" onClick={() => app.navigate(href(`list/${type}`))}>
-          キャンセル
+        <Button icon="no-alt" variant="ghost" onClick={() => (isQuick ? notifyParent('close') : app.navigate(href(`list/${type}`)))}>
+          {isQuick ? '閉じる' : 'キャンセル'}
         </Button>
       </ScreenHeader>
 
@@ -523,9 +539,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
                   <span className="wpem-parent-field__value">
                     <Icon name="category" /> {parentTitle}
                   </span>
-                  <Button icon="location" onClick={pickParent} variant={app.pick ? 'primary' : 'default'}>
-                    ツリーから選択
-                  </Button>
+                  {!isQuick && (
+                    <Button icon="location" onClick={pickParent} variant={app.pick ? 'primary' : 'default'}>
+                      ツリーから選択
+                    </Button>
+                  )}
                   {res.parent > 0 && (
                     <Button variant="ghost" onClick={() => set({ parent: 0 })}>
                       ルートにする

@@ -2186,3 +2186,10 @@ tr:focus-within .wpem-row-actions {
 .wpem-tree-backdrop {
   display: none;
 }
+
+/* クイック編集（公開ページのパネル内）: 編集画面だけを表示する */
+.wpem-shell.is-quick {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main";
+}

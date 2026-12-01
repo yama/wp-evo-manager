@@ -194,6 +194,19 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 	/**
 	 * JavaScript アプリへ渡す起動データ。
 	 */
+	/**
+	 * URL のオリジン（scheme://host[:port]）。postMessage の送り先・送り元の確認に使う。
+	 *
+	 * @param string $url URL。
+	 */
+	public static function origin( $url ) {
+		$p = wp_parse_url( $url );
+		if ( empty( $p['scheme'] ) || empty( $p['host'] ) ) {
+			return '';
+		}
+		return $p['scheme'] . '://' . $p['host'] . ( isset( $p['port'] ) ? ':' . $p['port'] : '' );
+	}
+
 	public static function boot_data() {
 		$user = wp_get_current_user();
 
@@ -244,6 +257,10 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			'welcome'    => array(
 				'needed' => Welcome::needed(),
 			),
+			// クイック編集（公開ページのパネル内）での表示。ツリーと上部メニューを隠す（class-quick-edit.php）
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 表示の切り替えのみ
+			'quick'      => ! empty( $_GET['wpem_quick'] ),
+			'homeOrigin' => self::origin( home_url( '/' ) ),
 			'recovery'   => array(
 				'classicUrl'  => admin_url( '?wpem=classic' ),
 				'pluginDir'   => 'wp-content/plugins/' . dirname( plugin_basename( WPEM_FILE ) ),

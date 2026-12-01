@@ -11,6 +11,7 @@ import { Toasts, ConfirmDialog } from './components/ui';
 import TopMenu from './components/TopMenu';
 import Tree from './components/Tree';
 import Router from './screens/Router';
+import { isQuick, notifyParent, onParentMessage } from './lib/quick';
 import { AppBoundary, ScreenBoundary } from './components/ErrorBoundary';
 
 const { render, createRoot } = window.wp.element;
@@ -71,9 +72,26 @@ function App() {
     // 起動の見張り（class-admin-page.php の render_fallback）に起動完了を知らせる
     window.wpemMounted = true;
     // 初回は「はじめに」（操作の要点と、困ったときの戻し方）を表示
-    if (boot.welcome && boot.welcome.needed && !window.location.hash) {
+    if (boot.welcome && boot.welcome.needed && !window.location.hash && !isQuick) {
       window.location.hash = '#/welcome';
     }
+    if (!isQuick) return undefined;
+    // クイック編集: 公開ページの「保存して閉じる」を、画面の保存操作（Ctrl+S と同じ）として受ける
+    const off = onParentMessage((m) => {
+      if (m.type === 'save') window.dispatchEvent(new CustomEvent('wpem:save'));
+    });
+    // パネル内で押した Esc は公開ページに届かないため、閉じる操作として知らせる
+    // （モーダル・メニュー・メディアの選択画面などが開いているときは、それを閉じる Esc なので除く）
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('.wpem-modal, .wpem-ctx, .media-modal:not([style*="display: none"]), .mce-floatpanel')) return;
+      notifyParent('close');
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      off();
+      document.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   // ハッシュ変更と未保存の検知
@@ -142,6 +160,7 @@ function App() {
       toast,
       confirm,
       setDirty(v) {
+        if (dirtyRef.current !== !!v) notifyParent('dirty', { dirty: !!v });
         dirtyRef.current = !!v;
       },
       isDirty() {
@@ -203,30 +222,35 @@ function App() {
 
   return (
     <AppContext.Provider value={app}>
-      <div className={`wpem-shell ${treeCollapsed ? 'is-tree-collapsed' : ''}`} style={{ '--wpem-tree-width': `${treeWidth}px` }}>
-        <TopMenu onToggleTree={toggleTree} treeCollapsed={treeCollapsed} />
-        <aside className="wpem-tree-pane" aria-label="コンテンツツリー">
-          <Tree />
-        </aside>
-        {/* スマホ幅でツリーを開いているときの背景（タップで閉じる。PC 幅では表示しない） */}
-        <div className="wpem-tree-backdrop" onClick={toggleTree} aria-hidden="true" />
+      <div className={`wpem-shell ${isQuick ? 'is-quick' : ''} ${!isQuick && treeCollapsed ? 'is-tree-collapsed' : ''}`} style={{ '--wpem-tree-width': `${treeWidth}px` }}>
+        {/* クイック編集（公開ページのパネル内）では、上部メニューとツリーを出さず編集画面だけにする */}
+        {!isQuick && (
+          <>
+            <TopMenu onToggleTree={toggleTree} treeCollapsed={treeCollapsed} />
+            <aside className="wpem-tree-pane" aria-label="コンテンツツリー">
+              <Tree />
+            </aside>
+            {/* スマホ幅でツリーを開いているときの背景（タップで閉じる。PC 幅では表示しない） */}
+            <div className="wpem-tree-backdrop" onClick={toggleTree} aria-hidden="true" />
 
-        <div
-          className="wpem-resizer"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="ツリーの幅を変更"
-          title="ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
-          onMouseDown={onResizeStart}
-          onDoubleClick={() => {
-            setTreeWidth(DEFAULT_TREE_WIDTH);
-            storageSet(TREE_WIDTH_KEY, String(DEFAULT_TREE_WIDTH));
-          }}
-        >
-          <button type="button" className="wpem-resizer__toggle" onClick={toggleTree} aria-label={treeCollapsed ? 'ツリーを表示' : 'ツリーを隠す'}>
-            <span className={`dashicons dashicons-arrow-${treeCollapsed ? 'right' : 'left'}-alt2`} />
-          </button>
-        </div>
+            <div
+              className="wpem-resizer"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="ツリーの幅を変更"
+              title="ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
+              onMouseDown={onResizeStart}
+              onDoubleClick={() => {
+                setTreeWidth(DEFAULT_TREE_WIDTH);
+                storageSet(TREE_WIDTH_KEY, String(DEFAULT_TREE_WIDTH));
+              }}
+            >
+              <button type="button" className="wpem-resizer__toggle" onClick={toggleTree} aria-label={treeCollapsed ? 'ツリーを表示' : 'ツリーを隠す'}>
+                <span className={`dashicons dashicons-arrow-${treeCollapsed ? 'right' : 'left'}-alt2`} />
+              </button>
+            </div>
+          </>
+        )}
         <main className="wpem-main-pane" id="wpem-main">
           <ScreenBoundary key={route.raw}>
             <Router route={route} />
