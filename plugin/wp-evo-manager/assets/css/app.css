@@ -439,6 +439,25 @@ body.wpem-resizing iframe {
 .wpem-menu__children {
   padding-left: 24px;
 }
+/* メニューの中の小見出しと、項目の説明（ACF の画面など、何をする画面かを添える項目） */
+.wpem-menu__heading {
+  padding: 4px 10px 2px;
+  color: var(--wpem-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.wpem-menu__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.wpem-menu__desc {
+  max-width: 300px;
+  color: var(--wpem-muted);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: normal;
+}
 .wpem-menu__children a {
   padding: 3px 10px;
   font-size: 12px;
@@ -2285,6 +2304,158 @@ tr:focus-within .wpem-row-actions {
 }
 .wpem-usage li {
   margin: 2px 0;
+}
+
+/* 部品 → カスタムフィールド（定義の一覧） */
+.wpem-fields {
+  padding: 4px 16px 16px;
+}
+#wpem-root .wpem-fields__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 8px;
+  padding: 0;
+  color: var(--wpem-heading);
+  font-size: 14px;
+}
+.wpem-fields__heading .dashicons {
+  color: var(--wpem-accent);
+}
+.wpem-fields__group {
+  margin: 0 0 12px;
+  border: 1px solid var(--wpem-border);
+  border-radius: var(--wpem-radius);
+  background: #fff;
+}
+.wpem-fields__group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--wpem-border);
+  background: #f3f6f9;
+}
+.wpem-fields__group-title strong {
+  margin-right: 6px;
+  color: var(--wpem-heading);
+}
+.wpem-fields__usage[title] {
+  cursor: help;
+}
+.wpem-fields__intro {
+  margin: 12px 0 4px;
+  padding: 10px 14px;
+  border: 1px solid #c8d9ea;
+  border-radius: var(--wpem-radius);
+  background: #f2f7fc;
+}
+#wpem-root .wpem-fields__intro p {
+  margin: 0 0 4px;
+}
+#wpem-root .wpem-fields__intro p:last-child {
+  margin-bottom: 0;
+}
+/* 用語の説明（title で出す）が付いた言葉 */
+.wpem-term {
+  border-bottom: 1px dotted currentColor;
+  cursor: help;
+}
+#wpem-root .wpem-fields__acf-link {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+}
+#wpem-root .wpem-fields__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 8px 12px;
+}
+#wpem-root .wpem-fields__facts dt {
+  color: var(--wpem-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 22px;
+}
+#wpem-root .wpem-fields__facts dd {
+  margin: 0;
+  line-height: 22px;
+}
+.wpem-fields__appears {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+#wpem-root .wpem-fields__preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#wpem-root .wpem-fields__preview li {
+  margin: 0;
+}
+.wpem-fieldgroup-edit .wpem-fields__rules {
+  margin-bottom: 12px;
+}
+@media (max-width: 782px) {
+  #wpem-root .wpem-fields__facts {
+    grid-template-columns: 1fr;
+  }
+}
+#wpem-root .wpem-fields__desc {
+  margin: 8px 12px;
+}
+#wpem-root .wpem-fields > .wpem-fields__desc {
+  margin: 0 0 8px;
+}
+#wpem-root .wpem-fields__rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#wpem-root .wpem-fields__rules li {
+  margin: 0 0 2px;
+  line-height: 22px;
+}
+.wpem-fields__or {
+  margin-right: 6px;
+  color: var(--wpem-muted);
+  font-size: 12px;
+}
+.wpem-fields__fields {
+  border-top: 1px solid var(--wpem-border);
+}
+.wpem-fields__fields > summary {
+  padding: 6px 12px;
+  color: var(--wpem-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.wpem-fields__section th {
+  background: #fafbfc;
+  color: var(--wpem-heading);
+  font-size: 12.5px;
+}
+.wpem-fields__required {
+  color: var(--wpem-danger);
+  font-weight: 700;
+}
+.wpem-fields__noacf p {
+  margin: 0 0 8px;
+}
+.wpem-fields__noacf p:last-child {
+  margin-bottom: 0;
+}
+.wpem-fields__meta,
+.wpem-fields__table {
+  width: 100%;
 }
 
 /* エレメントを挿入（本文エディタ） */

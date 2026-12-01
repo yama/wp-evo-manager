@@ -11,7 +11,7 @@
  *   #/plugins  #/themes
  *   #/settings/:section
  *   #/welcome              はじめに・困ったとき
- *   #/elements/:tab        部品（ショートコード・パターン・フォーム）
+ *   #/elements/:tab        部品（ショートコード・パターン・フォーム・カスタムフィールド）
  *   #/classic?url=...      標準画面を iframe で表示
  */
 import { useApp } from '../lib/app-context';
@@ -29,6 +29,7 @@ import Themes from './Themes';
 import Settings from './Settings';
 import Welcome from './Welcome';
 import Elements from './Elements';
+import FieldGroupEdit from './FieldGroupEdit';
 
 const { useEffect } = window.wp.element;
 const { __ } = window.wp.i18n;
@@ -63,7 +64,7 @@ export default function Router({ route }) {
     case 'terms':
       return <Terms key={parts[0]} taxonomy={parts[0]} />;
     case 'plugins':
-      return <Plugins />;
+      return <Plugins query={query} />;
     case 'themes':
       return <Themes />;
     case 'settings':
@@ -71,6 +72,8 @@ export default function Router({ route }) {
     case 'welcome':
       return <Welcome />;
     case 'elements':
+      // #/elements/fields/new・#/elements/fields/:key は、フィールドグループの編集（いまは案内だけ）
+      if (parts[0] === 'fields' && parts[1]) return <FieldGroupEdit key={parts[1]} groupKey={parts[1]} />;
       return <Elements key={parts[0] || 'shortcodes'} tab={parts[0] || 'shortcodes'} />;
     case 'classic':
       return <Classic key={query.url} url={query.url} title={query.title} />;

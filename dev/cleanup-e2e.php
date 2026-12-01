@@ -8,6 +8,7 @@
  *     その後ろに「 改」などの追記や「（コピー）」が付いたもの、固定の名前（Ctx-elementor・Post-e2e-xss）
  *   添付ファイル: e2e-○○（screens.spec.mjs・roles.spec.mjs がアップロードするファイル名）
  *   自作のショートコード: e2e_○○（elements.spec.mjs）
+ *   ACF のフィールドグループ: キーが group_wpeme2e_○○（fields-overview.spec.mjs）
  */
 $wpem_title = '/^(?:(?:DnD(?:-[AB])?|Rich|HTML|Parent|Child|Cycle|Ctx|After|Post|Field)-[a-z0-9]{8}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
 $wpem_count = 0;
@@ -37,6 +38,15 @@ foreach ( get_terms( array( 'taxonomy' => array( 'category', 'post_tag' ), 'hide
 	if ( preg_match( '/^(cat-[a-z0-9]+|E2Eタグ)$/u', $wpem_term->name ) ) {
 		wp_delete_term( $wpem_term->term_id, $wpem_term->taxonomy );
 		++$wpem_count;
+	}
+}
+// フィールドグループ（fields-overview.spec.mjs が DB に作るもの。キーは group_wpeme2e_○○）
+if ( function_exists( 'acf_get_field_groups' ) && function_exists( 'acf_delete_field_group' ) ) {
+	foreach ( acf_get_field_groups() as $wpem_group ) {
+		if ( ! empty( $wpem_group['ID'] ) && 0 === strpos( (string) $wpem_group['key'], 'group_wpeme2e_' ) ) {
+			acf_delete_field_group( $wpem_group['ID'] );
+			++$wpem_count;
+		}
 	}
 }
 WP_CLI::success( "{$wpem_count} 件の一時データを削除しました。" );
