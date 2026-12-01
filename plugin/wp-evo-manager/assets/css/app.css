@@ -1690,14 +1690,43 @@ tr:focus-within .wpem-row-actions {
   .wpem-resizer {
     display: none;
   }
+  /* ツリーは本文に重なる引き出しにする（スワイプで指に合わせて動かせるように）。
+     スマホ幅では is-tree-collapsed が「開いている」を意味する */
   .wpem-shell .wpem-tree-pane {
+    position: fixed;
+    top: var(--wpem-topbar-h);
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(85vw, 320px);
+    transform: translateX(-100%);
     visibility: hidden;
-  }
-  .wpem-shell.is-tree-collapsed {
-    grid-template-columns: min(85vw, 320px) 0 minmax(0, 1fr);
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    box-shadow: var(--wpem-shadow-lg);
   }
   .wpem-shell.is-tree-collapsed .wpem-tree-pane {
+    transform: none;
     visibility: visible;
+    transition: transform 0.25s ease;
+  }
+  /* 開いているときは本文を暗くし、タップで閉じる */
+  .wpem-shell .wpem-tree-backdrop {
+    display: block;
+    position: fixed;
+    top: var(--wpem-topbar-h);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 39;
+    background: rgba(16, 24, 40, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+  .wpem-shell.is-tree-collapsed .wpem-tree-backdrop {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s ease;
   }
   .wpem-brand__name {
     display: none;
@@ -2151,4 +2180,9 @@ tr:focus-within .wpem-row-actions {
 /* 一覧の日付の 2 行目（更新日時） */
 .wpem-date-sub {
   display: block;
+}
+
+/* ツリーの引き出しの背景（スマホ幅だけ表示。上のメディアクエリを参照） */
+.wpem-tree-backdrop {
+  display: none;
 }

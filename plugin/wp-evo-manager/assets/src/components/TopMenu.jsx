@@ -177,11 +177,36 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
 
   // ヘッダーの何もない部分を横にスワイプしてツリーを開閉する（右へ: 開く、左へ: 閉じる）。
   // ボタン・リンク・メニューの上から始めた操作は対象外。画面の端ではないので OS の「戻る」操作とも重ならない。
+  // スマホ幅ではツリーが本文に重なる引き出しなので、指の動きに合わせて動かし、離した位置で開くか戻すかを決める。
   const swipe = useRef(null);
   const onTouchStart = (e) => {
     swipe.current = null;
     if (e.touches.length !== 1 || e.target.closest('button, a, input, select, .wpem-menu__drop, .wpem-menu.is-mobile-open')) return;
-    swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, shown: isTreeShown(), dragging: false };
+  };
+  // 引き出しの位置（0 = 開ききった状態、-幅 = 閉じた状態）
+  const drawerX = (s, dx) => Math.max(-s.w, Math.min(0, (s.shown ? 0 : -s.w) + dx));
+  const onTouchMove = (e) => {
+    const s = swipe.current;
+    if (!s || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - s.x;
+    const dy = e.touches[0].clientY - s.y;
+    if (!s.dragging) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.5) {
+        swipe.current = null; // 縦方向の動きは対象外
+        return;
+      }
+      s.dragging = true;
+      s.pane = document.querySelector('.wpem-tree-pane');
+      s.narrow = !!(s.pane && window.matchMedia && window.matchMedia('(max-width: 782px)').matches);
+      if (s.narrow) {
+        s.w = s.pane.offsetWidth;
+        s.pane.style.transition = 'none';
+        s.pane.style.visibility = 'visible';
+      }
+    }
+    if (s.narrow) s.pane.style.transform = `translateX(${drawerX(s, dx)}px)`;
   };
   const onTouchEnd = (e) => {
     const s = swipe.current;
@@ -189,8 +214,24 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
     if (!s || !e.changedTouches.length) return;
     const dx = e.changedTouches[0].clientX - s.x;
     const dy = e.changedTouches[0].clientY - s.y;
+    if (s.narrow) {
+      // 1/3 以上引き出したら開く（開いた状態からは 1/3 以上押し戻したら閉じる）
+      const x = drawerX(s, dx);
+      const open = s.shown ? x > -s.w / 3 : x > (-s.w * 2) / 3;
+      const pane = s.pane;
+      // 行き先までアニメーションさせてから、一時的な指定を外す（外すのが早いと元の位置に一瞬戻って見える）
+      pane.style.transition = 'transform 0.2s ease';
+      pane.style.transform = `translateX(${open ? 0 : -s.w}px)`;
+      window.setTimeout(() => {
+        pane.style.transition = '';
+        pane.style.transform = '';
+        pane.style.visibility = '';
+      }, 220);
+      if (open !== s.shown) onToggleTree();
+      return;
+    }
     if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    if ((dx > 0) !== isTreeShown()) onToggleTree();
+    if ((dx > 0) !== s.shown) onToggleTree();
   };
 
   const switchClassic = async () => {
@@ -203,7 +244,7 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
   };
 
   return (
-    <header className="wpem-topbar" ref={ref} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => (swipe.current = null)}>
+    <header className="wpem-topbar" ref={ref} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => (swipe.current = null)}>
       <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={isTreeShown() ? 'ツリーを隠す' : 'ツリーを表示'} title="ツリーの表示切替">
         <Icon name="networking" />
       </button>

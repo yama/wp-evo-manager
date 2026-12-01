@@ -35,6 +35,11 @@ function storageSet(key, value) {
   }
 }
 
+/** スマホ幅か（app.css の 782px のメディアクエリと合わせる）。 */
+function isNarrow() {
+  return !!(window.matchMedia && window.matchMedia('(max-width: 782px)').matches);
+}
+
 /** ツリーの再読み込み要求を伝える簡易イベントバス。 */
 function createBus() {
   const subs = new Set();
@@ -83,6 +88,8 @@ function App() {
         dirtyRef.current = false;
       }
       lastHashRef.current = window.location.hash;
+      // スマホ幅ではツリーは本文に重なる引き出しなので、画面を移ったら閉じる（is-tree-collapsed が「開いている」）
+      if (isNarrow()) setTreeCollapsed(false);
       // seq: 同じ URL への移動でも画面を作り直す（一覧のページ番号は replaceState で URL に書くため）
       setRoute({ ...parseHash(window.location.hash), seq: Date.now() });
       setPick(null);
@@ -155,10 +162,13 @@ function App() {
       pick,
       startPick(options) {
         setPick(options);
-        if (treeCollapsed) setTreeCollapsed(false);
+        // ツリーを見える状態にする（スマホ幅では is-tree-collapsed が「開いている」を意味する）
+        setTreeCollapsed(isNarrow());
       },
       cancelPick() {
         setPick(null);
+        // スマホ幅では選び終えたら引き出しを閉じて編集画面に戻す
+        if (isNarrow()) setTreeCollapsed(false);
       },
     }),
     [route, toast, confirm, current, pick, treeCollapsed]
@@ -198,6 +208,9 @@ function App() {
         <aside className="wpem-tree-pane" aria-label="コンテンツツリー">
           <Tree />
         </aside>
+        {/* スマホ幅でツリーを開いているときの背景（タップで閉じる。PC 幅では表示しない） */}
+        <div className="wpem-tree-backdrop" onClick={toggleTree} aria-hidden="true" />
+
         <div
           className="wpem-resizer"
           role="separator"
