@@ -28,6 +28,12 @@ function SelectionDock({ children }) {
   );
 }
 
+/**
+ * 列名のクリックで並べ替えられる項目（REST API の orderby）と、最初にクリックしたときの向き。
+ * 日付は新しい順から（MODX 1.3 の一覧にならう）。状態・分類は REST API が並べ替えに対応しないので対象外。
+ */
+const SORTABLE = { id: 'asc', title: 'asc', menu_order: 'asc', author: 'asc', date: 'desc' };
+
 export default function ResourceList({ type, parent, query }) {
   const app = useApp();
   const t = postType(type);
@@ -35,14 +41,46 @@ export default function ResourceList({ type, parent, query }) {
   const [search, setSearch] = useState(query.s || '');
   const [searchInput, setSearchInput] = useState(query.s || '');
   const [page, setPage] = useState(Math.max(1, parseInt(query.page || '1', 10) || 1));
+  // 並べ替え（列名のクリック）。既定は、親を指定した階層型は並び順、それ以外は日付の新しい順
+  const defaultSort = t && t.hierarchical && parent !== undefined ? { orderby: 'menu_order', order: 'asc' } : { orderby: 'date', order: 'desc' };
+  const [sort, setSort] = useState(() =>
+    SORTABLE[query.orderby] ? { orderby: query.orderby, order: query.order === 'asc' || query.order === 'desc' ? query.order : SORTABLE[query.orderby] } : defaultSort
+  );
+  const isDefaultSort = sort.orderby === defaultSort.orderby && sort.order === defaultSort.order;
 
-  // ページ・状態・検索を URL に残す（編集画面から戻ったときに同じ一覧を表示するため）。
+  // ページ・状態・検索・並べ替えを URL に残す（編集画面から戻ったときに同じ一覧を表示するため）。
   // 画面の切り替えは起こさないよう、履歴の置き換えだけを行う。
   useEffect(() => {
-    const q = { parent, status: status !== 'any' ? status : '', s: search, page: page > 1 ? page : '' };
+    const q = {
+      parent,
+      status: status !== 'any' ? status : '',
+      s: search,
+      orderby: isDefaultSort ? '' : sort.orderby,
+      order: isDefaultSort ? '' : sort.order,
+      page: page > 1 ? page : '',
+    };
     const next = href(`list/${type}`, q);
     if (window.location.hash !== next) window.history.replaceState(null, '', next);
-  }, [type, parent, status, search, page]);
+  }, [type, parent, status, search, page, sort]);
+
+  /** 列名のクリック: 同じ列なら向きを反転、別の列ならその列の既定の向き（日付は新しい順） */
+  const sortBy = (orderby) => {
+    setSort((s) => (s.orderby === orderby ? { orderby, order: s.order === 'asc' ? 'desc' : 'asc' } : { orderby, order: SORTABLE[orderby] }));
+    setPage(1);
+  };
+  // 見出しのセル（部品にすると描画のたびに作り直され、クリック後にフォーカスが外れるため関数で描く）
+  const sortHeader = (orderby, label, className = '') => {
+    const active = sort.orderby === orderby;
+    return (
+      <th className={`wpem-sortable ${active ? 'is-sorted' : ''} ${className}`} aria-sort={active ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <button type="button" onClick={() => sortBy(orderby)} title={`${label}で並べ替え`}>
+          <span>{label}</span>
+          {/* 山形（∨）はアコーディオンの開閉に見えるため、軸の付いた矢印（↑↓）で並べ替えの向きを示す */}
+          <Icon name={active ? (sort.order === 'asc' ? 'arrow-up-alt' : 'arrow-down-alt') : 'sort'} className="wpem-sortable__icon" />
+        </button>
+      </th>
+    );
+  };
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState([]);
@@ -71,8 +109,8 @@ export default function ResourceList({ type, parent, query }) {
       search,
       status: status === 'any' ? 'publish,future,draft,pending,private' : status,
       _embed: 'author,wp:term',
-      orderby: t.hierarchical && parent !== undefined ? 'menu_order' : 'date',
-      order: t.hierarchical && parent !== undefined ? 'asc' : 'desc',
+      orderby: sort.orderby,
+      order: sort.order,
     };
     if (parent !== undefined) params.parent = parent;
     apiList(qs(typePath(type), params))
@@ -81,7 +119,7 @@ export default function ResourceList({ type, parent, query }) {
         setSelected([]);
       })
       .catch((e) => setError(errorMessage(e)));
-  }, [type, parent, status, search, page, reload]);
+  }, [type, parent, status, search, page, reload, sort]);
 
   if (!t) return <EmptyState icon="warning">この投稿タイプは表示できません。</EmptyState>;
 
@@ -155,6 +193,20 @@ export default function ResourceList({ type, parent, query }) {
             </button>
           ))}
         </div>
+        {!isDefaultSort && (
+          <Button
+            variant="ghost"
+            icon="undo"
+            className="wpem-sort-reset"
+            title={`初期状態（${defaultSort.orderby === 'menu_order' ? '並び順' : '日付の新しい順'}）に戻す`}
+            onClick={() => {
+              setSort(defaultSort);
+              setPage(1);
+            }}
+          >
+            並び順を戻す
+          </Button>
+        )}
         <form
           className="wpem-search"
           onSubmit={(e) => {
@@ -212,13 +264,13 @@ export default function ResourceList({ type, parent, query }) {
                 <th className="wpem-col-check">
                   <input type="checkbox" checked={allChecked} onChange={(e) => setSelected(e.target.checked ? items.map((i) => i.id) : [])} aria-label="すべて選択" />
                 </th>
-                <th className="wpem-col-id wpem-hide-sm">ID</th>
-                <th>タイトル</th>
+                {sortHeader('id', 'ID', 'wpem-col-id wpem-hide-sm')}
+                {sortHeader('title', 'タイトル')}
                 <th>状態</th>
-                {t.hierarchical && <th className="wpem-col-num wpem-hide-sm">並び順</th>}
-                <th className="wpem-hide-sm">作成者</th>
+                {t.hierarchical && sortHeader('menu_order', '並び順', 'wpem-col-num wpem-hide-sm')}
+                {sortHeader('author', '作成者', 'wpem-hide-sm')}
                 {t.taxonomies.length > 0 && <th className="wpem-hide-sm">分類</th>}
-                <th>日付</th>
+                {sortHeader('date', '日付')}
               </tr>
             </thead>
             <tbody>

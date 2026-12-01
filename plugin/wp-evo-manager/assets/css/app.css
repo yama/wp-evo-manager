@@ -104,9 +104,10 @@ body.wpem-resizing .wpem-shell {
   visibility: hidden;
   transition: visibility 0s linear 0.25s;
 }
-/* 伸び縮みの途中で中身が折り返さないよう、中身はツリーの幅のまま左へ隠す */
+/* 伸び縮みの途中で中身が折り返さないよう、中身はツリーの幅のまま左へ隠す
+   （ツリー欄の右の枠線 1px を引く。引かないと 1px はみ出して横スクロールバーが出る） */
 .wpem-tree-pane > .wpem-tree-wrap {
-  min-width: var(--wpem-tree-width, 280px);
+  min-width: calc(var(--wpem-tree-width, 280px) - 1px);
 }
 .wpem-topbar {
   grid-area: top;
@@ -490,6 +491,8 @@ body.wpem-resizing iframe {
 /* 子の一覧の開閉: 高さを 0 ⇔ 中身の高さで伸び縮みさせる（Tree.jsx の TreeCollapse） */
 .wpem-tree__collapse {
   display: grid;
+  /* 列は親の幅に収める（指定しないと長いタイトルに合わせて広がり、横スクロールバーが出る） */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 0fr;
   opacity: 0;
   transition: grid-template-rows 0.2s ease, opacity 0.2s ease;
@@ -1171,7 +1174,37 @@ body.wpem-resizing iframe {
   font-weight: 600;
   white-space: nowrap;
 }
-.wpem-screen .wpem-table:not(.wpem-table--compact) thead th {
+/* 列名のクリックで並べ替え（ResourceList.jsx） */
+.wpem-table th.wpem-sortable > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -2px -4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--wpem-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.wpem-table th.wpem-sortable > button:hover {
+  background: var(--wpem-accent-soft);
+  color: var(--wpem-primary);
+}
+.wpem-table th.wpem-sortable.is-sorted {
+  color: var(--wpem-heading);
+}
+#wpem-root .wpem-table th.wpem-sortable .wpem-sortable__icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  opacity: 0.35;
+}
+#wpem-root .wpem-table th.wpem-sortable.is-sorted .wpem-sortable__icon,
+#wpem-root .wpem-table th.wpem-sortable > button:hover .wpem-sortable__icon {
+  opacity: 1;
+}.wpem-screen .wpem-table:not(.wpem-table--compact) thead th {
   position: sticky;
   top: calc(var(--wpem-header-h, 0px) + var(--wpem-dock-h, 0px));
   z-index: 5;
@@ -1251,12 +1284,25 @@ tr:focus-within .wpem-row-actions {
   background: #eaf2f9;
   box-shadow: var(--wpem-shadow);
 }
+/* ページ送りは画面の下部に固定する（長い一覧でもスクロールせずに次のページへ移れるように） */
 .wpem-pagination {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin: 12px 0;
+  margin: 12px -20px 0;
+  padding: 8px 20px;
+  background: var(--wpem-bg);
+  border-top: 1px solid var(--wpem-border);
+}
+@media (max-width: 782px) {
+  .wpem-pagination {
+    margin: 12px -12px 0;
+    padding: 8px 12px;
+  }
 }
 .wpem-grid {
   display: grid;

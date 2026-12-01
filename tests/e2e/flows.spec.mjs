@@ -98,6 +98,33 @@ test.describe('操作の流れ', () => {
     await expect(page.locator('#wpem-title')).toHaveValue(title);
   });
 
+  test('列名のクリックで並べ替え（日付は新しい順から）、「並び順を戻す」で初期状態に戻る', async ({ page }) => {
+    await openManager(page, 'list/post');
+    await expect(page.locator('.wpem-table tbody tr').first()).toBeVisible();
+    const dates = () => page.locator('.wpem-table tbody tr td:last-child').evaluateAll((tds) => tds.slice(0, 2).map((td) => td.childNodes[0].textContent.trim()));
+    const initial = await dates();
+    await expect(page.locator('.wpem-sort-reset')).toHaveCount(0);
+    // タイトルで並べ替え → URL に残り、「並び順を戻す」が出る
+    await page.locator('th.wpem-sortable button', { hasText: 'タイトル' }).click();
+    await expect(page).toHaveURL(/orderby=title&order=asc/);
+    await expect(page.locator('th.wpem-sortable.is-sorted')).toContainText('タイトル');
+    // 日付を初めてクリックしたときは新しい順
+    await page.locator('th.wpem-sortable button', { hasText: '日付' }).click();
+    await expect(page.locator('th.wpem-sortable.is-sorted')).toHaveAttribute('aria-sort', 'descending');
+    await expect.poll(dates).toEqual(initial);
+    // もう一度で古い順
+    await page.locator('th.wpem-sortable button', { hasText: '日付' }).click();
+    await expect(page.locator('th.wpem-sortable.is-sorted')).toHaveAttribute('aria-sort', 'ascending');
+    await expect.poll(dates).not.toEqual(initial);
+    // 初期状態に戻す
+    await page.locator('.wpem-sort-reset').click();
+    await expect(page.locator('.wpem-sort-reset')).toHaveCount(0);
+    await expect.poll(dates).toEqual(initial);
+    expect(page.url()).not.toContain('orderby=');
+    // ページ送りは画面の下部に固定
+    expect(await page.locator('.wpem-pagination').last().evaluate((e) => getComputedStyle(e).position)).toBe('sticky');
+  });
+
   test('リビジョンの「比較」は現在の内容との差分を開く', async ({ page }) => {
     await openManager(page);
     const p = await createPage(page, unique('Rich'), { content: '<p>a</p>' });
