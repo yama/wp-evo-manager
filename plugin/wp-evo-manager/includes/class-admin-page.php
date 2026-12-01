@@ -280,10 +280,7 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 	public static function post_types() {
 		$out   = array();
 		$theme = wp_get_theme();
-		foreach ( get_post_types( array( 'show_ui' => true ), 'objects' ) as $type => $obj ) {
-			if ( ! Mode::is_supported_post_type( $type ) || ! current_user_can( $obj->cap->edit_posts ) ) {
-				continue;
-			}
+		foreach ( Mode::editable_post_types() as $type => $obj ) {
 			$supports = array_keys( array_filter( (array) get_all_post_type_supports( $type ) ) );
 			$taxes    = array();
 			foreach ( get_object_taxonomies( $type, 'objects' ) as $tax ) {

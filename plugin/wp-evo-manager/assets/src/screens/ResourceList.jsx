@@ -1,22 +1,14 @@
 /**
- * リソース一覧（投稿タイプ別。parent 指定時は MODX の「子リソースの一覧」）。
+ * コンテンツの一覧（投稿タイプ別。parent 指定時は子ページの一覧＝MODX の「子リソースの一覧」）。
  * 状態での絞り込み・検索・ページ送り・一括操作（公開／下書き／ゴミ箱／復元）。
  */
-import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities } from '../lib/api';
+import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities, STATUS_LABELS, LIST_STATUSES } from '../lib/api';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
 
-const FILTERS = [
-  { id: 'any', label: 'すべて' },
-  { id: 'publish', label: '公開' },
-  { id: 'future', label: '予約' },
-  { id: 'draft', label: '下書き' },
-  { id: 'pending', label: 'レビュー待ち' },
-  { id: 'private', label: '非公開' },
-  { id: 'trash', label: 'ゴミ箱' },
-];
+const FILTERS = [{ id: 'any', label: 'すべて' }, ...LIST_STATUSES.map((id) => ({ id, label: STATUS_LABELS[id] }))];
 
 // 一括操作の帯。見出しの帯の下に固定し、その高さを表の見出し行の位置に使う
 function SelectionDock({ children }) {
@@ -114,7 +106,8 @@ export default function ResourceList({ type, parent, query }) {
       per_page: 20,
       page,
       search,
-      status: status === 'any' ? 'publish,future,draft,pending,private' : status,
+      // 「すべて」はゴミ箱以外
+      status: status === 'any' ? LIST_STATUSES.filter((x) => x !== 'trash').join(',') : status,
       _embed: 'author,wp:term',
       orderby: sort.orderby,
       order: sort.order,

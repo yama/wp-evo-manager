@@ -93,9 +93,19 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | ユーザー一覧のスマホ幅で見出しとセルの列がずれる、行クリックの作法が一覧ごとに違う | 列を直し、行クリックは共通の `rowLinkProps` にする |
 | 未使用の関数・CSS、場所のずれたコメント | 削除・移動 |
 
-次の段階で整理するもの（見た目の回帰が出やすい・変更が大きいため PR 後に行う）:
+次の段階で整理するもの（見た目の回帰が出やすい・変更が大きいため PR 後に行う）。2026-12-01 に一部を実施:
 
-- **CSS**: `#wpem-root a` の詳細度を起点に `!important` が連鎖している。`:where()` / `@layer` と z-index のトークンで整理し、部品単位に並べ替える（先にスクリーンショット比較のテストを足す）
-- **共通化**: localStorage の読み書き（4 実装）、ゴミ箱・復元・複製の処理（ツリー・編集・一覧の 3 か所）、状態ラベル（JS 4 か所・PHP 3 か所）、一覧の取得（`useList`）、URL との同期（`useQueryState`）、未保存の判定（`useDirtyForm`）
-- **保存と Esc の経路**: Ctrl+S・TinyMCE・クイック編集の保存を登録制に集約し、Esc は「開いている層」の最上位だけが処理する
-- **その他**: ブレークポイント（782px・960px）の集約、編集できる投稿タイプの列挙（PHP 3 か所）の共通化、iframe 埋め込みの判定方式の整理、コメントに残る旧用語（リソース・エレメント）の置き換え
+| 項目 | 状況 |
+| --- | --- |
+| 見た目の比較テスト（スクリーンショット） | 済。`tests/e2e/visual.spec.mjs`。CSS を整理する前の基準として追加 |
+| CSS: `#wpem-root a` を起点にした `!important` の連鎖 | 済。リンク色を `:where(#wpem-root) a` にし、ボタン・タイトルは状態（`:is(:hover, :focus, :active)`）も含めて指定。表の文字寄せの `!important` も解消 |
+| CSS: z-index | 済。`--wpem-z-*` の名前付きの値にまとめた（値は同じ） |
+| localStorage の読み書き（4 実装） | 済。`lib/storage.js` に集約。エディタの種類の記録は 1 キー・上限付きに |
+| 状態ラベル（JS の複数箇所） | 済。`STATUS_LABELS` と `LIST_STATUSES`（`lib/api.js`）に集約 |
+| 編集できる投稿タイプの列挙（PHP 3 か所） | 済。`Mode::editable_post_types()` |
+| コメントに残る旧用語（リソース・エレメント） | 済。内部名（ルート `resource`・`elements`、ファイル名）は変えない |
+| CSS を部品単位に並べ替える | 未。追記式で、同じ部品の規則が離れた場所にある（順序に依存する規則がある） |
+| ゴミ箱・復元・複製の処理（ツリー・編集・一覧の 3 か所） | 未。`lib/resource-actions.js` に寄せる |
+| 一覧の取得・URL との同期・未保存の判定 | 未。`useList` / `useQueryState` / `useDirtyForm` に統一する |
+| 保存と Esc の経路 | 未。保存を登録制に集約し、Esc は「開いている層」の最上位だけが処理する |
+| ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 未。JS は `lib/viewport.js` に集約済み。CSS のメディアクエリと PHP 側の判定の整理が残る |

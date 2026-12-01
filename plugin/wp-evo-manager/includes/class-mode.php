@@ -295,6 +295,21 @@ class Mode {
 	}
 
 	/**
+	 * Evo 管理画面で扱えて、いまのユーザーが編集できる投稿タイプ（ツリー・検索・使用箇所・起動データで共通）。
+	 *
+	 * @return \WP_Post_Type[] 名前 => 投稿タイプ。
+	 */
+	public static function editable_post_types() {
+		$out = array();
+		foreach ( get_post_types( array( 'show_ui' => true ), 'objects' ) as $name => $obj ) {
+			if ( self::is_supported_post_type( $name ) && current_user_can( $obj->cap->edit_posts ) ) {
+				$out[ $name ] = $obj;
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * 管理バーに切替リンクを追加する。
 	 *
 	 * @param \WP_Admin_Bar $bar 管理バー。

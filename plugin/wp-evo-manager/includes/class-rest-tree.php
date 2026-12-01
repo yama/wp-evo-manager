@@ -1,6 +1,6 @@
 <?php
 /**
- * リソースツリー用 REST API（/wpem/v1/tree/*）。
+ * コンテンツツリー用 REST API（/wpem/v1/tree/*）。
  *
  * 投稿の作成・更新・ゴミ箱移動・削除・公開状態の変更は WordPress コアの REST API（/wp/v2/*）を使う。
  * ここではコアにない、ツリー表示・移動（親子と並び順）・複製・ゴミ箱からの復元を提供する。
@@ -55,7 +55,7 @@ class Rest_Tree {
 				'parent'     => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
 				// 続きを読み込むときの開始位置（すでに読み込んだ件数）
 				'offset'     => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
-				// 一度に返す件数でなくても、必ず含めるノード（ツリーで編集中のリソースを表示するため）
+				// 一度に返す件数でなくても、必ず含めるノード（ツリーで編集中のコンテンツを表示するため）
 				'include'    => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
 				'show_trash' => array( 'type' => 'boolean', 'default' => false ),
 				'orderby'    => array( 'type' => 'string', 'default' => 'menu_order', 'enum' => array( 'menu_order', 'title', 'date', 'modified', 'id' ) ),
@@ -163,7 +163,7 @@ class Rest_Tree {
 	 * - 非階層型: 新しい順に FLAT_FIRST 件。続きは offset 指定で FLAT_MORE 件ずつ（本格的な閲覧は一覧画面）。
 	 * - 階層型: 子が CONTAINER_LIMIT 件以下なら全件。超える場合は、子を持つもの（フォルダー）を全件と、
 	 *   子を持たないものを LEAF_PAGE 件。続きは offset 指定で子を持たないものを LEAF_PAGE 件ずつ。
-	 * - include: 一度に返す範囲になくても、そのノードを必ず含める（編集中のリソースをツリーで表示するため）。
+	 * - include: 一度に返す範囲になくても、そのノードを必ず含める（編集中のコンテンツをツリーで表示するため）。
 	 * - フロントページは固定ページのルートの先頭に固定表示する（MODX のサイト開始リソースにあたる）。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
@@ -237,7 +237,7 @@ class Rest_Tree {
 			return 'publish' === $p->post_status || current_user_can( 'edit_post', $p->ID );
 		} ) );
 
-		// 必ず含めるノード（編集中のリソース・フロントページ）
+		// 必ず含めるノード（編集中のコンテンツ・フロントページ）
 		$front = ( 'page' === $type && ! $parent && 'page' === get_option( 'show_on_front' ) ) ? (int) get_option( 'page_on_front' ) : 0;
 		foreach ( array_filter( array( $include, $front ) ) as $must ) {
 			if ( in_array( $must, wp_list_pluck( $posts, 'ID' ), true ) ) {
@@ -724,12 +724,7 @@ class Rest_Tree {
 	 */
 	public static function search( $req ) {
 		$q     = trim( (string) $req['q'] );
-		$types = array();
-		foreach ( get_post_types( array( 'show_ui' => true ), 'objects' ) as $name => $obj ) {
-			if ( Mode::is_supported_post_type( $name ) && current_user_can( $obj->cap->edit_posts ) ) {
-				$types[] = $name;
-			}
-		}
+		$types = array_keys( Mode::editable_post_types() );
 		$args = array(
 			'post_type'        => $types,
 			'post_status'      => self::statuses( true ),

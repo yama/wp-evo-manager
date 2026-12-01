@@ -53,6 +53,18 @@
   --wpem-shadow-lg: 0 8px 28px rgba(16, 24, 40, 0.18);
   --wpem-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
   --wpem-topbar-h: 48px;
+  /* 重なり順（z-index）。#wpem-root（9990）の中での順序。値が大きいほど手前 */
+  --wpem-z-raised: 1; /* 部品の中の重なり（タブの下線・検索欄のアイコンなど） */
+  --wpem-z-sticky-head: 5; /* 一覧の表の見出し行（スクロールしても残る） */
+  --wpem-z-sticky-bar: 15; /* 一括操作の帯・ページ送り */
+  --wpem-z-screen-header: 20; /* 画面上部の見出しの帯 */
+  --wpem-z-resizer: 25; /* ツリーの開閉ボタン（見出しの帯より手前） */
+  --wpem-z-drawer-backdrop: 39; /* スマホ幅のツリーの引き出しの背景 */
+  --wpem-z-drawer: 40; /* スマホ幅のツリーの引き出し */
+  --wpem-z-topbar: 50; /* 上部メニュー（メニューのプルダウンを含む） */
+  --wpem-z-context-menu: 10050; /* 右クリックメニュー */
+  --wpem-z-modal: 10080; /* モーダル */
+  --wpem-z-toast: 10100; /* 通知（いちばん手前） */
   /* フォーカス表示（画面全体でこの 1 種類にそろえる） */
   --wpem-focus: var(--wpem-accent);
   --wpem-focus-on-dark: #fff;
@@ -74,6 +86,17 @@
 #wpem-root *::after {
   box-sizing: border-box;
 }
+/*
+ * 全体のリンク色。詳細度を持たせない（:where）ので、各部品の規則が後ろから素直に上書きできる。
+ * マウスを重ねたときなども同じ色にする（WordPress コアの a:hover などの色を使わない）。
+ * 部品の側で状態ごとの色を変えたいときは、.foo:is(:hover, :focus, :active) のように状態も含めて指定する
+ * （コアの a:hover は詳細度 0,1,1 なので、0,2,0 にすれば !important なしで勝てる）。
+ */
+:where(#wpem-root) a,
+:where(#wpem-root) a:is(:hover, :focus, :active) {
+  color: var(--wpem-link);
+}
+
 .wpem-boot {
   padding: 40px;
   color: var(--wpem-muted);
@@ -122,8 +145,8 @@ body.wpem-resizing .wpem-shell {
 .wpem-resizer {
   grid-area: resizer;
   position: relative;
-  /* 開閉ボタン（‹）は本文側に少しはみ出すため、本文の固定見出し（z-index: 20）より手前に出す */
-  z-index: 25;
+  /* 開閉ボタン（‹）は本文側に少しはみ出すため、本文の固定見出し（--wpem-z-screen-header）より手前に出す */
+  z-index: var(--wpem-z-resizer);
   cursor: col-resize;
   background: transparent;
 }
@@ -174,7 +197,7 @@ body.wpem-resizing iframe {
   color: var(--wpem-topbar-text);
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
   position: relative;
-  z-index: 50;
+  z-index: var(--wpem-z-topbar);
 }
 .wpem-topbar a {
   color: inherit;
@@ -564,29 +587,40 @@ body.wpem-resizing iframe {
 .wpem-node--root .wpem-node__icon {
   color: var(--wpem-accent);
 }
+/* 一覧のタイトルの基本の色（状態ごとの色はこの後ろで上書きする） */
+.wpem-title-link,
+.wpem-title-link:is(:hover, :focus, :active) {
+  color: var(--wpem-heading);
+}
 /* 状態（MODX: publishedNode / unpublishedNode / deletedNode / protectedNode） */
 .wpem-node.is-draft,
-#wpem-root .wpem-title-link.is-draft {
+.wpem-title-link.is-draft,
+.wpem-title-link.is-draft:is(:hover, :focus, :active) {
   color: var(--wpem-tree-unpublished);
 }
 .wpem-node.is-pending,
-#wpem-root .wpem-title-link.is-pending {
+.wpem-title-link.is-pending,
+.wpem-title-link.is-pending:is(:hover, :focus, :active) {
   color: var(--wpem-tree-pending);
 }
 .wpem-node.is-future,
-#wpem-root .wpem-title-link.is-future {
+.wpem-title-link.is-future,
+.wpem-title-link.is-future:is(:hover, :focus, :active) {
   color: var(--wpem-tree-future);
 }
 .wpem-node.is-private,
-#wpem-root .wpem-title-link.is-private {
+.wpem-title-link.is-private,
+.wpem-title-link.is-private:is(:hover, :focus, :active) {
   color: var(--wpem-tree-private);
 }
 .wpem-node.is-trash,
-#wpem-root .wpem-title-link.is-trash {
+.wpem-title-link.is-trash,
+.wpem-title-link.is-trash:is(:hover, :focus, :active) {
   color: var(--wpem-tree-deleted);
 }
 .wpem-node.is-trash .wpem-node__title,
-#wpem-root .wpem-title-link.is-trash {
+.wpem-title-link.is-trash,
+.wpem-title-link.is-trash:is(:hover, :focus, :active) {
   text-decoration: line-through;
 }
 .wpem-node.is-draft .wpem-node__title,
@@ -657,7 +691,7 @@ body.wpem-resizing iframe {
 /* ===== 右クリックメニュー（MODX #mx_contextmenu にならう） ===== */
 .wpem-ctx {
   position: fixed;
-  z-index: 10050;
+  z-index: var(--wpem-z-context-menu);
   min-width: 210px;
   max-height: calc(100vh - 16px);
   overflow-y: auto;
@@ -728,7 +762,7 @@ body.wpem-resizing iframe {
 .wpem-screen-header {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--wpem-z-screen-header);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -828,17 +862,6 @@ body.wpem-resizing iframe {
   background: #eef1f4;
   font-size: 12px;
 }
-#wpem-root a {
-  color: var(--wpem-link);
-}
-#wpem-root .wpem-topbar a,
-#wpem-root .wpem-menu__drop a {
-  color: inherit;
-}
-#wpem-root .wpem-menu__drop a {
-  color: var(--wpem-text);
-}
-
 /* ボタン（MODX の action-buttons を現代的に） */
 .wpem-btn {
   display: inline-flex;
@@ -850,7 +873,7 @@ body.wpem-resizing iframe {
   border: 1px solid var(--wpem-border-strong);
   border-radius: var(--wpem-radius);
   background: var(--wpem-surface);
-  color: var(--wpem-text) !important;
+  color: var(--wpem-text);
   font: inherit;
   font-size: 13px;
   line-height: 1;
@@ -859,13 +882,13 @@ body.wpem-resizing iframe {
   cursor: pointer;
   transition: background-color 0.12s, border-color 0.12s;
 }
+/* リンクのボタン（a.wpem-btn）でも、マウスを重ねたときにリンクの色にならないように状態も含めて指定する */
+.wpem-btn:is(:hover, :focus, :active) {
+  color: var(--wpem-text);
+}
 .wpem-btn:hover:not(:disabled) {
   border-color: #88939e;
   background: #f7f9fb;
-}
-.wpem-btn:focus-visible {
-  outline: 2px solid var(--wpem-accent);
-  outline-offset: 1px;
 }
 .wpem-btn:disabled {
   opacity: 0.55;
@@ -879,8 +902,11 @@ body.wpem-resizing iframe {
 .wpem-btn--primary {
   border-color: var(--wpem-primary);
   background: var(--wpem-primary);
-  color: #fff !important;
   font-weight: 600;
+}
+.wpem-btn--primary,
+.wpem-btn--primary:is(:hover, :focus, :active) {
+  color: #fff;
 }
 .wpem-btn--primary:hover:not(:disabled) {
   border-color: var(--wpem-primary-hover);
@@ -889,7 +915,10 @@ body.wpem-resizing iframe {
 .wpem-btn--danger {
   border-color: var(--wpem-danger);
   background: var(--wpem-danger);
-  color: #fff !important;
+}
+.wpem-btn--danger,
+.wpem-btn--danger:is(:hover, :focus, :active) {
+  color: #fff;
 }
 .wpem-btn--danger:hover:not(:disabled) {
   background: #951c13;
@@ -897,7 +926,10 @@ body.wpem-resizing iframe {
 }
 .wpem-btn--danger-ghost {
   border-color: var(--wpem-danger-border);
-  color: var(--wpem-danger) !important;
+}
+.wpem-btn--danger-ghost,
+.wpem-btn--danger-ghost:is(:hover, :focus, :active) {
+  color: var(--wpem-danger);
 }
 .wpem-btn--danger-ghost:hover:not(:disabled) {
   background: var(--wpem-danger-bg);
@@ -912,7 +944,11 @@ body.wpem-resizing iframe {
 }
 .wpem-btn.is-busy {
   position: relative;
-  color: transparent !important;
+}
+/* 処理中は文字を隠して回転する印だけを見せる（どの種類のボタンでも） */
+.wpem-btn.is-busy,
+.wpem-btn.is-busy:is(:hover, :focus, :active) {
+  color: transparent;
 }
 .wpem-btn.is-busy::after {
   content: "";
@@ -1060,7 +1096,7 @@ fieldset.wpem-form:not(.wpem-panel) {
   gap: 2px;
   margin-bottom: -1px;
   position: relative;
-  z-index: 1;
+  z-index: var(--wpem-z-raised);
 }
 .wpem-tab {
   padding: 8px 16px;
@@ -1191,7 +1227,7 @@ fieldset.wpem-form:not(.wpem-panel) {
 }.wpem-screen .wpem-table:not(.wpem-table--compact) thead th {
   position: sticky;
   top: calc(var(--wpem-header-h, 0px) + var(--wpem-dock-h, 0px));
-  z-index: 5;
+  z-index: var(--wpem-z-sticky-head);
   box-shadow: inset 0 -1px 0 var(--wpem-border);
 }
 .wpem-table tbody tr:hover {
@@ -1225,19 +1261,20 @@ fieldset.wpem-form:not(.wpem-panel) {
 }
 .wpem-col-num {
   width: 64px;
-  text-align: right !important;
+}
+/* 数値・操作の列は右寄せ（.wpem-table th / td の左寄せより詳細度を上げて上書きする） */
+.wpem-table .wpem-col-num,
+.wpem-table .wpem-col-actions,
+.wpem-col-num,
+.wpem-col-actions {
+  text-align: right;
 }
 .wpem-col-actions {
-  text-align: right !important;
   white-space: nowrap;
 }
 .wpem-title-link {
   font-weight: 600;
   text-decoration: none;
-  color: var(--wpem-heading);
-}
-#wpem-root a.wpem-title-link:not(.is-draft):not(.is-pending):not(.is-future):not(.is-private):not(.is-trash) {
-  color: var(--wpem-heading);
 }
 .wpem-title-link:hover {
   text-decoration: underline;
@@ -1256,7 +1293,7 @@ tr:focus-within .wpem-row-actions {
 .wpem-selection-dock {
   position: sticky;
   top: var(--wpem-header-h, 0px);
-  z-index: 15;
+  z-index: var(--wpem-z-sticky-bar);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1272,7 +1309,7 @@ tr:focus-within .wpem-row-actions {
 .wpem-pagination {
   position: sticky;
   bottom: 0;
-  z-index: 15;
+  z-index: var(--wpem-z-sticky-bar);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1377,7 +1414,7 @@ tr:focus-within .wpem-row-actions {
   position: fixed;
   right: 20px;
   bottom: 20px;
-  z-index: 10100;
+  z-index: var(--wpem-z-toast);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1447,7 +1484,7 @@ tr:focus-within .wpem-row-actions {
 .wpem-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10080;
+  z-index: var(--wpem-z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1766,7 +1803,7 @@ tr:focus-within .wpem-row-actions {
     top: var(--wpem-topbar-h);
     bottom: 0;
     left: 0;
-    z-index: 40;
+    z-index: var(--wpem-z-drawer);
     width: min(85vw, 320px);
     transform: translateX(-100%);
     visibility: hidden;
@@ -1789,7 +1826,7 @@ tr:focus-within .wpem-row-actions {
     right: 0;
     bottom: 0;
     left: 0;
-    z-index: 39;
+    z-index: var(--wpem-z-drawer-backdrop);
     background: rgba(16, 24, 40, 0.35);
     opacity: 0;
     visibility: hidden;
@@ -2041,7 +2078,7 @@ tr:focus-within .wpem-row-actions {
   position: absolute;
   left: 9px;
   top: 8px;
-  z-index: 1;
+  z-index: var(--wpem-z-raised);
   color: var(--wpem-muted);
 }
 #wpem-root .wpem-picker__search input[type="search"].wpem-input {
@@ -2217,9 +2254,9 @@ tr:focus-within .wpem-row-actions {
   color: var(--wpem-muted);
 }
 
-/* リビジョン表: 操作ボタンの列位置をそろえる */
-.wpem-revisions .wpem-col-actions {
-  text-align: left !important;
+/* リビジョン表: 操作ボタンの列位置をそろえる（左寄せ） */
+.wpem-revisions .wpem-table .wpem-col-actions {
+  text-align: left;
 }
 /* スマホ幅: 操作ボタンを縦に並べ、列を細くして横スクロールなしで押せるようにする */
 @media (max-width: 782px) {

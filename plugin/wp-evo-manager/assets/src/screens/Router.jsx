@@ -2,16 +2,16 @@
  * 右ペインのルーティング。
  *
  *   #/                     ホーム（ダッシュボード）
- *   #/resource/:id         リソース編集
- *   #/new/:type?parent=ID  リソース新規作成
- *   #/list/:type?parent=ID 一覧（parent 指定で子リソース一覧）
+ *   #/resource/:id         コンテンツの編集
+ *   #/new/:type?parent=ID  コンテンツの新規作成
+ *   #/list/:type?parent=ID 一覧（parent 指定で子ページの一覧）
  *   #/media                メディア
  *   #/users  #/user/:id|new
  *   #/terms/:taxonomy
  *   #/plugins  #/themes
  *   #/settings/:section
  *   #/welcome              はじめに・困ったとき
- *   #/elements/:tab        エレメント（ショートコード・パターン・フォーム）
+ *   #/elements/:tab        部品（ショートコード・パターン・フォーム）
  *   #/classic?url=...      標準画面を iframe で表示
  */
 import { useApp } from '../lib/app-context';

@@ -1,5 +1,5 @@
 /**
- * リソース編集画面の分類（カテゴリー・タグ・カスタムタクソノミー）入力。
+ * 編集画面の分類（カテゴリー・タグ・カスタムタクソノミー）入力。
  * 階層型はチェックボックスのツリー、非階層型はタグ入力。
  */
 import { api, apiList, qs, taxonomy, taxPath, errorMessage, decodeEntities } from '../lib/api';
