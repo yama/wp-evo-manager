@@ -137,9 +137,10 @@
     }
   });
 
-  // 管理バーの「この○○を編集」「ここに子ページを作成」をパネルで開く（Ctrl/Cmd+クリックは通常どおり新しいタブ）
+  // 管理バーの「○○を編集」（鉛筆）・「＋ 新規」の子ページ・「Evo 管理画面」の中の項目をパネルで開く
+  // （Ctrl/Cmd+クリックは通常どおり新しいタブ）
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('#wp-admin-bar-wpem-quick-edit a, #wp-admin-bar-wpem-quick-child a');
+    var a = e.target.closest && e.target.closest('.wpem-quick-link > a');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     open(a.href);

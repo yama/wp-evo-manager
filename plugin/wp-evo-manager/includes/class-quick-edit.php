@@ -64,6 +64,30 @@ class Quick_Edit {
 		$type  = get_post_type_object( $post->post_type );
 		$label = $type && ! empty( $type->labels->singular_name ) ? $type->labels->singular_name : 'ページ';
 
+		// 管理バーにもともとある「○○を編集」（鉛筆）を、クイック編集のパネルで開くようにする。
+		// リンク先は Evo 管理画面の編集画面にしておき、Ctrl/Cmd+クリックや JS なしでは管理画面で開く。
+		if ( $bar->get_node( 'edit' ) ) {
+			$bar->add_node( array(
+				'id'   => 'edit',
+				'href' => Mode::manager_url( 'resource/' . $post->ID ),
+				'meta' => array(
+					'class' => 'wpem-quick-link',
+					'title' => 'このページを離れずに編集（クイック編集）',
+				),
+			) );
+		}
+		// 「＋ 新規」に、このページの子ページを加える
+		if ( $type && $type->hierarchical && current_user_can( $type->cap->create_posts ) && $bar->get_node( 'new-content' ) ) {
+			$bar->add_node( array(
+				'id'     => 'wpem-quick-new-child',
+				'parent' => 'new-content',
+				/* translators: %s: 投稿タイプの名前（固定ページなど） */
+				'title'  => sprintf( 'この%sの子ページ', esc_html( $label ) ),
+				'href'   => Mode::manager_url( 'new/' . $post->post_type . '?parent=' . $post->ID ),
+				'meta'   => array( 'class' => 'wpem-quick-link' ),
+			) );
+		}
+
 		$bar->add_node( array(
 			'id'     => 'wpem-quick-edit',
 			'parent' => 'wpem-manager',

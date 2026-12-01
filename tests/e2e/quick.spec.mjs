@@ -81,4 +81,21 @@ test.describe('クイック編集', () => {
     await expect(page).toHaveTitle(new RegExp(title));
     expect(page.url()).toContain(p.slug);
   });
+
+  test('管理バーにもともとある「固定ページを編集」（鉛筆）でもパネルが開く', async ({ page }) => {
+    const p = await setup(page);
+    await expect(page.locator('#wp-admin-bar-edit > a')).toHaveAttribute('href', /page=wp-evo-manager#\/resource\/\d+/);
+    await page.locator('#wp-admin-bar-edit > a').click();
+    await expect(page.frameLocator('.wpem-quick__frame').locator('#wpem-title')).toHaveValue(p.title.raw);
+    expect(page.url()).toBe(p.link);
+  });
+
+  test('「＋ 新規」から、このページの子ページをパネルで作成できる', async ({ page }) => {
+    const p = await setup(page);
+    await page.hover('#wp-admin-bar-new-content');
+    await page.locator('#wp-admin-bar-wpem-quick-new-child a').click();
+    const frame = page.frameLocator('.wpem-quick__frame');
+    await expect(frame.locator('#wpem-title')).toBeVisible();
+    await expect(frame.locator('.wpem-collapsible', { hasText: 'ページ属性' })).toContainText(p.title.raw);
+  });
 });
