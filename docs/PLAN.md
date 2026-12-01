@@ -69,7 +69,7 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 ## 5. 既知の制約と今後の課題
 
 - **編集ロック・自動保存**: 未対応（標準画面の編集ロック `_edit_lock` も見ていない）。リビジョンは編集画面のタブで一覧・比較・復元できる（比較は標準画面をモーダルで表示）。
-- **カスタムフィールド**: REST に登録されていないメタは編集できない。独自メタボックスを持つプラグインは「標準の編集画面で開く」で対応。
+- **カスタムフィールド**: 編集画面の「カスタムフィールド」タブで編集できる（7 章）。ACF の繰り返し・グループ・関連などの種類、条件付きの表示、独自メタボックスを持つプラグインは「標準の編集画面で開く」で対応。
 - **ブロックエディタの本文**: HTML 直接編集で扱える（ブロックの区切りコメントを保持）。リッチテキストで編集すると区切りが崩れる場合があるため警告を出す。
 - **大量データ**: ツリーは子を一度に全件は読まず、子を持つものを優先して一部だけ表示する（「さらに表示」「一覧で見る」）。1 万件規模での速度は未計測。
 - **マルチサイト**: 未検証。
@@ -111,3 +111,20 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | URL との同期・未保存の判定 | 済。`useHashQuery`（一覧の条件を URL に残す。コンテンツ・メディア・ユーザーの一覧）と `useDirtyForm`（入力で未保存にし、読み込み・保存で消す。分類・メディアの詳細・ユーザー・設定）を `lib/hooks.js` に。独自の表示を持つ編集画面と、標準画面（iframe）の見張りは個別のまま |
 | 保存と Esc の経路 | 済。`lib/keys.js`（`useSaveShortcut` / `requestSave`、`useEscapeLayer` / `onUnhandledEscape`） |
 | ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 済。切り替え点の一覧と意味を app.css の先頭に記載（メディアクエリでは変数を使えないため値は直接書く）。PHP の埋め込みの判定は `Mode::embed_context()` にまとめ、手がかり（Sec-Fetch-Dest・`wpem_classic`・`wpem_embed`・JS）の使い分けを 1 か所に記載 |
+
+## 7. カスタムフィールド（2026-12-01）
+
+MODX のテンプレート変数にあたる。編集画面の「カスタムフィールド」タブ（`components/CustomFields.jsx`）と `/wpem/v1/fields/{id}`（`includes/class-rest-fields.php`）。
+
+| 論点 | 判断 |
+| --- | --- |
+| 出どころ | 3 つをグループに分けて 1 つのタブに出す。(1) ACF のフィールドグループ（ACF が有効なときだけ。その投稿に当てはまるグループを `acf_get_field_groups( post_id )` で引く）、(2) 登録済みのメタ（`register_post_meta()` で REST に公開された、単一・スカラーのもの）、(3) カスタムフィールド（投稿タイプが `custom-fields` に対応するときだけ。標準の編集画面の欄と同じ、名前と値の行） |
+| ACF で編集できる種類 | text・textarea・number・email・url・select（単一・複数）・checkbox・radio・button_group・true_false・date_picker・date_time_picker・time_picker・color_picker・wysiwyg（HTML のテキストエリア）・image・file（メディアライブラリで選んだ添付ファイルの ID）。値は ACF の保存形式のまま読み書きする（`get_field( key, id, false )` / `update_field()`） |
+| 値を持たない種類 | tab・accordion は見出し（続く項目をその下にまとめる。終点のアコーディオンは区切りを閉じるだけ）、message は説明文。保存の対象にしない |
+| そのほかの種類 | repeater・group・post_object など。読み取り専用（`editable: false`）にして標準の編集画面へ案内する。ACF の条件付きの表示（conditional logic）は見ない（すべての項目を出す） |
+| 保存 | 編集画面の保存に含める。本体（コア REST）の保存が成功したあと、変更した項目だけを POST する。1 つの値が不正でも全体は止めず、項目ごとのエラーを返して画面のその項目に出す（未保存のまま残る）。保存の応答を待つ間の入力は残す |
+| 書ける範囲 | 同じ投稿の GET が返した項目だけ。一覧にないキーは項目ごとのエラー（任意のメタへの書き込みはできない）。保護されたメタ（`is_protected_meta()`。アンダースコア始まりなど）は読み書きしない。行の `meta_id` はその投稿のものかを確かめる |
+| 権限 | ルートは `edit_post`。登録済みのメタと行は、キーごとに `edit_post_meta` / `add_post_meta` / `delete_post_meta`。ACF の項目は `edit_post` だけで判断する（ACF は自分のメタを保護されたメタにするので `edit_post_meta` が常に通らない。ACF 自身の保存も `edit_post` で行う） |
+| 検証・無害化 | 種類ごと: 数値（数値か・最小・最大）、メール（`sanitize_email` + `is_email`）、URL（`esc_url_raw`）、選択肢（choices にある値だけ）、真偽（0/1）、日付・日時・時刻（形式と実在する日付。ACF の保存形式へそろえる）、色（16 進。透明度ありの項目は rgba も）、画像・ファイル（実在する添付ファイルか 0。画像は画像か）、テキスト（`sanitize_text_field`）、テキストエリア（`sanitize_textarea_field`）、HTML を含みうる値（wysiwyg・文字列のメタ・行の値）は `unfiltered_html` がなければ `wp_kses_post`。必須の項目は空にできない。登録済みのメタは、登録時の sanitize_callback も通る |
+| カスタムフィールドの行 | 保護されたメタ・ACF の項目（未対応の種類の子の値を含む）・登録済みのメタを除いて出す。シリアライズされた値（配列など）は読み取り専用。同じ名前の行を複数持てる（標準の欄と同じ） |
+| 新規作成 | 投稿がまだ無いので、タブには「一度保存すると編集できます」とだけ出す |
