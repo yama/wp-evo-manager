@@ -37,6 +37,7 @@ require_once WPEM_DIR . 'includes/class-rest-revisions.php';
 require_once WPEM_DIR . 'includes/class-rest-elements.php';
 require_once WPEM_DIR . 'includes/class-quick-edit.php';
 require_once WPEM_DIR . 'includes/class-custom-shortcodes.php';
+require_once WPEM_DIR . 'includes/class-editor-styles.php';
 
 register_activation_hook( __FILE__, array( 'WpEvoManager\\Welcome', 'on_activate' ) );
 

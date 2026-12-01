@@ -132,6 +132,33 @@ const SECTIONS = {
         ],
         help: __('Used when a user has not chosen one themselves.', 'wp-evo-manager'),
       },
+      // 本文エディタ（リッチテキスト）のスタイル。MODX の editor_css_path・editor_css_selectors にあたる
+      {
+        key: 'wpem_editor_css_mode',
+        label: __('Theme editor styles', 'wp-evo-manager'),
+        type: 'radio',
+        options: [
+          { value: 'theme', label: __('Use the theme’s editor styles, plus the stylesheets below', 'wp-evo-manager') },
+          { value: 'custom', label: __('Use only the stylesheets below', 'wp-evo-manager') },
+          { value: 'none', label: __('None (WordPress defaults only)', 'wp-evo-manager') },
+        ],
+        help: __('Styles applied to the content inside the rich text editor, so that it looks closer to the public page. The theme’s editor styles are the ones it registers with add_editor_style().', 'wp-evo-manager'),
+      },
+      {
+        key: 'wpem_editor_css',
+        label: __('Editor stylesheets', 'wp-evo-manager'),
+        type: 'textarea',
+        placeholder: '{theme}/editor-style.css',
+        help: __('One URL per line. Only stylesheets on this site can be used. A path such as /wp-content/… is read from this site, and {theme} is replaced with the URL of the active theme’s folder.', 'wp-evo-manager'),
+        when: (v) => v.wpem_editor_css_mode !== 'none',
+      },
+      {
+        key: 'wpem_editor_style_formats',
+        label: __('Style formats', 'wp-evo-manager'),
+        type: 'textarea',
+        placeholder: 'Note=note',
+        help: __('One per line, as “Label=class”. They are listed in a “Formats” menu on the editor toolbar; choosing one wraps the selected text in a span with that class. Write “Label=tag.class” (for example “Lead=p.lead”) to add the class to the paragraph or other element at the cursor instead.', 'wp-evo-manager'),
+      },
     ],
   },
 };
@@ -203,6 +230,8 @@ function FieldInput({ f, value, onChange, choices }) {
         </div>
       );
     }
+    case 'textarea':
+      return <textarea id={`wpem-setting-${f.key}`} className="wpem-input wpem-code" rows={4} spellCheck={false} placeholder={f.placeholder} value={value} onChange={(e) => onChange(e.target.value)} />;
     default:
       return <input type="text" className="wpem-input" value={value} onChange={(e) => onChange(e.target.value)} />;
   }
@@ -215,6 +244,7 @@ export default function Settings({ section }) {
   const values = editForm.values;
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({}); // 保存できなかった項目（キー => 理由）
   const sec = SECTIONS[section];
 
   useEffect(() => {
@@ -239,10 +269,23 @@ export default function Settings({ section }) {
     try {
       const r = await api({ path: '/wpem/v1/settings', method: 'POST', data: payload });
       setData(r);
-      editForm.load(r.values);
-      const errs = Object.values(r.errors || {});
-      if (errs.length) app.toast(errs.join(' / '), 'error');
-      else app.toast(__('Settings saved.', 'wp-evo-manager'), 'success');
+      const failed = r.errors || {};
+      setFieldErrors(failed);
+      const errs = Object.values(failed);
+      if (errs.length) {
+        // 保存できなかった項目は、入力を残して直せるようにする（未保存のまま）
+        const kept = {};
+        Object.keys(failed).forEach((k) => {
+          if (k in payload) kept[k] = payload[k];
+        });
+        editForm.setValues({ ...r.values, ...kept });
+        app.toast(errs.join(' / '), 'error');
+      } else {
+        editForm.load(r.values);
+        app.toast(__('Settings saved.', 'wp-evo-manager'), 'success');
+      }
+      // 本文エディタのスタイルは、再読み込みなしで次に開くエディタから反映する
+      if (r.editor) boot.editor = r.editor;
       // パーマリンクの変更で .htaccess に書き込めなかったときなど
       if (r.notice) app.toast(r.notice, 'error');
       if (section === 'reading') {
@@ -291,6 +334,11 @@ export default function Settings({ section }) {
                   choices={data.choices}
                   onChange={editForm.field(f.key)}
                 />
+                {fieldErrors[f.key] && (
+                  <p className="wpem-field__error" role="alert" data-error={f.key}>
+                    {fieldErrors[f.key]}
+                  </p>
+                )}
               </Field>
             ))}
           {section !== 'manager' && <p className="wpem-muted">{__('Settings added by plugins can be edited via “Open in the standard admin”.', 'wp-evo-manager')}</p>}

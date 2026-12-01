@@ -76,6 +76,10 @@ class Rest_System {
 			'tag_base'               => array( 'section' => 'permalink', 'type' => 'string' ),
 			// 当プラグイン。
 			Mode::OPTION             => array( 'section' => 'manager', 'type' => 'string' ),
+			// 本文エディタのスタイル（class-editor-styles.php）。
+			Editor_Styles::OPTION_CSS     => array( 'section' => 'manager', 'type' => 'string' ),
+			Editor_Styles::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
+			Editor_Styles::OPTION_FORMATS => array( 'section' => 'manager', 'type' => 'string' ),
 		);
 	}
 
@@ -219,6 +223,8 @@ class Rest_System {
 			$v = get_option( $key );
 			if ( Mode::OPTION === $key ) {
 				$v = Mode::get_default_mode();
+			} elseif ( Editor_Styles::OPTION_MODE === $key ) {
+				$v = Editor_Styles::mode();
 			}
 			$values[ $key ] = self::cast( $v, $f['type'] );
 		}
@@ -326,6 +332,26 @@ class Rest_System {
 				$updated[] = $key;
 				continue;
 			}
+			// 本文エディタのスタイル。同じサイトのスタイルシートだけ・クラス名の形だけを通す（不正なら保存せず、その項目のエラーにする）
+			if ( Editor_Styles::OPTION_MODE === $key ) {
+				if ( ! in_array( $value, Editor_Styles::MODES, true ) ) {
+					$errors[ $key ] = __( 'Invalid value.', 'wp-evo-manager' );
+					continue;
+				}
+				update_option( $key, $value );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Editor_Styles::OPTION_CSS === $key || Editor_Styles::OPTION_FORMATS === $key ) {
+				$clean = Editor_Styles::OPTION_CSS === $key ? Editor_Styles::sanitize_css( $value ) : Editor_Styles::parse_formats( $value );
+				if ( is_wp_error( $clean ) ) {
+					$errors[ $key ] = $clean->get_error_message();
+					continue;
+				}
+				update_option( $key, $clean['value'] );
+				$updated[] = $key;
+				continue;
+			}
 			if ( 'timezone_string' === $key && preg_match( '/^UTC([+-]?[0-9.]+)$/', $value, $m ) ) {
 				// 標準画面と同様、UTC オフセットは gmt_offset に保存する。
 				update_option( 'gmt_offset', (float) $m[1] );
@@ -395,6 +421,8 @@ class Rest_System {
 		$settings['updated'] = $updated;
 		$settings['errors']  = $errors;
 		$settings['notice']  = $notice;
+		// 本文エディタの設定を、再読み込みなしで画面に反映できるように返す
+		$settings['editor']  = Editor_Styles::config();
 		return rest_ensure_response( $settings );
 	}
 

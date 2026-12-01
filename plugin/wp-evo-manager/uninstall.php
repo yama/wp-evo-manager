@@ -10,7 +10,7 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'wpem_default_mode', 'wpem_activation_notice' ) as $wpem_option ) {
+foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_editor_css', 'wpem_editor_css_mode', 'wpem_editor_style_formats' ) as $wpem_option ) {
 	delete_option( $wpem_option );
 }
 foreach ( array( 'wpem_mode', 'wpem_welcome_done' ) as $wpem_meta ) {
