@@ -7,8 +7,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T17:56:20+00:00\n"
-"PO-Revision-Date: 2026-12-01T17:56:20+00:00\n"
+"POT-Creation-Date: 2026-12-01T18:33:07+00:00\n"
+"PO-Revision-Date: 2026-12-01T18:33:07+00:00\n"
 "Language: ja\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Domain: wp-evo-manager\n"
@@ -105,7 +105,7 @@ msgstr "Evo 管理画面"
 
 #: includes/class-admin-page.php:129
 #: assets/src/components/TermsField.jsx:95
-#: assets/src/components/Tree.jsx:548
+#: assets/src/components/Tree.jsx:786
 #: assets/src/components/ui.jsx:26
 #: assets/src/screens/Classic.jsx:163
 msgid "Loading…"
@@ -150,7 +150,7 @@ msgstr "今回だけ標準画面で開く"
 
 #: includes/class-admin-page.php:162
 #: assets/src/components/ErrorBoundary.jsx:42
-#: assets/src/components/Tree.jsx:455
+#: assets/src/components/Tree.jsx:693
 #: assets/src/screens/Classic.jsx:173
 #: assets/src/screens/Log.jsx:105
 msgid "Reload"
@@ -217,7 +217,7 @@ msgid "Edit this %s"
 msgstr "この%sを編集"
 
 #: includes/class-quick-edit.php:103
-#: assets/src/components/Tree.jsx:425
+#: assets/src/components/Tree.jsx:663
 msgid "Create a child page here"
 msgstr "ここに子ページを作成"
 
@@ -401,6 +401,7 @@ msgstr "テーマが見つかりません。"
 #: includes/class-rest-tree.php:413
 #: includes/class-rest-tree.php:416
 #: includes/class-rest-tree.php:433
+#: assets/src/components/Tree.jsx:506
 msgid "Invalid destination."
 msgstr "移動先が不正です。"
 
@@ -417,6 +418,7 @@ msgid "This post type is not hierarchical."
 msgstr "この投稿タイプは階層を持ちません。"
 
 #: includes/class-rest-tree.php:436
+#: assets/src/components/Tree.jsx:514
 msgid "An item cannot be moved under itself or its descendants."
 msgstr "自分自身または子孫の下には移動できません。"
 
@@ -505,7 +507,7 @@ msgstr "保存して閉じる"
 #: assets/src/components/ui.jsx:241
 #: assets/src/components/ui.jsx:270
 #: assets/src/screens/Media.jsx:130
-#: assets/src/screens/ResourceEdit.jsx:538
+#: assets/src/screens/ResourceEdit.jsx:566
 msgid "Close"
 msgstr "閉じる"
 
@@ -605,7 +607,7 @@ msgstr "破棄する"
 
 #: assets/src/components/CustomFields.jsx:326
 #: assets/src/components/CustomFields.jsx:422
-#: assets/src/screens/ResourceEdit.jsx:782
+#: assets/src/screens/ResourceEdit.jsx:810
 msgid "Select image"
 msgstr "画像を選択"
 
@@ -615,7 +617,7 @@ msgid "Select file"
 msgstr "ファイルを選択"
 
 #: assets/src/components/CustomFields.jsx:329
-#: assets/src/screens/ResourceEdit.jsx:425
+#: assets/src/screens/ResourceEdit.jsx:453
 msgctxt "verb"
 msgid "Set"
 msgstr "設定"
@@ -628,7 +630,7 @@ msgid "— Select —"
 msgstr "— 選択 —"
 
 #: assets/src/components/CustomFields.jsx:387
-#: assets/src/screens/ResourceEdit.jsx:691
+#: assets/src/screens/ResourceEdit.jsx:719
 msgid "Clear"
 msgstr "クリア"
 
@@ -637,12 +639,12 @@ msgid "Pick a color"
 msgstr "色を選ぶ"
 
 #: assets/src/components/CustomFields.jsx:422
-#: assets/src/screens/ResourceEdit.jsx:782
+#: assets/src/screens/ResourceEdit.jsx:810
 msgid "Change"
 msgstr "変更"
 
 #: assets/src/components/CustomFields.jsx:426
-#: assets/src/screens/ResourceEdit.jsx:786
+#: assets/src/screens/ResourceEdit.jsx:814
 msgid "Remove"
 msgstr "削除"
 
@@ -666,8 +668,8 @@ msgid "This type of field (%s) cannot be edited on this screen."
 msgstr "この種類の項目（%s）はこの画面では編集できません。"
 
 #: assets/src/components/CustomFields.jsx:473
-#: assets/src/screens/ResourceEdit.jsx:563
-#: assets/src/screens/ResourceEdit.jsx:640
+#: assets/src/screens/ResourceEdit.jsx:591
+#: assets/src/screens/ResourceEdit.jsx:668
 msgid "Open in the standard editor"
 msgstr "標準の編集画面で開く"
 
@@ -680,7 +682,7 @@ msgid "Registered fields"
 msgstr "登録済みの項目"
 
 #: assets/src/components/CustomFields.jsx:559
-#: assets/src/screens/ResourceEdit.jsx:465
+#: assets/src/screens/ResourceEdit.jsx:493
 msgid "Custom fields"
 msgstr "カスタムフィールド"
 
@@ -710,9 +712,11 @@ msgid "This field will be deleted when you save."
 msgstr "保存すると、この項目は削除されます。"
 
 #: assets/src/components/CustomFields.jsx:587
-#: assets/src/components/Tree.jsx:528
+#: assets/src/components/Tree.jsx:766
+#: assets/src/lib/bulk-actions.js:66
+#: assets/src/lib/bulk-actions.js:134
 #: assets/src/lib/resource-actions.js:64
-#: assets/src/lib/resource-actions.js:97
+#: assets/src/lib/resource-actions.js:105
 msgid "Undo"
 msgstr "元に戻す"
 
@@ -723,7 +727,7 @@ msgstr "元に戻す"
 #: assets/src/screens/Media.jsx:200
 #: assets/src/screens/Plugins.jsx:92
 #: assets/src/screens/Plugins.jsx:227
-#: assets/src/screens/ResourceEdit.jsx:523
+#: assets/src/screens/ResourceEdit.jsx:551
 #: assets/src/screens/ResourceList.jsx:151
 #: assets/src/screens/Terms.jsx:153
 #: assets/src/screens/Terms.jsx:266
@@ -767,9 +771,10 @@ msgstr "フォームはありません。"
 
 #: assets/src/components/ElementPicker.jsx:67
 #: assets/src/components/RevisionsPanel.jsx:84
-#: assets/src/components/Tree.jsx:420
-#: assets/src/components/Tree.jsx:605
-#: assets/src/components/Tree.jsx:730
+#: assets/src/components/Tree.jsx:651
+#: assets/src/components/Tree.jsx:852
+#: assets/src/components/Tree.jsx:1024
+#: assets/src/lib/bulk-actions.js:12
 #: assets/src/lib/resource-actions.js:12
 #: assets/src/screens/Dashboard.jsx:23
 #: assets/src/screens/Elements.jsx:153
@@ -778,8 +783,8 @@ msgstr "フォームはありません。"
 #: assets/src/screens/Log.jsx:176
 #: assets/src/screens/Log.jsx:179
 #: assets/src/screens/Log.jsx:230
-#: assets/src/screens/ResourceEdit.jsx:188
-#: assets/src/screens/ResourceEdit.jsx:474
+#: assets/src/screens/ResourceEdit.jsx:216
+#: assets/src/screens/ResourceEdit.jsx:502
 #: assets/src/screens/ResourceList.jsx:90
 #: assets/src/screens/ResourceList.jsx:312
 msgid "(no title)"
@@ -1047,7 +1052,7 @@ msgid "Elements"
 msgstr "部品"
 
 #: assets/src/components/TopMenu.jsx:72
-#: assets/src/screens/ResourceEdit.jsx:463
+#: assets/src/screens/ResourceEdit.jsx:491
 msgid "Taxonomies"
 msgstr "分類"
 
@@ -1180,81 +1185,96 @@ msgid "Log out"
 msgstr "ログアウト"
 
 #. translators: %s: slug
-#: assets/src/components/Tree.jsx:44
-#: assets/src/screens/ResourceEdit.jsx:449
+#: assets/src/components/Tree.jsx:48
+#: assets/src/screens/ResourceEdit.jsx:477
 #, js-format
 msgid "Slug: %s"
 msgstr "スラッグ: %s"
 
-#: assets/src/components/Tree.jsx:44
+#: assets/src/components/Tree.jsx:48
 msgid "(not set)"
 msgstr "（未設定）"
 
 #. translators: %s: status
-#: assets/src/components/Tree.jsx:46
+#: assets/src/components/Tree.jsx:50
 #: assets/src/screens/Log.jsx:38
 #, js-format
 msgid "Status: %s"
 msgstr "状態: %s"
 
 #. translators: %s: order number
-#: assets/src/components/Tree.jsx:48
+#: assets/src/components/Tree.jsx:52
 #, js-format
 msgid "Order: %s"
 msgstr "並び順: %s"
 
-#: assets/src/components/Tree.jsx:49
+#: assets/src/components/Tree.jsx:53
 msgid "Protected by a password"
 msgstr "パスワード保護あり"
 
-#: assets/src/components/Tree.jsx:50
-#: assets/src/screens/ResourceEdit.jsx:546
+#: assets/src/components/Tree.jsx:54
+#: assets/src/screens/ResourceEdit.jsx:574
 #: assets/src/screens/ResourceList.jsx:340
 msgid "Front page"
 msgstr "フロントページ"
 
-#: assets/src/components/Tree.jsx:51
-#: assets/src/screens/ResourceEdit.jsx:547
+#: assets/src/components/Tree.jsx:55
+#: assets/src/screens/ResourceEdit.jsx:575
 #: assets/src/screens/Settings.jsx:64
 msgid "Posts page"
 msgstr "投稿ページ"
 
-#: assets/src/components/Tree.jsx:291
+#: assets/src/components/Tree.jsx:303
 msgid "Select content of the same type."
 msgstr "同じ種類のコンテンツを選んでください。"
 
-#: assets/src/components/Tree.jsx:304
-#: assets/src/screens/ResourceEdit.jsx:184
+#: assets/src/components/Tree.jsx:316
+#: assets/src/screens/ResourceEdit.jsx:212
 msgid "(Root)"
 msgstr "（ルート）"
 
+#: assets/src/components/Tree.jsx:405
+msgid "Only content of the same type can be selected together. The selection was started again."
+msgstr "まとめて選べるのは同じ種類のコンテンツだけです。選択をやり直しました。"
+
+#: assets/src/components/Tree.jsx:487
+#: assets/src/components/Tree.jsx:599
+msgid "Child pages will be kept as they are."
+msgstr "子ページはそのまま残ります。"
+
+#: assets/src/components/Tree.jsx:503
+msgid "Choose a destination: click the page to move under in the tree (click the heading to move to the top level)"
+msgstr "移動先を選択: 移動先にするページをツリーでクリックしてください（最上位へ移す場合は見出しをクリック）"
+
 #. translators: 1: page title, 2: reason
-#: assets/src/components/Tree.jsx:341
+#: assets/src/components/Tree.jsx:568
+#: assets/src/lib/bulk-actions.js:18
 #, js-format
 msgid "“%1$s” (%2$s)"
 msgstr "「%1$s」（%2$s）"
 
 #. translators: %s: page title
-#: assets/src/components/Tree.jsx:343
+#: assets/src/components/Tree.jsx:570
 #, js-format
 msgid "“%s” (no permission to edit)"
 msgstr "「%s」（編集する権限がない）"
 
 #. translators: %d: number of child pages
-#: assets/src/components/Tree.jsx:346
+#: assets/src/components/Tree.jsx:573
 #, js-format
 msgid "%d child page that you cannot view"
 msgid_plural "%d child pages that you cannot view"
 msgstr[0] "閲覧できない子ページ %d 件"
 
 #. translators: 1: page title, 2: list of child pages
-#: assets/src/components/Tree.jsx:351
+#: assets/src/components/Tree.jsx:578
 #, js-format
 msgid "“%1$s” was duplicated, but the following child pages could not be duplicated: %2$s"
 msgstr "「%1$s」を複製しましたが、次の子ページは複製できませんでした: %2$s"
 
 #. translators: used between list items, there is a space after the comma
-#: assets/src/components/Tree.jsx:354
+#: assets/src/components/Tree.jsx:581
+#: assets/src/lib/bulk-actions.js:20
 #: assets/src/screens/ResourceList.jsx:319
 #: assets/src/screens/UserEdit.jsx:13
 #: assets/src/screens/Users.jsx:13
@@ -1262,50 +1282,46 @@ msgid ", "
 msgstr "、"
 
 #. translators: %s: page title
-#: assets/src/components/Tree.jsx:360
+#: assets/src/components/Tree.jsx:587
 #, js-format
 msgid "“%s” was duplicated (as a draft)."
 msgstr "「%s」を複製しました（下書き）。"
 
-#: assets/src/components/Tree.jsx:368
+#: assets/src/components/Tree.jsx:595
 msgid "Published."
 msgstr "公開しました。"
 
-#: assets/src/components/Tree.jsx:368
+#: assets/src/components/Tree.jsx:595
 msgid "Unpublished (changed to draft)."
 msgstr "非公開（下書き）にしました。"
 
-#: assets/src/components/Tree.jsx:372
-msgid "Child pages will be kept as they are."
-msgstr "子ページはそのまま残ります。"
-
-#: assets/src/components/Tree.jsx:383
+#: assets/src/components/Tree.jsx:610
 msgid "Set as the front page."
 msgstr "フロントページに設定しました。"
 
-#: assets/src/components/Tree.jsx:396
-#: assets/src/components/Tree.jsx:460
+#: assets/src/components/Tree.jsx:627
+#: assets/src/components/Tree.jsx:698
 msgid "Empty trash"
 msgstr "ゴミ箱を空にする"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:398
+#: assets/src/components/Tree.jsx:629
 #, js-format
 msgid "Everything in the trash for %s will be permanently deleted. This action cannot be undone."
 msgstr "%s のゴミ箱の中身をすべて完全に削除します。この操作は取り消せません。"
 
-#: assets/src/components/Tree.jsx:399
+#: assets/src/components/Tree.jsx:630
 msgid "Empty"
 msgstr "空にする"
 
 #. translators: %d: number of items
-#: assets/src/components/Tree.jsx:405
+#: assets/src/components/Tree.jsx:636
 #, js-format
 msgid "%d item was deleted."
 msgid_plural "%d items were deleted."
 msgstr[0] "%d 件を削除しました。"
 
-#: assets/src/components/Tree.jsx:422
+#: assets/src/components/Tree.jsx:653
 #: assets/src/screens/Elements.jsx:296
 #: assets/src/screens/Elements.jsx:359
 #: assets/src/screens/Elements.jsx:400
@@ -1315,230 +1331,283 @@ msgstr[0] "%d 件を削除しました。"
 msgid "Edit"
 msgstr "編集"
 
-#: assets/src/components/Tree.jsx:424
+#: assets/src/components/Tree.jsx:657
+msgctxt "remove the item from the selection in the tree"
+msgid "Deselect"
+msgstr "選択を解除"
+
+#: assets/src/components/Tree.jsx:657
+msgctxt "add the item to the selection in the tree"
+msgid "Select"
+msgstr "選択"
+
+#: assets/src/components/Tree.jsx:662
 msgid "List child pages"
 msgstr "子ページの一覧"
 
-#: assets/src/components/Tree.jsx:427
-#: assets/src/screens/ResourceEdit.jsx:518
+#: assets/src/components/Tree.jsx:665
+#: assets/src/screens/ResourceEdit.jsx:546
 msgid "Duplicate"
 msgstr "複製"
 
-#: assets/src/components/Tree.jsx:428
+#: assets/src/components/Tree.jsx:666
 msgid "Duplicate including child pages"
 msgstr "子ページも含めて複製"
 
-#: assets/src/components/Tree.jsx:431
+#: assets/src/components/Tree.jsx:669
 msgid "Unpublish (back to draft)"
 msgstr "公開を取り消す（下書きへ）"
 
-#: assets/src/components/Tree.jsx:433
-#: assets/src/screens/ResourceEdit.jsx:493
+#: assets/src/components/Tree.jsx:671
+#: assets/src/screens/ResourceEdit.jsx:521
 msgid "Publish"
 msgstr "公開する"
 
-#: assets/src/components/Tree.jsx:435
+#: assets/src/components/Tree.jsx:673
 #: assets/src/lib/resource-actions.js:44
 #: assets/src/lib/resource-actions.js:51
-#: assets/src/lib/resource-actions.js:75
 #: assets/src/lib/resource-actions.js:79
+#: assets/src/lib/resource-actions.js:87
 msgid "Move to trash"
 msgstr "ゴミ箱へ移動"
 
-#: assets/src/components/Tree.jsx:437
+#: assets/src/components/Tree.jsx:675
 msgid "View on site"
 msgstr "サイトで表示"
 
-#: assets/src/components/Tree.jsx:439
+#: assets/src/components/Tree.jsx:677
 msgid "Set as front page"
 msgstr "フロントページに設定"
 
-#: assets/src/components/Tree.jsx:441
+#: assets/src/components/Tree.jsx:679
 msgid "Reload children"
 msgstr "子を再読み込み"
 
-#: assets/src/components/Tree.jsx:443
+#: assets/src/components/Tree.jsx:681
 msgid "Restore from trash"
 msgstr "ゴミ箱から復元"
 
-#: assets/src/components/Tree.jsx:444
-#: assets/src/lib/resource-actions.js:140
-#: assets/src/lib/resource-actions.js:143
+#: assets/src/components/Tree.jsx:682
+#: assets/src/lib/resource-actions.js:149
+#: assets/src/lib/resource-actions.js:152
 #: assets/src/screens/Media.jsx:100
 #: assets/src/screens/ResourceList.jsx:147
 #: assets/src/screens/ResourceList.jsx:264
 msgid "Delete permanently"
 msgstr "完全に削除"
 
-#: assets/src/components/Tree.jsx:453
-#: assets/src/screens/ResourceEdit.jsx:510
+#: assets/src/components/Tree.jsx:691
+#: assets/src/screens/ResourceEdit.jsx:538
 #: assets/src/screens/ResourceList.jsx:197
 msgid "Create new"
 msgstr "新規作成"
 
-#: assets/src/components/Tree.jsx:454
+#: assets/src/components/Tree.jsx:692
 msgid "Show list"
 msgstr "一覧を表示"
 
 #. translators: %s: number of items in the trash
-#: assets/src/components/Tree.jsx:460
+#: assets/src/components/Tree.jsx:698
 #, js-format
 msgid "Empty trash (%s)"
 msgstr "ゴミ箱を空にする（%s）"
 
 #. translators: %s: content title
-#: assets/src/components/Tree.jsx:526
+#: assets/src/components/Tree.jsx:764
 #, js-format
 msgid "“%s” was moved."
 msgstr "「%s」を移動しました。"
 
-#: assets/src/components/Tree.jsx:533
+#: assets/src/components/Tree.jsx:771
+#: assets/src/lib/bulk-actions.js:158
 msgid "The move was undone."
 msgstr "移動を取り消しました。"
 
-#: assets/src/components/Tree.jsx:550
+#: assets/src/components/Tree.jsx:788
 msgid "(None)"
 msgstr "（なし）"
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:559
+#: assets/src/components/Tree.jsx:797
 #, js-format
 msgid "Show %d more item"
 msgid_plural "Show %d more items"
 msgstr[0] "残り %d 件を表示"
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:561
+#: assets/src/components/Tree.jsx:799
 #, js-format
 msgid "Show more (%d item remaining)"
 msgid_plural "Show more (%d items remaining)"
 msgstr[0] "さらに表示（残り %d 件）"
 
 #. translators: %d: total number of items
-#: assets/src/components/Tree.jsx:564
+#: assets/src/components/Tree.jsx:802
 #, js-format
 msgid "View as a list (%d item in total)"
 msgid_plural "View as a list (%d items in total)"
 msgstr[0] "一覧で見る（全 %d 件）"
 
-#: assets/src/components/Tree.jsx:597
-#: assets/src/components/Tree.jsx:652
+#: assets/src/components/Tree.jsx:837
+#: assets/src/components/Tree.jsx:900
 msgid "Collapse"
 msgstr "折りたたむ"
 
-#: assets/src/components/Tree.jsx:597
-#: assets/src/components/Tree.jsx:652
+#: assets/src/components/Tree.jsx:837
+#: assets/src/components/Tree.jsx:900
 msgid "Expand"
 msgstr "展開する"
 
-#: assets/src/components/Tree.jsx:607
-#: assets/src/screens/ResourceEdit.jsx:435
+#: assets/src/components/Tree.jsx:854
+#: assets/src/screens/ResourceEdit.jsx:463
 msgid "Draft"
 msgstr "下書き"
 
-#: assets/src/components/Tree.jsx:608
-#: assets/src/screens/ResourceEdit.jsx:436
+#: assets/src/components/Tree.jsx:855
+#: assets/src/screens/ResourceEdit.jsx:464
 msgid "Pending review"
 msgstr "レビュー待ち"
 
-#: assets/src/components/Tree.jsx:609
+#: assets/src/components/Tree.jsx:856
 msgid "Scheduled"
 msgstr "予約"
 
-#: assets/src/components/Tree.jsx:610
+#: assets/src/components/Tree.jsx:857
 msgid "Private"
 msgstr "非公開"
 
-#: assets/src/components/Tree.jsx:611
-#: assets/src/screens/ResourceEdit.jsx:545
+#: assets/src/components/Tree.jsx:858
+#: assets/src/screens/ResourceEdit.jsx:573
 #: assets/src/screens/ResourceList.jsx:352
 msgid "Password protected"
 msgstr "パスワード保護"
 
-#: assets/src/components/Tree.jsx:612
-#: assets/src/screens/ResourceEdit.jsx:702
+#: assets/src/components/Tree.jsx:859
+#: assets/src/screens/ResourceEdit.jsx:730
 msgid "Sticky"
 msgstr "先頭に固定"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:640
+#: assets/src/components/Tree.jsx:888
 #, js-format
 msgid "%s (drop here to move to the top level)"
 msgstr "%s（ドロップでルート直下へ移動）"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:642
+#: assets/src/components/Tree.jsx:890
 #, js-format
 msgid "%s (click to show the list)"
 msgstr "%s（クリックで一覧を表示）"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:676
+#: assets/src/components/Tree.jsx:930
 #, js-format
 msgid "Create new %s"
 msgstr "%sを新規作成"
 
-#: assets/src/components/Tree.jsx:680
+#: assets/src/components/Tree.jsx:934
 msgid "Tree actions"
 msgstr "ツリーの操作"
 
-#: assets/src/components/Tree.jsx:692
+#: assets/src/components/Tree.jsx:946
 msgid "Reload tree"
 msgstr "ツリーを再読み込み"
 
-#: assets/src/components/Tree.jsx:695
+#: assets/src/components/Tree.jsx:949
 msgid "Show items in the trash"
 msgstr "ゴミ箱の中身を表示"
 
-#: assets/src/components/Tree.jsx:698
-#: assets/src/components/Tree.jsx:699
-#: assets/src/screens/ResourceEdit.jsx:611
+#: assets/src/components/Tree.jsx:952
+#: assets/src/components/Tree.jsx:953
+#: assets/src/screens/ResourceEdit.jsx:639
 #: assets/src/screens/ResourceList.jsx:302
 msgid "Order"
 msgstr "並び順"
 
-#: assets/src/components/Tree.jsx:700
+#: assets/src/components/Tree.jsx:954
 #: assets/src/screens/Log.jsx:145
 #: assets/src/screens/Media.jsx:173
-#: assets/src/screens/ResourceEdit.jsx:573
+#: assets/src/screens/ResourceEdit.jsx:601
 #: assets/src/screens/ResourceList.jsx:300
 msgid "Title"
 msgstr "タイトル"
 
-#: assets/src/components/Tree.jsx:701
+#: assets/src/components/Tree.jsx:955
 msgid "Publish date"
 msgstr "公開日"
 
-#: assets/src/components/Tree.jsx:702
+#: assets/src/components/Tree.jsx:956
 msgid "Modified date"
 msgstr "更新日"
 
-#: assets/src/components/Tree.jsx:708
+#: assets/src/components/Tree.jsx:962
 msgid "Search by title or ID"
 msgstr "タイトル・ID で検索"
 
-#: assets/src/components/Tree.jsx:708
+#: assets/src/components/Tree.jsx:962
 msgid "Search content"
 msgstr "コンテンツを検索"
 
-#: assets/src/components/Tree.jsx:713
+#: assets/src/components/Tree.jsx:965
+msgid "Bulk actions"
+msgstr "一括操作"
+
+#. translators: %d: number of selected items
+#: assets/src/components/Tree.jsx:968
+#: assets/src/screens/ResourceList.jsx:257
+#, js-format
+msgid "%d item selected"
+msgid_plural "%d items selected"
+msgstr[0] "%d 件を選択中"
+
+#: assets/src/components/Tree.jsx:971
+#: assets/src/screens/ResourceList.jsx:283
+msgid "Clear selection"
+msgstr "選択解除"
+
+#: assets/src/components/Tree.jsx:978
+#: assets/src/screens/ResourceList.jsx:271
+msgctxt "bulk action"
+msgid "Publish"
+msgstr "公開"
+
+#: assets/src/components/Tree.jsx:983
+#: assets/src/screens/ResourceList.jsx:275
+msgid "Move to draft"
+msgstr "下書きへ"
+
+#: assets/src/components/Tree.jsx:988
+#: assets/src/screens/ResourceList.jsx:278
+msgctxt "bulk action"
+msgid "Move to trash"
+msgstr "ゴミ箱へ"
+
+#: assets/src/components/Tree.jsx:995
+msgid "This type of content has no parent and child structure, so it cannot be moved."
+msgstr "この種類のコンテンツには親子関係がないため、移動できません。"
+
+#: assets/src/components/Tree.jsx:999
+msgid "Move to…"
+msgstr "移動…"
+
+#: assets/src/components/Tree.jsx:1007
 msgid "Click an item in the tree to select it"
 msgstr "ツリーで項目をクリックして選択してください"
 
-#: assets/src/components/Tree.jsx:715
+#: assets/src/components/Tree.jsx:1009
 msgctxt "picking in the tree"
 msgid "Cancel"
 msgstr "取消"
 
-#: assets/src/components/Tree.jsx:720
+#: assets/src/components/Tree.jsx:1014
 msgid "Search results"
 msgstr "検索結果"
 
-#: assets/src/components/Tree.jsx:721
+#: assets/src/components/Tree.jsx:1015
 msgid "No matches"
 msgstr "該当なし"
 
-#: assets/src/components/Tree.jsx:739
+#: assets/src/components/Tree.jsx:1033
 #: assets/src/index.jsx:255
 msgid "Content tree"
 msgstr "コンテンツツリー"
@@ -1578,7 +1647,7 @@ msgstr "確認"
 
 #: assets/src/components/ui.jsx:288
 #: assets/src/screens/Elements.jsx:76
-#: assets/src/screens/ResourceEdit.jsx:538
+#: assets/src/screens/ResourceEdit.jsx:566
 #: assets/src/screens/Terms.jsx:217
 #: assets/src/screens/UserEdit.jsx:78
 msgid "Cancel"
@@ -1686,9 +1755,63 @@ msgid "%d day ago"
 msgid_plural "%d days ago"
 msgstr[0] "%d 日前"
 
+#: assets/src/lib/bulk-actions.js:49
+msgid "The selected items are already in that state."
+msgstr "選択したコンテンツは、すでにその状態です。"
+
+#. translators: %d: number of items
+#: assets/src/lib/bulk-actions.js:61
+#, js-format
+msgid "%d item was published."
+msgid_plural "%d items were published."
+msgstr[0] "%d 件を公開しました。"
+
+#. translators: %d: number of items
+#: assets/src/lib/bulk-actions.js:63
+#, js-format
+msgid "%d item was changed to draft."
+msgid_plural "%d items were changed to draft."
+msgstr[0] "%d 件を下書きにしました。"
+
+#. translators: 1: number of items that failed, 2: number of items in total, 3: list of items with reasons
+#: assets/src/lib/bulk-actions.js:77
+#: assets/src/lib/bulk-actions.js:150
+#, js-format
+msgid "%1$d of %2$d item could not be put back: %3$s"
+msgid_plural "%1$d of %2$d items could not be put back: %3$s"
+msgstr[0] "%2$d 件中 %1$d 件を元に戻せませんでした: %3$s"
+
+#. translators: %d: number of items
+#: assets/src/lib/bulk-actions.js:86
+#, js-format
+msgid "%d item was put back to its previous status."
+msgid_plural "%d items were put back to their previous status."
+msgstr[0] "%d 件を元の状態に戻しました。"
+
+#. translators: 1: number of items that failed, 2: number of items in total, 3: list of items with reasons
+#: assets/src/lib/bulk-actions.js:97
+#, js-format
+msgid "%1$d of %2$d item could not be changed: %3$s"
+msgid_plural "%1$d of %2$d items could not be changed: %3$s"
+msgstr[0] "%2$d 件中 %1$d 件を変更できませんでした: %3$s"
+
+#. translators: %d: number of items
+#: assets/src/lib/bulk-actions.js:132
+#, js-format
+msgid "%d item was moved."
+msgid_plural "%d items were moved."
+msgstr[0] "%d 件を移動しました。"
+
+#. translators: 1: number of items that failed, 2: number of items in total, 3: list of items with reasons
+#: assets/src/lib/bulk-actions.js:169
+#, js-format
+msgid "%1$d of %2$d item could not be moved: %3$s"
+msgid_plural "%1$d of %2$d items could not be moved: %3$s"
+msgstr[0] "%2$d 件中 %1$d 件を移動できませんでした: %3$s"
+
 #: assets/src/lib/hooks.js:106
 #: assets/src/screens/Media.jsx:232
-#: assets/src/screens/ResourceEdit.jsx:478
+#: assets/src/screens/ResourceEdit.jsx:506
 msgid "You have unsaved changes"
 msgstr "未保存の変更があります"
 
@@ -1719,37 +1842,37 @@ msgid "Restored from the trash."
 msgstr "ゴミ箱から戻しました。"
 
 #. translators: %d: number of items
-#: assets/src/lib/resource-actions.js:77
+#: assets/src/lib/resource-actions.js:82
 #, js-format
 msgid "Move %d item to the trash?"
 msgid_plural "Move %d items to the trash?"
 msgstr[0] "%d 件をゴミ箱へ移動しますか？"
 
 #. translators: %d: number of items
-#: assets/src/lib/resource-actions.js:95
+#: assets/src/lib/resource-actions.js:103
 #, js-format
 msgid "%d item was moved to the trash."
 msgid_plural "%d items were moved to the trash."
 msgstr[0] "%d 件をゴミ箱へ移動しました。"
 
 #. translators: %d: number of items
-#: assets/src/lib/resource-actions.js:110
+#: assets/src/lib/resource-actions.js:118
 #, js-format
 msgid "%d item was restored from the trash."
 msgid_plural "%d items were restored from the trash."
 msgstr[0] "%d 件をゴミ箱から戻しました。"
 
-#: assets/src/lib/resource-actions.js:123
+#: assets/src/lib/resource-actions.js:132
 msgid "Restored."
 msgstr "復元しました。"
 
 #. translators: %s: content title
-#: assets/src/lib/resource-actions.js:142
+#: assets/src/lib/resource-actions.js:151
 #, js-format
 msgid "“%s” will be permanently deleted. This action cannot be undone."
 msgstr "「%s」を完全に削除します。この操作は取り消せません。"
 
-#: assets/src/lib/resource-actions.js:153
+#: assets/src/lib/resource-actions.js:162
 msgid "Permanently deleted."
 msgstr "完全に削除しました。"
 
@@ -1859,7 +1982,7 @@ msgstr "ショートコードを作成"
 
 #: assets/src/screens/Elements.jsx:78
 #: assets/src/screens/Media.jsx:191
-#: assets/src/screens/ResourceEdit.jsx:495
+#: assets/src/screens/ResourceEdit.jsx:523
 #: assets/src/screens/Settings.jsx:276
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Save"
@@ -2366,7 +2489,7 @@ msgstr "この投稿タイプは編集できません。"
 
 #. translators: %s: post type name
 #: assets/src/screens/ResourceEdit.jsx:141
-#: assets/src/screens/ResourceEdit.jsx:470
+#: assets/src/screens/ResourceEdit.jsx:498
 #, js-format
 msgid "New %s"
 msgstr "%sの新規作成"
@@ -2375,344 +2498,344 @@ msgstr "%sの新規作成"
 msgid "This content was not found. It may have been deleted."
 msgstr "このコンテンツは見つかりません。削除された可能性があります。"
 
-#: assets/src/screens/ResourceEdit.jsx:209
-#: assets/src/screens/ResourceEdit.jsx:511
+#: assets/src/screens/ResourceEdit.jsx:237
+#: assets/src/screens/ResourceEdit.jsx:539
 #: assets/src/screens/UserEdit.jsx:241
 msgid "Back to list"
 msgstr "一覧へ戻る"
 
-#: assets/src/screens/ResourceEdit.jsx:209
+#: assets/src/screens/ResourceEdit.jsx:237
 msgctxt "separator between links"
 msgid "/"
 msgstr "／"
 
-#: assets/src/screens/ResourceEdit.jsx:209
+#: assets/src/screens/ResourceEdit.jsx:237
 #: assets/src/screens/Welcome.jsx:51
 msgid "Go to Home"
 msgstr "ホームへ"
 
-#: assets/src/screens/ResourceEdit.jsx:266
+#: assets/src/screens/ResourceEdit.jsx:294
 msgid "The title is empty"
 msgstr "タイトルが空です"
 
-#: assets/src/screens/ResourceEdit.jsx:267
+#: assets/src/screens/ResourceEdit.jsx:295
 msgid "Save without a title? It will be shown as “(no title)” in the tree and lists."
 msgstr "タイトルなしで保存しますか？ ツリーや一覧では「(無題)」と表示されます。"
 
-#: assets/src/screens/ResourceEdit.jsx:268
+#: assets/src/screens/ResourceEdit.jsx:296
 msgid "Save anyway"
 msgstr "このまま保存"
 
-#: assets/src/screens/ResourceEdit.jsx:297
+#: assets/src/screens/ResourceEdit.jsx:325
 msgid "Saved, but some custom fields could not be saved. Check the messages on the “Custom fields” tab."
 msgstr "保存しましたが、一部のカスタムフィールドは保存できませんでした。「カスタムフィールド」タブの表示を確認してください。"
 
-#: assets/src/screens/ResourceEdit.jsx:298
-#: assets/src/screens/ResourceEdit.jsx:322
+#: assets/src/screens/ResourceEdit.jsx:326
+#: assets/src/screens/ResourceEdit.jsx:350
 msgid "Saved. Changes made after saving have not been saved yet."
 msgstr "保存しました。保存したあとの変更は、まだ保存されていません。"
 
 #. translators: %s: error message
-#: assets/src/screens/ResourceEdit.jsx:301
+#: assets/src/screens/ResourceEdit.jsx:329
 #, js-format
 msgid "The content was saved, but the custom fields could not be saved: %s"
 msgstr "コンテンツは保存しましたが、カスタムフィールドを保存できませんでした: %s"
 
-#: assets/src/screens/ResourceEdit.jsx:313
+#: assets/src/screens/ResourceEdit.jsx:341
 msgid "Saved, but the custom fields could not be reloaded. You can retry on the “Custom fields” tab."
 msgstr "保存しましたが、カスタムフィールドを読み込み直せませんでした。「カスタムフィールド」タブで再試行できます。"
 
 #. translators: %s: publish date
-#: assets/src/screens/ResourceEdit.jsx:344
+#: assets/src/screens/ResourceEdit.jsx:372
 #, js-format
 msgid "Scheduled (will be published on %s)."
 msgstr "予約しました（%s に公開）。"
 
-#: assets/src/screens/ResourceEdit.jsx:344
+#: assets/src/screens/ResourceEdit.jsx:372
 msgid "Saved."
 msgstr "保存しました。"
 
-#: assets/src/screens/ResourceEdit.jsx:372
+#: assets/src/screens/ResourceEdit.jsx:400
 msgid "Unsaved changes will not be included in the copy. Continue?"
 msgstr "保存されていない変更は複製に含まれません。続けますか？"
 
-#: assets/src/screens/ResourceEdit.jsx:375
+#: assets/src/screens/ResourceEdit.jsx:403
 msgid "Duplicated (as a draft)."
 msgstr "複製しました（下書き）。"
 
-#: assets/src/screens/ResourceEdit.jsx:413
+#: assets/src/screens/ResourceEdit.jsx:441
 msgid "Click the page to use as the parent in the tree (click the heading to make it top level)"
 msgstr "親にするページをツリーでクリックしてください（最上位にする場合は見出しをクリック）"
 
-#: assets/src/screens/ResourceEdit.jsx:416
+#: assets/src/screens/ResourceEdit.jsx:444
 msgid "A page cannot be its own parent."
 msgstr "自分自身は親にできません。"
 
-#: assets/src/screens/ResourceEdit.jsx:425
+#: assets/src/screens/ResourceEdit.jsx:453
 msgid "Select featured image"
 msgstr "アイキャッチ画像を選択"
 
-#: assets/src/screens/ResourceEdit.jsx:439
+#: assets/src/screens/ResourceEdit.jsx:467
 msgid "Published (scheduled)"
 msgstr "公開（予約）"
 
-#: assets/src/screens/ResourceEdit.jsx:439
+#: assets/src/screens/ResourceEdit.jsx:467
 msgid "Published"
 msgstr "公開"
 
-#: assets/src/screens/ResourceEdit.jsx:440
+#: assets/src/screens/ResourceEdit.jsx:468
 msgid "Private (logged-in users only)"
 msgstr "非公開（ログインユーザーのみ）"
 
-#: assets/src/screens/ResourceEdit.jsx:443
+#: assets/src/screens/ResourceEdit.jsx:471
 msgid "Trash"
 msgstr "ゴミ箱"
 
-#: assets/src/screens/ResourceEdit.jsx:446
-#: assets/src/screens/ResourceEdit.jsx:588
+#: assets/src/screens/ResourceEdit.jsx:474
+#: assets/src/screens/ResourceEdit.jsx:616
 msgid "Default template"
 msgstr "デフォルトテンプレート"
 
-#: assets/src/screens/ResourceEdit.jsx:449
+#: assets/src/screens/ResourceEdit.jsx:477
 msgid "(auto)"
 msgstr "（自動）"
 
-#: assets/src/screens/ResourceEdit.jsx:450
+#: assets/src/screens/ResourceEdit.jsx:478
 msgid "Has excerpt"
 msgstr "抜粋あり"
 
-#: assets/src/screens/ResourceEdit.jsx:450
+#: assets/src/screens/ResourceEdit.jsx:478
 msgid "No excerpt"
 msgstr "抜粋なし"
 
 #. translators: %s: parent page title
-#: assets/src/screens/ResourceEdit.jsx:453
+#: assets/src/screens/ResourceEdit.jsx:481
 #, js-format
 msgid "Parent: %s"
 msgstr "親: %s"
 
 #. translators: %s: order number
-#: assets/src/screens/ResourceEdit.jsx:455
+#: assets/src/screens/ResourceEdit.jsx:483
 #, js-format
 msgid "Order %s"
 msgstr "並び順 %s"
 
-#: assets/src/screens/ResourceEdit.jsx:458
+#: assets/src/screens/ResourceEdit.jsx:486
 msgctxt "separator between summary items"
 msgid "·"
 msgstr "・"
 
-#: assets/src/screens/ResourceEdit.jsx:461
+#: assets/src/screens/ResourceEdit.jsx:489
 #: assets/src/screens/Settings.jsx:27
 msgid "General"
 msgstr "一般"
 
-#: assets/src/screens/ResourceEdit.jsx:462
+#: assets/src/screens/ResourceEdit.jsx:490
 msgid "Publishing"
 msgstr "公開設定"
 
-#: assets/src/screens/ResourceEdit.jsx:466
+#: assets/src/screens/ResourceEdit.jsx:494
 msgid "Revisions"
 msgstr "リビジョン"
 
-#: assets/src/screens/ResourceEdit.jsx:483
+#: assets/src/screens/ResourceEdit.jsx:511
 msgid "Save as draft (Ctrl+S)"
 msgstr "下書きとして保存（Ctrl+S）"
 
-#: assets/src/screens/ResourceEdit.jsx:484
+#: assets/src/screens/ResourceEdit.jsx:512
 msgid "Save as pending review"
 msgstr "レビュー待ちのまま保存"
 
-#: assets/src/screens/ResourceEdit.jsx:484
+#: assets/src/screens/ResourceEdit.jsx:512
 msgid "Save draft"
 msgstr "下書き保存"
 
-#: assets/src/screens/ResourceEdit.jsx:493
+#: assets/src/screens/ResourceEdit.jsx:521
 msgid "Save (Ctrl+S)"
 msgstr "保存（Ctrl+S）"
 
-#: assets/src/screens/ResourceEdit.jsx:495
+#: assets/src/screens/ResourceEdit.jsx:523
 msgid "Schedule"
 msgstr "予約公開"
 
-#: assets/src/screens/ResourceEdit.jsx:495
+#: assets/src/screens/ResourceEdit.jsx:523
 msgctxt "button"
 msgid "Publish"
 msgstr "公開"
 
-#: assets/src/screens/ResourceEdit.jsx:495
+#: assets/src/screens/ResourceEdit.jsx:523
 #: assets/src/screens/Terms.jsx:215
 msgid "Update"
 msgstr "更新"
 
-#: assets/src/screens/ResourceEdit.jsx:503
+#: assets/src/screens/ResourceEdit.jsx:531
 msgid "After saving"
 msgstr "保存後の動作"
 
-#: assets/src/screens/ResourceEdit.jsx:509
+#: assets/src/screens/ResourceEdit.jsx:537
 msgid "Continue editing"
 msgstr "続けて編集"
 
-#: assets/src/screens/ResourceEdit.jsx:528
+#: assets/src/screens/ResourceEdit.jsx:556
 #: assets/src/screens/ResourceList.jsx:261
 msgid "Restore"
 msgstr "復元"
 
-#: assets/src/screens/ResourceEdit.jsx:534
+#: assets/src/screens/ResourceEdit.jsx:562
 #: assets/src/screens/ResourceList.jsx:346
 #: assets/src/screens/Terms.jsx:271
 msgid "View"
 msgstr "表示"
 
-#: assets/src/screens/ResourceEdit.jsx:534
+#: assets/src/screens/ResourceEdit.jsx:562
 msgid "Preview"
 msgstr "プレビュー"
 
 #. translators: %s: last modified date
-#: assets/src/screens/ResourceEdit.jsx:549
+#: assets/src/screens/ResourceEdit.jsx:577
 #, js-format
 msgid "Last modified: %s"
 msgstr "最終更新: %s"
 
-#: assets/src/screens/ResourceEdit.jsx:554
+#: assets/src/screens/ResourceEdit.jsx:582
 msgid "History"
 msgstr "履歴"
 
-#: assets/src/screens/ResourceEdit.jsx:567
+#: assets/src/screens/ResourceEdit.jsx:595
 msgid "This content is in the trash. Restore it to edit."
 msgstr "このコンテンツはゴミ箱にあります。編集するには復元してください。"
 
-#: assets/src/screens/ResourceEdit.jsx:574
+#: assets/src/screens/ResourceEdit.jsx:602
 msgid "Enter title"
 msgstr "タイトルを入力"
 
-#: assets/src/screens/ResourceEdit.jsx:577
+#: assets/src/screens/ResourceEdit.jsx:605
 msgid "Page attributes"
 msgstr "ページ属性"
 
-#: assets/src/screens/ResourceEdit.jsx:577
+#: assets/src/screens/ResourceEdit.jsx:605
 msgid "Details"
 msgstr "詳細"
 
-#: assets/src/screens/ResourceEdit.jsx:578
+#: assets/src/screens/ResourceEdit.jsx:606
 #: assets/src/screens/Terms.jsx:202
 #: assets/src/screens/Terms.jsx:239
 msgid "Slug"
 msgstr "スラッグ"
 
-#: assets/src/screens/ResourceEdit.jsx:578
+#: assets/src/screens/ResourceEdit.jsx:606
 msgid "The name used in the URL. If left blank, it is generated from the title (the MODX equivalent of the alias)."
 msgstr "URL に使われる名前です。空欄ならタイトルから自動で作られます（MODX のエイリアスにあたります）。"
 
-#: assets/src/screens/ResourceEdit.jsx:582
+#: assets/src/screens/ResourceEdit.jsx:610
 #: assets/src/screens/Settings.jsx:74
 msgid "Excerpt"
 msgstr "抜粋"
 
-#: assets/src/screens/ResourceEdit.jsx:582
+#: assets/src/screens/ResourceEdit.jsx:610
 msgid "A summary used in lists, search results, the meta description, and so on."
 msgstr "一覧や検索結果、meta description などに使われる要約。"
 
-#: assets/src/screens/ResourceEdit.jsx:587
+#: assets/src/screens/ResourceEdit.jsx:615
 msgid "Template"
 msgstr "テンプレート"
 
-#: assets/src/screens/ResourceEdit.jsx:592
+#: assets/src/screens/ResourceEdit.jsx:620
 msgid "Parent page"
 msgstr "親ページ"
 
-#: assets/src/screens/ResourceEdit.jsx:592
+#: assets/src/screens/ResourceEdit.jsx:620
 msgid "Press “Select from tree”, then click the page to use as the parent in the tree on the left."
 msgstr "「ツリーから選択」を押してから、左のツリーで親にするページをクリックします。"
 
-#: assets/src/screens/ResourceEdit.jsx:599
+#: assets/src/screens/ResourceEdit.jsx:627
 msgid "Select from tree"
 msgstr "ツリーから選択"
 
-#: assets/src/screens/ResourceEdit.jsx:604
+#: assets/src/screens/ResourceEdit.jsx:632
 msgid "Move to root"
 msgstr "ルートにする"
 
-#: assets/src/screens/ResourceEdit.jsx:611
+#: assets/src/screens/ResourceEdit.jsx:639
 msgid "The display order in the tree and menus. It can also be changed by drag and drop in the tree (the MODX equivalent of the menu index)."
 msgstr "ツリーとメニューでの表示順です。ツリーのドラッグ＆ドロップでも変更できます（MODX のメニューインデックスにあたります）。"
 
-#: assets/src/screens/ResourceEdit.jsx:619
-#: assets/src/screens/ResourceEdit.jsx:648
+#: assets/src/screens/ResourceEdit.jsx:647
+#: assets/src/screens/ResourceEdit.jsx:676
 msgctxt "post body"
 msgid "Content"
 msgstr "本文"
 
 #. translators: %s: page builder name (e.g. Elementor)
-#: assets/src/screens/ResourceEdit.jsx:625
+#: assets/src/screens/ResourceEdit.jsx:653
 #, js-format
 msgid "<strong>This page was created with %s.</strong> The public page is rendered from the builder data, so editing the content here has no effect. Edit the content in the builder. The title, slug, parent, order, and publishing settings can be changed on this screen."
 msgstr "<strong>このページは %s で作成されています。</strong>公開ページはビルダーのデータで表示されるため、ここで本文を編集しても反映されません。本文はビルダーで編集してください。タイトル・スラッグ・親・並び順・公開設定はこの画面で変更できます。"
 
-#: assets/src/screens/ResourceEdit.jsx:626
+#: assets/src/screens/ResourceEdit.jsx:654
 msgid "a page builder"
 msgstr "ページビルダー"
 
-#: assets/src/screens/ResourceEdit.jsx:635
+#: assets/src/screens/ResourceEdit.jsx:663
 msgid "Edit with Elementor"
 msgstr "Elementor で編集"
 
-#: assets/src/screens/ResourceEdit.jsx:668
+#: assets/src/screens/ResourceEdit.jsx:696
 msgid "Publish status"
 msgstr "公開状態"
 
-#: assets/src/screens/ResourceEdit.jsx:671
+#: assets/src/screens/ResourceEdit.jsx:699
 msgid "Publish date and time"
 msgstr "公開日時"
 
-#: assets/src/screens/ResourceEdit.jsx:671
+#: assets/src/screens/ResourceEdit.jsx:699
 msgid "If you set a future date and save as “Published”, the content will be scheduled. If left blank, the time of saving is used."
 msgstr "未来の日時を指定して「公開」で保存すると予約投稿になります。空欄なら保存時の日時です。"
 
-#: assets/src/screens/ResourceEdit.jsx:697
+#: assets/src/screens/ResourceEdit.jsx:725
 msgid "Password protection"
 msgstr "パスワード保護"
 
-#: assets/src/screens/ResourceEdit.jsx:697
+#: assets/src/screens/ResourceEdit.jsx:725
 msgid "When set, only people who know the password can view it."
 msgstr "設定するとパスワードを知っている人だけが閲覧できます。"
 
-#: assets/src/screens/ResourceEdit.jsx:703
+#: assets/src/screens/ResourceEdit.jsx:731
 msgid "Stick to the top of the blog"
 msgstr "ブログの先頭に固定表示する"
 
-#: assets/src/screens/ResourceEdit.jsx:707
+#: assets/src/screens/ResourceEdit.jsx:735
 #: assets/src/screens/Settings.jsx:81
 msgid "Discussion"
 msgstr "ディスカッション"
 
-#: assets/src/screens/ResourceEdit.jsx:708
+#: assets/src/screens/ResourceEdit.jsx:736
 msgid "Allow comments"
 msgstr "コメントを許可"
 
-#: assets/src/screens/ResourceEdit.jsx:709
+#: assets/src/screens/ResourceEdit.jsx:737
 msgid "Allow trackbacks and pingbacks"
 msgstr "トラックバック・ピンバックを許可"
 
-#: assets/src/screens/ResourceEdit.jsx:713
+#: assets/src/screens/ResourceEdit.jsx:741
 msgid "Featured image"
 msgstr "アイキャッチ画像"
 
-#: assets/src/screens/ResourceEdit.jsx:718
+#: assets/src/screens/ResourceEdit.jsx:746
 msgid "Information"
 msgstr "情報"
 
 #. translators: 1: ID, 2: status, 3: publish date, 4: last modified date
-#: assets/src/screens/ResourceEdit.jsx:720
+#: assets/src/screens/ResourceEdit.jsx:748
 #, js-format
 msgid "ID: %1$s / Status: %2$s / Published: %3$s / Modified: %4$s"
 msgstr "ID: %1$s / 状態: %2$s / 公開日: %3$s / 更新: %4$s"
 
-#: assets/src/screens/ResourceEdit.jsx:720
+#: assets/src/screens/ResourceEdit.jsx:748
 msgid "Not set"
 msgstr "未設定"
 
-#: assets/src/screens/ResourceEdit.jsx:741
+#: assets/src/screens/ResourceEdit.jsx:769
 msgid "Custom fields can be edited after you save this content for the first time."
 msgstr "カスタムフィールドは、このコンテンツを一度保存すると編集できます。"
 
@@ -2774,31 +2897,6 @@ msgstr "並び順を戻す"
 #: assets/src/screens/ResourceList.jsx:251
 msgid "Search"
 msgstr "検索"
-
-#. translators: %d: number of selected items
-#: assets/src/screens/ResourceList.jsx:257
-#, js-format
-msgid "%d item selected"
-msgid_plural "%d items selected"
-msgstr[0] "%d 件を選択中"
-
-#: assets/src/screens/ResourceList.jsx:271
-msgctxt "bulk action"
-msgid "Publish"
-msgstr "公開"
-
-#: assets/src/screens/ResourceList.jsx:275
-msgid "Move to draft"
-msgstr "下書きへ"
-
-#: assets/src/screens/ResourceList.jsx:278
-msgctxt "bulk action"
-msgid "Move to trash"
-msgstr "ゴミ箱へ"
-
-#: assets/src/screens/ResourceList.jsx:283
-msgid "Clear selection"
-msgstr "選択解除"
 
 #. translators: %s: post type label
 #: assets/src/screens/ResourceList.jsx:290

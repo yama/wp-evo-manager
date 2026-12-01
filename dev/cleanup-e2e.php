@@ -9,7 +9,7 @@
  *   添付ファイル: e2e-○○（screens.spec.mjs・roles.spec.mjs がアップロードするファイル名）
  *   自作のショートコード: e2e_○○（elements.spec.mjs）
  */
-$wpem_title = '/^(?:(?:DnD(?:-[AB])?|Rich|HTML|Parent|Child|Cycle|Ctx|After|Post|Log|Field)-[a-z0-9]{8}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
+$wpem_title = '/^(?:(?:DnD(?:-[AB])?|Rich|HTML|Parent|Child|Cycle|Ctx|After|Post|Log|Field|Bulk-[A-Z])-[a-z0-9]{8}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
 $wpem_count = 0;
 
 $wpem_types = array( 'page', 'post', 'wp_block' );
