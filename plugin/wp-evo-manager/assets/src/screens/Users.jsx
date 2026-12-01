@@ -1,7 +1,8 @@
 /**
  * ユーザー一覧。コア REST /wp/v2/users を使う。
  */
-import { apiList, qs, boot, errorMessage, formatDate } from '../lib/api';
+import { apiList, qs, boot, formatDate } from '../lib/api';
+import { useList, useDebounced } from '../lib/hooks';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
@@ -15,29 +16,22 @@ export default function Users({ query = {} }) {
   const app = useApp();
   const caps = boot.user.caps;
   const [search, setSearch] = useState(query.search || '');
-  const [term, setTerm] = useState(query.search || '');
+  // 検索は入力が止まってから（lib/hooks.js）
+  const term = useDebounced(search.trim());
   const [role, setRole] = useState(query.role || '');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState(null);
-
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      setPage(1);
-      setTerm(search.trim());
-    }, 350);
-    return () => window.clearTimeout(t);
-  }, [search]);
-
-  useEffect(() => {
-    let alive = true;
-    setData((d) => (d ? { ...d, loading: true } : d));
-    apiList(qs('/wp/v2/users', { context: 'edit', per_page: 20, page, search: term, roles: role, orderby: 'registered_date', order: 'desc' }))
-      .then((r) => alive && setData(r))
-      .catch((e) => alive && setData({ items: [], total: 0, pages: 1, error: errorMessage(e) }));
-    return () => {
-      alive = false;
-    };
-  }, [page, term, role]);
+  // 検索の言葉が変わったら 1 ページ目から
+  useEffect(() => setPage(1), [term]);
+  // 一覧の取得（前の条件の応答は捨て、取り直すときはエラーを消す。lib/hooks.js）。
+  // 一覧を見る権限がなければ取得しない（以前は取得して 403 を受け取っていた）
+  const list = useList(
+    () =>
+      caps.list_users
+        ? apiList(qs('/wp/v2/users', { context: 'edit', per_page: 20, page, search: term, roles: role, orderby: 'registered_date', order: 'desc' }))
+        : Promise.resolve(null),
+    [page, term, role]
+  );
+  const data = list.data;
 
   if (!caps.list_users) {
     return (
@@ -69,10 +63,10 @@ export default function Users({ query = {} }) {
       </div>
 
       <div className="wpem-panel">
-        {!data ? (
+        {list.error ? (
+          <div className="wpem-notice wpem-notice--error">{list.error}</div>
+        ) : !data ? (
           <Spinner />
-        ) : data.error ? (
-          <div className="wpem-notice wpem-notice--error">{data.error}</div>
         ) : data.items.length === 0 ? (
           <EmptyState icon="admin-users">該当するユーザーはいません。</EmptyState>
         ) : (
@@ -119,7 +113,7 @@ export default function Users({ query = {} }) {
         )}
       </div>
       {data && <Pagination page={page} pages={data.pages} total={data.total} onChange={setPage} />}
-      {data && data.loading && (
+      {data && list.loading && (
         <p className="wpem-muted">
           <Icon name="update" /> 更新中…
         </p>

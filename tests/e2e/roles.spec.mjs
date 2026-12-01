@@ -23,6 +23,15 @@ for (const role of ['author', 'contributor']) {
       await expect(page.locator('.wpem-tree__root', { hasText: '固定ページ' })).toHaveCount(0);
     });
 
+    test('ユーザー一覧を見る権限がなければ、一覧を取得しにいかない', async ({ page }) => {
+      const denied = [];
+      page.on('response', (r) => r.url().includes('/wp/v2/users?') && r.status() >= 400 && denied.push(r.status()));
+      await open(page, 'users');
+      await expect(page.locator('.wpem-notice', { hasText: '権限がありません' })).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(denied).toEqual([]);
+    });
+
     test('ブログの一覧は他人の記事も表示し、編集できない記事は開けない', async ({ page }) => {
       await open(page, 'list/post');
       const rows = page.locator('.wpem-table tbody tr');

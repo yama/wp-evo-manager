@@ -105,7 +105,8 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | 編集できる投稿タイプの列挙（PHP 3 か所） | 済。`Mode::editable_post_types()` |
 | コメントに残る旧用語（リソース・エレメント） | 済。内部名（ルート `resource`・`elements`、ファイル名）は変えない |
 | CSS を部品単位に並べ替える | 未。追記式で、同じ部品の規則が離れた場所にある（順序に依存する規則がある） |
-| ゴミ箱・復元・複製の処理（ツリー・編集・一覧の 3 か所） | 未。`lib/resource-actions.js` に寄せる |
-| 一覧の取得・URL との同期・未保存の判定 | 未。`useList` / `useQueryState` / `useDirtyForm` に統一する |
-| 保存と Esc の経路 | 未。保存を登録制に集約し、Esc は「開いている層」の最上位だけが処理する |
+| ゴミ箱・復元・完全削除の処理（ツリー・編集・一覧の 3 か所） | 済。`lib/resource-actions.js`。一覧の一括ゴミ箱にも「元に戻す」を付けた |
+| 一覧の取得 | 一部済。`useList` / `useDebounced`（`lib/hooks.js`）をメディア・ユーザーで使う。コンテンツの一覧は独自の処理（選択の解除・URL への記録）があるため個別の実装のまま |
+| URL との同期・未保存の判定 | 未。`useQueryState` / `useDirtyForm` に統一する（各画面で `app.setDirty(true)` を手で呼んでいる） |
+| 保存と Esc の経路 | 済。`lib/keys.js`（`useSaveShortcut` / `requestSave`、`useEscapeLayer` / `onUnhandledEscape`） |
 | ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 未。JS は `lib/viewport.js` に集約済み。CSS のメディアクエリと PHP 側の判定の整理が残る |

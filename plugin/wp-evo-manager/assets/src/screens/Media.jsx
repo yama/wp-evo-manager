@@ -4,6 +4,7 @@
 import { api, apiList, qs, boot, errorMessage, rendered, formatDate, formatBytes } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { copyText } from '../lib/elements';
+import { useList, useDebounced } from '../lib/hooks';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect, useRef } = window.wp.element;
@@ -206,10 +207,20 @@ export default function Media({ query = {} }) {
   const app = useApp();
   const canUpload = boot.user.caps.upload_files;
   const [search, setSearch] = useState(query.search || '');
-  const [term, setTerm] = useState(query.search || '');
+  // 検索は入力が止まってから（lib/hooks.js）
+  const term = useDebounced(search.trim());
   const [type, setType] = useState('');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState(null);
+  // 検索の言葉が変わったら 1 ページ目から
+  useEffect(() => setPage(1), [term]);
+  // 一覧の取得（前の条件の応答は捨て、取り直すときはエラーを消す。lib/hooks.js）
+  // 編集用（context=edit）だと編集できないメディアは除かれるため、他人のメディアを編集できないユーザーは閲覧用で取得する
+  const mediaList = useList(
+    () => apiList(qs('/wp/v2/media', { context: boot.user.caps.edit_others_posts ? 'edit' : 'view', per_page: 40, page, search: term, media_type: type })),
+    [page, term, type]
+  );
+  const data = mediaList.data;
+  const setData = mediaList.setData;
   const [selected, setSelected] = useState(null);
   /** 詳細を切り替える・閉じる（画面内の切り替えなので、未保存の確認はここで行う） */
   const selectItem = async (item) => {
@@ -224,28 +235,6 @@ export default function Media({ query = {} }) {
   const [uploading, setUploading] = useState(0);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef(null);
-
-  const load = async () => {
-    try {
-      // 編集用（context=edit）だと編集できないメディアは除かれるため、他人のメディアを編集できないユーザーは閲覧用で取得する
-      const r = await apiList(qs('/wp/v2/media', { context: boot.user.caps.edit_others_posts ? 'edit' : 'view', per_page: 40, page, search: term, media_type: type }));
-      setData(r);
-    } catch (e) {
-      setData({ items: [], total: 0, pages: 1, error: errorMessage(e) });
-    }
-  };
-
-  useEffect(() => {
-    load();
-  }, [page, term, type]);
-
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      setPage(1);
-      setTerm(search.trim());
-    }, 350);
-    return () => window.clearTimeout(t);
-  }, [search]);
 
   const upload = async (files) => {
     const list = [...files];
@@ -265,8 +254,9 @@ export default function Media({ query = {} }) {
       }
     }
     if (ok) app.toast(`${ok} 件のファイルをアップロードしました。`, 'success');
-    setPage(1);
-    load();
+    // 1 ページ目に新しいファイルが並ぶ（すでに 1 ページ目なら取り直す。以前は同じ一覧を 2 回取得していた）
+    if (page === 1) mediaList.reload();
+    else setPage(1);
   };
 
   const onDrop = (e) => {
@@ -323,10 +313,10 @@ export default function Media({ query = {} }) {
 
       <div className={`wpem-media-layout ${selected ? 'has-detail' : ''}`}>
         <div className="wpem-media-main">
-          {!data ? (
+          {mediaList.error ? (
+            <div className="wpem-notice wpem-notice--error">{mediaList.error}</div>
+          ) : !data ? (
             <Spinner />
-          ) : data.error ? (
-            <div className="wpem-notice wpem-notice--error">{data.error}</div>
           ) : data.items.length === 0 ? (
             <EmptyState icon="admin-media">メディアがありません。</EmptyState>
           ) : (
