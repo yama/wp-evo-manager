@@ -219,9 +219,9 @@ export default function Terms({ taxonomy: taxName }) {
                 <thead>
                   <tr>
                     <th>名前</th>
-                    <th>スラッグ</th>
+                    <th className="wpem-hide-sm">スラッグ</th>
                     <th className="wpem-num">件数</th>
-                    <th>説明</th>
+                    <th className="wpem-hide-sm">説明</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -256,9 +256,9 @@ export default function Terms({ taxonomy: taxName }) {
                           )}
                         </div>
                       </td>
-                      <td>{safeDecode(t.slug || '')}</td>
+                      <td className="wpem-hide-sm">{safeDecode(t.slug || '')}</td>
                       <td className="wpem-num">{t.count}</td>
-                      <td className="wpem-muted">{t.description}</td>
+                      <td className="wpem-muted wpem-hide-sm">{t.description}</td>
                     </tr>
                   ))}
                 </tbody>

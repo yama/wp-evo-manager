@@ -140,14 +140,27 @@ function MenuItem({ item, onDone }) {
 export default function TopMenu({ onToggleTree, treeCollapsed }) {
   const app = useApp();
   const [open, setOpen] = useState(null);
+  // 狭い画面（スマホ）では、メニューを「メニュー」ボタンで開く縦並びのパネルにする
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const closeAll = () => {
+    setOpen(null);
+    setMobileOpen(false);
+  };
   const ref = useRef(null);
   const menus = useRef(buildMenus()).current;
 
   useEffect(() => {
     const close = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(null);
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(null);
+        setMobileOpen(false);
+      }
     };
-    const onKey = (e) => e.key === 'Escape' && setOpen(null);
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setOpen(null);
+      setMobileOpen(false);
+    };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -174,7 +187,20 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
         <Icon name="networking" />
         <span className="wpem-brand__name">{boot.site.name || 'WordPress'}</span>
       </a>
-      <nav className="wpem-menu" aria-label="メインメニュー">
+      <button
+        type="button"
+        className="wpem-topbar__menu-toggle"
+        aria-expanded={mobileOpen}
+        aria-controls="wpem-main-menu"
+        onClick={() => {
+          setMobileOpen(!mobileOpen);
+          setOpen(null);
+        }}
+      >
+        <Icon name={mobileOpen ? 'no-alt' : 'menu-alt'} />
+        <span>メニュー</span>
+      </button>
+      <nav className={`wpem-menu ${mobileOpen ? 'is-mobile-open' : ''}`} id="wpem-main-menu" aria-label="メインメニュー">
         <ul className="wpem-menu__bar">
           {menus.map((m) => (
             <li key={m.id} className={`wpem-menu__top ${open === m.id ? 'is-open' : ''}`} onMouseEnter={() => open && setOpen(m.id)}>
@@ -185,7 +211,7 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
               {open === m.id && (
                 <ul className={`wpem-menu__drop ${m.wide ? 'is-wide' : ''}`}>
                   {m.items.map((it, i) => (
-                    <MenuItem key={i} item={it} onDone={() => setOpen(null)} />
+                    <MenuItem key={i} item={it} onDone={closeAll} />
                   ))}
                 </ul>
               )}

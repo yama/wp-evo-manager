@@ -80,10 +80,10 @@ export default function Users({ query = {} }) {
             <thead>
               <tr>
                 <th>ユーザー名</th>
-                <th>名前</th>
-                <th>メールアドレス</th>
+                <th className="wpem-hide-sm">名前</th>
+                <th className="wpem-hide-sm">メールアドレス</th>
                 <th>権限グループ</th>
-                <th>登録日</th>
+                <th className="wpem-hide-sm">登録日</th>
               </tr>
             </thead>
             <tbody>
@@ -106,12 +106,12 @@ export default function Users({ query = {} }) {
                       </div>
                     </div>
                   </td>
-                  <td>{u.name}</td>
+                  <td className="wpem-hide-sm">{u.name}</td>
                   <td>
                     <a href={`mailto:${u.email}`}>{u.email}</a>
                   </td>
                   <td>{(u.roles || []).map(roleLabel).join('、') || <span className="wpem-muted">なし</span>}</td>
-                  <td>{formatDate(u.registered_date, false)}</td>
+                  <td className="wpem-hide-sm">{formatDate(u.registered_date, false)}</td>
                 </tr>
               ))}
             </tbody>

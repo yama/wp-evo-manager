@@ -4,7 +4,7 @@
  */
 import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities } from '../lib/api';
 import { useApp, href } from '../lib/app-context';
-import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge } from '../components/ui';
+import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
 
@@ -17,6 +17,16 @@ const FILTERS = [
   { id: 'private', label: '非公開' },
   { id: 'trash', label: 'ゴミ箱' },
 ];
+
+// 一括操作の帯。見出しの帯の下に固定し、その高さを表の見出し行の位置に使う
+function SelectionDock({ children }) {
+  const ref = useStickyHeight('--wpem-dock-h');
+  return (
+    <div className="wpem-selection-dock" ref={ref}>
+      {children}
+    </div>
+  );
+}
 
 export default function ResourceList({ type, parent, query }) {
   const app = useApp();
@@ -159,7 +169,7 @@ export default function ResourceList({ type, parent, query }) {
       </div>
 
       {selected.length > 0 && (
-        <div className="wpem-selection-dock">
+        <SelectionDock>
           <span>{selected.length} 件を選択中</span>
           {status === 'trash' ? (
             <>
@@ -188,7 +198,7 @@ export default function ResourceList({ type, parent, query }) {
           <button type="button" className="wpem-link-btn" onClick={() => setSelected([])}>
             選択解除
           </button>
-        </div>
+        </SelectionDock>
       )}
 
       {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
@@ -202,12 +212,12 @@ export default function ResourceList({ type, parent, query }) {
                 <th className="wpem-col-check">
                   <input type="checkbox" checked={allChecked} onChange={(e) => setSelected(e.target.checked ? items.map((i) => i.id) : [])} aria-label="すべて選択" />
                 </th>
-                <th className="wpem-col-id">ID</th>
+                <th className="wpem-col-id wpem-hide-sm">ID</th>
                 <th>タイトル</th>
                 <th>状態</th>
-                {t.hierarchical && <th className="wpem-col-num">並び順</th>}
-                <th>作成者</th>
-                {t.taxonomies.length > 0 && <th>分類</th>}
+                {t.hierarchical && <th className="wpem-col-num wpem-hide-sm">並び順</th>}
+                <th className="wpem-hide-sm">作成者</th>
+                {t.taxonomies.length > 0 && <th className="wpem-hide-sm">分類</th>}
                 <th>日付</th>
               </tr>
             </thead>
@@ -221,7 +231,7 @@ export default function ResourceList({ type, parent, query }) {
                     <td className="wpem-col-check">
                       <input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, p.id] : selected.filter((x) => x !== p.id))} aria-label={`${name} を選択`} />
                     </td>
-                    <td className="wpem-col-id">{p.id}</td>
+                    <td className="wpem-col-id wpem-hide-sm">{p.id}</td>
                     <td>
                       <a className={`wpem-title-link is-${p.status}`} href={href(`resource/${p.id}`)}>
                         {name}
@@ -240,13 +250,12 @@ export default function ResourceList({ type, parent, query }) {
                       <StatusBadge status={p.status} />
                       {p.password && <Icon name="lock" title="パスワード保護" />}
                     </td>
-                    {t.hierarchical && <td className="wpem-col-num">{p.menu_order}</td>}
-                    <td>{author ? author.name : ''}</td>
-                    {t.taxonomies.length > 0 && <td className="wpem-muted">{terms.join('、')}</td>}
+                    {t.hierarchical && <td className="wpem-col-num wpem-hide-sm">{p.menu_order}</td>}
+                    <td className="wpem-hide-sm">{author ? author.name : ''}</td>
+                    {t.taxonomies.length > 0 && <td className="wpem-muted wpem-hide-sm">{terms.join('、')}</td>}
                     <td className="wpem-muted">
                       {formatDate(p.date)}
-                      <br />
-                      <small>更新 {formatDate(p.modified)}</small>
+                      <small className="wpem-date-sub wpem-hide-sm">更新 {formatDate(p.modified)}</small>
                     </td>
                   </tr>
                 );

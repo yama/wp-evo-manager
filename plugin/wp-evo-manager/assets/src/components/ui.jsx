@@ -33,9 +33,32 @@ export function StatusBadge({ status }) {
 }
 
 /** 画面の見出しと操作ボタンの帯（MODX の #actions に相当）。 */
+/**
+ * 上部に固定する帯の高さを、スクロール領域（.wpem-main-pane）の CSS 変数に書き込む。
+ * 表の見出し行など、その下に固定したい要素の top に使う（帯は折り返すと高さが変わるため実測する）。
+ */
+export function useStickyHeight(varName) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    const pane = el && el.closest('.wpem-main-pane');
+    if (!pane) return undefined;
+    const update = () => pane.style.setProperty(varName, `${el.offsetHeight}px`);
+    update();
+    const ro = window.ResizeObserver ? new window.ResizeObserver(update) : null;
+    if (ro) ro.observe(el);
+    return () => {
+      if (ro) ro.disconnect();
+      pane.style.removeProperty(varName);
+    };
+  }, [varName]);
+  return ref;
+}
+
 export function ScreenHeader({ title, icon, sub, children }) {
+  const ref = useStickyHeight('--wpem-header-h');
   return (
-    <div className="wpem-screen-header">
+    <div className="wpem-screen-header" ref={ref}>
       <h1 className="wpem-screen-title">
         {icon && <Icon name={icon} />}
         <span>{title}</span>

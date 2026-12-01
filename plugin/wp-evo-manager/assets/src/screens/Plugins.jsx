@@ -169,7 +169,7 @@ export default function Plugins() {
             <thead>
               <tr>
                 <th>プラグイン</th>
-                <th>説明</th>
+                <th className="wpem-hide-sm">説明</th>
                 <th>状態</th>
                 <th>操作</th>
               </tr>
@@ -188,7 +188,7 @@ export default function Plugins() {
                         {p.author ? ` ｜ ${stripTags(p.author)}` : ''}
                       </div>
                     </td>
-                    <td className="wpem-plugin-desc">{stripTags(p.description && (p.description.raw || p.description.rendered))}</td>
+                    <td className="wpem-plugin-desc wpem-hide-sm">{stripTags(p.description && (p.description.raw || p.description.rendered))}</td>
                     <td>
                       <StatusBadge status={p.status === 'network-active' ? 'active' : p.status} />
                     </td>

@@ -1,0 +1,62 @@
+// デザイン・レイアウトの「高」の修正: ツリーのアイコン・固定見出し・フォーカス表示・スマホ幅
+import { test, expect } from '@playwright/test';
+import { MANAGER, openManager } from './helpers.mjs';
+
+test.describe('デザイン・レイアウト', () => {
+  test('ツリーのアイコンは枠と同じ 16px で描く（コアの [role="treeitem"] の 20px を打ち消す）', async ({ page }) => {
+    await openManager(page);
+    const icon = page.locator('.wpem-node:not(.wpem-node--root) .wpem-node__icon').first();
+    await expect(icon).toBeVisible();
+    expect(await icon.evaluate((e) => getComputedStyle(e).fontSize)).toBe('16px');
+  });
+
+  test('一覧をスクロールしても、表の見出し行が見出しの帯の下に残る', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 700 });
+    await openManager(page, 'list/post');
+    await expect(page.locator('.wpem-table tbody tr').first()).toBeVisible();
+    await page.locator('.wpem-main-pane').evaluate((e) => (e.scrollTop = 800));
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const th = document.querySelector('.wpem-table thead th').getBoundingClientRect();
+          const header = document.querySelector('.wpem-screen-header').getBoundingClientRect();
+          return Math.round(th.top - header.bottom);
+        })
+      )
+      .toBe(0);
+    // 見出しの帯は不透明
+    expect(await page.locator('.wpem-screen-header').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toMatch(/rgba\(.*, 0\.\d+\)/);
+  });
+
+  test('キーボード操作のときは、共通のフォーカス枠を出す', async ({ page }) => {
+    await openManager(page, 'list/post');
+    await expect(page.locator('.wpem-table tbody tr').first()).toBeVisible();
+    await page.locator('.wpem-screen-header .wpem-btn').first().focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    const style = await page.evaluate(() => {
+      const cs = getComputedStyle(document.activeElement);
+      return { style: cs.outlineStyle, width: cs.outlineWidth };
+    });
+    expect(style).toEqual({ style: 'solid', width: '2px' });
+  });
+
+  test('スマホ幅では「メニュー」ボタンでメニューを開き、画面が横にはみ出さない', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // スマホ幅ではツリーが最初は隠れているため、openManager（ツリーの表示を待つ）は使わない
+    await page.goto('about:blank');
+    await page.goto(`${MANAGER}#/list/post`);
+    await expect(page.locator('.wpem-table tbody tr').first()).toBeVisible();
+    const pane = page.locator('.wpem-main-pane');
+    expect(await pane.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    // 優先度の低い列は隠す
+    await expect(page.locator('.wpem-table thead th', { hasText: '作成者' })).toBeHidden();
+
+    await expect(page.locator('.wpem-menu__bar')).toBeHidden();
+    await page.locator('.wpem-topbar__menu-toggle').click();
+    await page.locator('.wpem-menu__top > button', { hasText: 'コンテンツ' }).click();
+    await page.locator('.wpem-menu__drop a', { hasText: '固定ページ' }).first().click();
+    await expect(page).toHaveURL(/#\/list\/page/);
+    await expect(page.locator('.wpem-menu__bar')).toBeHidden();
+  });
+});
