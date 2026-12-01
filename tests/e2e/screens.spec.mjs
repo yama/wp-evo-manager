@@ -62,6 +62,41 @@ test.describe('各管理画面', () => {
     await rest(page, { path: `/wp/v2/categories/${terms[0].id}?force=true`, method: 'DELETE' });
   });
 
+  test('メディアの検索を URL に残し、未保存の確認で移動を取り消しても検索は消えない', async ({ page }) => {
+    await openManager(page, 'media');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const base = unique('e2eq');
+    await page.locator('input[type=file]').first().setInputFiles({ name: `${base}.png`, mimeType: 'image/png', buffer: png });
+    await expect(page.locator('.wpem-toast').last()).toContainText(/アップロード/);
+    try {
+      // 検索すると URL に残る
+      await page.locator('.wpem-main-pane input[type=search]').fill(base);
+      await expect.poll(() => page.evaluate(() => window.location.hash)).toContain(`search=${base}`);
+      // 詳細を開いて編集し（未保存）、ツリーで別の画面へ移ろうとして取り消す
+      await page.locator('.wpem-media-item').first().click();
+      await page.locator('.wpem-media-detail fieldset.wpem-form input.wpem-input').first().fill(`${base} 変更`);
+      let asked = false;
+      page.once('dialog', (d) => {
+        asked = true;
+        d.dismiss();
+      });
+      // 別の画面への移動（URL のハッシュの変更。ツリー・メニューからの移動と同じ確認の経路を通る）
+      await page.evaluate(() => {
+        window.location.hash = '#/';
+      });
+      await expect.poll(() => asked).toBe(true);
+      // 取り消したあとも、URL は検索を含んだまま（置き換える前の URL に戻らない）
+      expect(await page.evaluate(() => window.location.hash)).toContain(`search=${base}`);
+      await expect(page.locator('.wpem-main-pane input[type=search]')).toHaveValue(base);
+    } finally {
+      const list = await rest(page, { path: `/wp/v2/media?search=${base}` });
+      for (const m of list) {
+        // eslint-disable-next-line no-await-in-loop
+        await rest(page, { path: `/wp/v2/media/${m.id}?force=true`, method: 'DELETE' });
+      }
+    }
+  });
+
   test('メディアをアップロードして削除できる', async ({ page }) => {
     await openManager(page, 'media');
     // 1x1 PNG

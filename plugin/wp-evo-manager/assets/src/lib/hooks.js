@@ -62,10 +62,10 @@ export function useSearchPaging(initial = '', ms = 350, initialPage = 1) {
  * 画面の切り替えは起こさないよう、履歴の置き換えだけを行う。空の値（'' / null / undefined）は URL に書かない。
  */
 export function useHashQuery(route, query) {
+  const app = useApp();
   const key = JSON.stringify(query);
   useEffect(() => {
-    const next = href(route, query);
-    if (window.location.hash !== next) window.history.replaceState(null, '', next);
+    app.replaceHash(href(route, query));
   }, [route, key]);
 }
 
