@@ -110,6 +110,8 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | 一覧の取得 | 一部済。`useList` / `useDebounced`（`lib/hooks.js`）をメディア・ユーザーで使う。コンテンツの一覧は独自の処理（選択の解除・URL への記録）があるため個別の実装のまま |
 | URL との同期・未保存の判定 | 済。`useHashQuery`（一覧の条件を URL に残す。コンテンツ・メディア・ユーザーの一覧）と `useDirtyForm`（入力で未保存にし、読み込み・保存で消す。分類・メディアの詳細・ユーザー・設定）を `lib/hooks.js` に。独自の表示を持つ編集画面と、標準画面（iframe）の見張りは個別のまま |
 | 保存と Esc の経路 | 済。`lib/keys.js`（`useSaveShortcut` / `requestSave`、`useEscapeLayer` / `onUnhandledEscape`） |
+| カスタムフィールドの保存（PHP の `save()` が 1 つの長い関数、画面は状態と ref の組・保存後の入力の整理が部品の中） | 済（2026-12-02）。PHP は `save_acf()` / `save_meta()` / `save_rows()` に分け、繰り返しの文言は `message()`、「書き込みの false は変更なしかもしれない」の確認は `wrote()` に。画面は `lib/fields-draft.js`（送信内容・エラーの対応・保存後に残す入力。状態を持たない関数）と、`useRefState` / `useRequestTracker`（`lib/hooks.js`） |
+| E2E テストの補助（通信を止める・失敗させる、WP-CLI、別の権限のユーザー、通知の取得が各ファイルに重複） | 済（2026-12-02）。`tests/e2e/helpers.mjs` の `holdRequests` / `failRequests` / `wp` / `wpEval` / `asRole` / `authFile` / `toast`。`unique()` は通し番号付きで重ならない |
 | ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 済。切り替え点の一覧と意味を app.css の先頭に記載（メディアクエリでは変数を使えないため値は直接書く）。PHP の埋め込みの判定は `Mode::embed_context()` にまとめ、手がかり（Sec-Fetch-Dest・`wpem_classic`・`wpem_embed`・JS）の使い分けを 1 か所に記載 |
 
 ## 7. カスタムフィールド（2026-12-01）
