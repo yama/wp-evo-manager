@@ -13,13 +13,12 @@ export const apiTrash = (item) => api({ path: `${typePath(item.type)}/${item.id}
 export const apiUntrash = (item) => api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: item.id } });
 export const apiDeletePermanently = (item) => api({ path: qs(`${typePath(item.type)}/${item.id}`, { force: true }), method: 'DELETE' });
 
+/**
+ * ツリーを読み込み直す。親の枝だけでなく、その投稿タイプの読み込み済みの枝をすべて読み直す
+ * （見出しのゴミ箱の件数や、上の階層の子の数も変わるため。親の枝だけだと「ゴミ箱を空にする」が使えないままになる）
+ */
 const refresh = (app, items) => {
-  const byType = {};
-  items.forEach((i) => {
-    byType[i.type] = byType[i.type] || new Set();
-    byType[i.type].add(i.parent || 0);
-  });
-  Object.entries(byType).forEach(([type, parents]) => app.refreshTree({ type, parents: [...parents] }));
+  [...new Set(items.map((i) => i.type))].forEach((type) => app.refreshTree({ type }));
 };
 
 /** 編集中で未保存の変更があるなら、それも破棄されることを伝える一文 */

@@ -123,6 +123,29 @@ test.describe('操作の流れ', () => {
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${b.id}?context=edit` })).status).toBe('publish');
   });
 
+  test('子ページを一括でゴミ箱へ移すと、ツリーの見出しのゴミ箱の件数も更新される', async ({ page }) => {
+    await openManager(page);
+    const parent = await createPage(page, unique('Parent'));
+    const child = await createPage(page, unique('Child'), { parent: parent.id });
+    created.push(parent.id, child.id);
+    await openManager(page, `list/page?parent=${parent.id}`);
+    const root = page.locator('.wpem-tree__root .wpem-node--root', { hasText: '固定ページ' }).first();
+    const trashedCount = async () => {
+      await root.click({ button: 'right' });
+      const text = await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱を空にする' }).textContent();
+      await page.keyboard.press('Escape');
+      const m = text.match(/（(\d+)）/);
+      return m ? parseInt(m[1], 10) : 0;
+    };
+    const before = await trashedCount();
+    await expect(page.locator('.wpem-table tbody tr')).toHaveCount(1);
+    await page.locator('.wpem-table thead input[type=checkbox]').check();
+    await page.locator('.wpem-selection-dock .wpem-btn', { hasText: 'ゴミ箱へ' }).click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(page.locator('.wpem-toast', { hasText: '1 件をゴミ箱へ移動しました' })).toBeVisible();
+    await expect.poll(trashedCount).toBe(before + 1);
+  });
+
   test('ゴミ箱への移動を「元に戻す」で取り消せる', async ({ page }) => {
     await openManager(page);
     const p = await createPage(page, unique('Ctx'));
