@@ -4,7 +4,7 @@
 import { api, apiList, qs, boot, errorMessage, rendered, formatDate, formatBytes } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { copyText } from '../lib/elements';
-import { useList, useSearchPaging } from '../lib/hooks';
+import { useList, useSearchPaging, useHashQuery, useDirtyForm } from '../lib/hooks';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect, useRef } = window.wp.element;
@@ -47,7 +47,10 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
   });
   // 編集用（context=edit）の取得なら、キャプション・説明に生の文（raw）がある
   const hasRaw = (m) => !!(m.caption && typeof m.caption.raw === 'string');
-  const [form, setForm] = useState(() => toForm(item));
+  // 別のファイルに切り替える前の確認は、一覧側（selectItem）で行う
+  const editForm = useDirtyForm(() => toForm(item));
+  const form = editForm.values;
+  const setForm = editForm.setValues;
   // 編集できるのに生の文がない（一覧を閲覧用で取得したとき）は、取得し直すまで保存させない
   const [ready, setReady] = useState(() => !canEdit || hasRaw(item));
   const [busy, setBusy] = useState(false);
@@ -73,16 +76,13 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
     };
   }, [item.id]);
 
-  const set = (k) => (v) => {
-    setForm((f) => ({ ...f, [k]: v }));
-    app.setDirty(true);
-  };
+  const set = editForm.field;
 
   const save = async () => {
     setBusy(true);
     try {
       const r = await api({ path: `/wp/v2/media/${item.id}?context=edit`, method: 'POST', data: form });
-      app.setDirty(false);
+      editForm.markSaved();
       app.toast(__('Media saved.', 'wp-evo-manager'), 'success');
       onSaved(r);
     } catch (e) {
@@ -104,7 +104,7 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
     setBusy(true);
     try {
       await api({ path: qs(`/wp/v2/media/${item.id}`, { force: true }), method: 'DELETE' });
-      app.setDirty(false);
+      editForm.markSaved();
       app.toast(__('Deleted.', 'wp-evo-manager'), 'success');
       onDeleted(item.id);
     } catch (e) {
@@ -209,8 +209,10 @@ export default function Media({ query = {} }) {
   const app = useApp();
   const canUpload = boot.user.caps.upload_files;
   // 検索は入力が止まってから。言葉が変わったら 1 ページ目から（lib/hooks.js）
-  const { search, setSearch, term, page, setPage } = useSearchPaging(query.search || '');
-  const [type, setType] = useState('');
+  const { search, setSearch, term, page, setPage } = useSearchPaging(query.search || '', undefined, query.page);
+  const [type, setType] = useState(query.type || '');
+  // 検索・種類・ページを URL に残す（再読み込みや別の画面から戻ったときに同じ一覧を出す）
+  useHashQuery('media', { search: term, type, page: page > 1 ? page : '' });
   // アップロードの完了時点のページ番号を見るため（処理の途中でページを移っても、その時点の値で判断する）
   const pageRef = useRef(page);
   pageRef.current = page;

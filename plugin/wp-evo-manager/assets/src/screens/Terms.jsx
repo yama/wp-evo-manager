@@ -3,6 +3,7 @@
  */
 import { api, apiList, qs, taxonomy, taxPath, errorMessage, decodeEntities, safeDecode } from '../lib/api';
 import { useApp } from '../lib/app-context';
+import { useDirtyForm } from '../lib/hooks';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect, useMemo } = window.wp.element;
@@ -55,7 +56,8 @@ export default function Terms({ taxonomy: taxName }) {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
   const [editing, setEditing] = useState(null); // null = 新規追加
-  const [form, setForm] = useState(EMPTY);
+  const editForm = useDirtyForm(EMPTY);
+  const form = editForm.values;
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -96,26 +98,18 @@ export default function Terms({ taxonomy: taxName }) {
     );
   }
 
-  const set = (k) => (v) => {
-    setForm((f) => ({ ...f, [k]: v }));
-    app.setDirty(true);
-  };
+  const set = editForm.field;
 
   const startEdit = async (t) => {
     // 保存中は切り替えない。入力中の内容があれば、破棄してよいか確かめる（画面内の切り替えなので移動時の確認は効かない）
     if (busy) return;
-    if (app.isDirty()) {
-      const ok = await app.confirm({ title: __('You have unsaved changes', 'wp-evo-manager'), message: __('What you have entered has not been saved. Discard it and edit another item?', 'wp-evo-manager'), okLabel: __('Discard', 'wp-evo-manager'), danger: true });
-      if (!ok) return;
-    }
+    if (!(await editForm.confirmDiscard(__('What you have entered has not been saved. Discard it and edit another item?', 'wp-evo-manager')))) return;
     setEditing(t);
-    setForm({ name: decodeEntities(t.name), slug: safeDecode(t.slug || ''), parent: t.parent || 0, description: t.description || '' });
-    app.setDirty(false);
+    editForm.load({ name: decodeEntities(t.name), slug: safeDecode(t.slug || ''), parent: t.parent || 0, description: t.description || '' });
   };
   const reset = () => {
     setEditing(null);
-    setForm(EMPTY);
-    app.setDirty(false);
+    editForm.load(EMPTY);
   };
 
   const save = async () => {

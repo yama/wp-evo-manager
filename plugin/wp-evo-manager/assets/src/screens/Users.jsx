@@ -2,7 +2,7 @@
  * ユーザー一覧。コア REST /wp/v2/users を使う。
  */
 import { apiList, qs, boot, formatDate } from '../lib/api';
-import { useList, useSearchPaging } from '../lib/hooks';
+import { useList, useSearchPaging, useHashQuery } from '../lib/hooks';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
@@ -20,8 +20,10 @@ export default function Users({ query = {} }) {
   const app = useApp();
   const caps = boot.user.caps;
   // 検索は入力が止まってから。言葉が変わったら 1 ページ目から（lib/hooks.js）
-  const { search, setSearch, term, page, setPage } = useSearchPaging(query.search || '');
+  const { search, setSearch, term, page, setPage } = useSearchPaging(query.search || '', undefined, query.page);
   const [role, setRole] = useState(query.role || '');
+  // 検索・権限グループ・ページを URL に残す（ユーザーの編集から戻ったときに同じ一覧を出す）
+  useHashQuery('users', { search: term, role, page: page > 1 ? page : '' });
   // 一覧の取得（前の条件の応答は捨て、取り直すときはエラーを消す。lib/hooks.js）。
   // 一覧を見る権限がなければ取得しない（以前は取得して 403 を受け取っていた）
   const list = useList(

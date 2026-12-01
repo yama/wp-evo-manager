@@ -2,8 +2,10 @@
  * 一覧画面で共通に使うフック。
  */
 import { errorMessage } from './api';
+import { href, useApp } from './app-context';
 
 const { useEffect, useState } = window.wp.element;
+const { __ } = window.wp.i18n;
 
 /**
  * 一覧の取得。条件（deps）が変わるたびに fetcher() で取り直す。
@@ -36,9 +38,9 @@ export function useList(fetcher, deps) {
  * 検索欄とページ番号。入力が ms ミリ秒止まってから、検索の言葉（term）を確定し、同時にページを 1 に戻す
  * （別々に更新すると「新しい言葉＋古いページ番号」でいったん取得してしまうため、1 つの状態として持つ）。
  */
-export function useSearchPaging(initial = '', ms = 350) {
+export function useSearchPaging(initial = '', ms = 350, initialPage = 1) {
   const [search, setSearch] = useState(initial);
-  const [query, setQuery] = useState({ term: initial.trim(), page: 1 });
+  const [query, setQuery] = useState({ term: initial.trim(), page: Math.max(1, parseInt(initialPage, 10) || 1) });
   useEffect(() => {
     const t = window.setTimeout(() => {
       const term = search.trim();
@@ -52,5 +54,58 @@ export function useSearchPaging(initial = '', ms = 350) {
     term: query.term,
     page: query.page,
     setPage: (page) => setQuery((cur) => ({ ...cur, page })),
+  };
+}
+
+/**
+ * 一覧の条件（検索・絞り込み・ページなど）を URL（#/route?…）に残す。編集画面から戻ったときや再読み込みで同じ一覧を出すため。
+ * 画面の切り替えは起こさないよう、履歴の置き換えだけを行う。空の値（'' / null / undefined）は URL に書かない。
+ */
+export function useHashQuery(route, query) {
+  const key = JSON.stringify(query);
+  useEffect(() => {
+    const next = href(route, query);
+    if (window.location.hash !== next) window.history.replaceState(null, '', next);
+  }, [route, key]);
+}
+
+/**
+ * 編集フォームの値と「未保存」の状態。入力したら未保存にし、読み込み・保存したら未保存を消す
+ * （画面を移るときの確認は app.setDirty の状態で行われる）。
+ *   - field('name') … 1 項目を書き換える関数（入力欄の onChange に渡す）。未保存にする
+ *   - change(patch | fn) … 複数項目を書き換える。未保存にする
+ *   - setValues … 値だけを書き換える（未保存にしない。既定値の反映など）
+ *   - load(values) … 読み込んだ値・保存後の値にする。未保存を消す
+ *   - markDirty() / markSaved() … フォーム外の入力（パスワードなど）や保存・削除の完了を知らせる
+ *   - confirmDiscard(message) … 画面内で別の項目に切り替える前に、入力を破棄してよいか確かめる（未保存がなければ true）
+ */
+export function useDirtyForm(initial) {
+  const app = useApp();
+  const [values, setValues] = useState(initial);
+  const markDirty = () => app.setDirty(true);
+  const markSaved = () => app.setDirty(false);
+  return {
+    values,
+    setValues,
+    field: (k) => (v) => {
+      setValues((f) => ({ ...f, [k]: v }));
+      markDirty();
+    },
+    change: (patch) => {
+      setValues((f) => ({ ...f, ...(typeof patch === 'function' ? patch(f) : patch) }));
+      markDirty();
+    },
+    load: (next) => {
+      setValues(next);
+      markSaved();
+    },
+    markDirty,
+    markSaved,
+    confirmDiscard: async (message) => {
+      if (!app.isDirty()) return true;
+      const ok = await app.confirm({ title: __('You have unsaved changes', 'wp-evo-manager'), message, okLabel: __('Discard', 'wp-evo-manager'), danger: true });
+      if (ok) markSaved();
+      return ok;
+    },
   };
 }
