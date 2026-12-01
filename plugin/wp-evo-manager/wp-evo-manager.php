@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WP Evo Manager
  * Plugin URI:        https://github.com/yama/wp-evo-manager
- * Description:       MODX Evolution 日本版の操作思想（リソースツリー＋編集ペイン）を取り入れた管理画面に WordPress の管理画面を置き換えます。いつでも標準の管理画面に戻せます。
+ * Description:       MODX Evolution 日本版の操作思想（コンテンツツリー＋編集ペイン）を取り入れた管理画面に WordPress の管理画面を置き換えます。いつでも標準の管理画面に戻せます。
  * Version:           0.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4

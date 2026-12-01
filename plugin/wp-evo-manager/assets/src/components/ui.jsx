@@ -2,6 +2,9 @@
  * 共通 UI 部品。
  */
 
+import { storageGet, storageSet } from '../lib/storage';
+import { STATUS_LABELS } from '../lib/api';
+
 const { useState, useEffect, useRef } = window.wp.element;
 
 export function Icon({ name, className = '', title }) {
@@ -28,8 +31,7 @@ export function Spinner({ label = '読み込み中…' }) {
 }
 
 export function StatusBadge({ status }) {
-  const labels = { publish: '公開', future: '予約', draft: '下書き', pending: 'レビュー待ち', private: '非公開', trash: 'ゴミ箱', active: '有効', inactive: '無効' };
-  return <span className={`wpem-badge wpem-badge--${status}`}>{labels[status] || status}</span>;
+  return <span className={`wpem-badge wpem-badge--${status}`}>{STATUS_LABELS[status] || status}</span>;
 }
 
 /**
@@ -96,20 +98,12 @@ export function Tabs({ tabs, active, onChange }) {
 export function Collapsible({ id, title, summary, defaultOpen = false, children }) {
   const key = `wpem.collapse.${id}`;
   const [open, setOpen] = useState(() => {
-    try {
-      const v = window.localStorage.getItem(key);
-      return v === null ? defaultOpen : v === '1';
-    } catch (e) {
-      return defaultOpen;
-    }
+    const v = storageGet(key, null);
+    return v === null ? defaultOpen : v === '1';
   });
   const toggle = () => {
     setOpen((v) => {
-      try {
-        window.localStorage.setItem(key, v ? '0' : '1');
-      } catch (e) {
-        /* noop */
-      }
+      storageSet(key, v ? '0' : '1');
       return !v;
     });
   };

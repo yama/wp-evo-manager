@@ -1,5 +1,5 @@
 /**
- * リソースツリー。
+ * コンテンツツリー。
  *
  * - 固定ページ・階層型カスタム投稿タイプ: 実際の親子関係をツリーで表示（子は展開時に遅延読み込み）
  * - 投稿（「ブログ」）・非階層型カスタム投稿タイプ: 仮想ノード。クリックで一覧、展開で新しい順に表示
@@ -8,6 +8,7 @@
  * - 状態の色分けは MODX の tree.css（unpublishedNode / deletedNode など）にならう
  */
 import { api, boot, qs, typePath, errorMessage, STATUS_LABELS } from '../lib/api';
+import { storageGetJSON, storageSetJSON } from '../lib/storage';
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
@@ -19,20 +20,11 @@ const EXPANDED_KEY = 'wpem.tree.expanded';
 const keyOf = (type, parent) => `${type}:${parent}`;
 
 function loadExpanded() {
-  try {
-    const v = JSON.parse(window.localStorage.getItem(EXPANDED_KEY) || 'null');
-    if (Array.isArray(v)) return new Set(v);
-  } catch (e) {
-    /* noop */
-  }
-  return new Set(['page:0']);
+  const v = storageGetJSON(EXPANDED_KEY, null);
+  return new Set(Array.isArray(v) ? v : ['page:0']);
 }
 function saveExpanded(set) {
-  try {
-    window.localStorage.setItem(EXPANDED_KEY, JSON.stringify([...set]));
-  } catch (e) {
-    /* noop */
-  }
+  storageSetJSON(EXPANDED_KEY, [...set]);
 }
 
 function nodeIcon(node, expanded) {
@@ -120,7 +112,7 @@ export default function Tree() {
 
   /**
    * 子の読み込み。サーバーは一度に返す量を絞っている（class-rest-tree.php の children）。
-   * more: true で続きを追加読み込み、include: 指定 ID を必ず含める（編集中のリソースを表示するため）。
+   * more: true で続きを追加読み込み、include: 指定 ID を必ず含める（編集中のコンテンツを表示するため）。
    */
   const load = useCallback(async (type, parent, { more = false, include = 0 } = {}) => {
     const key = keyOf(type, parent);
@@ -137,7 +129,7 @@ export default function Tree() {
           post_type: type,
           parent,
           offset,
-          // 指定がなければ、編集中のリソースがこの階層にあれば含めてもらう（サーバーが階層を確認する）
+          // 指定がなければ、編集中のコンテンツがこの階層にあれば含めてもらう（サーバーが階層を確認する）
           include: include || (currentRef.current && currentRef.current.type === type ? currentRef.current.id : undefined),
           show_trash: optsRef.current.showTrash ? 1 : 0,
           orderby: optsRef.current.orderby,
@@ -374,7 +366,7 @@ export default function Tree() {
               },
             },
           });
-          // 編集中のリソースなら、ゴミ箱にある状態で読み込み直す（古い状態のまま保存されないように）
+          // 編集中のコンテンツなら、ゴミ箱にある状態で読み込み直す（古い状態のまま保存されないように）
           if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
           return refreshParents(node.type, [node.parent]);
         case 'untrash':
@@ -386,7 +378,7 @@ export default function Tree() {
           if (!(await app.confirm({ title: '完全に削除', message: `「${node.title || '(無題)'}」を完全に削除します。この操作は取り消せません。`, okLabel: '完全に削除', danger: true }))) return undefined;
           await api({ path: qs(path, { force: true }), method: 'DELETE' });
           app.toast('完全に削除しました。', 'success');
-          // 編集中のリソースなら一覧へ移る
+          // 編集中のコンテンツなら一覧へ移る
           if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`list/${node.type}`), { force: true });
           return refreshParents(node.type, [node.parent]);
         case 'front':

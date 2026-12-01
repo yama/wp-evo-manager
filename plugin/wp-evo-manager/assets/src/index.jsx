@@ -2,7 +2,7 @@
  * WP Evo Manager - 管理画面アプリのエントリーポイント。
  *
  * 画面構成は MODX Evolution 日本版（1.4 系）のシェルにならう:
- *   上部メニュー / 左: リソースツリー（幅を変更可）/ 右: 編集・一覧ペイン。
+ *   上部メニュー / 左: コンテンツツリー（幅を変更可）/ 右: 編集・一覧ペイン。
  * 右ペインだけをハッシュルーティングで切り替える。
  */
 import { AppContext, parseHash } from './lib/app-context';
@@ -13,6 +13,7 @@ import Tree from './components/Tree';
 import Router from './screens/Router';
 import { isQuick, notifyParent, onParentMessage } from './lib/quick';
 import { useIsNarrow } from './lib/viewport';
+import { storageGet, storageSet } from './lib/storage';
 import { AppBoundary, ScreenBoundary } from './components/ErrorBoundary';
 
 const { render, createRoot } = window.wp.element;
@@ -23,21 +24,6 @@ const TREE_WIDTH_KEY = 'wpem.treeWidth';
 const TREE_HIDDEN_KEY = 'wpem.treeHidden';
 const DEFAULT_TREE_WIDTH = 280;
 
-function storageGet(key, fallback) {
-  try {
-    const v = window.localStorage.getItem(key);
-    return v === null ? fallback : v;
-  } catch (e) {
-    return fallback;
-  }
-}
-function storageSet(key, value) {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch (e) {
-    /* プライベートモード等では保存しない */
-  }
-}
 
 /** ツリーの再読み込み要求を伝える簡易イベントバス。 */
 function createBus() {
@@ -66,7 +52,7 @@ function App() {
   const [treeHidden, setTreeHidden] = useState(() => storageGet(TREE_HIDDEN_KEY, '0') === '1');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const treeShown = narrow ? drawerOpen : !treeHidden;
-  const [current, setCurrent] = useState(null); // 右ペインで開いているリソース { id, type }
+  const [current, setCurrent] = useState(null); // 右ペインで開いているコンテンツ { id, type }
   const dirtyRef = useRef(false);
   const lastHashRef = useRef(window.location.hash);
   const busRef = useRef(createBus());
@@ -197,7 +183,7 @@ function App() {
       treeBus: busRef.current,
       current,
       setCurrent,
-      /** ツリーのクリックで値を選ぶモード（親リソースの選択など） */
+      /** ツリーのクリックで値を選ぶモード（親ページの選択など） */
       pick,
       startPick(options) {
         setPick(options);

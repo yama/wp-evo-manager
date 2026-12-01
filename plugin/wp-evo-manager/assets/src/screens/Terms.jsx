@@ -1,19 +1,11 @@
 /**
  * カテゴリー・タグ・カスタムタクソノミーの管理。コア REST /wp/v2/{rest_base} を使う。
  */
-import { api, apiList, qs, taxonomy, taxPath, errorMessage, decodeEntities } from '../lib/api';
+import { api, apiList, qs, taxonomy, taxPath, errorMessage, decodeEntities, safeDecode } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect, useMemo } = window.wp.element;
-
-function safeDecode(s) {
-  try {
-    return decodeURIComponent(s);
-  } catch (e) {
-    return s;
-  }
-}
 
 const EMPTY = { name: '', slug: '', parent: 0, description: '' };
 

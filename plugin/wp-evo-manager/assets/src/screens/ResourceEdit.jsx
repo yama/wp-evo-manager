@@ -1,36 +1,23 @@
 /**
- * リソース編集画面（MODX の mutate_content にならう）。
+ * コンテンツの編集画面（MODX のリソース編集画面 mutate_content にならう）。内部のルート名は resource。
  *
  * タブ: 一般（タイトル・スラッグ・抜粋・テンプレート・親・並び順・本文）/ 公開設定 / 分類
  * 上部の操作帯: 保存 ＋ 保存後の動作（続けて編集・新規作成・一覧へ）、複製、ゴミ箱、表示、標準画面
  * 保存は WordPress コアの REST API（/wp/v2/{rest_base}）で行うため、権限・フックは標準と同じ。
  */
-import { api, boot, postType, typePath, qs, errorMessage, rendered, STATUS_LABELS, formatDate } from '../lib/api';
+import { api, boot, postType, typePath, qs, errorMessage, rendered, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, Spinner, EmptyState, StatusBadge, Collapsible } from '../components/ui';
 import ContentEditor from '../components/ContentEditor';
 import TermsField from '../components/TermsField';
 import RevisionsPanel from '../components/RevisionsPanel';
 import { isQuick, notifyParent } from '../lib/quick';
+import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
 
 const { useState, useEffect, useRef } = window.wp.element;
 
 const AFTER_SAVE_KEY = 'wpem.afterSave';
 
-function lsGet(k, d) {
-  try {
-    return window.localStorage.getItem(k) || d;
-  } catch (e) {
-    return d;
-  }
-}
-function lsSet(k, v) {
-  try {
-    window.localStorage.setItem(k, v);
-  } catch (e) {
-    /* noop */
-  }
-}
 
 /** REST の date（サイトのローカル時刻 "YYYY-MM-DDTHH:MM:SS"）を datetime-local 用へ */
 const toLocalInput = (d) => (d ? d.slice(0, 16) : '');
@@ -56,15 +43,6 @@ function emptyResource(type, parent) {
     terms: {},
     link: '',
   };
-}
-
-/** 日本語スラッグは %e4%bc... の形で保存されているため、表示・編集用に戻す */
-function safeDecode(s) {
-  try {
-    return decodeURIComponent(s);
-  } catch (e) {
-    return s;
-  }
 }
 
 function fromRest(r, t) {
@@ -107,7 +85,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const [error, setError] = useState(null);
   const [tab, setTab] = useState(initialTab || 'general');
   const [saving, setSaving] = useState(false);
-  const [afterSave, setAfterSave] = useState(() => lsGet(AFTER_SAVE_KEY, 'stay'));
+  const [afterSave, setAfterSave] = useState(() => storageGet(AFTER_SAVE_KEY, 'stay'));
   const [parentTitle, setParentTitle] = useState('');
   const [dateTouched, setDateTouched] = useState(false);
   const [editorMode, setEditorMode] = useState('rich');
@@ -172,7 +150,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         if (cancelled) return;
         setRes(r);
         setOrig(r);
-        const saved = lsGet(`wpem.editor.${r.id || 'new'}`, '') || lsGet('wpem.editor.default', 'rich');
+        const saved = editorModeFor(r.id);
         setEditorMode(/<!--\s*wp:/.test(r.content) ? 'html' : saved);
       } catch (e) {
         if (cancelled) return;
@@ -185,7 +163,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     };
   }, [id, newType]);
 
-  // 親リソースの表示名
+  // 親ページの表示名
   useEffect(() => {
     if (!res || !t || !t.hierarchical) return;
     if (!res.parent) {
@@ -304,7 +282,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
       const next = fromRest(saved, t);
       next.builder = cur.builder || '';
-      lsSet(`wpem.editor.${next.id}`, editorMode);
+      rememberEditorMode(next.id, editorMode);
       // 応答を待つ間に別の画面へ移っていたら、その画面の未保存の状態や表示は変えない
       if (!aliveRef.current) {
         app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
@@ -495,7 +473,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
                 aria-label="保存後の動作"
                 onChange={(e) => {
                   setAfterSave(e.target.value);
-                  lsSet(AFTER_SAVE_KEY, e.target.value);
+                  storageSet(AFTER_SAVE_KEY, e.target.value);
                 }}
               >
                 <option value="stay">続けて編集</option>
@@ -634,8 +612,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               apiRef={editorApi}
               onModeChange={(m) => {
                 setEditorMode(m);
-                lsSet('wpem.editor.default', m);
-                if (res.id) lsSet(`wpem.editor.${res.id}`, m);
+                rememberEditorMode(res.id, m);
               }}
             />
           </div>

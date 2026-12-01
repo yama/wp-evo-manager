@@ -72,6 +72,19 @@ export function rendered(v) {
   return decodeEntities(v || '');
 }
 
+/**
+ * URL エンコードされた文字列を読める形に戻す（日本語スラッグは %e4%bc... の形で保存されている）。
+ * 不正な % の並びでも例外にせず、そのまま返す。
+ */
+export function safeDecode(s) {
+  try {
+    return decodeURIComponent(s);
+  } catch (e) {
+    return s;
+  }
+}
+
+/** 状態の名前（画面のすべての表示でこれを使う）。active / inactive はプラグインの有効・無効 */
 export const STATUS_LABELS = {
   publish: '公開',
   future: '予約',
@@ -80,7 +93,12 @@ export const STATUS_LABELS = {
   private: '非公開',
   trash: 'ゴミ箱',
   inherit: '継承',
+  active: '有効',
+  inactive: '無効',
 };
+
+/** 一覧の絞り込みに出す状態（この順に並べる） */
+export const LIST_STATUSES = ['publish', 'future', 'draft', 'pending', 'private', 'trash'];
 
 export function formatDate(iso, withTime = true) {
   if (!iso) return '';

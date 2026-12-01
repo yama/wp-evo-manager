@@ -1,6 +1,6 @@
 <?php
 /**
- * エレメント用 REST API（/wpem/v1/elements）。
+ * 部品（MODX のエレメントにあたる）用 REST API（/wpem/v1/elements）。
  *
  * MODX の「エレメント管理」のように、WordPress に既にある部品を一覧・参照・挿入できるようにする。
  * MODX の機能を再現するのではなく、WordPress の仕組みをそのまま見せる（他のプラグイン等の部品は閲覧と挿入のみ）。
@@ -18,7 +18,7 @@ namespace WpEvoManager;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * エレメント API。
+ * 部品 API。
  */
 class Rest_Elements {
 
@@ -205,7 +205,7 @@ class Rest_Elements {
 	}
 
 	/**
-	 * 使用箇所（本文に含むリソース）。全文検索のため件数に上限を設ける。
+	 * 使用箇所（本文に含むコンテンツ）。全文検索のため件数に上限を設ける。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
@@ -214,12 +214,7 @@ class Rest_Elements {
 		$kind = (string) $req['kind'];
 		$key  = (string) $req['key'];
 
-		$types = array();
-		foreach ( get_post_types( array( 'show_ui' => true ), 'objects' ) as $name => $obj ) {
-			if ( Mode::is_supported_post_type( $name ) && current_user_can( $obj->cap->edit_posts ) ) {
-				$types[] = $name;
-			}
-		}
+		$types = array_keys( Mode::editable_post_types() );
 		if ( ! $types ) {
 			return rest_ensure_response( array( 'items' => array(), 'more' => false ) );
 		}
