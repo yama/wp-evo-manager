@@ -522,13 +522,17 @@ export default function Tree() {
         (async () => {
           setBulkBusy(true);
           const n = await moveManyWithUndo(app, targets, dest, {
-            onMoved: (moved) => {
+            onMoved: (moved, affectedIds = []) => {
               // 移動先を開いて、移したものが見えるようにする
               if (dest.id) {
                 setExpand(keyOf(type, dest.id), true);
                 load(type, dest.id);
               }
               reloadEditing(moved, { fields: ['parent', 'menu_order'] });
+              // 移していないが並び順が変わった兄弟ページ（編集中なら並び順だけを取り込む。親は変わっていない）
+              const movedIds = new Set(moved.map((i) => i.id));
+              const siblings = affectedIds.filter((id) => !movedIds.has(id)).map((id) => ({ id }));
+              if (siblings.length) reloadEditing(siblings, { fields: ['menu_order'] });
             },
           });
           setBulkBusy(false);

@@ -366,6 +366,30 @@ test.describe('ツリーの複数選択と一括操作', () => {
     expect([saved.status, saved.parent]).toEqual(['draft', q.id]);
   });
 
+  test('一括移動で並び順だけが変わった兄弟ページを編集中でも、その後の保存で並び順を戻さない', async ({ page }) => {
+    const { p, kids } = await setup(page, ['A', 'B', 'C', 'D']);
+    const [a, b, c, d] = kids;
+    // C を開いてタイトルを変える（未保存）
+    await label(page, c.id).click();
+    await expect(page).toHaveURL(new RegExp(`#/resource/${c.id}`));
+    await expect(page.locator('#wpem-title')).toHaveValue(c.title.raw);
+    await page.locator('#wpem-title').fill(`${c.title.raw} 改`);
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    // A と B を同じ親（P）の末尾へ移す: C と D の並び順が繰り上がる
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await label(page, b.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '移動').click();
+    await label(page, p.id).click();
+    await expect(toast(page, '2 件を移動しました')).toBeVisible();
+    expect(await orderOf(page, p.id)).toEqual([c.id, d.id, a.id, b.id]);
+    // C を保存しても、移動で決まった並び順のまま（古い並び順を送って戻さない）
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    await page.keyboard.press('Control+s');
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    expect(await orderOf(page, p.id)).toEqual([c.id, d.id, a.id, b.id]);
+    expect((await rest(page, { path: `/wp/v2/pages/${c.id}?context=edit&_fields=title` })).title.raw).toBe(`${c.title.raw} 改`);
+  });
+
   test('移動先を選んでいる間はほかの一括操作を押せず、選択から外れたものは移さない。選択がなくなれば移動先の選択もやめる', async ({ page }) => {
     const { p, q, kids } = await setup(page, ['A', 'B']);
     const [a, b] = kids;

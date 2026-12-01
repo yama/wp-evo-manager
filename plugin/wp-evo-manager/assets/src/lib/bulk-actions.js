@@ -111,10 +111,17 @@ export async function setStatusManyWithUndo(app, items, status, { onChanged } = 
  * まとめて別の親（dest.id。0 ならルート直下）の末尾へ移す。items の順に移すので、その並びのまま末尾に付く。移した件数を返す。
  * 「元に戻す」は、サーバーが返す移動前の位置（class-rest-tree.php の position_of）へ、移したときと逆の順に戻す
  * （逆の順なら、同じ親にいたもの同士の並びも元どおりになる）。
- * options.onMoved(items): 移したあと・元に戻したあとの画面ごとの後始末
+ * options.onMoved(items, affectedIds): 移したあと・元に戻したあとの画面ごとの後始末。
+ *   affectedIds は、移した項目のほかに並び順が変わった項目（兄弟ページ）の ID（サーバーの応答の changed）
  */
 export async function moveManyWithUndo(app, items, dest, { onMoved } = {}) {
-  const move = (data) => api({ path: '/wpem/v1/tree/move', method: 'POST', data });
+  // 移動で並び順が変わった項目の ID（移した項目の兄弟。編集画面で開いていれば並び順を取り込むため）
+  const affected = new Set();
+  const move = async (data) => {
+    const r = await api({ path: '/wpem/v1/tree/move', method: 'POST', data });
+    (r.changed || []).forEach((id) => affected.add(Number(id)));
+    return r;
+  };
   const { done, failed } = await runEach(items, async (item) => {
     const r = await move({ id: item.id, target: dest.id, position: 'inside' });
     return { item, undo: r.undo };
@@ -126,6 +133,7 @@ export async function moveManyWithUndo(app, items, dest, { onMoved } = {}) {
       action: {
         label: __('Undo', 'wp-evo-manager'),
         onClick: async () => {
+          affected.clear();
           const steps = [...done].reverse();
           const back = await runEach(
             steps.map((d) => d.item),
@@ -149,7 +157,7 @@ export async function moveManyWithUndo(app, items, dest, { onMoved } = {}) {
           } else {
             app.toast(__('The move was undone.', 'wp-evo-manager'), 'info');
           }
-          if (onMoved) onMoved(back.done);
+          if (onMoved) onMoved(back.done, [...affected]);
         },
       },
     });
@@ -167,6 +175,6 @@ export async function moveManyWithUndo(app, items, dest, { onMoved } = {}) {
     );
   }
   refresh(app, moved);
-  if (done.length && onMoved) onMoved(moved);
+  if (done.length && onMoved) onMoved(moved, [...affected]);
   return done.length;
 }
