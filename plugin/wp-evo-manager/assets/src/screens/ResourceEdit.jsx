@@ -14,6 +14,7 @@ import RevisionsPanel from '../components/RevisionsPanel';
 import { isQuick, notifyParent } from '../lib/quick';
 import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
 import { useSaveShortcut } from '../lib/keys';
+import { trashWithUndo, restore } from '../lib/resource-actions';
 
 const { useState, useEffect, useRef } = window.wp.element;
 
@@ -326,51 +327,32 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     }
   };
 
-  const trash = async () => {
-    if (!(await app.confirm({ title: 'ゴミ箱へ移動', message: `「${res.title || '(無題)'}」をゴミ箱へ移動しますか？`, okLabel: 'ゴミ箱へ移動', danger: true }))) return;
-    try {
-      await api({ path: `${typePath(res.type)}/${res.id}`, method: 'DELETE' });
-      if (isQuick) {
-        // クイック編集: 表示中のページが無くなるので、公開ページ側でサイトのトップへ移る
-        notifyParent('trashed', { id: res.id });
-        return;
-      }
-      const trashed = { id: res.id, type: res.type, parent: res.parent };
-      app.toast(`「${res.title || '(無題)'}」をゴミ箱へ移動しました。`, 'success', {
-        action: {
-          label: '元に戻す',
-          onClick: async () => {
-            try {
-              await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: trashed.id } });
-              app.refreshTree({ type: trashed.type, parents: [trashed.parent] });
-              app.navigate(href(`resource/${trashed.id}`), { force: true });
-            } catch (e2) {
-              app.toast(errorMessage(e2), 'error');
-            }
-          },
-        },
-      });
-      app.refreshTree({ type: res.type, parents: [res.parent] });
-      app.navigate(href(`list/${res.type}`), { force: true });
-    } catch (e) {
-      app.toast(errorMessage(e), 'error');
-    }
-  };
+  const trash = () =>
+    trashWithUndo(app, { id: res.id, type: res.type, parent: res.parent, title: res.title }, {
+      // クイック編集: 表示中のページが無くなるので、公開ページ側でサイトのトップへ移る（通知は見えないので「元に戻す」は付けない）
+      undo: !isQuick,
+      onTrashed: () => {
+        if (isQuick) notifyParent('trashed', { id: res.id });
+        else app.navigate(href(`list/${res.type}`), { force: true });
+      },
+      onRestored: () => app.navigate(href(`resource/${res.id}`), { force: true }),
+    });
 
-  const untrash = async () => {
-    try {
-      await api({ path: '/wpem/v1/tree/untrash', method: 'POST', data: { id: res.id } });
-      const raw = await api(qs(`${typePath(res.type)}/${res.id}`, { context: 'edit' }));
-      const next = fromRest(raw, t);
-      next.builder = res.builder || '';
-      setRes(next);
-      setOrig(next);
-      app.toast('復元しました。', 'success');
-      app.refreshTree({ type: res.type, parents: [res.parent] });
-    } catch (e) {
-      app.toast(errorMessage(e), 'error');
-    }
-  };
+  const untrash = () =>
+    restore(app, { id: res.id, type: res.type, parent: res.parent, title: res.title }, {
+      onRestored: async () => {
+        // 戻した状態（元の状態）で読み込み直す
+        try {
+          const raw = await api(qs(`${typePath(res.type)}/${res.id}`, { context: 'edit' }));
+          const next = fromRest(raw, t);
+          next.builder = res.builder || '';
+          setRes(next);
+          setOrig(next);
+        } catch (e) {
+          app.toast(errorMessage(e), 'error');
+        }
+      },
+    });
 
   const pickParent = () => {
     app.startPick({

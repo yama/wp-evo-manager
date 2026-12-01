@@ -105,6 +105,24 @@ test.describe('操作の流れ', () => {
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).parent).toBe(0);
   });
 
+  test('一覧の一括ゴミ箱も「元に戻す」で取り消せる', async ({ page }) => {
+    await openManager(page);
+    const tag = unique('Ctx');
+    const a = await createPage(page, `${tag} A`);
+    const b = await createPage(page, `${tag} B`);
+    created.push(a.id, b.id);
+    await openManager(page, `list/page?s=${encodeURIComponent(tag)}`);
+    const rows = page.locator('.wpem-table tbody tr');
+    await expect(rows).toHaveCount(2);
+    await page.locator('.wpem-table thead input[type=checkbox]').check();
+    await page.locator('.wpem-selection-dock .wpem-btn', { hasText: 'ゴミ箱へ' }).click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).status).toBe('trash');
+    await page.locator('.wpem-toast', { hasText: '2 件をゴミ箱へ移動しました' }).locator('.wpem-toast__action').click();
+    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).status).toBe('publish');
+    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${b.id}?context=edit` })).status).toBe('publish');
+  });
+
   test('ゴミ箱への移動を「元に戻す」で取り消せる', async ({ page }) => {
     await openManager(page);
     const p = await createPage(page, unique('Ctx'));
