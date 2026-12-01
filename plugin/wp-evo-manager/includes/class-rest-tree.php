@@ -82,6 +82,8 @@ class Rest_Tree {
 				// target=0 かつ position=inside でルート直下の末尾へ移動。
 				'target'   => array( 'type' => 'integer', 'required' => true, 'minimum' => 0 ),
 				'position' => array( 'type' => 'string', 'required' => true, 'enum' => array( 'before', 'after', 'inside' ) ),
+				// 「元に戻す」用: 移動先の親がこの値と違えば、関係のない枝を変えずに競合として断る
+				'expect_parent' => array( 'type' => 'integer', 'minimum' => 0 ),
 			),
 		) );
 
@@ -417,6 +419,10 @@ class Rest_Tree {
 			return new \WP_Error( 'wpem_cycle', '自分自身の位置には移動できません。', array( 'status' => 400 ) );
 		}
 		$parent = 'inside' === $position ? $target : (int) $target_post->post_parent;
+		// 「元に戻す」で、戻し先の基準のページがその後ほかの親へ移っていた場合は、関係のない枝に動かさない
+		if ( null !== $req['expect_parent'] && (int) $req['expect_parent'] !== $parent ) {
+			return new \WP_Error( 'wpem_conflict', 'その後の操作で元の場所が変わったため、元に戻せません。', array( 'status' => 409 ) );
+		}
 		$obj = get_post_type_object( $post->post_type );
 		if ( ! $obj->hierarchical ) {
 			return new \WP_Error( 'wpem_not_hierarchical', 'この投稿タイプは階層を持ちません。', array( 'status' => 400 ) );
@@ -431,16 +437,10 @@ class Rest_Tree {
 			}
 		}
 
-		$siblings = get_posts( array(
-			'post_type'        => $post->post_type,
-			'post_parent'      => $parent,
-			'post_status'      => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
-			'posts_per_page'   => -1,
-			'orderby'          => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
-			'exclude'          => array( $post->ID ),
-			'suppress_filters' => false,
-		) );
-		$ids = array_map( 'intval', wp_list_pluck( $siblings, 'ID' ) );
+		// 「元に戻す」で使う、移動前の位置（画面の並び替えやページ分割に左右されないよう、保存されている順序で求める）
+		$undo = self::position_of( $post );
+
+		$ids = self::sibling_ids( $post->post_type, $parent, $post->ID );
 		if ( 'inside' === $position ) {
 			$ids[] = $post->ID;
 		} else {
@@ -470,13 +470,34 @@ class Rest_Tree {
 		// 並び順と親だけを更新する。wp_update_post() は投稿全体を保存し直すため、現在のテーマにない
 		// ページテンプレートが設定されたページ（テーマ変更後やページビルダーのページ）があると
 		// invalid_page_template で失敗し、並び替えが途中までしか反映されない。そのため列を直接更新する。
+		// 途中の 1 行が失敗して並びが中途半端にならないよう、まとめて適用し、失敗したらすべて取り消す。
 		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery
+		// query() は失敗すると false を返す（成功時の 0 と区別するため === で判定する）
+		if ( $changed && false === $wpdb->query( 'START TRANSACTION' ) ) {
+			// 何も変更していない
+			return new \WP_Error( 'wpem_move_failed', '並び順を保存できませんでした（データベースの処理を開始できません）。', array( 'status' => 500 ) );
+		}
 		foreach ( $changed as $id => $data ) {
 			$cols = array( 'menu_order' => (int) $data['menu_order'] );
 			if ( isset( $data['post_parent'] ) ) {
 				$cols['post_parent'] = (int) $data['post_parent'];
 			}
-			$wpdb->update( $wpdb->posts, $cols, array( 'ID' => $id ), array_fill( 0, count( $cols ), '%d' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			if ( false === $wpdb->update( $wpdb->posts, $cols, array( 'ID' => $id ), array_fill( 0, count( $cols ), '%d' ), array( '%d' ) ) ) {
+				$wpdb->query( 'ROLLBACK' );
+				return new \WP_Error( 'wpem_move_failed', '並び順を保存できませんでした。変更は取り消しました。', array( 'status' => 500 ) );
+			}
+		}
+		if ( $changed && false === $wpdb->query( 'COMMIT' ) ) {
+			// 確定できなかった（MySQL では確定に失敗したトランザクションは反映されない）。念のため取り消しを送る
+			$wpdb->query( 'ROLLBACK' );
+			foreach ( array_keys( $changed ) as $id ) {
+				clean_post_cache( $id );
+			}
+			return new \WP_Error( 'wpem_move_failed', '並び順を保存できませんでした。変更は取り消しました。', array( 'status' => 500 ) );
+		}
+		// phpcs:enable
+		foreach ( array_keys( $changed ) as $id ) {
 			clean_post_cache( $id );
 		}
 		if ( $changed ) {
@@ -489,7 +510,50 @@ class Rest_Tree {
 			'parent'  => $parent,
 			'changed' => array_keys( $changed ),
 			'node'    => self::node( get_post( $post->ID ) ),
+			// 「元に戻す」ときに送る移動先（expect_parent で元の親が変わっていないことを確かめる）
+			'undo'    => $undo,
 		) );
+	}
+
+	/**
+	 * 同じ親の子の ID（保存されている順序。menu_order、同じならタイトル順）。
+	 *
+	 * @param string $type    投稿タイプ。
+	 * @param int    $parent  親。
+	 * @param int    $exclude 除く ID。
+	 * @return int[]
+	 */
+	private static function sibling_ids( $type, $parent, $exclude = 0 ) {
+		$siblings = get_posts( array(
+			'post_type'        => $type,
+			'post_parent'      => $parent,
+			'post_status'      => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
+			'posts_per_page'   => -1,
+			'orderby'          => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
+			'exclude'          => $exclude ? array( $exclude ) : array(),
+			'suppress_filters' => false,
+		) );
+		return array_map( 'intval', wp_list_pluck( $siblings, 'ID' ) );
+	}
+
+	/**
+	 * いまの位置を、移動の要求（target・position）の形で表す。次の兄弟の前、なければ前の兄弟の後ろ、なければ親の中。
+	 *
+	 * @param \WP_Post $post 投稿。
+	 */
+	private static function position_of( $post ) {
+		$parent = (int) $post->post_parent;
+		$all    = self::sibling_ids( $post->post_type, $parent );
+		$at     = array_search( (int) $post->ID, $all, true );
+		$next   = false !== $at && isset( $all[ $at + 1 ] ) ? $all[ $at + 1 ] : 0;
+		$prev   = false !== $at && $at > 0 ? $all[ $at - 1 ] : 0;
+		if ( $next ) {
+			return array( 'target' => $next, 'position' => 'before', 'expect_parent' => $parent );
+		}
+		if ( $prev ) {
+			return array( 'target' => $prev, 'position' => 'after', 'expect_parent' => $parent );
+		}
+		return array( 'target' => $parent, 'position' => 'inside', 'expect_parent' => $parent );
 	}
 
 	/**
@@ -503,19 +567,34 @@ class Rest_Tree {
 		if ( is_wp_error( $new ) ) {
 			return $new;
 		}
+		$failed  = array();
+		$skipped = array();
+		$hidden  = 0;
 		if ( $req['children'] ) {
-			self::copy_children( $src->ID, $new );
+			self::copy_children( $src->ID, $new, $failed, $skipped, $hidden );
 		}
-		return rest_ensure_response( array( 'id' => $new, 'node' => self::node( get_post( $new ) ) ) );
+		// 子の一部を複製できなかったときは、その枝を返す（作成済みの下書きは残す。画面で一部だけ複製されたことを知らせる）。
+		// 閲覧できない子は、タイトルを出さずに件数だけを返す
+		return rest_ensure_response( array(
+			'id'             => $new,
+			'node'           => self::node( get_post( $new ) ),
+			'partial'        => (bool) ( $failed || $skipped || $hidden ),
+			'failed'         => $failed,
+			'skipped'        => $skipped,
+			'skipped_hidden' => $hidden,
+		) );
 	}
 
 	/**
 	 * 子を再帰的に複製する。
 	 *
-	 * @param int $src_parent 複製元の親。
-	 * @param int $new_parent 複製先の親。
+	 * @param int   $src_parent 複製元の親。
+	 * @param int   $new_parent 複製先の親。
+	 * @param array $failed     複製に失敗した子（タイトルと理由）を追加する。
+	 * @param array $skipped    権限がなく複製しなかった子（タイトル）を追加する。
+	 * @param int   $hidden     権限がなく複製しなかった子のうち、閲覧もできないもの（タイトルは返さない）の数。
 	 */
-	private static function copy_children( $src_parent, $new_parent ) {
+	private static function copy_children( $src_parent, $new_parent, &$failed, &$skipped, &$hidden ) {
 		$children = get_children( array(
 			'post_parent' => $src_parent,
 			'post_type'   => get_post_type( $src_parent ),
@@ -523,12 +602,21 @@ class Rest_Tree {
 		) );
 		foreach ( $children as $child ) {
 			if ( ! current_user_can( 'edit_post', $child->ID ) ) {
+				// 他人の下書き・非公開のページなど、閲覧できないもののタイトルは知らせない（件数だけ）
+				if ( current_user_can( 'read_post', $child->ID ) ) {
+					$skipped[] = $child->post_title;
+				} else {
+					++$hidden;
+				}
 				continue;
 			}
 			$id = self::copy_post( $child, $new_parent, $child->post_title, (int) $child->menu_order );
-			if ( ! is_wp_error( $id ) ) {
-				self::copy_children( $child->ID, $id );
+			if ( is_wp_error( $id ) ) {
+				// この子とその下の枝は複製されない
+				$failed[] = array( 'title' => $child->post_title, 'message' => $id->get_error_message() );
+				continue;
 			}
+			self::copy_children( $child->ID, $id, $failed, $skipped, $hidden );
 		}
 	}
 

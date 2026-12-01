@@ -332,7 +332,18 @@ export default function Tree() {
         case 'duplicate':
         case 'duplicate-tree': {
           const r = await api({ path: '/wpem/v1/tree/duplicate', method: 'POST', data: { id: node.id, children: kind === 'duplicate-tree' } });
-          app.toast(`「${node.title}」を複製しました（下書き）。`, 'success');
+          if (r.partial) {
+            // 子の一部を複製できなかった（作成できた分は下書きとして残っている）
+            const lost = [
+              ...(r.failed || []).map((f) => `「${f.title}」（${f.message}）`),
+              ...(r.skipped || []).map((title) => `「${title}」（編集する権限がない）`),
+              // 閲覧できない子ページはタイトルを出さない
+              ...(r.skipped_hidden ? [`閲覧できない子ページ ${r.skipped_hidden} 件`] : []),
+            ];
+            app.toast(`「${node.title}」を複製しましたが、次の子ページは複製できませんでした: ${lost.join('、')}`, 'error');
+          } else {
+            app.toast(`「${node.title}」を複製しました（下書き）。`, 'success');
+          }
           refreshParents(node.type, [node.parent]);
           return app.navigate(href(`resource/${r.id}`));
         }
@@ -483,14 +494,10 @@ export default function Tree() {
     onDragEnd();
     if (!src || !d) return;
     const newParent = d.pos === 'inside' ? d.id : target.parent;
-    // 元の位置（同じ親の中の次・前の兄弟）。「元に戻す」で使う
-    const siblings = (cacheRef.current[keyOf(src.type, src.parent)] || { nodes: [] }).nodes;
-    const at = siblings.findIndex((n) => n.id === src.id);
-    const next = at >= 0 ? siblings[at + 1] : null;
-    const prev = at > 0 ? siblings[at - 1] : null;
-    const back = next ? { target: next.id, position: 'before' } : prev ? { target: prev.id, position: 'after' } : { target: src.parent, position: 'inside' };
     try {
-      await api({ path: '/wpem/v1/tree/move', method: 'POST', data: { id: src.id, target: d.id, position: d.pos } });
+      // 「元に戻す」の戻し先はサーバーが返す（表示の並び順ではなく保存されている順序で求め、元の親も確かめる）
+      const moved = await api({ path: '/wpem/v1/tree/move', method: 'POST', data: { id: src.id, target: d.id, position: d.pos } });
+      const back = moved.undo;
       if (d.pos === 'inside' && d.id) {
         // 子にした場合は移動先を展開して子を読み込む
         setExpand(keyOf(src.type, d.id), true);

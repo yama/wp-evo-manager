@@ -129,6 +129,62 @@ test.describe('リソースツリー', () => {
   });
 });
 
+test.describe('移動の「元に戻す」と複製の整合性', () => {
+  const created = [];
+  test.afterEach(async ({ page }) => {
+    await deletePages(page, created.splice(0));
+  });
+  const move = (page, data) => rest(page, { path: '/wpem/v1/tree/move', method: 'POST', data });
+  const orderOf = async (page, parent) => (await rest(page, { path: `/wp/v2/pages?parent=${parent}&orderby=menu_order&order=asc&per_page=20&status=publish,draft&context=edit` })).map((p) => p.id);
+
+  test('「元に戻す」は表示順ではなく保存順の元の位置に戻す', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Parent'));
+    const q = await createPage(page, unique('Parent'));
+    created.push(p.id, q.id);
+    // 保存順は A → B → C。タイトル順だと B（あ…）が先になる
+    const a = await createPage(page, `${unique('DnD')} う`, { parent: p.id, menu_order: 0 });
+    const b = await createPage(page, `${unique('DnD')} あ`, { parent: p.id, menu_order: 1 });
+    const c = await createPage(page, `${unique('DnD')} い`, { parent: p.id, menu_order: 2 });
+    created.push(a.id, b.id, c.id);
+    const r = await move(page, { id: b.id, target: q.id, position: 'inside' });
+    expect(r.undo).toEqual({ target: c.id, position: 'before', expect_parent: p.id });
+    await move(page, { id: b.id, ...r.undo });
+    expect(await orderOf(page, p.id)).toEqual([a.id, b.id, c.id]);
+  });
+
+  test('その後の操作で元の場所が変わっていたら、関係のない枝に動かさず断る', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Parent'));
+    const q = await createPage(page, unique('Parent'));
+    const rr = await createPage(page, unique('Parent'));
+    created.push(p.id, q.id, rr.id);
+    const a = await createPage(page, unique('DnD-A'), { parent: p.id, menu_order: 0 });
+    const b = await createPage(page, unique('DnD-B'), { parent: p.id, menu_order: 1 });
+    created.push(a.id, b.id);
+    const first = await move(page, { id: a.id, target: q.id, position: 'inside' }); // 戻し先は「B の前」
+    await move(page, { id: b.id, target: rr.id, position: 'inside' }); // B は別の親へ
+    const err = await restError(page, { path: '/wpem/v1/tree/move', method: 'POST', data: { id: a.id, ...first.undo } });
+    expect(err.code).toBe('wpem_conflict');
+    // A は R へ移らず、Q に残る
+    expect((await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).parent).toBe(q.id);
+  });
+
+  test('子ページを含む複製は、一部だけ失敗したかどうかを返す', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Parent'));
+    const child = await createPage(page, unique('Child'), { parent: p.id });
+    created.push(p.id, child.id);
+    const r = await rest(page, { path: '/wpem/v1/tree/duplicate', method: 'POST', data: { id: p.id, children: true } });
+    const copies = await rest(page, { path: `/wp/v2/pages?parent=${r.id}&status=draft&context=edit` });
+    created.push(r.id, ...copies.map((x) => x.id));
+    expect(r.partial).toBe(false);
+    expect(r.failed).toEqual([]);
+    expect(r.skipped_hidden).toBe(0);
+    expect(copies).toHaveLength(1);
+  });
+});
+
 test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
   const item = (page, title) => page.locator('.wpem-tree li[role=treeitem]', { has: page.locator('> .wpem-node .wpem-node__title', { hasText: new RegExp(`^${title}$`) }) }).first();
 
