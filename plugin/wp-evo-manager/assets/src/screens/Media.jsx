@@ -8,13 +8,14 @@ import { useList, useSearchPaging } from '../lib/hooks';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect, useRef } = window.wp.element;
+const { __, _n, sprintf } = window.wp.i18n;
 
 const TYPE_OPTIONS = [
-  { value: '', label: 'すべての種類' },
-  { value: 'image', label: '画像' },
-  { value: 'video', label: '動画' },
-  { value: 'audio', label: '音声' },
-  { value: 'application', label: '文書・その他' },
+  { value: '', label: __('All types', 'wp-evo-manager') },
+  { value: 'image', label: __('Images', 'wp-evo-manager') },
+  { value: 'video', label: __('Video', 'wp-evo-manager') },
+  { value: 'audio', label: __('Audio', 'wp-evo-manager') },
+  { value: 'application', label: __('Documents & other', 'wp-evo-manager') },
 ];
 
 function thumbOf(item) {
@@ -82,7 +83,7 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
     try {
       const r = await api({ path: `/wp/v2/media/${item.id}?context=edit`, method: 'POST', data: form });
       app.setDirty(false);
-      app.toast('メディアを保存しました。', 'success');
+      app.toast(__('Media saved.', 'wp-evo-manager'), 'success');
       onSaved(r);
     } catch (e) {
       app.toast(errorMessage(e), 'error');
@@ -93,9 +94,10 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
 
   const remove = async () => {
     const ok = await app.confirm({
-      title: 'メディアを削除',
-      message: `「${rendered(item.title) || item.slug}」を完全に削除します。記事内で使用している場合は表示されなくなります。この操作は取り消せません。`,
-      okLabel: '完全に削除',
+      title: __('Delete media', 'wp-evo-manager'),
+      /* translators: %s: media title */
+      message: sprintf(__('“%s” will be permanently deleted. If it is used in content, it will no longer be displayed. This action cannot be undone.', 'wp-evo-manager'), rendered(item.title) || item.slug),
+      okLabel: __('Delete permanently', 'wp-evo-manager'),
       danger: true,
     });
     if (!ok) return;
@@ -103,7 +105,7 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
     try {
       await api({ path: qs(`/wp/v2/media/${item.id}`, { force: true }), method: 'DELETE' });
       app.setDirty(false);
-      app.toast('削除しました。', 'success');
+      app.toast(__('Deleted.', 'wp-evo-manager'), 'success');
       onDeleted(item.id);
     } catch (e) {
       app.toast(errorMessage(e), 'error');
@@ -113,8 +115,8 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
   };
 
   const copy = async () => {
-    if (await copyText(item.source_url)) app.toast('URL をコピーしました。', 'success');
-    else app.toast('コピーできませんでした。URL を選択してコピーしてください。', 'error');
+    if (await copyText(item.source_url)) app.toast(__('URL copied.', 'wp-evo-manager'), 'success');
+    else app.toast(__('Could not copy. Select the URL and copy it manually.', 'wp-evo-manager'), 'error');
   };
 
   const md = item.media_details || {};
@@ -122,10 +124,10 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
   const thumb = thumbOf(item);
 
   return (
-    <aside className="wpem-panel wpem-media-detail" aria-label="メディアの詳細">
+    <aside className="wpem-panel wpem-media-detail" aria-label={__('Media details', 'wp-evo-manager')}>
       <div className="wpem-media-detail__head">
-        <strong>メディアの詳細</strong>
-        <Button variant="ghost" icon="no-alt" onClick={onClose} aria-label="閉じる" />
+        <strong>{__('Media details', 'wp-evo-manager')}</strong>
+        <Button variant="ghost" icon="no-alt" onClick={onClose} aria-label={__('Close', 'wp-evo-manager')} />
       </div>
       <div className="wpem-media-detail__preview">
         {item.media_type === 'image' ? (
@@ -139,63 +141,63 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
         )}
       </div>
       <dl className="wpem-media-meta">
-        <dt>ファイル名</dt>
+        <dt>{__('File name', 'wp-evo-manager')}</dt>
         <dd>{filename}</dd>
-        <dt>種類</dt>
+        <dt>{__('Type', 'wp-evo-manager')}</dt>
         <dd>{item.mime_type}</dd>
         {md.filesize ? (
           <>
-            <dt>サイズ</dt>
+            <dt>{__('File size', 'wp-evo-manager')}</dt>
             <dd>{formatBytes(md.filesize)}</dd>
           </>
         ) : null}
         {md.width ? (
           <>
-            <dt>大きさ</dt>
+            <dt>{__('Dimensions', 'wp-evo-manager')}</dt>
             <dd>
               {md.width} × {md.height} px
             </dd>
           </>
         ) : null}
-        <dt>アップロード日</dt>
+        <dt>{__('Uploaded on', 'wp-evo-manager')}</dt>
         <dd>{formatDate(item.date)}</dd>
       </dl>
       <Field label="URL">
         <div className="wpem-media-url">
           <input type="text" className="wpem-input" readOnly value={item.source_url} onFocus={(e) => e.target.select()} />
-          <Button icon="admin-page" onClick={copy} title="URL をコピー" aria-label="URL をコピー" />
+          <Button icon="admin-page" onClick={copy} title={__('Copy URL', 'wp-evo-manager')} aria-label={__('Copy URL', 'wp-evo-manager')} />
         </div>
       </Field>
-      {!canEdit && <div className="wpem-notice">ほかのユーザーがアップロードしたメディアは、表示のみできます。</div>}
+      {!canEdit && <div className="wpem-notice">{__('Media uploaded by other users is view-only.', 'wp-evo-manager')}</div>}
       <fieldset className="wpem-form" disabled={!canEdit || !ready || busy}>
-        <Field label="タイトル">
+        <Field label={__('Title', 'wp-evo-manager')}>
           <TextInput value={form.title} onChange={set('title')} />
         </Field>
         {item.media_type === 'image' && (
-          <Field label="代替テキスト" help="画像の内容を説明する文。音声読み上げや画像が表示できない場合に使われます。">
+          <Field label={__('Alternative text', 'wp-evo-manager')} help={__('Text describing the image. It is used by screen readers and when the image cannot be displayed.', 'wp-evo-manager')}>
             <TextInput value={form.alt_text} onChange={set('alt_text')} />
           </Field>
         )}
-        <Field label="キャプション">
+        <Field label={__('Caption', 'wp-evo-manager')}>
           <textarea className="wpem-input" rows={2} value={form.caption} onChange={(e) => set('caption')(e.target.value)} />
         </Field>
-        <Field label="説明">
+        <Field label={__('Description', 'wp-evo-manager')}>
           <textarea className="wpem-input" rows={3} value={form.description} onChange={(e) => set('description')(e.target.value)} />
         </Field>
       </fieldset>
       <div className="wpem-media-detail__actions">
         {canEdit && (
           <Button variant="primary" icon="saved" busy={busy} disabled={!ready} onClick={save}>
-            保存
+            {__('Save', 'wp-evo-manager')}
           </Button>
         )}
         <a className="wpem-btn wpem-btn--default" href={item.link} target="_blank" rel="noreferrer">
           <Icon name="external" />
-          <span>添付ページ</span>
+          <span>{__('Attachment page', 'wp-evo-manager')}</span>
         </a>
         {canEdit && (
           <Button variant="danger" icon="trash" busy={busy} onClick={remove}>
-            削除
+            {__('Delete', 'wp-evo-manager')}
           </Button>
         )}
       </div>
@@ -225,7 +227,7 @@ export default function Media({ query = {} }) {
   const selectItem = async (item) => {
     if (item && selected && selected.id === item.id) return;
     if (app.isDirty()) {
-      const ok = await app.confirm({ title: '未保存の変更があります', message: 'メディアの詳細の変更は保存されていません。破棄しますか？', okLabel: '破棄する', danger: true });
+      const ok = await app.confirm({ title: __('You have unsaved changes', 'wp-evo-manager'), message: __('Your changes to the media details have not been saved. Discard them?', 'wp-evo-manager'), okLabel: __('Discard', 'wp-evo-manager'), danger: true });
       if (!ok) return;
     }
     app.setDirty(false);
@@ -252,7 +254,8 @@ export default function Media({ query = {} }) {
         setUploading((n) => n - 1);
       }
     }
-    if (ok) app.toast(`${ok} 件のファイルをアップロードしました。`, 'success');
+    /* translators: %d: number of files */
+    if (ok) app.toast(sprintf(_n('%d file uploaded.', '%d files uploaded.', ok, 'wp-evo-manager'), ok), 'success');
     // 1 ページ目に新しいファイルが並ぶ。完了時点で 1 ページ目なら取り直し、ほかのページなら 1 ページ目へ戻る
     if (pageRef.current === 1) mediaList.reload();
     else setPage(1);
@@ -264,6 +267,9 @@ export default function Media({ query = {} }) {
     if (!canUpload) return;
     if (e.dataTransfer && e.dataTransfer.files) upload(e.dataTransfer.files);
   };
+
+  /* translators: %d: number of items */
+  const totalLabel = data ? sprintf(_n('%d item', '%d items', data.total, 'wp-evo-manager'), data.total) : '';
 
   return (
     <div
@@ -280,10 +286,13 @@ export default function Media({ query = {} }) {
       }}
       onDrop={onDrop}
     >
-      <ScreenHeader title="メディア" icon="admin-media" sub={data ? `${data.total} 件` : ''}>
+      <ScreenHeader title={__('Media', 'wp-evo-manager')} icon="admin-media" sub={totalLabel}>
         {canUpload && (
           <Button variant="primary" icon="upload" busy={uploading > 0} onClick={() => fileRef.current && fileRef.current.click()}>
-            {uploading > 0 ? `アップロード中（残り ${uploading}）` : 'ファイルをアップロード'}
+            {uploading > 0
+              ? /* translators: %d: number of files remaining */
+                sprintf(__('Uploading (%d remaining)', 'wp-evo-manager'), uploading)
+              : __('Upload files', 'wp-evo-manager')}
           </Button>
         )}
         <input
@@ -299,14 +308,14 @@ export default function Media({ query = {} }) {
       </ScreenHeader>
 
       <div className="wpem-toolbar">
-        <Select value={type} onChange={(v) => { setType(v); setPage(1); }} options={TYPE_OPTIONS} aria-label="種類で絞り込み" />
-        <input type="search" className="wpem-input" placeholder="メディアを検索" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="メディアを検索" />
+        <Select value={type} onChange={(v) => { setType(v); setPage(1); }} options={TYPE_OPTIONS} aria-label={__('Filter by type', 'wp-evo-manager')} />
+        <input type="search" className="wpem-input" placeholder={__('Search media', 'wp-evo-manager')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={__('Search media', 'wp-evo-manager')} />
       </div>
 
       {canUpload && (
         <div className="wpem-dropzone" onClick={() => fileRef.current && fileRef.current.click()}>
           <Icon name="upload" />
-          <span>ここにファイルをドロップしてアップロード（またはクリックして選択）</span>
+          <span>{__('Drop files here to upload (or click to select)', 'wp-evo-manager')}</span>
         </div>
       )}
 
@@ -317,7 +326,7 @@ export default function Media({ query = {} }) {
           ) : !data ? (
             <Spinner />
           ) : data.items.length === 0 ? (
-            <EmptyState icon="admin-media">メディアがありません。</EmptyState>
+            <EmptyState icon="admin-media">{__('No media found.', 'wp-evo-manager')}</EmptyState>
           ) : (
             <ul className="wpem-media-grid">
               {data.items.map((item) => {

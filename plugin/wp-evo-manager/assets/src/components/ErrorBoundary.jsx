@@ -7,6 +7,7 @@
 import { boot } from '../lib/api';
 
 const { Component } = window.wp.element;
+const { __ } = window.wp.i18n;
 
 function describe(error) {
   return error && error.message ? error.message : String(error);
@@ -33,18 +34,18 @@ export class ScreenBoundary extends Component {
       <div className="wpem-screen">
         <div className="wpem-notice wpem-notice--error wpem-screen-error">
           <p>
-            <strong>この画面を表示できませんでした。</strong>
+            <strong>{__('This screen could not be displayed.', 'wp-evo-manager')}</strong>
           </p>
           <p className="wpem-muted">{describe(this.state.error)}</p>
           <p>
             <button type="button" className="wpem-btn wpem-btn--default" onClick={() => window.location.reload()}>
-              再読み込み
+              {__('Reload', 'wp-evo-manager')}
             </button>{' '}
             <a className="wpem-btn wpem-btn--ghost" href={boot.recovery ? boot.recovery.onceUrl : boot.site.admin}>
-              今回だけ標準画面で開く
+              {__('Open in standard admin just this once', 'wp-evo-manager')}
             </a>{' '}
             <a className="wpem-btn wpem-btn--ghost" href={boot.urls.classic}>
-              標準の管理画面に切り替える
+              {__('Switch to the standard admin', 'wp-evo-manager')}
             </a>
           </p>
         </div>

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WP Evo Manager
  * Plugin URI:        https://github.com/yama/wp-evo-manager
- * Description:       MODX Evolution 日本版の操作思想（コンテンツツリー＋編集ペイン）を取り入れた管理画面に WordPress の管理画面を置き換えます。いつでも標準の管理画面に戻せます。
+ * Description:       Replaces the WordPress admin with a tree-based admin screen inspired by MODX Evolution (Japanese edition): a content tree and an edit pane. You can switch back to the standard admin at any time.
  * Version:           0.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
@@ -10,6 +10,7 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
  * Text Domain:       wp-evo-manager
+ * Domain Path:       /languages
  *
  * 緊急時に標準管理画面へ戻すには:
  *   - URL: /wp-admin/?wpem=classic を開く（ログインユーザーの表示を標準画面へ切替）
@@ -40,6 +41,8 @@ require_once WPEM_DIR . 'includes/class-custom-shortcodes.php';
 register_activation_hook( __FILE__, array( 'WpEvoManager\\Welcome', 'on_activate' ) );
 
 add_action( 'plugins_loaded', function () {
+	// 翻訳（languages/ の wp-evo-manager-{locale}.mo）。WordPress.org から配布される翻訳があればそちらが優先される
+	load_plugin_textdomain( 'wp-evo-manager', false, dirname( plugin_basename( WPEM_FILE ) ) . '/languages' );
 	WpEvoManager\Mode::init();
 	if ( WpEvoManager\Mode::is_disabled() ) {
 		return;

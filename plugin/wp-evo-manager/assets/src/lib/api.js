@@ -2,6 +2,7 @@
  * REST API 呼び出し。認証（ノンス）とルート URL は WordPress 同梱の wp.apiFetch に任せる。
  */
 const apiFetch = window.wp.apiFetch;
+const { __, _x, sprintf } = window.wp.i18n;
 
 export const boot = window.wpemBoot || {};
 
@@ -42,21 +43,23 @@ export function taxonomy(name) {
 /** 投稿タイプの REST パス（/wp/v2/pages など）。 */
 export function typePath(type) {
   const t = postType(type);
-  if (!t) throw new Error(`未対応の投稿タイプ: ${type}`);
+  /* translators: %s: post type name */
+  if (!t) throw new Error(sprintf(__('Unsupported post type: %s', 'wp-evo-manager'), type));
   return `/${t.restNamespace}/${t.restBase}`;
 }
 
 export function taxPath(tax) {
   const t = taxonomy(tax);
-  if (!t) throw new Error(`未対応のタクソノミー: ${tax}`);
+  /* translators: %s: taxonomy name */
+  if (!t) throw new Error(sprintf(__('Unsupported taxonomy: %s', 'wp-evo-manager'), tax));
   return `/${t.restNamespace}/${t.restBase}`;
 }
 
 /** エラーを人が読める文字列へ。 */
 export function errorMessage(e) {
-  if (!e) return '不明なエラー';
+  if (!e) return __('Unknown error', 'wp-evo-manager');
   if (typeof e === 'string') return e;
-  return e.message || e.code || '通信エラーが発生しました';
+  return e.message || e.code || __('A communication error occurred', 'wp-evo-manager');
 }
 
 /** HTML エンティティ（&amp; など）を文字へ戻す。 */
@@ -86,15 +89,15 @@ export function safeDecode(s) {
 
 /** 状態の名前（画面のすべての表示でこれを使う）。active / inactive はプラグインの有効・無効 */
 export const STATUS_LABELS = {
-  publish: '公開',
-  future: '予約',
-  draft: '下書き',
-  pending: 'レビュー待ち',
-  private: '非公開',
-  trash: 'ゴミ箱',
-  inherit: '継承',
-  active: '有効',
-  inactive: '無効',
+  publish: _x('Published', 'status', 'wp-evo-manager'),
+  future: _x('Scheduled', 'status', 'wp-evo-manager'),
+  draft: _x('Draft', 'status', 'wp-evo-manager'),
+  pending: _x('Pending review', 'status', 'wp-evo-manager'),
+  private: _x('Private', 'status', 'wp-evo-manager'),
+  trash: _x('Trash', 'status', 'wp-evo-manager'),
+  inherit: _x('Inherit', 'status', 'wp-evo-manager'),
+  active: _x('Active', 'status', 'wp-evo-manager'),
+  inactive: _x('Inactive', 'status', 'wp-evo-manager'),
 };
 
 /** 一覧の絞り込みに出す状態（この順に並べる） */

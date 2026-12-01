@@ -43,7 +43,7 @@ class Custom_Shortcodes {
 
 	public static function register_post_type() {
 		register_post_type( self::POST_TYPE, array(
-			'label'           => 'ショートコード（WP Evo Manager）',
+			'label'           => __( 'Shortcodes (WP Evo Manager)', 'wp-evo-manager' ),
 			'public'          => false,
 			'show_ui'         => false,
 			'show_in_rest'    => false,
@@ -291,12 +291,12 @@ class Custom_Shortcodes {
 		$id   = (int) $req['id'];
 		$post = $id ? get_post( $id ) : null;
 		if ( $id && ( ! $post || self::POST_TYPE !== $post->post_type ) ) {
-			return new \WP_Error( 'wpem_not_found', 'ショートコードが見つかりません。', array( 'status' => 404 ) );
+			return new \WP_Error( 'wpem_not_found', __( 'Shortcode not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
 		}
 
 		$tag = strtolower( trim( (string) ( null !== $req['tag'] ? $req['tag'] : ( $post ? $post->post_title : '' ) ) ) );
 		if ( ! preg_match( self::TAG_RE, $tag ) ) {
-			return new \WP_Error( 'wpem_invalid_tag', '名前は半角の英小文字・数字・ハイフン・アンダースコアで、50 文字までにしてください。', array( 'status' => 400 ) );
+			return new \WP_Error( 'wpem_invalid_tag', __( 'The name must use only lowercase letters, digits, hyphens and underscores, and be at most 50 characters long.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 		}
 		// 自分以外の同名（自作の別定義・他のプラグインやテーマ・WordPress 本体）は使えない
 		$own = $post && $post->post_title === $tag;
@@ -309,7 +309,8 @@ class Custom_Shortcodes {
 				'fields'           => 'ids',
 			) );
 			if ( $dup || shortcode_exists( $tag ) ) {
-				return new \WP_Error( 'wpem_tag_exists', "[{$tag}] は既に使われています。別の名前にしてください。", array( 'status' => 400 ) );
+				/* translators: %s: shortcode name */
+				return new \WP_Error( 'wpem_tag_exists', sprintf( __( '[%s] is already in use. Please choose a different name.', 'wp-evo-manager' ), $tag ), array( 'status' => 400 ) );
 			}
 		}
 
@@ -364,7 +365,7 @@ class Custom_Shortcodes {
 	public static function rest_delete( $req ) {
 		$post = get_post( (int) $req['id'] );
 		if ( ! $post || self::POST_TYPE !== $post->post_type ) {
-			return new \WP_Error( 'wpem_not_found', 'ショートコードが見つかりません。', array( 'status' => 404 ) );
+			return new \WP_Error( 'wpem_not_found', __( 'Shortcode not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
 		}
 		wp_delete_post( $post->ID, true );
 		return rest_ensure_response( array( 'deleted' => true, 'id' => $post->ID ) );

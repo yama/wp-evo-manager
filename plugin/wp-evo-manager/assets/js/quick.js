@@ -13,6 +13,7 @@
   'use strict';
   var cfg = window.wpemQuick;
   if (!cfg) return;
+  var i18n = window.wp.i18n;
 
   var root = null;
   var frame = null;
@@ -43,16 +44,16 @@
     if (root) return;
     state = { dirty: false, saved: null, trashed: false, closeAfterSave: false };
 
-    root = el('div', { class: 'wpem-quick', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'クイック編集' });
+    root = el('div', { class: 'wpem-quick', role: 'dialog', 'aria-modal': 'true', 'aria-label': i18n.__('Quick edit', 'wp-evo-manager') });
     var backdrop = el('div', { class: 'wpem-quick__backdrop' });
     var panel = el('div', { class: 'wpem-quick__panel' });
     var bar = el('div', { class: 'wpem-quick__bar' });
-    var title = el('strong', { class: 'wpem-quick__title' }, 'クイック編集');
+    var title = el('strong', { class: 'wpem-quick__title' }, i18n.__('Quick edit', 'wp-evo-manager'));
     statusEl = el('span', { class: 'wpem-quick__status', role: 'status' });
-    var full = el('a', { class: 'wpem-quick__btn', href: href, title: 'Evo 管理画面（ツリー付き）で開く' }, '管理画面で開く');
-    var saveClose = el('button', { type: 'button', class: 'wpem-quick__btn wpem-quick__btn--primary' }, '保存して閉じる');
-    var close = el('button', { type: 'button', class: 'wpem-quick__btn wpem-quick__close', 'aria-label': '閉じる', title: '閉じる（Esc）' }, '×');
-    frame = el('iframe', { class: 'wpem-quick__frame', src: quickUrl(href), title: 'クイック編集' });
+    var full = el('a', { class: 'wpem-quick__btn', href: href, title: i18n.__('Open in Evo Manager (with the tree)', 'wp-evo-manager') }, i18n.__('Open in the admin screen', 'wp-evo-manager'));
+    var saveClose = el('button', { type: 'button', class: 'wpem-quick__btn wpem-quick__btn--primary' }, i18n.__('Save and close', 'wp-evo-manager'));
+    var close = el('button', { type: 'button', class: 'wpem-quick__btn wpem-quick__close', 'aria-label': i18n.__('Close', 'wp-evo-manager'), title: i18n.__('Close (Esc)', 'wp-evo-manager') }, '×');
+    frame = el('iframe', { class: 'wpem-quick__frame', src: quickUrl(href), title: i18n.__('Quick edit', 'wp-evo-manager') });
 
     bar.appendChild(title);
     bar.appendChild(statusEl);
@@ -74,7 +75,7 @@
     close.addEventListener('click', requestClose);
     saveClose.addEventListener('click', function () {
       state.closeAfterSave = true;
-      setStatus('保存しています…');
+      setStatus(i18n.__('Saving…', 'wp-evo-manager'));
       post({ type: 'save' });
     });
     close.focus();
@@ -89,7 +90,7 @@
   function requestClose() {
     if (!root) return;
     // eslint-disable-next-line no-alert
-    if (state.dirty && !window.confirm('保存されていない変更があります。破棄して閉じますか？')) return;
+    if (state.dirty && !window.confirm(i18n.__('You have unsaved changes. Discard them and close?', 'wp-evo-manager'))) return;
     finish();
   }
 
@@ -116,21 +117,21 @@
     if (!d || d.source !== 'wpem-quick') return;
     if (d.type === 'dirty') {
       state.dirty = !!d.dirty;
-      setStatus(state.dirty ? '● 未保存の変更があります' : state.saved ? '保存しました（閉じるとページに反映されます）' : '');
+      setStatus(state.dirty ? i18n.__('● You have unsaved changes', 'wp-evo-manager') : state.saved ? i18n.__('Saved (the page will be updated when you close this panel)', 'wp-evo-manager') : '');
     } else if (d.type === 'saved') {
       state.saved = { id: d.id, status: d.status, link: d.link };
       // 保存の送信後にさらに入力していた場合（dirty: true）は、未保存のまま。「保存して閉じる」でも閉じない
       state.dirty = !!d.dirty;
       if (state.dirty) {
         state.closeAfterSave = false;
-        setStatus('● 保存しました。保存したあとの変更は、まだ保存されていません');
+        setStatus(i18n.__('● Saved. Changes made after saving have not been saved yet', 'wp-evo-manager'));
         return;
       }
       if (state.closeAfterSave) {
         finish();
         return;
       }
-      setStatus('保存しました（閉じるとページに反映されます）');
+      setStatus(i18n.__('Saved (the page will be updated when you close this panel)', 'wp-evo-manager'));
     } else if (d.type === 'save-failed') {
       state.closeAfterSave = false;
       setStatus('');

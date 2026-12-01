@@ -382,7 +382,7 @@ class Rest_Tree {
 	public static function path( $req ) {
 		$post = get_post( (int) $req['id'] );
 		if ( ! $post ) {
-			return new \WP_Error( 'wpem_not_found', 'コンテンツが見つかりません。', array( 'status' => 404 ) );
+			return new \WP_Error( 'wpem_not_found', __( 'Content not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( array(
 			'id'        => $post->ID,
@@ -406,34 +406,34 @@ class Rest_Tree {
 		$target   = (int) $req['target'];
 		$position = (string) $req['position'];
 		if ( ! $post ) {
-			return new \WP_Error( 'wpem_not_found', 'コンテンツが見つかりません。', array( 'status' => 404 ) );
+			return new \WP_Error( 'wpem_not_found', __( 'Content not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
 		}
 		$target_post = $target ? get_post( $target ) : null;
 		if ( $target && ( ! $target_post || $target_post->post_type !== $post->post_type ) ) {
-			return new \WP_Error( 'wpem_bad_target', '移動先が不正です。', array( 'status' => 400 ) );
+			return new \WP_Error( 'wpem_bad_target', __( 'Invalid destination.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 		}
 		if ( ! $target && 'inside' !== $position ) {
-			return new \WP_Error( 'wpem_bad_target', '移動先が不正です。', array( 'status' => 400 ) );
+			return new \WP_Error( 'wpem_bad_target', __( 'Invalid destination.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 		}
 		if ( $target === $post->ID ) {
-			return new \WP_Error( 'wpem_cycle', '自分自身の位置には移動できません。', array( 'status' => 400 ) );
+			return new \WP_Error( 'wpem_cycle', __( 'An item cannot be moved to its own position.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 		}
 		$parent = 'inside' === $position ? $target : (int) $target_post->post_parent;
 		// 「元に戻す」で、戻し先の基準のページがその後ほかの親へ移っていた場合は、関係のない枝に動かさない
 		if ( null !== $req['expect_parent'] && (int) $req['expect_parent'] !== $parent ) {
-			return new \WP_Error( 'wpem_conflict', 'その後の操作で元の場所が変わったため、元に戻せません。', array( 'status' => 409 ) );
+			return new \WP_Error( 'wpem_conflict', __( 'This cannot be undone because the original location was changed by a later operation.', 'wp-evo-manager' ), array( 'status' => 409 ) );
 		}
 		$obj = get_post_type_object( $post->post_type );
 		if ( ! $obj->hierarchical ) {
-			return new \WP_Error( 'wpem_not_hierarchical', 'この投稿タイプは階層を持ちません。', array( 'status' => 400 ) );
+			return new \WP_Error( 'wpem_not_hierarchical', __( 'This post type is not hierarchical.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 		}
 		if ( $parent ) {
 			$parent_post = get_post( $parent );
 			if ( ! $parent_post || $parent_post->post_type !== $post->post_type ) {
-				return new \WP_Error( 'wpem_bad_parent', '移動先が不正です。', array( 'status' => 400 ) );
+				return new \WP_Error( 'wpem_bad_parent', __( 'Invalid destination.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 			}
 			if ( $parent === $post->ID || in_array( $post->ID, array_map( 'intval', get_post_ancestors( $parent_post ) ), true ) ) {
-				return new \WP_Error( 'wpem_cycle', '自分自身または子孫の下には移動できません。', array( 'status' => 400 ) );
+				return new \WP_Error( 'wpem_cycle', __( 'An item cannot be moved under itself or its descendants.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 			}
 		}
 
@@ -457,7 +457,8 @@ class Rest_Tree {
 				continue;
 			}
 			if ( ! current_user_can( 'edit_post', $id ) ) {
-				return new \WP_Error( 'wpem_forbidden', sprintf( '「%s」を編集する権限がないため並び替えできません。', get_the_title( $id ) ), array( 'status' => 403 ) );
+				/* translators: %s: post title */
+				return new \WP_Error( 'wpem_forbidden', sprintf( __( 'Cannot reorder because you do not have permission to edit “%s”.', 'wp-evo-manager' ), get_the_title( $id ) ), array( 'status' => 403 ) );
 			}
 			$changed[ $id ] = array(
 				'ID'         => $id,
@@ -476,7 +477,7 @@ class Rest_Tree {
 		// query() は失敗すると false を返す（成功時の 0 と区別するため === で判定する）
 		if ( $changed && false === $wpdb->query( 'START TRANSACTION' ) ) {
 			// 何も変更していない
-			return new \WP_Error( 'wpem_move_failed', '並び順を保存できませんでした（データベースの処理を開始できません）。', array( 'status' => 500 ) );
+			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order (the database transaction could not be started).', 'wp-evo-manager' ), array( 'status' => 500 ) );
 		}
 		foreach ( $changed as $id => $data ) {
 			$cols = array( 'menu_order' => (int) $data['menu_order'] );
@@ -485,7 +486,7 @@ class Rest_Tree {
 			}
 			if ( false === $wpdb->update( $wpdb->posts, $cols, array( 'ID' => $id ), array_fill( 0, count( $cols ), '%d' ), array( '%d' ) ) ) {
 				$wpdb->query( 'ROLLBACK' );
-				return new \WP_Error( 'wpem_move_failed', '並び順を保存できませんでした。変更は取り消しました。', array( 'status' => 500 ) );
+				return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order. The changes were rolled back.', 'wp-evo-manager' ), array( 'status' => 500 ) );
 			}
 		}
 		if ( $changed && false === $wpdb->query( 'COMMIT' ) ) {
@@ -494,7 +495,7 @@ class Rest_Tree {
 			foreach ( array_keys( $changed ) as $id ) {
 				clean_post_cache( $id );
 			}
-			return new \WP_Error( 'wpem_move_failed', '並び順を保存できませんでした。変更は取り消しました。', array( 'status' => 500 ) );
+			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order. The changes were rolled back.', 'wp-evo-manager' ), array( 'status' => 500 ) );
 		}
 		// phpcs:enable
 		foreach ( array_keys( $changed ) as $id ) {
@@ -563,7 +564,8 @@ class Rest_Tree {
 	 */
 	public static function duplicate( $req ) {
 		$src = get_post( (int) $req['id'] );
-		$new = self::copy_post( $src, (int) $src->post_parent, $src->post_title . '（コピー）', (int) $src->menu_order + 1 );
+		/* translators: %s: title of the original post */
+		$new = self::copy_post( $src, (int) $src->post_parent, sprintf( __( '%s (copy)', 'wp-evo-manager' ), $src->post_title ), (int) $src->menu_order + 1 );
 		if ( is_wp_error( $new ) ) {
 			return $new;
 		}
@@ -678,7 +680,7 @@ class Rest_Tree {
 	public static function untrash( $req ) {
 		$post = get_post( (int) $req['id'] );
 		if ( ! $post || 'trash' !== $post->post_status ) {
-			return new \WP_Error( 'wpem_not_trashed', 'ゴミ箱にありません。', array( 'status' => 400 ) );
+			return new \WP_Error( 'wpem_not_trashed', __( 'This item is not in the trash.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 		}
 		// WordPress 5.6 以降は既定で下書きに戻るため、ゴミ箱に入れる前の状態へ戻す。
 		$restore_previous = function ( $new_status, $post_id, $previous_status ) {
@@ -688,7 +690,7 @@ class Rest_Tree {
 		$r = wp_untrash_post( $post->ID );
 		remove_filter( 'wp_untrash_post_status', $restore_previous, 10 );
 		if ( ! $r ) {
-			return new \WP_Error( 'wpem_untrash_failed', '復元に失敗しました。', array( 'status' => 500 ) );
+			return new \WP_Error( 'wpem_untrash_failed', __( 'Failed to restore.', 'wp-evo-manager' ), array( 'status' => 500 ) );
 		}
 		return rest_ensure_response( array( 'node' => self::node( get_post( $post->ID ) ) ) );
 	}

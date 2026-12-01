@@ -6,6 +6,7 @@ import { loadElements, groupByProvider, FILTER_THRESHOLD } from '../lib/elements
 import { Modal, Tabs, Spinner, Icon } from './ui';
 
 const { useState, useEffect } = window.wp.element;
+const { __ } = window.wp.i18n;
 
 export default function ElementPicker({ onPick, onClose }) {
   const [data, setData] = useState(null);
@@ -35,16 +36,16 @@ export default function ElementPicker({ onPick, onClose }) {
   );
 
   return (
-    <Modal title="部品を挿入" onClose={onClose} width="min(720px, 96vw)">
+    <Modal title={__('Insert element', 'wp-evo-manager')} onClose={onClose} width="min(720px, 96vw)">
       {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
       {!data && !error && <Spinner />}
       {data && (
         <>
           <Tabs
             tabs={[
-              { id: 'shortcodes', label: 'ショートコード', badge: data.shortcodes.length || undefined },
-              { id: 'patterns', label: 'パターン', badge: data.patterns.length || undefined },
-              { id: 'forms', label: 'フォーム', badge: data.forms.length || undefined },
+              { id: 'shortcodes', label: __('Shortcodes', 'wp-evo-manager'), badge: data.shortcodes.length || undefined },
+              { id: 'patterns', label: __('Patterns', 'wp-evo-manager'), badge: data.patterns.length || undefined },
+              { id: 'forms', label: __('Forms', 'wp-evo-manager'), badge: data.forms.length || undefined },
             ]}
             active={tab}
             onChange={(id) => {
@@ -56,16 +57,16 @@ export default function ElementPicker({ onPick, onClose }) {
             {data[tab].length > FILTER_THRESHOLD && (
             <div className="wpem-picker__search">
               <Icon name="search" />
-              <input className="wpem-input" type="search" placeholder="絞り込み" value={q} onChange={(e) => setQ(e.target.value)} aria-label="絞り込み" />
+              <input className="wpem-input" type="search" placeholder={__('Filter', 'wp-evo-manager')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={__('Filter', 'wp-evo-manager')} />
             </div>
             )}
             <div className="wpem-picker__list">
-              {tab === 'forms' && (data.forms.length ? data.forms.filter((f) => match(f.title)).map((f) => item(`f${f.id}`, f.title, f.provider, f.code)) : <p className="wpem-muted">フォームはありません。</p>)}
+              {tab === 'forms' && (data.forms.length ? data.forms.filter((f) => match(f.title)).map((f) => item(`f${f.id}`, f.title, f.provider, f.code)) : <p className="wpem-muted">{__('There are no forms.', 'wp-evo-manager')}</p>)}
               {tab === 'patterns' &&
                 (data.patterns.length ? (
-                  data.patterns.filter((p) => match(p.title, p.preview)).map((p) => item(`p${p.id}`, p.title || '(無題)', p.synced ? '同期パターン（参照で挿入）' : '非同期パターン（中身を挿入）', p.code))
+                  data.patterns.filter((p) => match(p.title, p.preview)).map((p) => item(`p${p.id}`, p.title || __('(no title)', 'wp-evo-manager'), p.synced ? __('Synced pattern (inserted as a reference)', 'wp-evo-manager') : __('Unsynced pattern (its content is inserted)', 'wp-evo-manager'), p.code))
                 ) : (
-                  <p className="wpem-muted">パターンはありません。</p>
+                  <p className="wpem-muted">{__('There are no patterns.', 'wp-evo-manager')}</p>
                 ))}
               {tab === 'shortcodes' &&
                 groupByProvider(data.shortcodes.filter((s) => match(s.tag, s.provider.name))).map((g) => (
@@ -75,7 +76,7 @@ export default function ElementPicker({ onPick, onClose }) {
                   </div>
                 ))}
             </div>
-            <p className="wpem-muted wpem-picker__note">ショートコードの引数（属性）は、提供しているプラグインの説明を参照して追記してください。</p>
+            <p className="wpem-muted wpem-picker__note">{__('For shortcode arguments (attributes), refer to the documentation of the plugin that provides the shortcode and add them yourself.', 'wp-evo-manager')}</p>
           </div>
         </>
       )}

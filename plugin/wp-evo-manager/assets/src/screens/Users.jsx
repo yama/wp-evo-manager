@@ -7,6 +7,10 @@ import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
+const { __, _n, sprintf } = window.wp.i18n;
+
+/* translators: used between list items, there is a space after the comma */
+const LIST_SEP = __(', ', 'wp-evo-manager');
 
 export function roleLabel(slug) {
   return (boot.roles && boot.roles[slug]) || slug;
@@ -32,30 +36,32 @@ export default function Users({ query = {} }) {
   if (!caps.list_users) {
     return (
       <div className="wpem-screen">
-        <ScreenHeader title="ユーザー" icon="admin-users" />
-        <div className="wpem-notice wpem-notice--warning">ユーザー一覧を表示する権限がありません。</div>
+        <ScreenHeader title={__('Users', 'wp-evo-manager')} icon="admin-users" />
+        <div className="wpem-notice wpem-notice--warning">{__('You do not have permission to list users.', 'wp-evo-manager')}</div>
         <p>
-          <a href={href(`user/${boot.user.id}`)}>自分のプロフィールを編集する</a>
+          <a href={href(`user/${boot.user.id}`)}>{__('Edit your profile', 'wp-evo-manager')}</a>
         </p>
       </div>
     );
   }
 
-  const roleOptions = [{ value: '', label: 'すべての権限グループ' }, ...Object.keys(boot.roles || {}).map((k) => ({ value: k, label: boot.roles[k] }))];
+  const roleOptions = [{ value: '', label: __('All roles', 'wp-evo-manager') }, ...Object.keys(boot.roles || {}).map((k) => ({ value: k, label: boot.roles[k] }))];
+  /* translators: %d: number of users */
+  const sub = data ? sprintf(_n('%d user', '%d users', data.total, 'wp-evo-manager'), data.total) : '';
 
   return (
     <div className="wpem-screen">
-      <ScreenHeader title="ユーザー" icon="admin-users" sub={data ? `${data.total} 人` : ''}>
+      <ScreenHeader title={__('Users', 'wp-evo-manager')} icon="admin-users" sub={sub}>
         {caps.create_users && (
           <Button variant="primary" icon="plus-alt2" onClick={() => app.navigate(href('user/new'))}>
-            新規ユーザー
+            {__('New user', 'wp-evo-manager')}
           </Button>
         )}
       </ScreenHeader>
 
       <div className="wpem-toolbar">
-        <Select value={role} onChange={(v) => { setRole(v); setPage(1); }} options={roleOptions} aria-label="権限グループで絞り込み" />
-        <input type="search" className="wpem-input" placeholder="ユーザー名・メールアドレスで検索" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="ユーザーを検索" />
+        <Select value={role} onChange={(v) => { setRole(v); setPage(1); }} options={roleOptions} aria-label={__('Filter by role', 'wp-evo-manager')} />
+        <input type="search" className="wpem-input" placeholder={__('Search by username or email', 'wp-evo-manager')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={__('Search users', 'wp-evo-manager')} />
       </div>
 
       <div className="wpem-panel">
@@ -64,16 +70,16 @@ export default function Users({ query = {} }) {
         ) : !data ? (
           <Spinner />
         ) : data.items.length === 0 ? (
-          <EmptyState icon="admin-users">該当するユーザーはいません。</EmptyState>
+          <EmptyState icon="admin-users">{__('No users found.', 'wp-evo-manager')}</EmptyState>
         ) : (
           <table className="wpem-table">
             <thead>
               <tr>
-                <th>ユーザー名</th>
-                <th className="wpem-hide-sm">名前</th>
-                <th className="wpem-hide-sm">メールアドレス</th>
-                <th>権限グループ</th>
-                <th className="wpem-hide-sm">登録日</th>
+                <th>{__('Username', 'wp-evo-manager')}</th>
+                <th className="wpem-hide-sm">{__('Name', 'wp-evo-manager')}</th>
+                <th className="wpem-hide-sm">{__('Email address', 'wp-evo-manager')}</th>
+                <th>{__('Role', 'wp-evo-manager')}</th>
+                <th className="wpem-hide-sm">{__('Registered', 'wp-evo-manager')}</th>
               </tr>
             </thead>
             <tbody>
@@ -86,11 +92,11 @@ export default function Users({ query = {} }) {
                         <a href={href(`user/${u.id}`)}>
                           <strong>{u.username}</strong>
                         </a>
-                        {u.id === boot.user.id && <span className="wpem-muted">（あなた）</span>}
+                        {u.id === boot.user.id && <span className="wpem-muted">{__('(you)', 'wp-evo-manager')}</span>}
                         <div className="wpem-row-actions">
-                          <a href={href(`user/${u.id}`)}>編集</a>
+                          <a href={href(`user/${u.id}`)}>{__('Edit', 'wp-evo-manager')}</a>
                           <a href={u.link} target="_blank" rel="noreferrer">
-                            投稿者ページ
+                            {__('Author page', 'wp-evo-manager')}
                           </a>
                         </div>
                       </div>
@@ -100,7 +106,7 @@ export default function Users({ query = {} }) {
                   <td className="wpem-hide-sm">
                     <a href={`mailto:${u.email}`}>{u.email}</a>
                   </td>
-                  <td>{(u.roles || []).map(roleLabel).join('、') || <span className="wpem-muted">なし</span>}</td>
+                  <td>{(u.roles || []).map(roleLabel).join(LIST_SEP) || <span className="wpem-muted">{__('None', 'wp-evo-manager')}</span>}</td>
                   <td className="wpem-hide-sm">{formatDate(u.registered_date, false)}</td>
                 </tr>
               ))}
@@ -111,7 +117,7 @@ export default function Users({ query = {} }) {
       {data && <Pagination page={page} pages={data.pages} total={data.total} onChange={setPage} />}
       {data && list.loading && (
         <p className="wpem-muted">
-          <Icon name="update" /> 更新中…
+          <Icon name="update" /> {__('Updating…', 'wp-evo-manager')}
         </p>
       )}
     </div>

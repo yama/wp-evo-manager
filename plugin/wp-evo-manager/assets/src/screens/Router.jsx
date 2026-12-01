@@ -31,6 +31,7 @@ import Welcome from './Welcome';
 import Elements from './Elements';
 
 const { useEffect } = window.wp.element;
+const { __ } = window.wp.i18n;
 
 export default function Router({ route }) {
   const app = useApp();
@@ -74,6 +75,6 @@ export default function Router({ route }) {
     case 'classic':
       return <Classic key={query.url} url={query.url} title={query.title} />;
     default:
-      return <EmptyState icon="warning">画面が見つかりません。</EmptyState>;
+      return <EmptyState icon="warning">{__('Screen not found.', 'wp-evo-manager')}</EmptyState>;
   }
 }

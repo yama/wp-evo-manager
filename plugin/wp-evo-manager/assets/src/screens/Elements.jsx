@@ -11,7 +11,11 @@ import { loadElements, groupByProvider, copyText, FILTER_THRESHOLD } from '../li
 import { Button, Icon, ScreenHeader, Tabs, Spinner, EmptyState, StatusBadge, Modal, Field, TextInput } from '../components/ui';
 import { HtmlEditor } from '../components/ContentEditor';
 
-const { useState, useEffect, useRef, Fragment } = window.wp.element;
+const { useState, useEffect, useRef, Fragment, createInterpolateElement } = window.wp.element;
+const { __, _x, sprintf } = window.wp.i18n;
+
+/** 名前が未入力のときに、挿入例などへ出す仮の名前 */
+const placeholderName = () => _x('name', 'shortcode name placeholder', 'wp-evo-manager');
 
 const canEditShortcodes = () => !!(boot.user && boot.user.caps && boot.user.caps.edit_theme_options);
 
@@ -25,10 +29,10 @@ function sampleCode(tag, template) {
     else if (!(n in attrs)) attrs[n] = def || '';
     return m;
   });
-  const code = `[${tag || '名前'}${Object.entries(attrs)
+  const code = `[${tag || placeholderName()}${Object.entries(attrs)
     .map(([k, v]) => ` ${k}="${v.replace(/"/g, '&quot;')}"`)
     .join('')}]`;
-  return enclose ? `${code}…[/${tag || '名前'}]` : code;
+  return enclose ? `${code}…[/${tag || placeholderName()}]` : code;
 }
 
 /** 自作のショートコードの作成・編集（HTML の断片。PHP は実行しない） */
@@ -47,7 +51,8 @@ function ShortcodeEditor({ item, onClose, onSaved }) {
     setError('');
     try {
       const saved = await api({ path: item ? `/wpem/v1/shortcodes/${item.id}` : '/wpem/v1/shortcodes', method: 'POST', data: { tag: tag.trim(), description, template: latest } });
-      app.toast(`[${saved.tag}] を保存しました。`, 'success');
+      /* translators: %s: shortcode tag */
+      app.toast(sprintf(__('[%s] was saved.', 'wp-evo-manager'), saved.tag), 'success');
       onSaved(saved);
     } catch (e) {
       setError(errorMessage(e));
@@ -58,45 +63,49 @@ function ShortcodeEditor({ item, onClose, onSaved }) {
 
   return (
     <Modal
-      title={item ? `ショートコードの編集 — [${item.tag}]` : 'ショートコードを作成'}
+      title={
+        item
+          ? /* translators: %s: shortcode tag */
+            sprintf(__('Edit shortcode — [%s]', 'wp-evo-manager'), item.tag)
+          : __('Create shortcode', 'wp-evo-manager')
+      }
       onClose={onClose}
       width="min(880px, 96vw)"
       footer={
         <>
-          <Button onClick={onClose}>キャンセル</Button>
+          <Button onClick={onClose}>{__('Cancel', 'wp-evo-manager')}</Button>
           <Button variant="primary" icon="saved" onClick={save} busy={busy}>
-            保存
+            {__('Save', 'wp-evo-manager')}
           </Button>
         </>
       }
     >
       <div className="wpem-shortcode-editor">
         {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
-        <Field label="名前" htmlFor="wpem-sc-tag" help="半角の英小文字・数字・ハイフン・アンダースコア。既にあるショートコードと同じ名前は使えません。">
+        <Field label={__('Name', 'wp-evo-manager')} htmlFor="wpem-sc-tag" help={__('Lowercase letters, digits, hyphens, and underscores. You cannot use the name of an existing shortcode.', 'wp-evo-manager')}>
           <div className="wpem-shortcode-editor__tag">
             <span aria-hidden="true">[</span>
             <TextInput id="wpem-sc-tag" value={tag} onChange={(v) => setTag(v.toLowerCase())} placeholder="cta_button" maxLength={50} />
             <span aria-hidden="true">]</span>
           </div>
         </Field>
-        <Field label="説明" htmlFor="wpem-sc-desc">
-          <TextInput id="wpem-sc-desc" value={description} onChange={setDescription} placeholder="例: お問い合わせへのボタン" />
+        <Field label={__('Description', 'wp-evo-manager')} htmlFor="wpem-sc-desc">
+          <TextInput id="wpem-sc-desc" value={description} onChange={setDescription} placeholder={__('e.g. A button linking to the contact page', 'wp-evo-manager')} />
         </Field>
         <Field
-          label="中身（HTML）"
-          help={
-            <>
-              <code>{'{属性名}'}</code> の位置に属性の値が入ります。<code>{'{属性名|既定値}'}</code> で省略したときの値、<code>{'{content}'}</code> で [名前]…[/名前] で囲んだ中身を入れられます。PHP などのコードは実行されません。
-            </>
-          }
+          label={__('Content (HTML)', 'wp-evo-manager')}
+          help={createInterpolateElement(
+            __('<code>{attribute}</code> is replaced with the value of the attribute. Use <code>{attribute|default}</code> to set the value used when it is omitted, and <code>{content}</code> to insert the content enclosed in [name]…[/name]. PHP and other code is not executed.', 'wp-evo-manager'),
+            { code: <code /> }
+          )}
         >
           <HtmlEditor id="wpem-sc-template" initial={template} onChange={setTemplate} apiRef={editorApi} height={240} />
         </Field>
-        <Field label="使い方">
+        <Field label={__('How to use', 'wp-evo-manager')}>
           <code className="wpem-elements__code">{sampleCode(tag.trim(), template)}</code>
         </Field>
         <div className="wpem-notice wpem-notice--warning">
-          このプラグインを停止・削除すると、本文中の [{tag.trim() || '名前'}] は展開されず、そのまま表示されます。
+          {sprintf(/* translators: %s: shortcode tag */ __('If this plugin is deactivated or deleted, [%s] in your content will not be expanded and will be displayed as is.', 'wp-evo-manager'), tag.trim() || placeholderName())}
         </div>
       </div>
     </Modal>
@@ -104,9 +113,24 @@ function ShortcodeEditor({ item, onClose, onSaved }) {
 }
 
 const TABS = [
-  { id: 'shortcodes', label: 'ショートコード', icon: 'shortcode', modx: 'スニペット' },
-  { id: 'patterns', label: 'パターン', icon: 'block-default', modx: 'チャンク' },
-  { id: 'forms', label: 'フォーム', icon: 'feedback', modx: 'スニペットの呼び出し' },
+  {
+    id: 'shortcodes',
+    label: __('Shortcodes', 'wp-evo-manager'),
+    icon: 'shortcode',
+    hint: __('These are similar to MODX “snippets” and “chunks”. Use “Create shortcode” to make an HTML fragment that accepts attributes. You can insert them at the cursor position from “Insert element” in the content editor.', 'wp-evo-manager'),
+  },
+  {
+    id: 'patterns',
+    label: __('Patterns', 'wp-evo-manager'),
+    icon: 'block-default',
+    hint: __('These are similar to MODX “chunks”. You can insert them at the cursor position from “Insert element” in the content editor.', 'wp-evo-manager'),
+  },
+  {
+    id: 'forms',
+    label: __('Forms', 'wp-evo-manager'),
+    icon: 'feedback',
+    hint: __('These are similar to MODX “snippet calls”. You can insert them at the cursor position from “Insert element” in the content editor.', 'wp-evo-manager'),
+  },
 ];
 
 /** 使用箇所（クリックで開く） */
@@ -119,19 +143,19 @@ function Usage({ kind, keyName }) {
       .catch((e) => setError(errorMessage(e)));
   }, [kind, keyName]);
   if (error) return <div className="wpem-notice wpem-notice--error">{error}</div>;
-  if (!data) return <span className="wpem-muted">検索中…</span>;
-  if (!data.items.length) return <span className="wpem-muted">使用しているコンテンツはありません。</span>;
+  if (!data) return <span className="wpem-muted">{__('Searching…', 'wp-evo-manager')}</span>;
+  if (!data.items.length) return <span className="wpem-muted">{__('No content uses this.', 'wp-evo-manager')}</span>;
   return (
     <ul className="wpem-usage">
       {data.items.map((n) => (
         <li key={n.id}>
           <a className={`wpem-title-link is-${n.status}`} href={href(`resource/${n.id}`)}>
-            {n.title || '(無題)'}
+            {n.title || __('(no title)', 'wp-evo-manager')}
           </a>{' '}
           <span className="wpem-muted">({n.id})</span> <StatusBadge status={n.status} />
         </li>
       ))}
-      {data.more && <li className="wpem-muted">ほかにもあります（最新の 50 件まで表示）</li>}
+      {data.more && <li className="wpem-muted">{__('There are more (only the latest 50 are shown).', 'wp-evo-manager')}</li>}
     </ul>
   );
 }
@@ -142,9 +166,9 @@ function CopyButton({ text }) {
     <Button
       variant="ghost"
       icon="clipboard"
-      onClick={async () => app.toast((await copyText(text)) ? 'コピーしました。' : 'コピーできませんでした。', 'info')}
+      onClick={async () => app.toast((await copyText(text)) ? __('Copied.', 'wp-evo-manager') : __('Could not copy.', 'wp-evo-manager'), 'info')}
     >
-      コピー
+      {__('Copy', 'wp-evo-manager')}
     </Button>
   );
 }
@@ -177,15 +201,17 @@ export default function Elements({ tab: initialTab }) {
   };
   const deleteShortcode = async (s) => {
     const ok = await app.confirm({
-      title: 'ショートコードを削除',
-      message: `[${s.tag}] を削除しますか？ 本文で使っている箇所は展開されず、[${s.tag}] がそのまま表示されるようになります。先に「使用箇所」を確認してください。`,
-      okLabel: '削除',
+      title: __('Delete shortcode', 'wp-evo-manager'),
+      /* translators: %1$s: shortcode tag (used twice) */
+      message: sprintf(__('Delete [%1$s]? Where it is used in content, it will no longer be expanded and [%1$s] will be displayed as is. Check “Where used” first.', 'wp-evo-manager'), s.tag),
+      okLabel: __('Delete', 'wp-evo-manager'),
       danger: true,
     });
     if (!ok) return;
     try {
       await api({ path: `/wpem/v1/shortcodes/${s.custom}`, method: 'DELETE' });
-      app.toast(`[${s.tag}] を削除しました。`, 'success');
+      /* translators: %s: shortcode tag */
+      app.toast(sprintf(__('[%s] was deleted.', 'wp-evo-manager'), s.tag), 'success');
       reload();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
@@ -198,21 +224,21 @@ export default function Elements({ tab: initialTab }) {
 
   return (
     <div className="wpem-screen wpem-elements">
-      <ScreenHeader title="部品" icon="screenoptions" sub="ショートコード・パターン・フォーム（MODX のエレメントにあたります）">
+      <ScreenHeader title={__('Elements', 'wp-evo-manager')} icon="screenoptions" sub={__('Shortcodes, patterns, and forms (the MODX equivalent of elements)', 'wp-evo-manager')}>
         {tab === 'shortcodes' && canEditShortcodes() && (
           <Button variant="primary" icon="plus-alt2" onClick={() => setEditing('new')}>
-            ショートコードを作成
+            {__('Create shortcode', 'wp-evo-manager')}
           </Button>
         )}
         {tab === 'patterns' && (
           <>
-            <a className="wpem-btn wpem-btn--primary" href={classicHref(`${app.boot.site.admin}post-new.php?post_type=wp_block`, 'パターンを作成')}>
+            <a className="wpem-btn wpem-btn--primary" href={classicHref(`${app.boot.site.admin}post-new.php?post_type=wp_block`, __('Create pattern', 'wp-evo-manager'))}>
               <Icon name="plus-alt2" />
-              <span>パターンを作成</span>
+              <span>{__('Create pattern', 'wp-evo-manager')}</span>
             </a>
-            <a className="wpem-btn wpem-btn--default" href={classicHref(`${app.boot.site.admin}edit.php?post_type=wp_block`, 'パターン')}>
+            <a className="wpem-btn wpem-btn--default" href={classicHref(`${app.boot.site.admin}edit.php?post_type=wp_block`, __('Patterns', 'wp-evo-manager'))}>
               <Icon name="wordpress" />
-              <span>パターンの管理（標準画面）</span>
+              <span>{__('Manage patterns (standard screen)', 'wp-evo-manager')}</span>
             </a>
           </>
         )}
@@ -237,14 +263,9 @@ export default function Elements({ tab: initialTab }) {
       />
       <div className="wpem-panel wpem-panel--flush">
         <div className="wpem-elements__head">
-          <span className="wpem-muted">
-            {tab === 'shortcodes'
-              ? 'MODX の「スニペット」「チャンク」に近いものです。「ショートコードを作成」で、属性を差し込める HTML の断片を作れます。'
-              : `MODX の「${current.modx}」に近いものです。`}
-            本文エディタの「部品を挿入」から、カーソル位置に差し込めます。
-          </span>
+          <span className="wpem-muted">{current.hint}</span>
           {data && data[tab].length > FILTER_THRESHOLD && (
-            <input type="search" className="wpem-input wpem-elements__filter" placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="絞り込み" />
+            <input type="search" className="wpem-input wpem-elements__filter" placeholder={__('Filter', 'wp-evo-manager')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={__('Filter', 'wp-evo-manager')} />
           )}
         </div>
         {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
@@ -267,20 +288,20 @@ export default function Elements({ tab: initialTab }) {
                         <td>
                           <code className="wpem-elements__code">{s.code}</code>
                         </td>
-                        <td className="wpem-muted">{s.custom ? s.description || '（説明なし）' : g.provider.type === 'core' ? 'WordPress 標準' : g.provider.name}</td>
+                        <td className="wpem-muted">{s.custom ? s.description || __('(no description)', 'wp-evo-manager') : g.provider.type === 'core' ? __('WordPress built-in', 'wp-evo-manager') : g.provider.name}</td>
                         <td className="wpem-col-actions">
                           {s.custom && canEditShortcodes() && (
                             <>
                               <Button variant="ghost" icon="edit" onClick={() => editShortcode(s.custom)}>
-                                編集
+                                {__('Edit', 'wp-evo-manager')}
                               </Button>
                               <Button variant="danger-ghost" icon="trash" onClick={() => deleteShortcode(s)}>
-                                削除
+                                {__('Delete', 'wp-evo-manager')}
                               </Button>
                             </>
                           )}
                           <Button variant="ghost" icon="search" onClick={() => setOpen(open === s.tag ? null : s.tag)}>
-                            使用箇所
+                            {__('Where used', 'wp-evo-manager')}
                           </Button>
                           <CopyButton text={s.code} />
                         </td>
@@ -303,15 +324,15 @@ export default function Elements({ tab: initialTab }) {
         {data && tab === 'patterns' &&
           (data.patterns.length === 0 ? (
             <EmptyState icon="block-default">
-              パターンはまだありません。ブロックエディターで作成した「パターン」（旧: 再利用ブロック）がここに表示されます。
+              {__('There are no patterns yet. “Patterns” (formerly reusable blocks) created in the block editor are listed here.', 'wp-evo-manager')}
             </EmptyState>
           ) : (
             <table className="wpem-table">
               <thead>
                 <tr>
-                  <th>パターン</th>
-                  <th>種類</th>
-                  <th>更新</th>
+                  <th>{__('Pattern', 'wp-evo-manager')}</th>
+                  <th>{__('Type', 'wp-evo-manager')}</th>
+                  <th>{__('Updated', 'wp-evo-manager')}</th>
                   <th />
                 </tr>
               </thead>
@@ -322,20 +343,20 @@ export default function Elements({ tab: initialTab }) {
                     <Fragment key={p.id}>
                       <tr>
                         <td>
-                          <strong>{p.title || '(無題)'}</strong> <span className="wpem-muted">({p.id})</span>
+                          <strong>{p.title || __('(no title)', 'wp-evo-manager')}</strong> <span className="wpem-muted">({p.id})</span>
                           <div className="wpem-muted wpem-elements__preview">{p.preview}</div>
                         </td>
-                        <td>{p.synced ? <span className="wpem-badge wpem-badge--info" title="1 か所直すと、使っているすべてのページに反映されます">同期（チャンク相当）</span> : <span className="wpem-badge">非同期（ひな形）</span>}</td>
+                        <td>{p.synced ? <span className="wpem-badge wpem-badge--info" title={__('Editing it in one place updates every page that uses it', 'wp-evo-manager')}>{__('Synced (like a chunk)', 'wp-evo-manager')}</span> : <span className="wpem-badge">{__('Not synced (template)', 'wp-evo-manager')}</span>}</td>
                         <td className="wpem-muted wpem-nowrap">{formatDate(p.modified)}</td>
                         <td className="wpem-col-actions">
                           {p.synced && (
                             <Button variant="ghost" icon="search" onClick={() => setOpen(open === `p${p.id}` ? null : `p${p.id}`)}>
-                              使用箇所
+                              {__('Where used', 'wp-evo-manager')}
                             </Button>
                           )}
                           <a className="wpem-btn wpem-btn--ghost" href={classicHref(p.edit_url, p.title)}>
                             <Icon name="edit" />
-                            <span>編集</span>
+                            <span>{__('Edit', 'wp-evo-manager')}</span>
                           </a>
                           <CopyButton text={p.code} />
                         </td>
@@ -355,7 +376,7 @@ export default function Elements({ tab: initialTab }) {
 
         {data && tab === 'forms' &&
           (data.forms.length === 0 ? (
-            <EmptyState icon="feedback">フォームはありません（Contact Form 7 のフォームがここに表示されます）。</EmptyState>
+            <EmptyState icon="feedback">{__('There are no forms (Contact Form 7 forms are listed here).', 'wp-evo-manager')}</EmptyState>
           ) : (
             <table className="wpem-table">
               <tbody>
@@ -372,11 +393,11 @@ export default function Elements({ tab: initialTab }) {
                         </td>
                         <td className="wpem-col-actions">
                           <Button variant="ghost" icon="search" onClick={() => setOpen(open === `f${f.id}` ? null : `f${f.id}`)}>
-                            使用箇所
+                            {__('Where used', 'wp-evo-manager')}
                           </Button>
                           <a className="wpem-btn wpem-btn--ghost" href={classicHref(f.edit_url, f.title)}>
                             <Icon name="edit" />
-                            <span>編集</span>
+                            <span>{__('Edit', 'wp-evo-manager')}</span>
                           </a>
                           <CopyButton text={f.code} />
                         </td>

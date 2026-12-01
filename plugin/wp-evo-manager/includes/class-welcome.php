@@ -65,14 +65,59 @@ class Welcome {
 		$dismiss = wp_nonce_url( add_query_arg( 'wpem_dismiss_notice', '1' ), 'wpem_dismiss_notice' );
 		?>
 <div class="notice notice-info">
-	<p><strong>WP Evo Manager を有効化しました。</strong>管理画面が MODX 風の画面（Evo 管理画面）に切り替わります。公開サイトの表示や他のプラグインには影響しません。</p>
-	<p>表示や操作に問題が起きたときは、次の方法で WordPress 標準の管理画面に戻せます。</p>
+	<p>
+	<?php
+	printf(
+		/* translators: 1: opening strong tag, 2: closing strong tag */
+		esc_html__( '%1$sWP Evo Manager has been activated.%2$s The admin screen switches to a MODX-style screen (Evo Manager). The public site and other plugins are not affected.', 'wp-evo-manager' ),
+		'<strong>',
+		'</strong>'
+	);
+	?>
+	</p>
+	<p><?php esc_html_e( 'If you run into display or operation problems, you can return to the standard WordPress admin screen in the following ways.', 'wp-evo-manager' ); ?></p>
 	<ol>
-		<li>表示がおかしいとき: <a href="<?php echo esc_url( Mode::switch_url( 'classic' ) ); ?>"><code><?php echo esc_html( admin_url( '?wpem=classic' ) ); ?></code></a> を開く（そのユーザーの表示が標準の管理画面に戻ります）</li>
-		<li>管理画面に入れないとき: FTP やファイルマネージャーで <code>wp-content/plugins/<?php echo esc_html( dirname( plugin_basename( WPEM_FILE ) ) ); ?></code> のフォルダー名を変更するか削除する（WordPress がプラグインを無効として扱い、標準の管理画面に戻ります）</li>
-		<li>サイト全体で止めたいとき: <code>wp-config.php</code> に <code>define( 'WPEM_DISABLE', true );</code> を追加する</li>
+		<li>
+		<?php
+		printf(
+			/* translators: %s: link showing the URL that switches to the standard admin screen */
+			esc_html__( 'If the display looks wrong: open %s (that user\'s view returns to the standard admin screen)', 'wp-evo-manager' ),
+			'<a href="' . esc_url( Mode::switch_url( 'classic' ) ) . '"><code>' . esc_html( admin_url( '?wpem=classic' ) ) . '</code></a>'
+		);
+		?>
+		</li>
+		<li>
+		<?php
+		printf(
+			/* translators: %s: plugin folder path */
+			esc_html__( 'If you cannot get into the admin screen: rename or delete the %s folder using FTP or a file manager (WordPress treats the plugin as deactivated and returns to the standard admin screen)', 'wp-evo-manager' ),
+			'<code>wp-content/plugins/' . esc_html( dirname( plugin_basename( WPEM_FILE ) ) ) . '</code>'
+		);
+		?>
+		</li>
+		<li>
+		<?php
+		printf(
+			/* translators: 1: file name (wp-config.php), 2: PHP code to add */
+			esc_html__( 'If you want to turn it off for the whole site: add %2$s to %1$s', 'wp-evo-manager' ),
+			'<code>wp-config.php</code>',
+			'<code>define( \'WPEM_DISABLE\', true );</code>'
+		);
+		?>
+		</li>
 	</ol>
-	<p>この URL とフォルダー名を控えておいてください。<a href="<?php echo esc_url( Mode::manager_url() ); ?>">Evo 管理画面を開く</a> ／ <a href="<?php echo esc_url( $dismiss ); ?>">この通知を閉じる</a></p>
+	<p>
+	<?php
+	printf(
+		/* translators: 1: opening link tag (open Evo Manager), 2: closing link tag, 3: opening link tag (dismiss), 4: closing link tag */
+		esc_html__( 'Please keep a note of this URL and folder name. %1$sOpen Evo Manager%2$s | %3$sDismiss this notice%4$s', 'wp-evo-manager' ),
+		'<a href="' . esc_url( Mode::manager_url() ) . '">',
+		'</a>',
+		'<a href="' . esc_url( $dismiss ) . '">',
+		'</a>'
+	);
+	?>
+	</p>
 </div>
 		<?php
 	}

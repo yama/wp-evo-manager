@@ -84,7 +84,25 @@ npm run lint:php   # PHP 構文チェック（Docker）
 npx playwright install chromium   # 初回のみ
 npm run test:e2e   # E2E テスト（./bin/setup.sh 済みの環境に対して実行）
 ./bin/wp eval-file /dev-scripts/cleanup-e2e.php   # テストが途中で失敗して残った一時データを削除
+./bin/i18n.sh      # 翻訳ファイルを作り直す（下記）
 ```
+
+### 翻訳
+
+画面の文字列は英語で書き、日本語は翻訳（`plugin/wp-evo-manager/languages/wp-evo-manager-ja.po`）として持ちます。WordPress の言語（サイトまたはユーザーの言語）が日本語なら、これまでどおり日本語で表示されます。
+
+- PHP は `__( 'Text', 'wp-evo-manager' )`、画面の JS は `const { __, _n, _x, sprintf } = window.wp.i18n;` を使い、どの呼び出しにもテキストドメイン `'wp-evo-manager'` を書きます（文字列の抽出が読み取るため）。
+- 文の一部だけを訳して組み立てない。差し込む値は `sprintf` と `%s`（複数なら `%1$s`）、文中のタグは `createInterpolateElement` を使います。
+- 値を差し込む文字列には、直前に `/* translators: %s: 投稿のタイトル */` のような説明を書きます（JSX の `{/* */}` の形は抽出に拾われないため、呼び出しの直前に書く）。
+
+文字列を足したり変えたりしたら:
+
+```sh
+npm run build
+./bin/i18n.sh      # .pot を作り直し、.po を更新し、.mo と JS 用の .json を作る
+```
+
+`.po` に未翻訳（`msgstr ""`）で追加された項目に日本語を書き、もう一度 `./bin/i18n.sh` を実行します。画面の JS は 1 つのファイルにビルドするため、JS 用の翻訳はビルド後の `assets/build/app.js` 向けに出力します。
 
 E2E テストは、ツリー（表示・状態・D&D・循環の拒否・右クリック操作・検索・自動の折りたたみ）、編集（HTML の無加工保存・エディタ切替・親の選択・公開設定と分類・保存後の動作・未保存の確認）、操作の流れ（公開ボタン・元に戻す・一覧の並べ替えとページ送り）、標準画面との共存（振り替え・切替と復帰・iframe・入れ子防止）、権限（編集者・投稿者・寄稿者）、部品と自作のショートコード（展開とエスケープ）、リビジョン、クイック編集、デザイン（固定見出し・フォーカス・スマホ幅）、はじめに画面と起動の見張り、各管理画面の表示と代表操作を確認します。
 
@@ -97,13 +115,13 @@ E2E テストは、ツリー（表示・状態・D&D・循環の拒否・右ク�
 ./bin/wp plugin check wp-evo-manager
 ```
 
-エラーはありません。残っている警告は、プラグイン名・スラッグの「WP」（公式ディレクトリでは使えないため、公開前に改名が必要）、配布物の CREDITS.md、件数を絞って使っている `post__not_in` / `exclude` です。
+エラーはありません。残っている警告は、プラグイン名・スラッグの「WP」（公式ディレクトリでは使えないため、公開前に改名が必要）、配布物の CREDITS.md、件数を絞って使っている `post__not_in` / `exclude`、同梱の翻訳を読み込む `load_plugin_textdomain()` です。
 
 ### ディレクトリ構成
 
 ```
 compose.yml                    WordPress + MySQL + WP-CLI
-bin/                           setup.sh / reset.sh / wp
+bin/                           setup.sh / reset.sh / wp / i18n.sh
 dev/                           開発用 mu-plugin（サンプル CPT）、開発用テーマ、サンプルデータ
 plugin/wp-evo-manager/         プラグイン本体（このディレクトリを wp-content/plugins に配置）
   wp-evo-manager.php           エントリーポイント
@@ -119,6 +137,7 @@ plugin/wp-evo-manager/         プラグイン本体（このディレクトリ�
   assets/src/                  画面（React / wp.element、JSX）。lib/ に共通処理（API・画面幅・クイック編集の連携など）
   assets/js/quick.js           公開ページ側のクイック編集（ビルド不要の JS）
   assets/css/                  スタイル
+  languages/                   翻訳（.pot・日本語の .po / .mo / JS 用の .json）
 tests/e2e/                     Playwright による E2E テスト
 tests/compat/                  他プラグインとの互換性チェック（手動実行）
 docs/                          設計・計画

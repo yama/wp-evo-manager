@@ -19,6 +19,7 @@ import { AppBoundary, ScreenBoundary } from './components/ErrorBoundary';
 
 const { render, createRoot } = window.wp.element;
 const { useState, useEffect, useRef, useCallback, useMemo } = window.wp.element;
+const { __ } = window.wp.i18n;
 
 const TREE_WIDTH_KEY = 'wpem.treeWidth';
 // PC 幅でツリー欄を隠しているか（以前の wpem.treeCollapsed はスマホ幅で意味が逆だったため、別のキーにする）
@@ -89,7 +90,7 @@ function App() {
   const confirmLeave = useCallback(() => {
     if (!dirtyRef.current) return true;
     // eslint-disable-next-line no-alert
-    if (!window.confirm('保存されていない変更があります。破棄して移動しますか？')) return false;
+    if (!window.confirm(__('You have unsaved changes. Discard them and leave?', 'wp-evo-manager'))) return false;
     dirtyRef.current = false;
     return true;
   }, []);
@@ -242,7 +243,7 @@ function App() {
         {!isQuick && (
           <>
             <TopMenu onToggleTree={toggleTree} treeShown={treeShown} />
-            <aside className="wpem-tree-pane" aria-label="コンテンツツリー">
+            <aside className="wpem-tree-pane" aria-label={__('Content tree', 'wp-evo-manager')}>
               <Tree />
             </aside>
             {/* スマホ幅でツリーを開いているときの背景（タップで閉じる。PC 幅では表示しない） */}
@@ -252,15 +253,15 @@ function App() {
               className="wpem-resizer"
               role="separator"
               aria-orientation="vertical"
-              aria-label="ツリーの幅を変更"
-              title="ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
+              aria-label={__('Resize the tree', 'wp-evo-manager')}
+              title={__('Drag to resize, double-click to restore the width, click to collapse', 'wp-evo-manager')}
               onMouseDown={onResizeStart}
               onDoubleClick={() => {
                 setTreeWidth(DEFAULT_TREE_WIDTH);
                 storageSet(TREE_WIDTH_KEY, String(DEFAULT_TREE_WIDTH));
               }}
             >
-              <button type="button" className="wpem-resizer__toggle" onClick={toggleTree} aria-label={treeHidden ? 'ツリーを表示' : 'ツリーを隠す'}>
+              <button type="button" className="wpem-resizer__toggle" onClick={toggleTree} aria-label={treeHidden ? __('Show tree', 'wp-evo-manager') : __('Hide tree', 'wp-evo-manager')}>
                 <span className={`dashicons dashicons-arrow-${treeHidden ? 'right' : 'left'}-alt2`} />
               </button>
             </div>

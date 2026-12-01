@@ -6,7 +6,8 @@ import { api, boot, errorMessage, decodeEntities } from '../lib/api';
 import { useApp, href } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Tabs, StatusBadge, EmptyState, Spinner } from '../components/ui';
 
-const { useState, useEffect, useMemo } = window.wp.element;
+const { useState, useEffect, useMemo, createInterpolateElement } = window.wp.element;
+const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const SELF_PREFIX = 'wp-evo-manager/';
 
@@ -58,9 +59,10 @@ export default function Plugins() {
     // 無効化は公開サイトの機能（フォーム・SEO など）も止めるため、確認してから行う
     if (status === 'inactive') {
       const ok = await app.confirm({
-        title: 'プラグインを無効化',
-        message: `「${decodeEntities(p.name)}」を無効化します。このプラグインの機能は公開サイトでも止まります（設定は残ります）。`,
-        okLabel: '無効化する',
+        title: __('Deactivate plugin', 'wp-evo-manager'),
+        /* translators: %s: plugin name */
+        message: sprintf(__('“%s” will be deactivated. Its features will also stop working on the public site (its settings are kept).', 'wp-evo-manager'), decodeEntities(p.name)),
+        okLabel: _x('Deactivate', 'confirm button', 'wp-evo-manager'),
         danger: true,
       });
       if (!ok) return;
@@ -68,7 +70,12 @@ export default function Plugins() {
     setBusyId(p.plugin);
     try {
       await api({ path: pluginPath(p.plugin), method: 'PUT', data: { status } });
-      app.toast(`「${decodeEntities(p.name)}」を${status === 'active' ? '有効化' : '無効化'}しました。`, 'success');
+      const name = decodeEntities(p.name);
+      const done =
+        status === 'active'
+          ? sprintf(/* translators: %s: plugin name */ __('“%s” was activated.', 'wp-evo-manager'), name)
+          : sprintf(/* translators: %s: plugin name */ __('“%s” was deactivated.', 'wp-evo-manager'), name);
+      app.toast(done, 'success');
       await load();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
@@ -79,16 +86,17 @@ export default function Plugins() {
 
   const remove = async (p) => {
     const ok = await app.confirm({
-      title: 'プラグインを削除',
-      message: `「${decodeEntities(p.name)}」のファイルをサーバーから削除します。プラグインによっては設定やデータも削除されます。この操作は取り消せません。`,
-      okLabel: '削除',
+      title: __('Delete plugin', 'wp-evo-manager'),
+      /* translators: %s: plugin name */
+      message: sprintf(__('The files of “%s” will be deleted from the server. Depending on the plugin, its settings and data may also be deleted. This action cannot be undone.', 'wp-evo-manager'), decodeEntities(p.name)),
+      okLabel: __('Delete', 'wp-evo-manager'),
       danger: true,
     });
     if (!ok) return;
     setBusyId(p.plugin);
     try {
       await api({ path: pluginPath(p.plugin), method: 'DELETE' });
-      app.toast('プラグインを削除しました。', 'success');
+      app.toast(__('Plugin deleted.', 'wp-evo-manager'), 'success');
       await load();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
@@ -103,7 +111,8 @@ export default function Plugins() {
     setInstalling(true);
     try {
       const r = await api({ path: '/wp/v2/plugins', method: 'POST', data: { slug: s, status: 'inactive' } });
-      app.toast(`「${decodeEntities(r.name)}」をインストールしました（無効の状態です）。`, 'success');
+      /* translators: %s: plugin name */
+      app.toast(sprintf(__('“%s” was installed (it is currently inactive).', 'wp-evo-manager'), decodeEntities(r.name)), 'success');
       setSlug('');
       await load();
     } catch (e) {
@@ -116,42 +125,45 @@ export default function Plugins() {
   if (!caps.activate_plugins) {
     return (
       <div className="wpem-screen">
-        <ScreenHeader title="プラグイン" icon="admin-plugins" />
-        <div className="wpem-notice wpem-notice--warning">プラグインを管理する権限がありません。</div>
+        <ScreenHeader title={__('Plugins', 'wp-evo-manager')} icon="admin-plugins" />
+        <div className="wpem-notice wpem-notice--warning">{__('You do not have permission to manage plugins.', 'wp-evo-manager')}</div>
       </div>
     );
   }
 
+  /* translators: %d: number of active plugins */
+  const sub = plugins ? sprintf(_n('%d active', '%d active', counts.active, 'wp-evo-manager'), counts.active) : '';
+
   return (
     <div className="wpem-screen">
-      <ScreenHeader title="プラグイン" icon="admin-plugins" sub={plugins ? `${counts.active} 件が有効` : ''}>
+      <ScreenHeader title={__('Plugins', 'wp-evo-manager')} icon="admin-plugins" sub={sub}>
       </ScreenHeader>
 
       {caps.install_plugins && (
         <div className="wpem-toolbar wpem-plugin-install">
           <label htmlFor="wpem-plugin-slug" className="wpem-muted">
-            WordPress.org からインストール
+            {__('Install from WordPress.org', 'wp-evo-manager')}
           </label>
           <input
             id="wpem-plugin-slug"
             type="text"
             className="wpem-input"
-            placeholder="スラッグ（例: classic-editor）"
+            placeholder={__('Slug (e.g. classic-editor)', 'wp-evo-manager')}
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && install()}
           />
           <Button icon="download" busy={installing} disabled={!slug.trim()} onClick={install}>
-            インストール
+            {__('Install', 'wp-evo-manager')}
           </Button>
         </div>
       )}
 
       <Tabs
         tabs={[
-          { id: 'all', label: 'すべて', badge: counts.all },
-          { id: 'active', label: '有効', badge: counts.active },
-          { id: 'inactive', label: '無効', badge: counts.inactive },
+          { id: 'all', label: __('All', 'wp-evo-manager'), badge: counts.all },
+          { id: 'active', label: __('Active', 'wp-evo-manager'), badge: counts.active },
+          { id: 'inactive', label: __('Inactive', 'wp-evo-manager'), badge: counts.inactive },
         ]}
         active={filter}
         onChange={setFilter}
@@ -163,15 +175,15 @@ export default function Plugins() {
         {!plugins ? (
           <Spinner />
         ) : visible.length === 0 ? (
-          <EmptyState icon="admin-plugins">該当するプラグインはありません。</EmptyState>
+          <EmptyState icon="admin-plugins">{__('No plugins found.', 'wp-evo-manager')}</EmptyState>
         ) : (
           <table className="wpem-table wpem-plugins-table">
             <thead>
               <tr>
-                <th>プラグイン</th>
-                <th className="wpem-hide-sm">説明</th>
-                <th>状態</th>
-                <th>操作</th>
+                <th>{__('Plugin', 'wp-evo-manager')}</th>
+                <th className="wpem-hide-sm">{__('Description', 'wp-evo-manager')}</th>
+                <th>{__('Status', 'wp-evo-manager')}</th>
+                <th>{__('Actions', 'wp-evo-manager')}</th>
               </tr>
             </thead>
             <tbody>
@@ -184,7 +196,7 @@ export default function Plugins() {
                     <td className="wpem-plugin-name">
                       <strong>{decodeEntities(p.name)}</strong>
                       <div className="wpem-muted">
-                        バージョン {p.version}
+                        {sprintf(/* translators: %s: plugin version */ __('Version %s', 'wp-evo-manager'), p.version)}
                         {p.author ? ` ｜ ${stripTags(p.author)}` : ''}
                       </div>
                     </td>
@@ -195,24 +207,24 @@ export default function Plugins() {
                     <td className="wpem-plugin-actions">
                       {isSelf ? (
                         <span className="wpem-muted">
-                          利用を終了する場合は <a href={href('settings/manager')}>Evo 管理画面の設定</a> から
+                          {createInterpolateElement(__('To stop using this plugin, go to <a>Evo Manager settings</a>.', 'wp-evo-manager'), { a: <a href={href('settings/manager')} /> })}
                         </span>
                       ) : p.status === 'network-active' ? (
-                        <span className="wpem-muted">ネットワークで有効</span>
+                        <span className="wpem-muted">{__('Network active', 'wp-evo-manager')}</span>
                       ) : (
                         <>
                           {active ? (
                             <Button icon="dismiss" busy={busy} onClick={() => setStatus(p, 'inactive')}>
-                              無効化
+                              {__('Deactivate', 'wp-evo-manager')}
                             </Button>
                           ) : (
                             <Button variant="primary" icon="yes" busy={busy} onClick={() => setStatus(p, 'active')}>
-                              有効化
+                              {__('Activate', 'wp-evo-manager')}
                             </Button>
                           )}
                           {!active && caps.delete_plugins && (
                             <Button variant="danger" icon="trash" busy={busy} onClick={() => remove(p)}>
-                              削除
+                              {__('Delete', 'wp-evo-manager')}
                             </Button>
                           )}
                         </>

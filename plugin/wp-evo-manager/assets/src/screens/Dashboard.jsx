@@ -5,7 +5,8 @@ import { api, boot, errorMessage, formatDate, STATUS_LABELS } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { Icon, ScreenHeader, Spinner, StatusBadge } from '../components/ui';
 
-const { useState, useEffect, useRef } = window.wp.element;
+const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
+const { __, _n, sprintf } = window.wp.i18n;
 
 function ResourceTable({ items, empty, dateField = 'modified', showAuthor = true }) {
   if (!items.length) return <p className="wpem-muted">{empty}</p>;
@@ -18,7 +19,7 @@ function ResourceTable({ items, empty, dateField = 'modified', showAuthor = true
             <tr key={n.id}>
               <td>
                 <a className={`wpem-title-link is-${n.status}`} href={href(`resource/${n.id}`)}>
-                  <Icon name={t ? t.icon : 'media-default'} /> {n.title || '(無題)'}
+                  <Icon name={t ? t.icon : 'media-default'} /> {n.title || __('(no title)', 'wp-evo-manager')}
                 </a>
                 <span className="wpem-muted"> ({n.id})</span>
               </td>
@@ -53,18 +54,26 @@ export default function Dashboard({ focus }) {
 
   const caps = boot.user.caps;
   const shortcuts = [
-    ...(boot.postTypes || []).filter((t) => t.caps.create).slice(0, 3).map((t) => ({ label: `${t.singular || t.label}を作成`, icon: t.icon, href: href(`new/${t.name}`) })),
-    caps.upload_files && { label: 'メディア', icon: 'admin-media', href: href('media') },
-    caps.list_users && { label: 'ユーザー', icon: 'admin-users', href: href('users') },
-    caps.activate_plugins && { label: 'プラグイン', icon: 'admin-plugins', href: href('plugins') },
-    caps.switch_themes && { label: 'テーマ', icon: 'admin-appearance', href: href('themes') },
-    caps.manage_options && { label: '設定', icon: 'admin-settings', href: href('settings/general') },
-    { label: 'サイトを表示', icon: 'external', url: boot.site.home },
+    ...(boot.postTypes || [])
+      .filter((t) => t.caps.create)
+      .slice(0, 3)
+      .map((t) => ({
+        /* translators: %s: post type name (singular) */
+        label: sprintf(__('Create %s', 'wp-evo-manager'), t.singular || t.label),
+        icon: t.icon,
+        href: href(`new/${t.name}`),
+      })),
+    caps.upload_files && { label: __('Media', 'wp-evo-manager'), icon: 'admin-media', href: href('media') },
+    caps.list_users && { label: __('Users', 'wp-evo-manager'), icon: 'admin-users', href: href('users') },
+    caps.activate_plugins && { label: __('Plugins', 'wp-evo-manager'), icon: 'admin-plugins', href: href('plugins') },
+    caps.switch_themes && { label: __('Themes', 'wp-evo-manager'), icon: 'admin-appearance', href: href('themes') },
+    caps.manage_options && { label: __('Settings', 'wp-evo-manager'), icon: 'admin-settings', href: href('settings/general') },
+    { label: __('View site', 'wp-evo-manager'), icon: 'external', url: boot.site.home },
   ].filter(Boolean);
 
   return (
     <div className="wpem-screen wpem-dashboard">
-      <ScreenHeader title="ホーム" icon="admin-home" sub={boot.site.name} />
+      <ScreenHeader title={__('Home', 'wp-evo-manager')} icon="admin-home" sub={boot.site.name} />
       <div className="wpem-shortcuts">
         {shortcuts.map((s) =>
           s.url ? (
@@ -86,25 +95,25 @@ export default function Dashboard({ focus }) {
         <div className="wpem-dash-grid">
           <section className="wpem-panel wpem-dash-wide">
             <h2 className="wpem-panel__title">
-              <Icon name="backup" /> 最近編集したコンテンツ
+              <Icon name="backup" /> {__('Recently edited content', 'wp-evo-manager')}
             </h2>
-            <ResourceTable items={data.recent} empty="まだありません。" />
+            <ResourceTable items={data.recent} empty={__('Nothing yet.', 'wp-evo-manager')} />
           </section>
           <section className="wpem-panel" ref={scheduleRef}>
             <h2 className="wpem-panel__title">
-              <Icon name="clock" /> サイトスケジュール（予約公開）
+              <Icon name="clock" /> {__('Site schedule (scheduled publishing)', 'wp-evo-manager')}
             </h2>
-            <ResourceTable items={data.scheduled} empty="予約されたコンテンツはありません。" dateField="date" showAuthor={false} />
+            <ResourceTable items={data.scheduled} empty={__('There is no scheduled content.', 'wp-evo-manager')} dateField="date" showAuthor={false} />
           </section>
           <section className="wpem-panel">
             <h2 className="wpem-panel__title">
-              <Icon name="edit" /> あなたの下書き・レビュー待ち
+              <Icon name="edit" /> {__('Your drafts & pending reviews', 'wp-evo-manager')}
             </h2>
-            <ResourceTable items={data.drafts} empty="下書きはありません。" showAuthor={false} />
+            <ResourceTable items={data.drafts} empty={__('There are no drafts.', 'wp-evo-manager')} showAuthor={false} />
           </section>
           <section className="wpem-panel">
             <h2 className="wpem-panel__title">
-              <Icon name="chart-bar" /> コンテンツ
+              <Icon name="chart-bar" /> {__('Content', 'wp-evo-manager')}
             </h2>
             <table className="wpem-table wpem-table--compact">
               <thead>
@@ -132,30 +141,35 @@ export default function Dashboard({ focus }) {
             </table>
             {data.comments.moderated > 0 && (
               <p>
-                <a href={classicHref(`${boot.site.admin}edit-comments.php?comment_status=moderated`, 'コメント')}>承認待ちのコメントが {data.comments.moderated} 件あります</a>
+                <a href={classicHref(`${boot.site.admin}edit-comments.php?comment_status=moderated`, __('Comments', 'wp-evo-manager'))}>
+                  {sprintf(/* translators: %d: number of comments */ _n('%d comment is awaiting moderation', '%d comments are awaiting moderation', data.comments.moderated, 'wp-evo-manager'), data.comments.moderated)}
+                </a>
               </p>
             )}
           </section>
           <section className="wpem-panel">
             <h2 className="wpem-panel__title">
-              <Icon name="info-outline" /> システム情報
+              <Icon name="info-outline" /> {__('System information', 'wp-evo-manager')}
             </h2>
             <dl className="wpem-dl">
               <dt>WordPress</dt>
               <dd>{data.system.wp}</dd>
               <dt>PHP</dt>
               <dd>{data.system.php}</dd>
-              <dt>テーマ</dt>
+              <dt>{__('Theme', 'wp-evo-manager')}</dt>
               <dd>{data.system.theme}</dd>
-              <dt>有効なプラグイン</dt>
-              <dd>{data.system.plugins} 件</dd>
-              <dt>検索エンジン</dt>
-              <dd>{data.system.public ? 'インデックスを許可' : <span className="wpem-text-warning">インデックスしないよう要求中</span>}</dd>
+              <dt>{__('Active plugins', 'wp-evo-manager')}</dt>
+              <dd>{sprintf(/* translators: %d: number of plugins */ _n('%d item', '%d items', data.system.plugins, 'wp-evo-manager'), data.system.plugins)}</dd>
+              <dt>{__('Search engines', 'wp-evo-manager')}</dt>
+              <dd>{data.system.public ? __('Indexing allowed', 'wp-evo-manager') : <span className="wpem-text-warning">{__('Asking search engines not to index', 'wp-evo-manager')}</span>}</dd>
               <dt>Evo Manager</dt>
               <dd>{boot.version}</dd>
             </dl>
             <p className="wpem-muted">
-              不具合時は <a href={boot.urls.classic}>標準の管理画面に切り替え</a> できます（URL: <code>/wp-admin/?wpem=classic</code>）。
+              {createInterpolateElement(
+                __('If something goes wrong, you can <a>switch to the standard admin</a> (URL: <code>/wp-admin/?wpem=classic</code>).', 'wp-evo-manager'),
+                { a: <a href={boot.urls.classic} />, code: <code /> }
+              )}
             </p>
           </section>
         </div>

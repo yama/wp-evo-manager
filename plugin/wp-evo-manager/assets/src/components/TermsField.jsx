@@ -7,6 +7,7 @@ import { useApp } from '../lib/app-context';
 import { Field, Button, Icon } from './ui';
 
 const { useState, useEffect, useRef } = window.wp.element;
+const { __, _x, sprintf } = window.wp.i18n;
 
 async function fetchAllTerms(tax) {
   const all = [];
@@ -69,7 +70,8 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
       return;
     }
     if (!tax.caps.edit && !tax.caps.manage) {
-      app.toast(`${tax.label}を追加する権限がありません。`, 'error');
+      /* translators: %s: taxonomy name */
+      app.toast(sprintf(__('You do not have permission to add %s.', 'wp-evo-manager'), tax.label), 'error');
       return;
     }
     setBusy(true);
@@ -90,7 +92,7 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
   if (!terms) {
     return (
       <Field label={tax.label}>
-        <span className="wpem-muted">読み込み中…</span>
+        <span className="wpem-muted">{__('Loading…', 'wp-evo-manager')}</span>
       </Field>
     );
   }
@@ -99,7 +101,7 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
     return (
       <Field label={tax.label}>
         <div className="wpem-term-checklist">
-          {terms.length === 0 && <span className="wpem-muted">まだありません</span>}
+          {terms.length === 0 && <span className="wpem-muted">{__('None yet', 'wp-evo-manager')}</span>}
           {sortTermsAsTree(terms).map((t) => (
             <label key={t.id} className="wpem-check" style={{ paddingLeft: `${t.depth * 18}px` }}>
               <input type="checkbox" checked={value.includes(t.id)} onChange={(e) => onChange(e.target.checked ? [...value, t.id] : value.filter((x) => x !== t.id))} />
@@ -111,7 +113,10 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
           <input
             className="wpem-input"
             value={input}
-            placeholder={`新しい${tax.singular || tax.label}`}
+            placeholder={
+              /* translators: %s: taxonomy name */
+              sprintf(_x('New %s', 'taxonomy term', 'wp-evo-manager'), tax.singular || tax.label)
+            }
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -121,7 +126,7 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
             }}
           />
           <Button icon="plus-alt2" onClick={() => addTerm(input)} busy={busy}>
-            追加
+            {__('Add', 'wp-evo-manager')}
           </Button>
         </div>
       </Field>
@@ -129,14 +134,18 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
   }
 
   const selected = value.map((id) => terms.find((t) => t.id === id)).filter(Boolean);
+  /* translators: %s: term name */
+  const removeLabel = (name) => sprintf(__('Remove %s', 'wp-evo-manager'), name);
+  /* translators: %s: taxonomy name */
+  const inputPlaceholder = sprintf(__('Enter %s', 'wp-evo-manager'), tax.singular || tax.label);
   const suggestions = input.trim() ? terms.filter((t) => t.name.includes(input.trim()) && !value.includes(t.id)).slice(0, 8) : [];
   return (
-    <Field label={tax.label} help="Enter またはカンマで追加します。">
+    <Field label={tax.label} help={__('Press Enter or type a comma to add.', 'wp-evo-manager')}>
       <div className="wpem-tags">
         {selected.map((t) => (
           <span key={t.id} className="wpem-tag">
             {t.name}
-            <button type="button" aria-label={`${t.name} を外す`} onClick={() => onChange(value.filter((x) => x !== t.id))}>
+            <button type="button" aria-label={removeLabel(t.name)} onClick={() => onChange(value.filter((x) => x !== t.id))}>
               <Icon name="no-alt" />
             </button>
           </span>
@@ -145,7 +154,7 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
           className="wpem-tags__input"
           value={input}
           disabled={busy}
-          placeholder={selected.length ? '' : `${tax.singular || tax.label}を入力`}
+          placeholder={selected.length ? '' : inputPlaceholder}
           onChange={(e) => {
             const v = e.target.value;
             if (v.endsWith(',') || v.endsWith('、')) addTerm(v.slice(0, -1));
