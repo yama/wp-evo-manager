@@ -277,4 +277,77 @@ test.describe('ツリーの複数選択と一括操作', () => {
     await label(page, b.id).click();
     await expect(page).toHaveURL(new RegExp(`#/resource/${b.id}`));
   });
+
+  test('未保存の変更がある編集中のページを一括で下書き・移動しても、その後の保存で打ち消さない', async ({ page }) => {
+    const { q, kids } = await setup(page, ['A', 'B']);
+    const [a, b] = kids;
+    // A を編集画面で開き、タイトルを変える（未保存）
+    await label(page, a.id).click();
+    await expect(page).toHaveURL(new RegExp(`#/resource/${a.id}`));
+    await expect(page.locator('#wpem-title')).toHaveValue(a.title.raw);
+    await page.locator('#wpem-title').fill('一括操作の前に変えたタイトル');
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+
+    // 一括で下書きへ: 入力は残り、編集画面の状態だけが下書きに変わる（保存のボタンが「下書き保存」になる）
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await label(page, b.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '下書きへ').click();
+    await expect(toast(page, '2 件を下書きにしました')).toBeVisible();
+    await expect(page.locator('#wpem-title')).toHaveValue('一括操作の前に変えたタイトル');
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toBeVisible();
+
+    // 一括で Q の下へ移動: 編集画面の親も Q に変わる
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '移動').click();
+    await label(page, q.id).click();
+    await expect(toast(page, '1 件を移動しました')).toBeVisible();
+    await expect(page.getByText(`${q.title.raw} (${q.id})`).first()).toBeVisible();
+    await expect(page.locator('#wpem-title')).toHaveValue('一括操作の前に変えたタイトル');
+
+    // 保存しても、一括操作の結果（下書き・Q の下）はそのまま。変えたタイトルは保存される
+    await page.keyboard.press('Control+s');
+    await expect(toast(page, '保存しました').first()).toBeVisible();
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    const saved = await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit&_fields=status,parent,title` });
+    expect([saved.status, saved.parent, saved.title.raw]).toEqual(['draft', q.id, '一括操作の前に変えたタイトル']);
+  });
+
+  test('移動先を選んでいる間はほかの一括操作を押せず、選択から外れたものは移さない。選択がなくなれば移動先の選択もやめる', async ({ page }) => {
+    const { p, q, kids } = await setup(page, ['A', 'B']);
+    const [a, b] = kids;
+    const trashFromMenu = async (id) => {
+      await label(page, id).click({ button: 'right' });
+      await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱へ移動' }).click();
+      await page.locator('.wpem-modal .wpem-btn--danger').click();
+      await expect(label(page, id)).toHaveCount(0);
+    };
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await label(page, b.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '移動').click();
+    await expect(page.locator('.wpem-tree-pick')).toContainText('移動先を選択');
+    // 移動先を選んでいる間は、公開・下書き・ゴミ箱を押せない
+    for (const text of ['公開', '下書きへ', 'ゴミ箱へ']) await expect(bulkButton(page, text)).toBeDisabled();
+
+    // 選んでいる間に、右クリックメニューで A をゴミ箱へ移す（選択から外れる）。そのあと移動先を選ぶと、B だけが移る
+    await trashFromMenu(a.id);
+    await expect(count(page)).toHaveText('1 件を選択中');
+    await expect(page.locator('.wpem-tree-pick')).toBeVisible();
+    await label(page, q.id).click();
+    await expect(toast(page, '1 件を移動しました')).toBeVisible();
+    expect(await parentOf(page, b.id)).toBe(q.id);
+    expect(await parentOf(page, a.id)).toBe(p.id);
+    await expect(page.locator('.wpem-tree-pick')).toHaveCount(0);
+
+    // 選んでいたものがすべてなくなると、移動先の選択もやめる。次のクリックは、移動ではなくそのページを開く
+    await label(page, b.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, '移動').click();
+    await expect(page.locator('.wpem-tree-pick')).toBeVisible();
+    await trashFromMenu(b.id);
+    await expect(page.locator('.wpem-tree-pick')).toHaveCount(0);
+    await expect(bar(page)).toHaveCount(0);
+    await label(page, p.id).click();
+    await expect(page).toHaveURL(new RegExp(`#/resource/${p.id}`));
+    expect(await parentOf(page, b.id)).toBe(q.id);
+  });
 });

@@ -123,6 +123,9 @@ export default function Tree() {
   const selectedId = app.current && app.current.id;
   const currentRef = useRef(app.current);
   currentRef.current = app.current;
+  // いまの「値を選ぶモード」（一括操作の完了後など、古い描画の関数からも最新の状態を見るため）
+  const pickRef = useRef(app.pick);
+  pickRef.current = app.pick;
 
   /**
    * 子の読み込み。サーバーは一度に返す量を絞っている（class-rest-tree.php の children）。
@@ -327,24 +330,35 @@ export default function Tree() {
   // ---- 複数選択と一括操作 ----
   const selType = sel.size ? sel.values().next().value.type : null;
 
-  /** 選択をやめる（選択モードも終える） */
+  /** 一括移動の移動先を選んでいる途中なら、それをやめる（編集画面の「ツリーから選択」など、ほかの選択はやめない） */
+  const cancelBulkPick = () => {
+    if (pickRef.current && pickRef.current.bulk) app.cancelPick();
+  };
+
+  /**
+   * 選択をやめる（選択モードも終える）。移動先を選んでいる途中なら、それもやめる
+   * （選択だけが消えて移動先の選択が残ると、次のクリックで、もう選んでいないものを移動してしまう）
+   */
   const resetSelection = () => {
     setSel(new Map());
     setSelMode(false);
     anchorRef.current = null;
+    cancelBulkPick();
   };
-
-  /** 利用者の操作での解除: 移動先を選んでいる途中なら、それもやめる */
-  const clearSelection = () => {
-    resetSelection();
-    if (app.pick && app.pick.bulk) app.cancelPick();
-  };
+  const clearSelection = resetSelection;
 
   // Esc: 移動先を選んでいる途中ならそれをやめ、そうでなければ選択を解除する
   useEscapeLayer(() => {
     if (app.pick && app.pick.bulk) app.cancelPick();
     else clearSelection();
   }, sel.size > 0 || selMode);
+
+  // 選択がなくなったら（右クリックメニューでゴミ箱へ移した・再読み込みでなくなったなど）、移動先の選択もやめる
+  const selRef = useRef(sel);
+  selRef.current = sel;
+  useEffect(() => {
+    if (!sel.size) cancelBulkPick();
+  }, [sel]);
 
   // 再読み込みでツリーからなくなったもの・ゴミ箱へ移ったものは選択から外し、残りは新しい内容（状態など）に差し替える
   useEffect(() => {
@@ -443,13 +457,20 @@ export default function Tree() {
     });
   };
 
-  /** 編集画面で開いているコンテンツが含まれていれば、読み込み直す（古い状態のまま保存されないように）。未保存の変更があるときは残す */
+  /**
+   * 編集画面で開いているコンテンツが含まれていれば、読み込み直す（古い状態のまま保存されないように）。
+   * 未保存の変更があるときは入力を残し、一括操作で変わる項目（状態・親・並び順）だけを編集画面に取り込んでもらう
+   * （編集画面の保存はこれらの項目も送るので、古い値のままだと、保存したときに一括操作を黙って打ち消してしまう）
+   */
   const reloadEditing = (items, { force = false } = {}) => {
     const cur = currentRef.current;
-    if (cur && items.some((i) => i.id === cur.id) && (force || !app.isDirty())) app.navigate(href(`resource/${cur.id}`), { force: true });
+    if (!cur || !items.some((i) => i.id === cur.id)) return;
+    if (force || !app.isDirty()) app.navigate(href(`resource/${cur.id}`), { force: true });
+    else app.treeBus.emit({ kind: 'sync-editing', id: cur.id });
   };
 
   const bulkStatus = async (status) => {
+    cancelBulkPick();
     setBulkBusy(true);
     const n = await setStatusManyWithUndo(app, selectedItems(), status, { onChanged: reloadEditing });
     setBulkBusy(false);
@@ -458,6 +479,7 @@ export default function Tree() {
 
   const bulkTrash = async () => {
     const t = types.find((x) => x.name === selType) || {};
+    cancelBulkPick();
     setBulkBusy(true);
     // 確認の文で、編集中の未保存の変更が破棄されることを伝えている（trashManyWithUndo）ので、読み込み直してよい
     const n = await trashManyWithUndo(app, topMost(selectedItems()), {
@@ -493,9 +515,12 @@ export default function Tree() {
           }
           p = nodes.has(p) ? nodes.get(p).parent : 0;
         }
+        // 移動先を選んでいる間に選択から外れたもの（右クリックメニューでゴミ箱へ移したものなど）は移さない
+        const targets = items.filter((i) => selRef.current.has(i.id));
+        if (!targets.length) return true;
         (async () => {
           setBulkBusy(true);
-          const n = await moveManyWithUndo(app, items, dest, {
+          const n = await moveManyWithUndo(app, targets, dest, {
             onMoved: (moved) => {
               // 移動先を開いて、移したものが見えるようにする
               if (dest.id) {
@@ -893,6 +918,8 @@ export default function Tree() {
   // 一括操作の帯: 選択中の種類と、押せない状態（何も選んでいない・処理中）
   const bulkType = selType ? types.find((t) => t.name === selType) : null;
   const bulkOff = !bulkType || bulkBusy;
+  // 移動先を選んでいる間は、ほかの一括操作を押せない（「キャンセル」か Esc でやめてから）
+  const bulkPicking = !!(app.pick && app.pick.bulk);
 
   /* translators: %s: post type name */
   const newLabel = pageType ? sprintf(__('Create new %s', 'wp-evo-manager'), pageType.singular || pageType.label) : '';
@@ -941,17 +968,17 @@ export default function Tree() {
           </div>
           <div className="wpem-tree-bulk__actions">
             {(!bulkType || bulkType.caps.publish) && (
-              <button type="button" className="wpem-tree-bulk__btn" disabled={bulkOff} onClick={() => bulkStatus('publish')}>
+              <button type="button" className="wpem-tree-bulk__btn" disabled={bulkOff || bulkPicking} onClick={() => bulkStatus('publish')}>
                 <Icon name="visibility" />
                 <span>{_x('Publish', 'bulk action', 'wp-evo-manager')}</span>
               </button>
             )}
-            <button type="button" className="wpem-tree-bulk__btn" disabled={bulkOff} onClick={() => bulkStatus('draft')}>
+            <button type="button" className="wpem-tree-bulk__btn" disabled={bulkOff || bulkPicking} onClick={() => bulkStatus('draft')}>
               <Icon name="hidden" />
               <span>{__('Move to draft', 'wp-evo-manager')}</span>
             </button>
             {(!bulkType || bulkType.caps.delete) && (
-              <button type="button" className="wpem-tree-bulk__btn is-danger" disabled={bulkOff} onClick={bulkTrash}>
+              <button type="button" className="wpem-tree-bulk__btn is-danger" disabled={bulkOff || bulkPicking} onClick={bulkTrash}>
                 <Icon name="trash" />
                 <span>{_x('Move to trash', 'bulk action', 'wp-evo-manager')}</span>
               </button>
