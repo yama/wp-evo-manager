@@ -154,6 +154,20 @@ test.describe('自作のショートコード（HTML の断片）', () => {
     }
   });
 
+  test('属性の中の {content} は文字列としてエスケープし、属性の外に出られない', async ({ page }) => {
+    await openManager(page);
+    const tag = tagName();
+    const sc = await rest(page, { path: '/wpem/v1/shortcodes', method: 'POST', data: { tag, template: '<span class="e2e-sc" title="{content}">x</span>' } });
+    shortcodes.push(sc.id);
+    // 属性の中には HTML として差し込まず、タグを除いた文字列にする（以前はタグのまま入っていた）
+    const p = await createPage(page, unique('HTML'), { content: `[${tag}]<b>太字</b>の説明[/${tag}]` });
+    created.push(p.id);
+    await page.goto(p.link);
+    const el = page.locator('span.e2e-sc');
+    await expect(el).toHaveCount(1);
+    expect(await el.getAttribute('title')).toBe('太字の説明');
+  });
+
   test('既存のショートコードと同じ名前・不正な名前は登録できない', async ({ page }) => {
     await openManager(page);
     const dup = await restError(page, { path: '/wpem/v1/shortcodes', method: 'POST', data: { tag: 'gallery', template: 'x' } });

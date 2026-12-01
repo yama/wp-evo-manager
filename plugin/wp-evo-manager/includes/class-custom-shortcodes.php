@@ -111,6 +111,12 @@ class Custom_Shortcodes {
 					if ( null === $content || '' === $content ) {
 						return isset( $m[2] ) ? esc_html( $m[2][0] ) : '';
 					}
+					$attribute = self::attribute_at( $template, $m[0][1] );
+					if ( '' !== $attribute ) {
+						// タグの属性値の中では HTML として差し込まず、タグを除いた文字列としてエスケープする
+						// （囲んだ中身に " などがあっても属性の外に出られないように）
+						return self::escape_for_context( wp_strip_all_tags( (string) $content ), $attribute );
+					}
 					return $token;
 				}
 				$value = isset( $atts[ $name ] ) ? (string) $atts[ $name ] : ( isset( $m[2] ) ? $m[2][0] : '' );
