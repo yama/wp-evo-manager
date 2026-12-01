@@ -101,9 +101,9 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
           <thead>
             <tr>
               <th>日時</th>
-              <th>作成者</th>
+              <th className="wpem-hide-sm">作成者</th>
               <th>種類</th>
-              <th className="wpem-col-num">文字数</th>
+              <th className="wpem-col-num wpem-hide-sm">文字数</th>
               <th />
             </tr>
           </thead>
@@ -114,11 +114,11 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
                   {formatDate(rev.date)}
                   {rev.title && <div className="wpem-muted wpem-revisions__title">{rev.title}</div>}
                 </td>
-                <td>{rev.author}</td>
+                <td className="wpem-hide-sm">{rev.author}</td>
                 <td>
                   {rev.current ? <span className="wpem-badge wpem-badge--publish">現在の内容</span> : rev.autosave ? <span className="wpem-badge wpem-badge--pending">自動保存</span> : <span className="wpem-badge">リビジョン</span>}
                 </td>
-                <td className="wpem-col-num">
+                <td className="wpem-col-num wpem-hide-sm">
                   {rev.length.toLocaleString()}
                   {!rev.current && rev.length !== data.current_length && (
                     <div className={`wpem-revisions__delta ${rev.length > data.current_length ? 'is-plus' : 'is-minus'}`}>
@@ -127,13 +127,13 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
                     </div>
                   )}
                 </td>
-                <td className="wpem-col-actions">
+                <td className="wpem-col-actions wpem-revisions__actions">
                   <Button variant="ghost" icon="image-flip-horizontal" onClick={() => setCompare(rev)}>
                     比較
                   </Button>
                   {!rev.current && (
-                    <Button icon="undo" onClick={() => restore(rev)} busy={busy === rev.id} disabled={!!busy}>
-                      このリビジョンに戻す
+                    <Button icon="undo" onClick={() => restore(rev)} busy={busy === rev.id} disabled={!!busy} title="このリビジョンに戻す">
+                      <span className="wpem-hide-sm">このリビジョンに</span>戻す
                     </Button>
                   )}
                 </td>

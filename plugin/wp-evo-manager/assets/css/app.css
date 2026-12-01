@@ -2149,6 +2149,20 @@ tr:focus-within .wpem-row-actions {
 .wpem-revisions .wpem-col-actions {
   text-align: left !important;
 }
+/* スマホ幅: 操作ボタンを縦に並べ、列を細くして横スクロールなしで押せるようにする */
+@media (max-width: 782px) {
+  .wpem-revisions .wpem-revisions__actions {
+    white-space: normal;
+  }
+  .wpem-revisions .wpem-revisions__actions .wpem-btn {
+    display: flex;
+    width: 100%;
+    margin: 0 0 4px;
+  }
+  .wpem-revisions td.wpem-nowrap {
+    white-space: normal;
+  }
+}
 
 /* ===== フォーカス表示（画面全体で 1 種類にそろえる） =====
  * キーボード操作のときだけ、2px の枠を出す。マウスのクリックでは出さない。
