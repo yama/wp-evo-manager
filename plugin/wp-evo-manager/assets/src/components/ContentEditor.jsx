@@ -17,6 +17,8 @@ const TINYMCE = {
   height: 420,
   toolbar1: 'formatselect,bold,italic,underline,bullist,numlist,blockquote,alignleft,aligncenter,alignright,link,unlink,wp_more,fullscreen',
   toolbar2: 'strikethrough,hr,forecolor,pastetext,removeformat,charmap,outdent,indent,undo,redo,wp_help',
+  // WordPress は 2 段目のツールバーを既定で畳む（開くボタン wp_adv は 1 段目に置いていない）ので、いつも表示する
+  wordpress_adv_hidden: false,
   // HTML をできるだけそのまま保持する
   verify_html: false,
   valid_children: '+a[div|p|span|h1|h2|h3|h4|h5|h6|img|ul|ol|li]',

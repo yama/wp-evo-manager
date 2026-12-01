@@ -66,6 +66,9 @@ test.describe('本文エディタのスタイル', () => {
     await expect(frame.locator('body')).toHaveClass(/locale-ja/);
     // スタイルの選択肢が無ければ、ツールバーに「スタイル」は出さない
     await expect(page.locator('.wpem-content-editor .mce-menubtn:not(.mce-listbox)')).toHaveCount(0);
+    // 2 段目のツールバー（取り消し線・元に戻すなど）も表示する（WordPress の既定では畳まれていて、開くボタンもない）
+    await expect(page.locator('.wpem-content-editor .mce-toolbar:visible')).toHaveCount(2);
+    await expect(page.locator('.wpem-content-editor .mce-btn[aria-label^="元に戻す"]')).toBeVisible();
   });
 
   test('設定で足した同じサイトのスタイルシートが、テーマのスタイルに加えて当たる', async ({ page }) => {
