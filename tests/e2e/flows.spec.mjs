@@ -106,6 +106,8 @@ test.describe('操作の流れ', () => {
     // 入力した時点では、まだ読み込み中（load の前）
     expect(await page.evaluate(() => document.querySelector('.wpem-classic__frame').contentDocument.readyState)).not.toBe('complete');
     expect(delayed).toBeGreaterThan(0);
+    // 埋め込まれたページの head のスクリプトが入力を記録している（見張りを付ける前の入力の取りこぼし防止）
+    expect(await page.evaluate(() => document.querySelector('.wpem-classic__frame').contentWindow.wpemEmbedDirty)).toBe(true);
     // 読み込みが終わる前に、ツリーで別の画面へ移ろうとする
     let asked = false;
     page.once('dialog', (d) => {
@@ -115,7 +117,20 @@ test.describe('操作の流れ', () => {
     await page.locator('.wpem-tree .wpem-node--root .wpem-node__label').first().click();
     await expect.poll(() => asked).toBe(true);
     await expect(page.locator('.wpem-classic__frame')).toBeVisible();
-    await page.unroute(/\/wp-admin\/load-scripts\.php|\/wp-includes\/js\/.+\.js/);
+    // 読み込みが終わったあとも、入力は未保存のまま（読み込み完了の処理で消さない）
+    await page.unrouteAll({ behavior: 'wait' });
+    await expect
+      .poll(() => page.evaluate(() => document.querySelector('.wpem-classic__frame').contentDocument.readyState), { timeout: 20000 })
+      .toBe('complete');
+    await expect(page.locator('.wpem-classic__bar')).not.toContainText('読み込み中');
+    let askedAgain = false;
+    page.once('dialog', (d) => {
+      askedAgain = true;
+      d.dismiss();
+    });
+    await page.locator('.wpem-tree .wpem-node--root .wpem-node__label').first().click();
+    await expect.poll(() => askedAgain).toBe(true);
+    await expect(page.locator('.wpem-classic__frame')).toBeVisible();
   });
 
   test('ドラッグ＆ドロップの移動を「元に戻す」で取り消せる', async ({ page }) => {

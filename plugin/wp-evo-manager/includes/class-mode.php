@@ -356,7 +356,9 @@ class Mode {
 		}
 		?>
 <script>
-(function(){var c=<?php echo wp_json_encode( $classes ); ?>;try{if(window.top!==window.self&&window.top.wpemManager&&c.indexOf('wpem-embedded')<0){c.push('wpem-embedded');}}catch(e){}if(c.length){document.documentElement.className+=' '+c.join(' ');}})();
+(function(){var c=<?php echo wp_json_encode( $classes ); ?>;try{if(window.top!==window.self&&window.top.wpemManager&&c.indexOf('wpem-embedded')<0){c.push('wpem-embedded');}}catch(e){}if(c.length){document.documentElement.className+=' '+c.join(' ');}
+<?php /* 埋め込まれているときは、本文の入力欄ができる前（head）から、保存用フォームへの入力を記録し、Evo 管理画面（Classic.jsx の wpemEmbedInput）へすぐ知らせる。画面を移るときの確認に使う */ ?>
+if(c.indexOf('wpem-embedded')>-1){var m=function(e){var f=e.target&&e.target.closest&&e.target.closest('form');if(f&&(f.getAttribute('method')||'').toLowerCase()==='post'){window.wpemEmbedDirty=true;try{if(window.parent.wpemEmbedInput){window.parent.wpemEmbedInput(document);}}catch(x){}}};document.addEventListener('input',m,true);document.addEventListener('change',m,true);}})();
 </script>
 <style>
 html.wpem-embedded #wpadminbar,html.wpem-embedded #adminmenumain,html.wpem-embedded #wpfooter,html.wpem-embedded #screen-meta-links,html.wpem-embedded #dolly{display:none!important}
