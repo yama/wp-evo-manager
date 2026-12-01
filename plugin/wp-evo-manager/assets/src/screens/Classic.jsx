@@ -111,7 +111,7 @@ export default function Classic({ url, title }) {
     <div className="wpem-classic">
       <div className="wpem-classic__bar">
         <Icon name="wordpress" />
-        <strong>{docTitle || __('WordPress standard screen', 'wp-evo-manager')}</strong>
+        <strong>{docTitle || __('Standard WordPress admin page', 'wp-evo-manager')}</strong>
         <span className="wpem-muted wpem-classic__url">{current.replace(boot.site.admin, 'wp-admin/')}</span>
         {loading && <span className="wpem-muted">{__('Loading…', 'wp-evo-manager')}</span>}
         <span className="wpem-spacer" />
@@ -131,7 +131,7 @@ export default function Classic({ url, title }) {
         </a>
       </div>
       {/* wpem_classic=1: Evo 管理画面への振り替えを止める（iframe からの読み込みかをブラウザが知らせない環境でも、標準画面を表示する） */}
-      <iframe ref={ref} className="wpem-classic__frame" src={withClassicParam(url)} title={docTitle || __('WordPress standard screen', 'wp-evo-manager')} onLoad={onLoad} />
+      <iframe ref={ref} className="wpem-classic__frame" src={withClassicParam(url)} title={docTitle || __('Standard WordPress admin page', 'wp-evo-manager')} onLoad={onLoad} />
     </div>
   );
 }

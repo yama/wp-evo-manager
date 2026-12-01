@@ -68,7 +68,7 @@ export default function Themes() {
     );
   }
 
-  /* translators: %d: number of themes */
+  /* translators: %d: number of items */
   const sub = themes ? sprintf(_n('%d item', '%d items', themes.length, 'wp-evo-manager'), themes.length) : '';
 
   return (
@@ -76,7 +76,7 @@ export default function Themes() {
       <ScreenHeader title={__('Themes', 'wp-evo-manager')} icon="admin-appearance" sub={sub}>
         <a className="wpem-btn wpem-btn--default" href={classicHref(`${boot.site.admin}themes.php`, __('Themes (standard admin)', 'wp-evo-manager'))}>
           <Icon name="wordpress" />
-          <span>{__('Open in standard admin', 'wp-evo-manager')}</span>
+          <span>{__('Open in the standard admin', 'wp-evo-manager')}</span>
         </a>
       </ScreenHeader>
 

@@ -7,8 +7,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T09:33:06+00:00\n"
-"PO-Revision-Date: 2026-12-01T09:33:06+00:00\n"
+"POT-Creation-Date: 2026-12-01T11:24:21+00:00\n"
+"PO-Revision-Date: 2026-12-01T11:24:21+00:00\n"
 "Language: ja\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Domain: wp-evo-manager\n"
@@ -51,7 +51,7 @@ msgstr "読み込み中…"
 #. translators: 1: opening link tag, 2: closing link tag
 #: includes/class-admin-page.php:132
 #, php-format
-msgid "Evo Manager requires JavaScript. %1$sSwitch to the standard admin screen%2$s"
+msgid "Evo Manager requires JavaScript. %1$sSwitch to the standard admin%2$s"
 msgstr "Evo 管理画面には JavaScript が必要です。%1$s標準の管理画面に切り替える%2$s"
 
 #. translators: %s: URL of the script that failed to load
@@ -69,16 +69,20 @@ msgid "Evo Manager could not be displayed"
 msgstr "Evo 管理画面を表示できませんでした"
 
 #: includes/class-admin-page.php:158
-msgid "This may be caused by a conflict with another plugin's JavaScript or by a network problem. You can use the standard WordPress admin screen in the following ways."
+msgid "This may be caused by a conflict with another plugin's JavaScript or by a network problem. You can use the standard WordPress admin in the following ways."
 msgstr "他のプラグインの JavaScript との競合や、通信の問題が考えられます。次の方法で WordPress 標準の管理画面を使えます。"
 
 #: includes/class-admin-page.php:160
 #: includes/class-mode.php:330
-msgid "Switch to the standard admin screen"
+#: assets/src/components/ErrorBoundary.jsx:48
+#: assets/src/components/TopMenu.jsx:332
+#: assets/src/screens/Settings.jsx:323
+msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替える"
 
 #: includes/class-admin-page.php:161
-msgid "Open in the standard screen just this once"
+#: assets/src/components/ErrorBoundary.jsx:45
+msgid "Open in the standard admin just this once"
 msgstr "今回だけ標準画面で開く"
 
 #: includes/class-admin-page.php:162
@@ -124,7 +128,7 @@ msgstr "Evo 管理画面に切り替える"
 #. translators: %s: name of the PHP constant (WPEM_DISABLE)
 #: includes/class-mode.php:381
 #, php-format
-msgid "WP Evo Manager is disabled by the %s constant. The standard admin screen is in use."
+msgid "WP Evo Manager is disabled by the %s constant. The standard admin is in use."
 msgstr "WP Evo Manager は %s 定数により無効化されています。標準の管理画面で動作しています。"
 
 #: includes/class-quick-edit.php:65
@@ -277,19 +281,19 @@ msgid "%1$sWP Evo Manager has been activated.%2$s The admin screen switches to a
 msgstr "%1$sWP Evo Manager を有効化しました。%2$s管理画面が MODX 風の画面（Evo 管理画面）に切り替わります。公開サイトの表示や他のプラグインには影響しません。"
 
 #: includes/class-welcome.php:78
-msgid "If you run into display or operation problems, you can return to the standard WordPress admin screen in the following ways."
+msgid "If you run into display or operation problems, you can return to the standard WordPress admin in the following ways."
 msgstr "表示や操作に問題が起きたときは、次の方法で WordPress 標準の管理画面に戻せます。"
 
-#. translators: %s: link showing the URL that switches to the standard admin screen
+#. translators: %s: link showing the URL that switches to the standard admin
 #: includes/class-welcome.php:84
 #, php-format
-msgid "If the display looks wrong: open %s (that user's view returns to the standard admin screen)"
+msgid "If the display looks wrong: open %s (that user's view returns to the standard admin)"
 msgstr "表示がおかしいとき: %s を開く（そのユーザーの表示が標準の管理画面に戻ります）"
 
 #. translators: %s: plugin folder path
 #: includes/class-welcome.php:93
 #, php-format
-msgid "If you cannot get into the admin screen: rename or delete the %s folder using FTP or a file manager (WordPress treats the plugin as deactivated and returns to the standard admin screen)"
+msgid "If you cannot get into the admin screen: rename or delete the %s folder using FTP or a file manager (WordPress treats the plugin as deactivated and returns to the standard admin)"
 msgstr "管理画面に入れないとき: FTP やファイルマネージャーで %s のフォルダー名を変更するか削除する（WordPress がプラグインを無効として扱い、標準の管理画面に戻ります）"
 
 #. translators: 1: file name (wp-config.php), 2: PHP code to add
@@ -454,16 +458,6 @@ msgstr "ショートコードの引数（属性）は、提供しているプラ
 msgid "This screen could not be displayed."
 msgstr "この画面を表示できませんでした。"
 
-#: assets/src/components/ErrorBoundary.jsx:45
-msgid "Open in standard admin just this once"
-msgstr "今回だけ標準画面で開く"
-
-#: assets/src/components/ErrorBoundary.jsx:48
-#: assets/src/components/TopMenu.jsx:332
-#: assets/src/screens/Settings.jsx:323
-msgid "Switch to the standard admin"
-msgstr "標準の管理画面に切り替える"
-
 #: assets/src/components/RecoveryInfo.jsx:14
 msgid "When the display or behavior looks wrong"
 msgstr "表示や操作がおかしいとき"
@@ -566,7 +560,9 @@ msgid "Author"
 msgstr "作成者"
 
 #: assets/src/components/RevisionsPanel.jsx:117
-msgid "Kind"
+#: assets/src/screens/Elements.jsx:334
+#: assets/src/screens/Media.jsx:146
+msgid "Type"
 msgstr "種類"
 
 #: assets/src/components/RevisionsPanel.jsx:118
@@ -669,7 +665,8 @@ msgid "Scheduled posts (site schedule)"
 msgstr "予約投稿（サイトスケジュール）"
 
 #: assets/src/components/TopMenu.jsx:36
-msgid "Getting started & troubleshooting"
+#: assets/src/screens/Welcome.jsx:44
+msgid "Getting started & help"
 msgstr "はじめに・困ったとき"
 
 #: assets/src/components/TopMenu.jsx:42
@@ -741,7 +738,7 @@ msgid "Plugins"
 msgstr "プラグイン"
 
 #: assets/src/components/TopMenu.jsx:84
-msgid "Customize (standard screen)"
+msgid "Customize (standard admin)"
 msgstr "カスタマイズ（標準画面）"
 
 #: assets/src/components/TopMenu.jsx:85
@@ -902,7 +899,6 @@ msgid "“%1$s” was duplicated, but the following child pages could not be dup
 msgstr "「%1$s」を複製しましたが、次の子ページは複製できませんでした: %2$s"
 
 #. translators: used between list items, there is a space after the comma
-#. translators: list separator between term names
 #: assets/src/components/Tree.jsx:354
 #: assets/src/screens/ResourceList.jsx:323
 #: assets/src/screens/UserEdit.jsx:12
@@ -1198,8 +1194,6 @@ msgid "Content tree"
 msgstr "コンテンツツリー"
 
 #. translators: %d: number of items
-#. translators: %d: number of plugins
-#. translators: %d: number of themes
 #: assets/src/components/ui.jsx:183
 #: assets/src/screens/Dashboard.jsx:162
 #: assets/src/screens/Media.jsx:272
@@ -1384,7 +1378,7 @@ msgstr "管理画面以外の URL は開けません。"
 
 #: assets/src/screens/Classic.jsx:114
 #: assets/src/screens/Classic.jsx:134
-msgid "WordPress standard screen"
+msgid "Standard WordPress admin page"
 msgstr "WordPress 標準画面"
 
 #: assets/src/screens/Classic.jsx:130
@@ -1607,7 +1601,7 @@ msgid "Create pattern"
 msgstr "パターンを作成"
 
 #: assets/src/screens/Elements.jsx:241
-msgid "Manage patterns (standard screen)"
+msgid "Manage patterns (standard admin)"
 msgstr "パターンの管理（標準画面）"
 
 #: assets/src/screens/Elements.jsx:291
@@ -1631,11 +1625,6 @@ msgstr "パターンはまだありません。ブロックエディターで作
 #: assets/src/screens/Elements.jsx:333
 msgid "Pattern"
 msgstr "パターン"
-
-#: assets/src/screens/Elements.jsx:334
-#: assets/src/screens/Media.jsx:146
-msgid "Type"
-msgstr "種類"
 
 #: assets/src/screens/Elements.jsx:335
 msgid "Updated"
@@ -1949,6 +1938,7 @@ msgid "/"
 msgstr "／"
 
 #: assets/src/screens/ResourceEdit.jsx:200
+#: assets/src/screens/Welcome.jsx:51
 msgid "Go to Home"
 msgstr "ホームへ"
 
@@ -2476,7 +2466,7 @@ msgid "Administration Email Address"
 msgstr "管理者メールアドレス"
 
 #: assets/src/screens/Settings.jsx:31
-msgid "Used for admin purposes. Unlike the standard screen, no confirmation email is sent and the change takes effect immediately."
+msgid "Used for admin purposes. Unlike the standard admin, no confirmation email is sent and the change takes effect immediately."
 msgstr "管理目的で使われます。標準画面と異なり確認メールは送られず、すぐに変更されます。"
 
 #: assets/src/screens/Settings.jsx:32
@@ -2750,11 +2740,11 @@ msgstr "設定 › %s"
 
 #: assets/src/screens/Settings.jsx:273
 #: assets/src/screens/Themes.jsx:79
-msgid "Open in standard admin"
+msgid "Open in the standard admin"
 msgstr "標準画面で開く"
 
 #: assets/src/screens/Settings.jsx:298
-msgid "Settings added by plugins can be edited via “Open in standard admin”."
+msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr "プラグインが追加した設定項目は「標準画面で開く」から編集できます。"
 
 #: assets/src/screens/Settings.jsx:309
@@ -3197,18 +3187,10 @@ msgstr "WordPress の画面も使える"
 msgid "From the “WordPress” top menu, you can open comments and other plugins’ settings screens on the right."
 msgstr "上部メニュー「WordPress」から、コメントや他のプラグインの設定画面を右側に開けます。"
 
-#: assets/src/screens/Welcome.jsx:44
-msgid "Getting started & help"
-msgstr "はじめに・困ったとき"
-
 #: assets/src/screens/Welcome.jsx:47
 #: assets/src/screens/Welcome.jsx:90
 msgid "Get started"
 msgstr "はじめる"
-
-#: assets/src/screens/Welcome.jsx:51
-msgid "Go to home"
-msgstr "ホームへ"
 
 #: assets/src/screens/Welcome.jsx:58
 msgid "About Evo Manager"

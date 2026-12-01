@@ -319,7 +319,7 @@ export default function ResourceList({ type, parent, query }) {
                 const toggleSelect = () => setSelected(selected.includes(p.id) ? selected.filter((x) => x !== p.id) : [...selected, p.id]);
                 /* translators: %s: content title */
                 const selectLabel = sprintf(__('Select %s', 'wp-evo-manager'), name);
-                /* translators: list separator between term names */
+                /* translators: used between list items, there is a space after the comma */
                 const termSeparator = __(', ', 'wp-evo-manager');
                 // 行のどこをクリック（タップ）しても編集画面を開く（チェックボックスの列は選択の切り替え）
                 const row = canEdit ? rowLinkProps(app, href(`resource/${p.id}`), { onCheckCell: toggleSelect }) : { className: '' };

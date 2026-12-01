@@ -327,7 +327,7 @@ class Mode {
 			$bar->add_node( array(
 				'id'     => 'wpem-classic',
 				'parent' => 'wpem-manager',
-				'title'  => esc_html__( 'Switch to the standard admin screen', 'wp-evo-manager' ),
+				'title'  => esc_html__( 'Switch to the standard admin', 'wp-evo-manager' ),
 				'href'   => self::switch_url( 'classic' ),
 			) );
 		} else {
@@ -378,7 +378,7 @@ html.wpem-compact .revisions-control-frame{margin-top:0}
 		if ( current_user_can( 'activate_plugins' ) ) {
 			printf(
 				/* translators: %s: name of the PHP constant (WPEM_DISABLE) */
-				'<div class="notice notice-warning"><p>' . esc_html__( 'WP Evo Manager is disabled by the %s constant. The standard admin screen is in use.', 'wp-evo-manager' ) . '</p></div>',
+				'<div class="notice notice-warning"><p>' . esc_html__( 'WP Evo Manager is disabled by the %s constant. The standard admin is in use.', 'wp-evo-manager' ) . '</p></div>',
 				'<code>WPEM_DISABLE</code>'
 			);
 		}

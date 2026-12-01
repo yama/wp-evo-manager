@@ -238,7 +238,7 @@ export default function Elements({ tab: initialTab }) {
             </a>
             <a className="wpem-btn wpem-btn--default" href={classicHref(`${app.boot.site.admin}edit.php?post_type=wp_block`, __('Patterns', 'wp-evo-manager'))}>
               <Icon name="wordpress" />
-              <span>{__('Manage patterns (standard screen)', 'wp-evo-manager')}</span>
+              <span>{__('Manage patterns (standard admin)', 'wp-evo-manager')}</span>
             </a>
           </>
         )}

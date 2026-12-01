@@ -42,7 +42,7 @@ export class ScreenBoundary extends Component {
               {__('Reload', 'wp-evo-manager')}
             </button>{' '}
             <a className="wpem-btn wpem-btn--ghost" href={boot.recovery ? boot.recovery.onceUrl : boot.site.admin}>
-              {__('Open in standard admin just this once', 'wp-evo-manager')}
+              {__('Open in the standard admin just this once', 'wp-evo-manager')}
             </a>{' '}
             <a className="wpem-btn wpem-btn--ghost" href={boot.urls.classic}>
               {__('Switch to the standard admin', 'wp-evo-manager')}

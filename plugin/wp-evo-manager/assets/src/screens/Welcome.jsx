@@ -48,7 +48,7 @@ export default function Welcome() {
           </Button>
         ) : (
           <Button icon="admin-home" onClick={() => app.navigate(href(''))}>
-            {__('Go to home', 'wp-evo-manager')}
+            {__('Go to Home', 'wp-evo-manager')}
           </Button>
         )}
       </ScreenHeader>

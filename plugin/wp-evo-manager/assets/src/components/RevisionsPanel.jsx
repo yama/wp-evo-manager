@@ -114,7 +114,7 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
             <tr>
               <th>{__('Date and time', 'wp-evo-manager')}</th>
               <th className="wpem-hide-sm">{_x('Author', 'revision', 'wp-evo-manager')}</th>
-              <th>{__('Kind', 'wp-evo-manager')}</th>
+              <th>{__('Type', 'wp-evo-manager')}</th>
               <th className="wpem-col-num wpem-hide-sm">{__('Characters', 'wp-evo-manager')}</th>
               <th />
             </tr>
