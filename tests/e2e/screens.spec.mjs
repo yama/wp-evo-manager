@@ -65,7 +65,7 @@ test.describe('各管理画面', () => {
   test('メディアの検索を URL に残し、未保存の確認で移動を取り消しても検索は消えない', async ({ page }) => {
     await openManager(page, 'media');
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-    const base = unique('e2eq');
+    const base = unique('e2e');
     await page.locator('input[type=file]').first().setInputFiles({ name: `${base}.png`, mimeType: 'image/png', buffer: png });
     await expect(page.locator('.wpem-toast').last()).toContainText(/アップロード/);
     try {
