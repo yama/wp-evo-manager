@@ -98,24 +98,93 @@ class Custom_Shortcodes {
 		if ( ! isset( self::$templates[ $tag ] ) || self::$depth >= self::MAX_DEPTH ) {
 			return '';
 		}
-		$atts = is_array( $atts ) ? array_change_key_case( $atts, CASE_LOWER ) : array();
+		$atts     = is_array( $atts ) ? array_change_key_case( $atts, CASE_LOWER ) : array();
+		$template = self::$templates[ $tag ];
+		// 囲んだ中身は、無害化のあとで差し込むため目印にしておく（中のフォームなどの入力欄を消さないように）
+		$token = '%%WPEM_CONTENT_' . wp_generate_password( 12, false ) . '%%';
+
 		$html = preg_replace_callback(
 			self::VAR_RE,
-			function ( $m ) use ( $atts, $content ) {
-				$name = strtolower( $m[1] );
+			function ( $m ) use ( $atts, $content, $template, $token ) {
+				$name = strtolower( $m[1][0] );
 				if ( 'content' === $name ) {
-					// 囲んだ中身は投稿本文の一部（保存時に WordPress が無害化済み）。中のショートコードも展開する
-					return null === $content || '' === $content ? ( isset( $m[2] ) ? esc_html( $m[2] ) : '' ) : do_shortcode( $content );
+					if ( null === $content || '' === $content ) {
+						return isset( $m[2] ) ? esc_html( $m[2][0] ) : '';
+					}
+					return $token;
 				}
-				$value = isset( $atts[ $name ] ) ? (string) $atts[ $name ] : ( isset( $m[2] ) ? $m[2] : '' );
-				return esc_attr( $value );
+				$value = isset( $atts[ $name ] ) ? (string) $atts[ $name ] : ( isset( $m[2] ) ? $m[2][0] : '' );
+				return self::escape_for_context( $value, self::attribute_at( $template, $m[0][1] ) );
 			},
-			self::$templates[ $tag ]
+			$template,
+			-1,
+			$count,
+			PREG_OFFSET_CAPTURE
 		);
+
+		// HTML をそのまま書く権限（unfiltered_html）がない人の記事で展開したときは、展開結果も無害化する
+		// （WordPress が投稿本文に行うのと同じ扱い。javascript: などの危険なプロトコルもここで除かれる）
+		if ( ! self::trusted_context() ) {
+			$html = wp_kses_post( $html );
+		}
 		++self::$depth;
 		$html = do_shortcode( $html );
+		if ( false !== strpos( $html, $token ) ) {
+			// 囲んだ中身は投稿本文の一部（保存時に WordPress が無害化済み）。中のショートコードも展開する
+			$html = str_replace( $token, do_shortcode( (string) $content ), $html );
+		}
 		--self::$depth;
 		return $html;
+	}
+
+	/** 値を差し込むと URL として扱われる属性（javascript: などを入れさせない） */
+	const URL_ATTRIBUTES = array( 'href', 'src', 'action', 'formaction', 'poster', 'cite', 'background', 'data', 'srcset', 'xlink:href', 'ping' );
+
+	/**
+	 * ひな形の offset の位置が、どのタグの属性値の中か（タグの外なら空文字）。
+	 *
+	 * @param string $template ひな形。
+	 * @param int    $offset   位置（バイト）。
+	 */
+	private static function attribute_at( $template, $offset ) {
+		$before = substr( $template, 0, $offset );
+		$open   = strrpos( $before, '<' );
+		$close  = strrpos( $before, '>' );
+		if ( false === $open || ( false !== $close && $close > $open ) ) {
+			return '';
+		}
+		// タグの中: 直前の「属性名=」を探す
+		if ( preg_match( '/([a-z][a-z0-9:_-]*)\s*=\s*["\']?[^"\'<>=]*$/i', substr( $before, $open ), $m ) ) {
+			return strtolower( $m[1] );
+		}
+		return '';
+	}
+
+	/**
+	 * 差し込む位置に合わせてエスケープする。
+	 *
+	 * @param string $value     値。
+	 * @param string $attribute 属性名（タグの外なら空文字）。
+	 */
+	private static function escape_for_context( $value, $attribute ) {
+		if ( in_array( $attribute, self::URL_ATTRIBUTES, true ) ) {
+			// 許可されたプロトコル（http・https・mailto など）と相対 URL だけを通す
+			return esc_url( $value );
+		}
+		if ( 0 === strpos( $attribute, 'on' ) ) {
+			// イベント属性（onclick など）の中は JavaScript として解釈されるため、文字列としてエスケープする
+			return esc_attr( esc_js( $value ) );
+		}
+		return esc_attr( $value );
+	}
+
+	/**
+	 * いま展開しているのが、HTML をそのまま書ける人のコンテンツか。
+	 * 投稿本文の中ならその作成者の権限で判断する。判断できないときは安全側（信頼しない）。
+	 */
+	private static function trusted_context() {
+		$post = get_post();
+		return $post && $post->post_author && user_can( (int) $post->post_author, 'unfiltered_html' );
 	}
 
 	/**

@@ -35,21 +35,38 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
   const app = useApp();
   // 他人のメディアを編集できないユーザー（投稿者など）は、自分がアップロードしたものだけ編集できる
   const canEdit = boot.user.caps.edit_others_posts || item.author === boot.user.id;
-  const [form, setForm] = useState(() => ({
-    title: rendered(item.title),
-    alt_text: item.alt_text || '',
-    caption: rendered(item.caption),
-    description: rendered(item.description),
-  }));
+  const toForm = (m) => ({
+    title: rendered(m.title),
+    alt_text: m.alt_text || '',
+    caption: rendered(m.caption),
+    description: rendered(m.description),
+  });
+  // 編集用（context=edit）の取得なら、キャプション・説明に生の文（raw）がある
+  const hasRaw = (m) => !!(m.caption && typeof m.caption.raw === 'string');
+  const [form, setForm] = useState(() => toForm(item));
+  // 編集できるのに生の文がない（一覧を閲覧用で取得したとき）は、取得し直すまで保存させない
+  const [ready, setReady] = useState(() => !canEdit || hasRaw(item));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setForm({
-      title: rendered(item.title),
-      alt_text: item.alt_text || '',
-      caption: rendered(item.caption),
-      description: rendered(item.description),
-    });
+    setForm(toForm(item));
+    if (!canEdit || hasRaw(item)) {
+      setReady(true);
+      return undefined;
+    }
+    // 表示用に整形された文で保存すると元の文を上書きしてしまうため、このファイルだけ編集用で取得し直す
+    let alive = true;
+    setReady(false);
+    api(`/wp/v2/media/${item.id}?context=edit`)
+      .then((full) => {
+        if (!alive) return;
+        setForm(toForm(full));
+        setReady(true);
+      })
+      .catch((e) => alive && app.toast(errorMessage(e), 'error'));
+    return () => {
+      alive = false;
+    };
   }, [item.id]);
 
   const set = (k) => (v) => {
@@ -147,7 +164,7 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
         </div>
       </Field>
       {!canEdit && <div className="wpem-notice">ほかのユーザーがアップロードしたメディアは、表示のみできます。</div>}
-      <fieldset className="wpem-form" disabled={!canEdit}>
+      <fieldset className="wpem-form" disabled={!canEdit || !ready}>
         <Field label="タイトル">
           <TextInput value={form.title} onChange={set('title')} />
         </Field>
@@ -165,7 +182,7 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
       </fieldset>
       <div className="wpem-media-detail__actions">
         {canEdit && (
-          <Button variant="primary" icon="saved" busy={busy} onClick={save}>
+          <Button variant="primary" icon="saved" busy={busy} disabled={!ready} onClick={save}>
             保存
           </Button>
         )}

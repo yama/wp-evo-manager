@@ -35,6 +35,36 @@ for (const role of ['author', 'contributor']) {
       await expect(page.locator('.wpem-empty')).toHaveCount(0);
     });
 
+    test('自分のメディアは編集でき、保存しても元の文（raw）を上書きしない', async ({ page }) => {
+      test.skip(role !== 'author', '寄稿者はアップロードできない');
+      await open(page, 'media');
+      await page.waitForFunction(() => window.wp && window.wp.apiFetch);
+      // 1x1 の PNG をアップロードし、改行を含むキャプション（表示用には <p> が付く）を入れる
+      const media = await page.evaluate(async () => {
+        const b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+        const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const fd = new FormData();
+        fd.append('file', new Blob([bin], { type: 'image/png' }), 'e2e-author.png');
+        fd.append('caption', '一行目\n\n二行目');
+        return window.wp.apiFetch({ path: '/wp/v2/media', method: 'POST', body: fd });
+      });
+      try {
+        await open(page, 'media');
+        // 一覧は新しい順なので、いまアップロードしたものが先頭
+        await page.locator('.wpem-media-item').first().click();
+        const detail = page.locator('.wpem-media-detail');
+        await expect(detail.locator('.wpem-btn', { hasText: '保存' })).toBeEnabled();
+        await detail.locator('.wpem-field', { hasText: '代替テキスト' }).locator('input').fill('代替テキスト');
+        await detail.locator('.wpem-btn', { hasText: '保存' }).click();
+        await expect(page.locator('.wpem-toast', { hasText: '保存しました' })).toBeVisible();
+        const after = await page.evaluate((id) => window.wp.apiFetch({ path: `/wp/v2/media/${id}?context=edit` }), media.id);
+        expect(after.caption.raw).toBe('一行目\n\n二行目');
+        expect(after.alt_text).toBe('代替テキスト');
+      } finally {
+        await page.evaluate((id) => window.wp.apiFetch({ path: `/wp/v2/media/${id}?force=true`, method: 'DELETE' }).catch(() => {}), media.id);
+      }
+    });
+
     test('メディアの一覧は他人のファイルも表示し、詳細は読むだけ', async ({ page }) => {
       await open(page, 'media');
       // 読み込みが終わる（一覧か「メディアがありません」が出る）まで待ってから数える

@@ -123,6 +123,37 @@ test.describe('自作のショートコード（HTML の断片）', () => {
     await expect(links.nth(1)).toHaveAttribute('href', '/contact/');
   });
 
+  test('URL の属性に javascript: などは差し込めない（管理者・投稿者のどちらの記事でも）', async ({ page, browser }) => {
+    await openManager(page);
+    const tag = tagName();
+    const sc = await rest(page, { path: '/wpem/v1/shortcodes', method: 'POST', data: { tag, template: '<a class="e2e-sc" href="{url|/contact/}">{label|リンク}</a>' } });
+    shortcodes.push(sc.id);
+    const evil = `[${tag} url="javascript:alert(document.domain)" label="x"]`;
+    // 管理者の記事: URL の属性は esc_url で検証される
+    const p = await createPage(page, unique('HTML'), { content: evil });
+    created.push(p.id);
+    await page.goto(p.link);
+    await expect(page.locator('a.e2e-sc')).toHaveCount(1);
+    expect((await page.locator('a.e2e-sc').getAttribute('href')) || '').not.toMatch(/javascript:/i);
+
+    // 投稿者（unfiltered_html なし）の記事: 展開結果も無害化される
+    const ctx = await browser.newContext({ storageState: 'test-results/.auth/author.json' });
+    const ap = await ctx.newPage();
+    await ap.goto('/wp-admin/admin.php?page=wp-evo-manager#/');
+    await ap.waitForFunction(() => window.wp && window.wp.apiFetch);
+    const post = await ap.evaluate((content) => window.wp.apiFetch({ path: '/wp/v2/posts', method: 'POST', data: { title: 'Post-e2e-xss', status: 'publish', content } }), evil);
+    try {
+      await ap.goto(post.link);
+      await expect(ap.locator('a.e2e-sc')).toHaveCount(1);
+      expect((await ap.locator('a.e2e-sc').getAttribute('href')) || '').not.toMatch(/javascript:/i);
+    } finally {
+      await ap.goto('/wp-admin/admin.php?page=wp-evo-manager#/');
+      await ap.waitForFunction(() => window.wp && window.wp.apiFetch);
+      await ap.evaluate((id) => window.wp.apiFetch({ path: `/wp/v2/posts/${id}?force=true`, method: 'DELETE' }).catch(() => {}), post.id);
+      await ctx.close();
+    }
+  });
+
   test('既存のショートコードと同じ名前・不正な名前は登録できない', async ({ page }) => {
     await openManager(page);
     const dup = await restError(page, { path: '/wpem/v1/shortcodes', method: 'POST', data: { tag: 'gallery', template: 'x' } });
