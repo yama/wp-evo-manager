@@ -68,7 +68,6 @@ class Custom_Shortcodes {
 			'numberposts'      => 500,
 			'orderby'          => 'title',
 			'order'            => 'ASC',
-			'suppress_filters' => true,
 		) );
 	}
 
@@ -233,7 +232,6 @@ class Custom_Shortcodes {
 				'title'            => $tag,
 				'numberposts'      => 1,
 				'fields'           => 'ids',
-				'suppress_filters' => true,
 			) );
 			if ( $dup || shortcode_exists( $tag ) ) {
 				return new \WP_Error( 'wpem_tag_exists', "[{$tag}] は既に使われています。別の名前にしてください。", array( 'status' => 400 ) );

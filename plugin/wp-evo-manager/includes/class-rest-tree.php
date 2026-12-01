@@ -294,7 +294,8 @@ class Rest_Tree {
 		global $wpdb;
 		$statuses = self::statuses( $trash );
 		$st_ph    = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->posts} c ON c.post_parent = p.ID AND c.post_type = p.post_type AND c.post_status IN ($st_ph) WHERE p.post_type = %s AND p.post_parent = %d AND p.post_status IN ($st_ph) LIMIT 1000", array_merge( $statuses, array( $type, $parent ), $statuses ) ) );
 		return array_map( 'intval', $ids );
 	}
@@ -316,7 +317,8 @@ class Rest_Tree {
 		$statuses = self::statuses( $trash );
 		$id_ph    = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 		$st_ph    = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_parent, COUNT(*) AS c FROM {$wpdb->posts} WHERE post_type = %s AND post_parent IN ($id_ph) AND post_status IN ($st_ph) GROUP BY post_parent", array_merge( array( $type ), $ids, $statuses ) ) );
 		$out  = array();
 		foreach ( $rows as $r ) {

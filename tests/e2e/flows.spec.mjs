@@ -36,6 +36,22 @@ test.describe('操作の流れ', () => {
     await expect.poll(() => page.title()).not.toMatch(/^● /);
   });
 
+  test('編集中にツリーで同じ項目を押し直しても、確認なしに入力は消えない', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Rich'));
+    created.push(p.id);
+    await page.reload();
+    await ensurePagesExpanded(page);
+    await treeNode(page, p.title.raw).locator('.wpem-node__label').click();
+    await expect(page.locator('#wpem-title')).toHaveValue(p.title.raw);
+    await page.locator('#wpem-title').fill(`${p.title.raw} 編集中`);
+    // 同じ項目を押し直す → 確認が出る。キャンセルすれば入力は残る
+    page.once('dialog', (d) => d.dismiss());
+    await treeNode(page, p.title.raw).locator('.wpem-node__label').click();
+    await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} 編集中`);
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+  });
+
   test('ドラッグ＆ドロップの移動を「元に戻す」で取り消せる', async ({ page }) => {
     await openManager(page);
     const a = await createPage(page, unique('DnD-A'), { menu_order: 90 });

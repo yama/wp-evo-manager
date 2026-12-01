@@ -93,14 +93,14 @@
 body.wpem-resizing .wpem-shell {
   transition: none;
 }
-.wpem-shell.is-tree-collapsed {
+.wpem-shell.is-tree-hidden {
   grid-template-columns: 0 14px minmax(0, 1fr);
 }
 /* 中身は縮み終わってから隠す（先に消えると、空の枠だけが縮んで見える） */
 .wpem-tree-pane {
   transition: visibility 0s linear 0s;
 }
-.wpem-shell.is-tree-collapsed .wpem-tree-pane {
+.wpem-shell.is-tree-hidden .wpem-tree-pane {
   visibility: hidden;
   transition: visibility 0s linear 0.25s;
 }
@@ -564,9 +564,6 @@ body.wpem-resizing iframe {
 .wpem-node--root .wpem-node__icon {
   color: var(--wpem-accent);
 }
-.wpem-node--root.is-virtual .wpem-node__title::after {
-  content: "";
-}
 /* 状態（MODX: publishedNode / unpublishedNode / deletedNode / protectedNode） */
 .wpem-node.is-draft,
 #wpem-root .wpem-title-link.is-draft {
@@ -786,9 +783,7 @@ body.wpem-resizing iframe {
   padding: 0;
   overflow: clip;
 }
-.wpem-panel--danger {
-  border-color: var(--wpem-danger-border);
-}
+
 .wpem-panel__title {
   display: flex;
   align-items: center;
@@ -802,12 +797,7 @@ body.wpem-resizing iframe {
 .wpem-panel__title .dashicons {
   color: var(--wpem-accent);
 }
-.wpem-panel__title--padded {
-  padding: 14px 18px 0;
-}
-.wpem-pad {
-  padding: 0 18px 14px;
-}
+
 .wpem-panel > h2.wpem-panel__title:not(:first-child) {
   margin-top: 20px;
 }
@@ -831,14 +821,7 @@ body.wpem-resizing iframe {
   gap: 6px;
   margin-top: 6px;
 }
-.wpem-list {
-  margin: 0 0 8px 1.4em;
-  padding: 0;
-  list-style: disc;
-}
-.wpem-list li {
-  margin: 2px 0;
-}
+
 #wpem-root code {
   padding: 1px 4px;
   border-radius: 3px;
@@ -1011,6 +994,13 @@ body.wpem-resizing iframe {
 #wpem-root .wpem-input--date {
   width: 240px;
 }
+/* fieldset で包むフォーム（読むだけのときにまとめて disabled にする）の既定の枠をなくす */
+fieldset.wpem-form {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .wpem-form {
   display: flex;
   flex-direction: column;
@@ -1059,14 +1049,6 @@ body.wpem-resizing iframe {
 }
 .wpem-radios .wpem-check input {
   margin-top: 0 !important;
-}
-.wpem-checklist {
-  max-height: 260px;
-  overflow: auto;
-  margin: 10px 0;
-  padding: 8px 12px;
-  border: 1px solid var(--wpem-border);
-  border-radius: var(--wpem-radius);
 }
 
 /* タブ（MODX tabpane） */
@@ -1388,10 +1370,7 @@ tr:focus-within .wpem-row-actions {
   background: var(--wpem-danger-bg);
   color: var(--wpem-danger);
 }
-.wpem-notice--success {
-  border-color: #b7dfc2;
-  background: var(--wpem-success-bg);
-}
+
 .wpem-toasts {
   position: fixed;
   right: 20px;
@@ -1589,9 +1568,7 @@ tr:focus-within .wpem-row-actions {
   font-family: Consolas, Monaco, monospace;
   font-size: 13px;
 }
-.wpem-html-editor__bar {
-  margin-bottom: 6px;
-}
+
 .wpem-content-editor .CodeMirror {
   border: 1px solid var(--wpem-border-strong);
   border-radius: var(--wpem-radius);
@@ -1717,15 +1694,6 @@ tr:focus-within .wpem-row-actions {
 .wpem-dl dd {
   margin: 0;
 }
-.wpem-log {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.wpem-log li {
-  padding: 3px 0;
-  border-bottom: 1px solid #f0f2f4;
-}
 
 /* ===== 標準画面（iframe） ===== */
 .wpem-classic {
@@ -1780,15 +1748,17 @@ tr:focus-within .wpem-row-actions {
   }
 }
 @media (max-width: 782px) {
-  /* ツリーの開閉は上部の帯のボタンで行う。左端のつまみ（14px の列）は出さず、左右の余白をそろえる */
-  .wpem-shell {
+  /* ツリーの開閉は上部の帯のボタンで行う。左端のつまみ（14px の列）は出さず、左右の余白をそろえる
+     （PC 幅でツリーを隠した設定 is-tree-hidden も、スマホ幅では効かせない） */
+  .wpem-shell,
+  .wpem-shell.is-tree-hidden {
     grid-template-columns: 0 0 minmax(0, 1fr);
   }
   .wpem-resizer {
     display: none;
   }
   /* ツリーは本文に重なる引き出しにする（スワイプで指に合わせて動かせるように）。
-     スマホ幅では is-tree-collapsed が「開いている」を意味する */
+     開いているときは is-drawer-open（PC 幅の is-tree-hidden とは別の状態） */
   .wpem-shell .wpem-tree-pane {
     position: fixed;
     top: var(--wpem-topbar-h);
@@ -1804,7 +1774,7 @@ tr:focus-within .wpem-row-actions {
   .wpem-shell .wpem-tree-pane > .wpem-tree-wrap {
     min-width: 0;
   }
-  .wpem-shell.is-tree-collapsed .wpem-tree-pane {
+  .wpem-shell.is-drawer-open .wpem-tree-pane {
     transform: none;
     visibility: visible;
     transition: transform 0.25s ease;
@@ -1823,7 +1793,7 @@ tr:focus-within .wpem-row-actions {
     visibility: hidden;
     transition: opacity 0.25s ease, visibility 0s linear 0.25s;
   }
-  .wpem-shell.is-tree-collapsed .wpem-tree-backdrop {
+  .wpem-shell.is-drawer-open .wpem-tree-backdrop {
     opacity: 1;
     visibility: visible;
     transition: opacity 0.25s ease;

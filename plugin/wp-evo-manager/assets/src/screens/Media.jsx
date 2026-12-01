@@ -3,6 +3,7 @@
  */
 import { api, apiList, qs, boot, errorMessage, rendered, formatDate, formatBytes } from '../lib/api';
 import { useApp } from '../lib/app-context';
+import { copyText } from '../lib/elements';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect, useRef } = window.wp.element;
@@ -32,6 +33,8 @@ function fileIcon(item) {
 
 function MediaDetail({ item, onSaved, onDeleted, onClose }) {
   const app = useApp();
+  // 他人のメディアを編集できないユーザー（投稿者など）は、自分がアップロードしたものだけ編集できる
+  const canEdit = boot.user.caps.edit_others_posts || item.author === boot.user.id;
   const [form, setForm] = useState(() => ({
     title: rendered(item.title),
     alt_text: item.alt_text || '',
@@ -90,12 +93,8 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
   };
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(item.source_url);
-      app.toast('URL をコピーしました。', 'success');
-    } catch (e) {
-      app.toast('コピーできませんでした。URL を選択してコピーしてください。', 'error');
-    }
+    if (await copyText(item.source_url)) app.toast('URL をコピーしました。', 'success');
+    else app.toast('コピーできませんでした。URL を選択してコピーしてください。', 'error');
   };
 
   const md = item.media_details || {};
@@ -147,7 +146,8 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
           <Button icon="admin-page" onClick={copy} title="URL をコピー" aria-label="URL をコピー" />
         </div>
       </Field>
-      <div className="wpem-form">
+      {!canEdit && <div className="wpem-notice">ほかのユーザーがアップロードしたメディアは、表示のみできます。</div>}
+      <fieldset className="wpem-form" disabled={!canEdit}>
         <Field label="タイトル">
           <TextInput value={form.title} onChange={set('title')} />
         </Field>
@@ -162,18 +162,22 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
         <Field label="説明">
           <textarea className="wpem-input" rows={3} value={form.description} onChange={(e) => set('description')(e.target.value)} />
         </Field>
-      </div>
+      </fieldset>
       <div className="wpem-media-detail__actions">
-        <Button variant="primary" icon="saved" busy={busy} onClick={save}>
-          保存
-        </Button>
+        {canEdit && (
+          <Button variant="primary" icon="saved" busy={busy} onClick={save}>
+            保存
+          </Button>
+        )}
         <a className="wpem-btn wpem-btn--default" href={item.link} target="_blank" rel="noreferrer">
           <Icon name="external" />
           <span>添付ページ</span>
         </a>
-        <Button variant="danger" icon="trash" busy={busy} onClick={remove}>
-          削除
-        </Button>
+        {canEdit && (
+          <Button variant="danger" icon="trash" busy={busy} onClick={remove}>
+            削除
+          </Button>
+        )}
       </div>
     </aside>
   );
@@ -194,7 +198,8 @@ export default function Media({ query = {} }) {
 
   const load = async () => {
     try {
-      const r = await apiList(qs('/wp/v2/media', { context: 'edit', per_page: 40, page, search: term, media_type: type }));
+      // 編集用（context=edit）だと編集できないメディアは除かれるため、他人のメディアを編集できないユーザーは閲覧用で取得する
+      const r = await apiList(qs('/wp/v2/media', { context: boot.user.caps.edit_others_posts ? 'edit' : 'view', per_page: 40, page, search: term, media_type: type }));
       setData(r);
     } catch (e) {
       setData({ items: [], total: 0, pages: 1, error: errorMessage(e) });

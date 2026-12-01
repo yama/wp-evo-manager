@@ -136,7 +136,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           if (!postType(newType)) throw new Error('この投稿タイプは編集できません。');
           // 独自の編集画面を持つ投稿タイプ（WooCommerce の商品など）は標準画面で作成する
           if (postType(newType).classicEditor) {
-            app.navigate(classicHref(`${boot.site.admin}post-new.php?post_type=${newType}`, `${postType(newType).singular || postType(newType).label}の新規作成`), { force: true });
+            app.navigate(classicHref(`${boot.site.admin}post-new.php?post_type=${newType}`, `${postType(newType).singular || postType(newType).label}の新規作成`), { force: true, replace: true });
             return;
           }
           r = emptyResource(newType, newParent);
@@ -146,7 +146,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
             // 独自の編集画面を持つ投稿タイプは標準画面（右ペインの iframe）で編集する
             app.setCurrent({ id, type: info.type });
             app.revealInTree(id, info.type);
-            app.navigate(classicHref(`${boot.site.admin}post.php?post=${id}&action=edit`, postType(info.type) ? postType(info.type).singular : ''), { force: true });
+            app.navigate(classicHref(`${boot.site.admin}post.php?post=${id}&action=edit`, postType(info.type) ? postType(info.type).singular : ''), { force: true, replace: true });
             return;
           }
           const raw = await api(qs(`${typePath(info.type)}/${id}`, { context: 'edit' }));
@@ -256,7 +256,13 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   async function save(overrides = {}) {
     let cur = resRef.current;
     if (cur && overrides.status) cur = { ...cur, status: overrides.status };
-    if (!cur || saving || savingRef.current) return;
+    // 保存中の二重実行は無視する（進行中の保存の結果がクイック編集にも届く）
+    if (saving || savingRef.current) return;
+    if (!cur) {
+      // 読み込み前は保存できない。クイック編集の「保存して閉じる」が待ち続けないよう知らせる
+      notifyParent('save-failed');
+      return;
+    }
     // エディタの最新の内容を反映
     const latest = editorApi.current ? editorApi.current() : undefined;
     if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
@@ -501,7 +507,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           <span className="wpem-muted">最終更新: {formatDate(res.modified)}</span>
           {res.link && (
             <a href={res.link} target="_blank" rel="noreferrer" className="wpem-edit-permalink">
-              {decodeURI(res.link)}
+              {safeDecode(res.link)}
             </a>
           )}
           <a className="wpem-muted wpem-edit-classic" href={`${boot.site.admin}post.php?post=${res.id}&action=edit&wpem_classic=1`} target="_blank" rel="noreferrer">

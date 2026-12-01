@@ -38,3 +38,26 @@ export function href(route, query) {
 export function classicHref(url, title) {
   return href('classic', { url, title });
 }
+
+/**
+ * 一覧の行全体をクリック（タップ）で開けるようにする <tr> の属性。
+ * リンク・ボタン・入力欄はそれぞれの動作を優先し、文字を選択したときは開かない。Ctrl/Cmd・中クリックは新しいタブ。
+ * onCheckCell を渡すと、チェックボックスの列（.wpem-col-check）のクリックはそれを呼ぶ（行は開かない）。
+ */
+export function rowLinkProps(app, hash, { onCheckCell } = {}) {
+  const handler = (e) => {
+    if (e.target.closest('a, button, input, select, textarea, label')) return;
+    if (onCheckCell && e.target.closest('.wpem-col-check')) {
+      if (e.button === 0) onCheckCell();
+      return;
+    }
+    const sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed && String(sel).trim()) return;
+    if (e.ctrlKey || e.metaKey || e.button === 1) {
+      window.open(`${window.location.pathname}${window.location.search}${hash}`, '_blank', 'noopener');
+    } else if (e.button === 0) {
+      app.navigate(hash);
+    }
+  };
+  return { className: 'wpem-row-link', onClick: handler, onAuxClick: handler };
+}

@@ -12,12 +12,15 @@ import TopMenu from './components/TopMenu';
 import Tree from './components/Tree';
 import Router from './screens/Router';
 import { isQuick, notifyParent, onParentMessage } from './lib/quick';
+import { useIsNarrow } from './lib/viewport';
 import { AppBoundary, ScreenBoundary } from './components/ErrorBoundary';
 
 const { render, createRoot } = window.wp.element;
 const { useState, useEffect, useRef, useCallback, useMemo } = window.wp.element;
 
 const TREE_WIDTH_KEY = 'wpem.treeWidth';
+// PC 幅でツリー欄を隠しているか（以前の wpem.treeCollapsed はスマホ幅で意味が逆だったため、別のキーにする）
+const TREE_HIDDEN_KEY = 'wpem.treeHidden';
 const DEFAULT_TREE_WIDTH = 280;
 
 function storageGet(key, fallback) {
@@ -34,11 +37,6 @@ function storageSet(key, value) {
   } catch (e) {
     /* プライベートモード等では保存しない */
   }
-}
-
-/** スマホ幅か（app.css の 782px のメディアクエリと合わせる）。 */
-function isNarrow() {
-  return !!(window.matchMedia && window.matchMedia('(max-width: 782px)').matches);
 }
 
 /** ツリーの再読み込み要求を伝える簡易イベントバス。 */
@@ -61,7 +59,13 @@ function App() {
   const [confirmState, setConfirmState] = useState(null);
   const [pick, setPick] = useState(null);
   const [treeWidth, setTreeWidth] = useState(() => parseInt(storageGet(TREE_WIDTH_KEY, DEFAULT_TREE_WIDTH), 10) || DEFAULT_TREE_WIDTH);
-  const [treeCollapsed, setTreeCollapsed] = useState(() => storageGet('wpem.treeCollapsed', '0') === '1');
+  // ツリーの表示は幅によって仕組みが違うので、状態を分けて持つ
+  //   PC 幅: ツリー欄を隠すか（treeHidden。次回も同じ状態で開くよう保存する）
+  //   スマホ幅: 本文に重なる引き出しを開いているか（drawerOpen。保存しない）
+  const narrow = useIsNarrow();
+  const [treeHidden, setTreeHidden] = useState(() => storageGet(TREE_HIDDEN_KEY, '0') === '1');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const treeShown = narrow ? drawerOpen : !treeHidden;
   const [current, setCurrent] = useState(null); // 右ペインで開いているリソース { id, type }
   const dirtyRef = useRef(false);
   const lastHashRef = useRef(window.location.hash);
@@ -94,23 +98,33 @@ function App() {
     };
   }, []);
 
+  /** 未保存の変更があれば、破棄して移動してよいか確かめる（false なら移動しない）。 */
+  const confirmLeave = useCallback(() => {
+    if (!dirtyRef.current) return true;
+    // eslint-disable-next-line no-alert
+    if (!window.confirm('保存されていない変更があります。破棄して移動しますか？')) return false;
+    dirtyRef.current = false;
+    return true;
+  }, []);
+
+  /** 画面を切り替える（ハッシュの変更・同じハッシュへの移動・履歴の置き換えのすべてがここを通る）。 */
+  const showRoute = useCallback((hash) => {
+    lastHashRef.current = hash;
+    // スマホ幅ではツリーは本文に重なる引き出しなので、画面を移ったら閉じる
+    setDrawerOpen(false);
+    // seq: 同じ URL への移動でも画面を作り直す（一覧のページ番号は replaceState で URL に書くため）
+    setRoute({ ...parseHash(hash), seq: Date.now() });
+    setPick(null);
+  }, []);
+
   // ハッシュ変更と未保存の検知
   useEffect(() => {
     const onHash = () => {
-      if (dirtyRef.current && window.location.hash !== lastHashRef.current) {
-        // eslint-disable-next-line no-alert
-        if (!window.confirm('保存されていない変更があります。破棄して移動しますか？')) {
-          window.history.replaceState(null, '', lastHashRef.current || '#/');
-          return;
-        }
-        dirtyRef.current = false;
+      if (window.location.hash !== lastHashRef.current && !confirmLeave()) {
+        window.history.replaceState(null, '', lastHashRef.current || '#/');
+        return;
       }
-      lastHashRef.current = window.location.hash;
-      // スマホ幅ではツリーは本文に重なる引き出しなので、画面を移ったら閉じる（is-tree-collapsed が「開いている」）
-      if (isNarrow()) setTreeCollapsed(false);
-      // seq: 同じ URL への移動でも画面を作り直す（一覧のページ番号は replaceState で URL に書くため）
-      setRoute({ ...parseHash(window.location.hash), seq: Date.now() });
-      setPick(null);
+      showRoute(window.location.hash);
     };
     const onBeforeUnload = (e) => {
       if (dirtyRef.current) {
@@ -148,14 +162,20 @@ function App() {
     () => ({
       boot,
       route,
-      navigate(hash, { force } = {}) {
+      /**
+       * 画面の移動。force: 未保存の確認をしない（保存直後など）。replace: 履歴を増やさない（振り替えなど、「戻る」で戻らせたくない移動）
+       */
+      navigate(hash, { force, replace } = {}) {
         if (force) dirtyRef.current = false;
-        if (window.location.hash === hash) {
-          // 同じ画面への遷移（保存後に続けて新規作成など）は画面を作り直す
-          setRoute({ ...parseHash(hash), seq: Date.now() });
-        } else {
-          window.location.hash = hash;
+        const same = window.location.hash === hash;
+        if (!same && !replace) {
+          window.location.hash = hash; // hashchange で onHash が未保存の確認をする
+          return;
         }
+        // 同じ画面への移動（作り直し）や履歴の置き換えは hashchange が起きないので、ここで確認する
+        if (!confirmLeave()) return;
+        if (!same) window.history.replaceState(null, '', hash);
+        showRoute(hash);
       },
       toast,
       confirm,
@@ -181,16 +201,17 @@ function App() {
       pick,
       startPick(options) {
         setPick(options);
-        // ツリーを見える状態にする（スマホ幅では is-tree-collapsed が「開いている」を意味する）
-        setTreeCollapsed(isNarrow());
+        // ツリーを見える状態にする
+        if (narrow) setDrawerOpen(true);
+        else setTreeHidden(false);
       },
       cancelPick() {
         setPick(null);
         // スマホ幅では選び終えたら引き出しを閉じて編集画面に戻す
-        if (isNarrow()) setTreeCollapsed(false);
+        setDrawerOpen(false);
       },
     }),
-    [route, toast, confirm, current, pick, treeCollapsed]
+    [route, toast, confirm, current, pick, narrow, confirmLeave, showRoute]
   );
 
   // ツリーの幅の変更（MODX の evoTreeResizer にならう: ドラッグで変更、ダブルクリックで既定幅）
@@ -213,25 +234,32 @@ function App() {
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
   };
+  /** ツリーの表示・非表示（PC 幅はツリー欄、スマホ幅は引き出し） */
   const toggleTree = () => {
-    setTreeCollapsed((v) => {
-      storageSet('wpem.treeCollapsed', v ? '0' : '1');
+    if (narrow) {
+      setDrawerOpen((v) => !v);
+      return;
+    }
+    setTreeHidden((v) => {
+      storageSet(TREE_HIDDEN_KEY, v ? '0' : '1');
       return !v;
     });
   };
 
+  const shellClass = ['wpem-shell', isQuick && 'is-quick', !isQuick && treeHidden && 'is-tree-hidden', !isQuick && drawerOpen && 'is-drawer-open'].filter(Boolean).join(' ');
+
   return (
     <AppContext.Provider value={app}>
-      <div className={`wpem-shell ${isQuick ? 'is-quick' : ''} ${!isQuick && treeCollapsed ? 'is-tree-collapsed' : ''}`} style={{ '--wpem-tree-width': `${treeWidth}px` }}>
+      <div className={shellClass} style={{ '--wpem-tree-width': `${treeWidth}px` }}>
         {/* クイック編集（公開ページのパネル内）では、上部メニューとツリーを出さず編集画面だけにする */}
         {!isQuick && (
           <>
-            <TopMenu onToggleTree={toggleTree} treeCollapsed={treeCollapsed} />
+            <TopMenu onToggleTree={toggleTree} treeShown={treeShown} />
             <aside className="wpem-tree-pane" aria-label="コンテンツツリー">
               <Tree />
             </aside>
             {/* スマホ幅でツリーを開いているときの背景（タップで閉じる。PC 幅では表示しない） */}
-            <div className="wpem-tree-backdrop" onClick={toggleTree} aria-hidden="true" />
+            <div className="wpem-tree-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
 
             <div
               className="wpem-resizer"
@@ -245,8 +273,8 @@ function App() {
                 storageSet(TREE_WIDTH_KEY, String(DEFAULT_TREE_WIDTH));
               }}
             >
-              <button type="button" className="wpem-resizer__toggle" onClick={toggleTree} aria-label={treeCollapsed ? 'ツリーを表示' : 'ツリーを隠す'}>
-                <span className={`dashicons dashicons-arrow-${treeCollapsed ? 'right' : 'left'}-alt2`} />
+              <button type="button" className="wpem-resizer__toggle" onClick={toggleTree} aria-label={treeHidden ? 'ツリーを表示' : 'ツリーを隠す'}>
+                <span className={`dashicons dashicons-arrow-${treeHidden ? 'right' : 'left'}-alt2`} />
               </button>
             </div>
           </>

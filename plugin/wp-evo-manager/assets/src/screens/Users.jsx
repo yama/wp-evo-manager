@@ -2,7 +2,7 @@
  * ユーザー一覧。コア REST /wp/v2/users を使う。
  */
 import { apiList, qs, boot, errorMessage, formatDate } from '../lib/api';
-import { useApp, href } from '../lib/app-context';
+import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
@@ -88,7 +88,7 @@ export default function Users({ query = {} }) {
             </thead>
             <tbody>
               {data.items.map((u) => (
-                <tr key={u.id} className="wpem-row-link" onClick={(e) => e.target.tagName !== 'A' && app.navigate(href(`user/${u.id}`))}>
+                <tr key={u.id} {...rowLinkProps(app, href(`user/${u.id}`))}>
                   <td>
                     <div className="wpem-user-cell">
                       {u.avatar_urls && <img src={u.avatar_urls['48'] || u.avatar_urls['24']} alt="" className="wpem-avatar" />}
@@ -107,7 +107,7 @@ export default function Users({ query = {} }) {
                     </div>
                   </td>
                   <td className="wpem-hide-sm">{u.name}</td>
-                  <td>
+                  <td className="wpem-hide-sm">
                     <a href={`mailto:${u.email}`}>{u.email}</a>
                   </td>
                   <td>{(u.roles || []).map(roleLabel).join('、') || <span className="wpem-muted">なし</span>}</td>

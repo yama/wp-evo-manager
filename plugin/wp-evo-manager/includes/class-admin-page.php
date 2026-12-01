@@ -192,9 +192,6 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 	}
 
 	/**
-	 * JavaScript アプリへ渡す起動データ。
-	 */
-	/**
 	 * URL のオリジン（scheme://host[:port]）。postMessage の送り先・送り元の確認に使う。
 	 *
 	 * @param string $url URL。
@@ -207,6 +204,9 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		return $p['scheme'] . '://' . $p['host'] . ( isset( $p['port'] ) ? ':' . $p['port'] : '' );
 	}
 
+	/**
+	 * JavaScript アプリへ渡す起動データ。
+	 */
 	public static function boot_data() {
 		$user = wp_get_current_user();
 
@@ -236,6 +236,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 					'switch_themes'    => current_user_can( 'switch_themes' ),
 					// 自作のショートコードの登録・編集（class-custom-shortcodes.php）
 					'edit_theme_options' => current_user_can( 'edit_theme_options' ),
+					// 他人のメディアを編集できるか（できなければ一覧は閲覧用で取得し、詳細は読むだけ）
+					'edit_others_posts'  => current_user_can( 'edit_others_posts' ),
 					'list_users'       => current_user_can( 'list_users' ),
 					'create_users'     => current_user_can( 'create_users' ),
 					'delete_users'     => current_user_can( 'delete_users' ),
@@ -336,8 +338,9 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		if ( in_array( $obj->name, array( 'page', 'post' ), true ) ) {
 			return $obj->labels->singular_name;
 		}
-		$defaults = get_post_type_labels( (object) array( 'name' => '', 'hierarchical' => $obj->hierarchical, 'labels' => array() ) );
-		return $obj->labels->singular_name === $defaults->singular_name ? $obj->label : $obj->labels->singular_name;
+		// ラベルを指定していない投稿タイプは、単数形が「投稿」「固定ページ」（既定値）のままになる。その場合は名前を使う
+		$base = get_post_type_object( $obj->hierarchical ? 'page' : 'post' );
+		return $base && $obj->labels->singular_name === $base->labels->singular_name ? $obj->label : $obj->labels->singular_name;
 	}
 
 	/**

@@ -227,7 +227,8 @@ class Rest_Elements {
 		$type_ph  = implode( ',', array_fill( 0, count( $types ), '%s' ) );
 		$statuses = array( 'publish', 'future', 'draft', 'pending', 'private' );
 		$st_ph    = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ($type_ph) AND post_status IN ($st_ph) AND post_content LIKE %s ORDER BY post_modified DESC LIMIT %d", array_merge( $types, $statuses, array( '%' . $wpdb->esc_like( $needle ) . '%', self::USAGE_LIMIT + 1 ) ) ) );
 
 		$items = array();

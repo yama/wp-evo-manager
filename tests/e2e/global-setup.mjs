@@ -1,4 +1,4 @@
-// 管理者・編集者でログインし、セッションを保存する。
+// 管理者・編集者・投稿者・寄稿者でログインし、セッションを保存する。
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 
@@ -22,5 +22,8 @@ export default async function globalSetup() {
   const browser = await chromium.launch();
   await login(browser, 'admin', 'admin', 'test-results/.auth/admin.json');
   await login(browser, 'editor', 'editor', 'test-results/.auth/editor.json');
+  // 権限ごとの確認（roles.spec.mjs）。./bin/setup.sh で作るユーザー
+  await login(browser, 'author', 'author', 'test-results/.auth/author.json');
+  await login(browser, 'contributor', 'contributor', 'test-results/.auth/contributor.json');
   await browser.close();
 }

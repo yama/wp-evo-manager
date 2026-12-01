@@ -4,6 +4,7 @@
 import { useApp, href, classicHref } from '../lib/app-context';
 import { boot } from '../lib/api';
 import { Icon } from './ui';
+import { isNarrow } from '../lib/viewport';
 
 const { useState, useEffect, useRef } = window.wp.element;
 
@@ -47,7 +48,8 @@ function buildMenus() {
     ],
   });
 
-  const taxes = boot.taxonomies || [];
+  // 分類の管理画面は、管理する権限がある分類だけ（投稿者などは付けられても管理はできない）
+  const taxes = (boot.taxonomies || []).filter((t) => t.caps.manage);
   if (taxes.length) {
     menus.push({
       id: 'terms',
@@ -137,7 +139,7 @@ function MenuItem({ item, onDone }) {
   );
 }
 
-export default function TopMenu({ onToggleTree, treeCollapsed }) {
+export default function TopMenu({ onToggleTree, treeShown }) {
   const app = useApp();
   const [open, setOpen] = useState(null);
   // 狭い画面（スマホ）では、メニューを「メニュー」ボタンで開く縦並びのパネルにする
@@ -169,20 +171,16 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
     };
   }, []);
 
-  // ツリーがいま見えているか（スマホ幅では is-tree-collapsed が「開いている」を意味する。CSS の 782px と合わせる）
-  const isTreeShown = () => {
-    const narrow = window.matchMedia && window.matchMedia('(max-width: 782px)').matches;
-    return narrow ? treeCollapsed : !treeCollapsed;
-  };
-
   // ヘッダーの何もない部分を横にスワイプしてツリーを開閉する（右へ: 開く、左へ: 閉じる）。
   // ボタン・リンク・メニューの上から始めた操作は対象外。画面の端ではないので OS の「戻る」操作とも重ならない。
   // スマホ幅ではツリーが本文に重なる引き出しなので、指の動きに合わせて動かし、離した位置で開くか戻すかを決める。
   const swipe = useRef(null);
+  const settleTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
   const onTouchStart = (e) => {
     swipe.current = null;
     if (e.touches.length !== 1 || e.target.closest('button, a, input, select, .wpem-menu__drop, .wpem-menu.is-mobile-open')) return;
-    swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, shown: isTreeShown(), dragging: false };
+    swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, shown: treeShown, dragging: false };
   };
   // 引き出しの位置（0 = 開ききった状態、-幅 = 閉じた状態）
   const drawerX = (s, dx) => Math.max(-s.w, Math.min(0, (s.shown ? 0 : -s.w) + dx));
@@ -199,8 +197,10 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
       }
       s.dragging = true;
       s.pane = document.querySelector('.wpem-tree-pane');
-      s.narrow = !!(s.pane && window.matchMedia && window.matchMedia('(max-width: 782px)').matches);
+      s.narrow = !!s.pane && isNarrow();
       if (s.narrow) {
+        // 前回のスワイプの後始末が残っていれば先に取り消す（連続でスワイプしたとき）
+        window.clearTimeout(settleTimer.current);
         s.w = s.pane.offsetWidth;
         s.pane.style.transition = 'none';
         s.pane.style.visibility = 'visible';
@@ -222,7 +222,7 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
       // 行き先までアニメーションさせてから、一時的な指定を外す（外すのが早いと元の位置に一瞬戻って見える）
       pane.style.transition = 'transform 0.2s ease';
       pane.style.transform = `translateX(${open ? 0 : -s.w}px)`;
-      window.setTimeout(() => {
+      settleTimer.current = window.setTimeout(() => {
         pane.style.transition = '';
         pane.style.transform = '';
         pane.style.visibility = '';
@@ -245,7 +245,7 @@ export default function TopMenu({ onToggleTree, treeCollapsed }) {
 
   return (
     <header className="wpem-topbar" ref={ref} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={() => (swipe.current = null)}>
-      <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={isTreeShown() ? 'ツリーを隠す' : 'ツリーを表示'} title="ツリーの表示切替">
+      <button type="button" className="wpem-topbar__tree-toggle" onClick={onToggleTree} aria-label={treeShown ? 'ツリーを隠す' : 'ツリーを表示'} aria-expanded={treeShown} title="ツリーの表示切替">
         <Icon name="networking" />
       </button>
       <a className="wpem-brand" href="#/" title="ホーム">

@@ -42,6 +42,9 @@ if ! $WP core is-installed >/dev/null 2>&1; then
   # 他プラグインが有効な状態での動作確認用に、同梱プラグインを有効化しておく
   $WP plugin activate akismet hello || true
   $WP user create editor editor@example.com --role=editor --user_pass=editor || true
+  # 権限ごとの表示を確かめるためのユーザー（tests/e2e/roles.spec.mjs）
+  $WP user create author author@example.com --role=author --user_pass=author || true
+  $WP user create contributor contributor@example.com --role=contributor --user_pass=contributor || true
 fi
 
 $WP plugin activate wp-evo-manager
@@ -58,4 +61,4 @@ if [ "${SKIP_SEED:-0}" != "1" ]; then
 fi
 
 echo
-echo "準備完了: ${URL}/wp-admin/  (admin / admin, editor / editor)"
+echo "準備完了: ${URL}/wp-admin/  (admin / admin, editor / editor, author / author, contributor / contributor)"

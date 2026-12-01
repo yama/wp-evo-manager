@@ -3,7 +3,7 @@
  * 状態での絞り込み・検索・ページ送り・一括操作（公開／下書き／ゴミ箱／復元）。
  */
 import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities } from '../lib/api';
-import { useApp, href } from '../lib/app-context';
+import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
@@ -100,10 +100,15 @@ export default function ResourceList({ type, parent, query }) {
   }, [type, parent]);
 
   useEffect(() => {
-    if (!t) return;
+    if (!t) return undefined;
+    // 前の条件の応答が後から届いて上書きしないよう、条件が変わったら古い応答は捨てる
+    let alive = true;
     setData(null);
+    setError(null);
     const params = {
-      context: 'edit',
+      // 編集用（context=edit）の取得では、編集できない投稿は結果から除かれる。
+      // 他人の投稿を編集できないユーザー（投稿者・寄稿者）は閲覧用で取得し、一覧には全件を出す
+      context: t.caps.edit_others ? 'edit' : 'view',
       per_page: 20,
       page,
       search,
@@ -115,10 +120,14 @@ export default function ResourceList({ type, parent, query }) {
     if (parent !== undefined) params.parent = parent;
     apiList(qs(typePath(type), params))
       .then((r) => {
+        if (!alive) return;
         setData(r);
         setSelected([]);
       })
-      .catch((e) => setError(errorMessage(e)));
+      .catch((e) => alive && setError(errorMessage(e)));
+    return () => {
+      alive = false;
+    };
   }, [type, parent, status, search, page, reload, sort]);
 
   if (!t) return <EmptyState icon="warning">この投稿タイプは表示できません。</EmptyState>;
@@ -154,7 +163,9 @@ export default function ResourceList({ type, parent, query }) {
   };
 
   const items = data ? data.items : [];
-  const allChecked = items.length > 0 && selected.length === items.length;
+  // 一括操作の対象にできるのは編集できる投稿だけ
+  const selectable = items.filter((p) => t.caps.edit_others || p.author === boot.user.id).map((p) => p.id);
+  const allChecked = selectable.length > 0 && selected.length === selectable.length;
   const title = parent !== undefined ? `${parentTitle} の子ページ` : `${t.label} 一覧`;
 
   return (
@@ -262,7 +273,7 @@ export default function ResourceList({ type, parent, query }) {
             <thead>
               <tr>
                 <th className="wpem-col-check">
-                  <input type="checkbox" checked={allChecked} onChange={(e) => setSelected(e.target.checked ? items.map((i) => i.id) : [])} aria-label="すべて選択" />
+                  <input type="checkbox" checked={allChecked} disabled={!selectable.length} onChange={(e) => setSelected(e.target.checked ? selectable : [])} aria-label="すべて選択" />
                 </th>
                 {sortHeader('id', 'ID', 'wpem-col-id wpem-hide-sm')}
                 {sortHeader('title', 'タイトル')}
@@ -278,38 +289,33 @@ export default function ResourceList({ type, parent, query }) {
                 const author = p._embedded && p._embedded.author && p._embedded.author[0];
                 const terms = p._embedded && p._embedded['wp:term'] ? p._embedded['wp:term'].flat().map((x) => decodeEntities(x.name)) : [];
                 const name = rendered(p.title) || '(無題)';
+                // 他人の投稿を編集できないユーザーでは、自分の投稿だけを編集画面へのリンクにする
+                const canEdit = t.caps.edit_others || p.author === boot.user.id;
                 const toggleSelect = () => setSelected(selected.includes(p.id) ? selected.filter((x) => x !== p.id) : [...selected, p.id]);
-                // 行のどこをクリック（タップ）しても編集画面を開く。リンク・ボタン・入力欄はそれぞれの動作を優先し、
-                // チェックボックスの列は選択の切り替え、文字を選択したときは開かない。Ctrl/Cmd・中クリックは新しいタブ
-                const onRowClick = (e) => {
-                  if (e.target.closest('a, button, input, select, textarea, label')) return;
-                  if (e.target.closest('.wpem-col-check')) {
-                    if (e.button === 0) toggleSelect();
-                    return;
-                  }
-                  const sel = window.getSelection && window.getSelection();
-                  if (sel && !sel.isCollapsed && String(sel).trim()) return;
-                  const url = href(`resource/${p.id}`);
-                  if (e.ctrlKey || e.metaKey || e.button === 1) {
-                    window.open(`${window.location.pathname}${window.location.search}${url}`, '_blank', 'noopener');
-                  } else if (e.button === 0) {
-                    app.navigate(url);
-                  }
-                };
+                // 行のどこをクリック（タップ）しても編集画面を開く（チェックボックスの列は選択の切り替え）
+                const row = canEdit ? rowLinkProps(app, href(`resource/${p.id}`), { onCheckCell: toggleSelect }) : { className: '' };
                 return (
-                  <tr key={p.id} className={`wpem-row-link ${selected.includes(p.id) ? 'is-selected' : ''}`} onClick={onRowClick} onAuxClick={onRowClick}>
+                  <tr key={p.id} {...row} className={`${row.className} ${selected.includes(p.id) ? 'is-selected' : ''}`}>
                     <td className="wpem-col-check">
-                      <input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, p.id] : selected.filter((x) => x !== p.id))} aria-label={`${name} を選択`} />
+                      {canEdit && (
+                        <input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, p.id] : selected.filter((x) => x !== p.id))} aria-label={`${name} を選択`} />
+                      )}
                     </td>
                     <td className="wpem-col-id wpem-hide-sm">{p.id}</td>
                     <td>
-                      <a className={`wpem-title-link is-${p.status}`} href={href(`resource/${p.id}`)}>
-                        {name}
-                      </a>
+                      {canEdit ? (
+                        <a className={`wpem-title-link is-${p.status}`} href={href(`resource/${p.id}`)}>
+                          {name}
+                        </a>
+                      ) : (
+                        <span className={`wpem-title-link is-${p.status}`} title="編集する権限がありません">
+                          {name}
+                        </span>
+                      )}
                       {boot.site.frontPage === p.id && <span className="wpem-badge wpem-badge--info">フロントページ</span>}
                       {p.sticky && <span className="wpem-badge wpem-badge--info">先頭固定</span>}
                       <div className="wpem-row-actions">
-                        <a href={href(`resource/${p.id}`)}>編集</a>
+                        {canEdit && <a href={href(`resource/${p.id}`)}>編集</a>}
                         {t.hierarchical && <a href={href(`list/${type}`, { parent: p.id })}>子ページ</a>}
                         <a href={p.link} target="_blank" rel="noreferrer">
                           表示

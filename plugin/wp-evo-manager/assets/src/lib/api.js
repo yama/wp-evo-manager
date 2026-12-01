@@ -84,7 +84,8 @@ export const STATUS_LABELS = {
 
 export function formatDate(iso, withTime = true) {
   if (!iso) return '';
-  const d = new Date(iso.length === 19 ? iso : iso); // REST の date はサイトのローカル時刻
+  // REST の date はサイトのローカル時刻（タイムゾーンなし）なので、そのままブラウザのローカル時刻として読む
+  const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const p = (n) => String(n).padStart(2, '0');
   const s = `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;

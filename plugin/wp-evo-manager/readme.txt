@@ -1,6 +1,6 @@
 === WP Evo Manager ===
 Contributors: wp-evo-manager
-Tags: admin, tree, cms, modx, page tree
+Tags: admin, page tree, cms, modx, admin ui
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -8,28 +8,42 @@ Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
-MODX Evolution 日本版の操作思想（リソースツリー＋編集ペイン）を取り入れた管理画面に、WordPress の管理画面を置き換えます。
+A tree-based admin screen inspired by MODX Evolution: a content tree on the left and the edit pane on the right.
 
 == Description ==
 
-* 左にリソースツリー、右に編集・一覧画面
-* 固定ページは親子関係のとおりにツリー表示。投稿は「ブログ」、カスタム投稿タイプもツリーに配置
-* ドラッグ＆ドロップで階層変更・並び替え、右クリックメニューで作成・編集・複製・削除など
-* 本文はリッチテキスト（TinyMCE）と HTML 直接編集（CodeMirror）を切り替え
-* メディア・ユーザー・分類・プラグイン・テーマ・各種設定も同じ UI で操作
-* いつでも WordPress 標準の管理画面に切り替え可能
+WP Evo Manager adds an alternative admin screen that brings the workflow of MODX Evolution (Japanese edition) to WordPress. It uses only WordPress APIs, permissions and data, and does not modify WordPress core.
 
-PoC（概念実証）版です。
+* A content tree on the left and the edit or list pane on the right
+* Pages are shown as a real tree. Posts and custom post types are placed in the tree as well
+* Drag and drop to reorder or change the parent, and a context menu to create, edit, duplicate or delete
+* Switch the content editor between rich text (TinyMCE) and plain HTML (CodeMirror)
+* Revisions, media, users, taxonomies, plugins, themes and settings in the same interface
+* Reusable HTML snippets as shortcodes, with attributes (no PHP code is executed)
+* Quick edit from the front end without leaving the page
+* Switch back to the standard WordPress admin at any time
 
-== 緊急時の復帰方法 ==
+The user interface is currently in Japanese. This is a proof of concept.
 
-1. /wp-admin/?wpem=classic を開く（ログイン中のユーザーの表示を標準画面へ）
-2. wp-config.php に define( 'WPEM_DISABLE', true ); を追加（全ユーザーで無効化）
-3. 管理画面に入れないときは、wp-content/plugins/wp-evo-manager のフォルダー名を変更するか削除する（当プラグインはコンテンツや他プラグインの設定に手を加えないため、失われるのは表示設定だけ）
+== Frequently Asked Questions ==
 
-Evo 管理画面が起動しないときは、標準の管理画面へ戻るリンクを自動で表示します。
+= How do I get back to the standard admin if something goes wrong? =
+
+1. Open /wp-admin/?wpem=classic to switch the current user back to the standard admin.
+2. Add `define( 'WPEM_DISABLE', true );` to wp-config.php to disable the plugin for all users.
+3. If you cannot reach the admin at all, rename or delete the folder wp-content/plugins/wp-evo-manager. The plugin does not change your content or other plugins' settings, so only its display settings are lost.
+
+If the Evo admin screen fails to start, a link back to the standard admin is shown automatically.
+
+= What happens to my shortcodes if I remove the plugin? =
+
+Shortcodes created on the Parts (部品) screen are expanded by this plugin. If the plugin is deactivated or removed, the text `[name]` is shown as is in your content. Their definitions are kept on uninstall, so reinstalling the plugin restores them.
+
+== Credits ==
+
+The tree, state colors, button bar and context menu follow the design of MODX Evolution Japanese edition (GPL v2). See CREDITS.md in the source repository for details.
 
 == Changelog ==
 
 = 0.1.0 =
-* PoC 版
+* Proof of concept.

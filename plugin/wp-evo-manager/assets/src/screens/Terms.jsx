@@ -70,7 +70,8 @@ export default function Terms({ taxonomy: taxName }) {
     try {
       const all = [];
       for (let page = 1; page <= 10; page++) {
-        const r = await apiList(qs(taxPath(taxName), { context: 'edit', per_page: 100, page, orderby: 'name', hide_empty: false }));
+        // 編集用（context=edit）の取得は管理する権限が必要。権限がなければ閲覧用で一覧だけ表示する
+        const r = await apiList(qs(taxPath(taxName), { context: tax.caps.manage ? 'edit' : 'view', per_page: 100, page, orderby: 'name', hide_empty: false }));
         all.push(...r.items);
         if (page >= r.pages) break;
       }

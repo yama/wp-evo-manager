@@ -1,7 +1,6 @@
 /**
  * 共通 UI 部品。
  */
-import { useApp } from '../lib/app-context';
 
 const { useState, useEffect, useRef } = window.wp.element;
 
@@ -9,9 +8,10 @@ export function Icon({ name, className = '', title }) {
   return <span className={`dashicons dashicons-${name.replace(/^dashicons-/, '')} wpem-icon ${className}`} aria-hidden={title ? undefined : 'true'} title={title} />;
 }
 
-export function Button({ variant = 'default', icon, children, className = '', busy, ...rest }) {
+export function Button({ variant = 'default', icon, children, className = '', busy, disabled, ...rest }) {
+  // 処理中（busy）は、呼び出し側の disabled の指定にかかわらず押せなくする（二重実行を防ぐ）
   return (
-    <button type="button" className={`wpem-btn wpem-btn--${variant} ${busy ? 'is-busy' : ''} ${className}`} disabled={busy || rest.disabled} {...rest}>
+    <button type="button" className={`wpem-btn wpem-btn--${variant} ${busy ? 'is-busy' : ''} ${className}`} disabled={!!(busy || disabled)} {...rest}>
       {icon && <Icon name={icon} />}
       {children && <span>{children}</span>}
     </button>
@@ -32,7 +32,6 @@ export function StatusBadge({ status }) {
   return <span className={`wpem-badge wpem-badge--${status}`}>{labels[status] || status}</span>;
 }
 
-/** 画面の見出しと操作ボタンの帯（MODX の #actions に相当）。 */
 /**
  * 上部に固定する帯の高さを、スクロール領域（.wpem-main-pane）の CSS 変数に書き込む。
  * 表の見出し行など、その下に固定したい要素の top に使う（帯は折り返すと高さが変わるため実測する）。
@@ -55,6 +54,7 @@ export function useStickyHeight(varName) {
   return ref;
 }
 
+/** 画面の見出しと操作ボタンの帯（MODX の #actions に相当）。 */
 export function ScreenHeader({ title, icon, sub, children }) {
   const ref = useStickyHeight('--wpem-header-h');
   return (
@@ -292,24 +292,4 @@ export function ConfirmDialog({ options, onResult }) {
       {options.requireCheck && <Checkbox checked={checked} onChange={setChecked} label={options.requireCheck} />}
     </Modal>
   );
-}
-
-/** 「保存しました」等の結果に応じた通知を出しつつ処理を実行するヘルパー。 */
-export function useRunner() {
-  const app = useApp();
-  const [busy, setBusy] = useState(false);
-  const run = async (fn, success) => {
-    setBusy(true);
-    try {
-      const r = await fn();
-      if (success) app.toast(success, 'success');
-      return r;
-    } catch (e) {
-      app.toast(e && e.message ? e.message : String(e), 'error');
-      return undefined;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return [busy, run];
 }
