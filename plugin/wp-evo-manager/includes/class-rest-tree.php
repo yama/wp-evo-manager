@@ -438,7 +438,8 @@ class Rest_Tree {
 		}
 
 		// 「元に戻す」で使う、移動前の位置（画面の並び替えやページ分割に左右されないよう、保存されている順序で求める）
-		$undo = self::position_of( $post );
+		$undo       = self::position_of( $post );
+		$old_parent = (int) $post->post_parent;
 
 		$ids = self::sibling_ids( $post->post_type, $parent, $post->ID );
 		if ( 'inside' === $position ) {
@@ -504,7 +505,8 @@ class Rest_Tree {
 		if ( $changed ) {
 			// clean_post_cache() が clean_post_cache アクションを発火するため、キャッシュ系プラグインはそれで追随できる。
 			// save_post は投稿フォームの送信を前提にする処理があるため発火しない。代わりに専用のアクションを出す。
-			do_action( 'wpem_tree_moved', get_post( $post->ID ), $parent, array_keys( $changed ) );
+			// 4 つめは移動前の親（操作の記録で使う。class-activity-log.php）
+			do_action( 'wpem_tree_moved', get_post( $post->ID ), $parent, array_keys( $changed ), $old_parent );
 		}
 		return rest_ensure_response( array(
 			'moved'   => $post->ID,

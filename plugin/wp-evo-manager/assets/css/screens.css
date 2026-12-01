@@ -322,3 +322,77 @@
   gap: 6px;
   padding: 10px 12px 12px;
 }
+
+/* ===== 操作の記録（Log.jsx） ===== */
+.wpem-log-user {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.wpem-log-action {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wpem-log-action.is-trashed,
+.wpem-log-action.is-deleted {
+  color: var(--wpem-danger, #b42318);
+}
+.wpem-log-detail {
+  font-size: 12px;
+}
+/* 削除済みのコンテンツ（控えのタイトルだけが残る） */
+.wpem-log-gone {
+  text-decoration: line-through;
+}
+.wpem-log-history {
+  margin-left: 6px;
+  opacity: 0.55;
+}
+.wpem-log-history:is(:hover, :focus) {
+  opacity: 1;
+}
+.wpem-log__object {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.wpem-my-recent__more {
+  margin: 8px 0 0;
+}
+.wpem-edit-history {
+  white-space: nowrap;
+}
+/* 絞り込みは横に並べる（4 つあるので、既定の幅いっぱいでは縦に長くなる） */
+#wpem-root .wpem-log .wpem-toolbar .wpem-input {
+  flex: 0 1 200px;
+  width: auto;
+}
+#wpem-root .wpem-log .wpem-toolbar input.wpem-input {
+  flex: 1 1 220px;
+}
+#wpem-root .wpem-log-history,
+#wpem-root .wpem-log-history:is(:hover, :focus) {
+  border: 0;
+  text-decoration: none;
+}
+.wpem-log-title {
+  overflow-wrap: anywhere;
+}
+/* スマホ幅ではユーザーの列を隠し、日時の下に名前を出す */
+.wpem-log-user-sm {
+  display: none;
+}
+@media (max-width: 782px) {
+  #wpem-root .wpem-log-user-sm {
+    display: block;
+  }
+}
+@media (max-width: 782px) {
+  #wpem-root .wpem-log .wpem-toolbar .wpem-input {
+    flex: 1 1 140px;
+  }
+  .wpem-log-action {
+    white-space: normal;
+  }
+}

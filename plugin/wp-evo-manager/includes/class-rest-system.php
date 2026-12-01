@@ -76,6 +76,8 @@ class Rest_System {
 			'tag_base'               => array( 'section' => 'permalink', 'type' => 'string' ),
 			// 当プラグイン。
 			Mode::OPTION             => array( 'section' => 'manager', 'type' => 'string' ),
+			// 操作の記録（class-activity-log.php）。
+			Activity_Log::OPTION     => array( 'section' => 'manager', 'type' => 'bool' ),
 		);
 	}
 
@@ -220,6 +222,10 @@ class Rest_System {
 			if ( Mode::OPTION === $key ) {
 				$v = Mode::get_default_mode();
 			}
+			if ( Activity_Log::OPTION === $key ) {
+				// 未保存なら既定（記録する）
+				$v = Activity_Log::is_enabled();
+			}
 			$values[ $key ] = self::cast( $v, $f['type'] );
 		}
 		if ( ! $values['timezone_string'] ) {
@@ -323,6 +329,11 @@ class Rest_System {
 
 			if ( Mode::OPTION === $key ) {
 				update_option( Mode::OPTION, 'classic' === $value ? 'classic' : 'evo' );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Activity_Log::OPTION === $key ) {
+				update_option( Activity_Log::OPTION, $value ? 1 : 0 );
 				$updated[] = $key;
 				continue;
 			}

@@ -2,7 +2,7 @@
  * REST API 呼び出し。認証（ノンス）とルート URL は WordPress 同梱の wp.apiFetch に任せる。
  */
 const apiFetch = window.wp.apiFetch;
-const { __, _x, sprintf } = window.wp.i18n;
+const { __, _n, _x, sprintf } = window.wp.i18n;
 
 export const boot = window.wpemBoot || {};
 
@@ -111,6 +111,27 @@ export function formatDate(iso, withTime = true) {
   const p = (n) => String(n).padStart(2, '0');
   const s = `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;
   return withTime ? `${s} ${p(d.getHours())}:${p(d.getMinutes())}` : s;
+}
+
+/**
+ * 「5 分前」のような相対時刻（操作の記録など）。30 日より前は日付を返す。
+ * iso はタイムゾーン付き（GMT の Z など）で渡す。
+ */
+export function relativeTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso || '';
+  const sec = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
+  if (sec < 60) return __('just now', 'wp-evo-manager');
+  const min = Math.floor(sec / 60);
+  /* translators: %d: number of minutes */
+  if (min < 60) return sprintf(_n('%d minute ago', '%d minutes ago', min, 'wp-evo-manager'), min);
+  const hours = Math.floor(min / 60);
+  /* translators: %d: number of hours */
+  if (hours < 24) return sprintf(_n('%d hour ago', '%d hours ago', hours, 'wp-evo-manager'), hours);
+  const days = Math.floor(hours / 24);
+  /* translators: %d: number of days */
+  if (days < 30) return sprintf(_n('%d day ago', '%d days ago', days, 'wp-evo-manager'), days);
+  return formatDate(iso, false);
 }
 
 export function formatBytes(n) {
