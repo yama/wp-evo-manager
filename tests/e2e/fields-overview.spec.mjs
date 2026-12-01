@@ -114,7 +114,7 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     expect(find('group_wpemdev_draft').preview.every((x) => x.status === 'draft' && x.type === 'page')).toBe(true);
     expect(find('group_wpemdev_page').preview.length).toBeLessThanOrEqual(5);
     expect(find('group_wpemdev_post').preview.every((x) => x.type === 'post')).toBe(true);
-    // あとで作る編集画面でも使えるよう、保存されているままの条件と、項目のキー・設定を返す
+    // 保存されているままの条件と、項目のキー・設定も返す
     expect(find('group_wpemdev_draft').location[0][1]).toMatchObject({ param: 'post_status', operator: '==', value: 'draft' });
     expect(find('group_wpemdev_draft').fields[0]).toMatchObject({ key: 'field_wpemdev_draft_note', parent: '', settings: { name: 'wpemdev_draft_note', type: 'text' } });
 
@@ -128,7 +128,7 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     await expect(page.locator('.wpem-cf [data-field="field_wpemdev_draft_note"]')).toBeVisible();
   });
 
-  test('DB のグループ: 編集は Evo 管理画面のルートへ。無効・テンプレートの条件・複雑な条件も分かる', async ({ page }) => {
+  test('DB のグループ: 編集は Evo 管理画面の編集画面へ。無効・テンプレートの条件・複雑な条件も分かる', async ({ page }) => {
     test.skip(!hasAcf, 'ACF が有効ではない');
     deleteDbGroups();
     try {
@@ -174,15 +174,16 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
       await expect(role.locator('.wpem-fields__rules li').nth(1)).toHaveText('またはすべての投稿');
       await expect(role.locator('.wpem-fields__complex')).toContainText('より複雑な条件で決まる');
 
-      // 「編集」は ACF の画面ではなく、Evo 管理画面のルートへ進む（編集画面は次の更新。いまは案内）
+      // 「編集」は ACF の画面ではなく、Evo 管理画面の編集画面へ進む（詳しくは field-groups.spec.mjs）
       await db.locator('a.wpem-btn', { hasText: '編集' }).click();
       await expect(page).toHaveURL(new RegExp(`#/elements/fields/${DB_KEYS[0]}$`));
       const edit = page.locator(`.wpem-fieldgroup-edit[data-group="${DB_KEYS[0]}"]`);
-      await expect(edit).toContainText('E2E DB グループ');
-      await expect(edit).toContainText('フィールドグループの編集画面は、次の更新で追加します。');
+      await expect(edit.locator('#wpem-fg-title')).toHaveValue('E2E DB グループ');
+      await expect(edit.locator('[data-input="active"]')).not.toBeChecked();
       await expect(page.locator('.wpem-classic__frame')).toHaveCount(0);
-      // それまでの間は、小さなリンクで ACF の画面（右ペインの標準画面）へ進める
-      await edit.locator('a.wpem-fields__acf-link', { hasText: 'ACF の画面で開く' }).click();
+      // ACF の画面へのリンクは、この画面で編集できない種類の項目（ここではグループ）にだけ出す
+      await expect(edit.locator('a.wpem-fields__acf-link')).toHaveCount(1);
+      await edit.locator('.wpem-fg-field.is-locked a.wpem-fields__acf-link', { hasText: 'ACF の画面で編集' }).click();
       await expect(page).toHaveURL(/#\/classic\?/);
       const frame = page.frameLocator('.wpem-classic__frame');
       await expect(frame.locator('body.post-type-acf-field-group')).toBeVisible();
@@ -193,7 +194,7 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     }
   });
 
-  test('「フィールドグループを作成」は ACF の画面を開かず、Evo 管理画面のルートへ進む', async ({ page }) => {
+  test('「フィールドグループを作成」は ACF の画面を開かず、Evo 管理画面の作成画面へ進む', async ({ page }) => {
     test.skip(!hasAcf, 'ACF が有効ではない');
     await openManager(page, 'elements/fields');
     // 一覧から ACF の画面へは、小さなリンクだけ
@@ -202,23 +203,25 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     await page.locator('a.wpem-btn--primary', { hasText: 'フィールドグループを作成' }).click();
     await expect(page).toHaveURL(/#\/elements\/fields\/new$/);
     const edit = page.locator('.wpem-fieldgroup-edit[data-group="new"]');
-    await expect(edit).toContainText('フィールドグループの編集画面は、次の更新で追加します。');
+    await expect(edit.locator('#wpem-fg-title')).toHaveValue('');
     await expect(page.locator('.wpem-classic__frame')).toHaveCount(0);
-    await edit.locator('a.wpem-fields__acf-link').click();
-    expect(await page.locator('.wpem-classic__frame').getAttribute('src')).toContain('post-new.php?post_type=acf-field-group');
+    // 作成画面には、ACF の画面へのリンクを出さない
+    await expect(page.locator('.wpem-screen a.wpem-fields__acf-link')).toHaveCount(0);
+    // 一覧の小さなリンクからは、ACF の一覧（ゴミ箱など）を右ペインで開ける。iframe 内では管理メニューを隠す
+    await page.locator('.wpem-crumbs a', { hasText: 'カスタムフィールド' }).click();
+    await page.locator('.wpem-fields__heading a.wpem-fields__acf-link').click();
     const frame = page.frameLocator('.wpem-classic__frame');
     await expect(frame.locator('body.post-type-acf-field-group')).toBeVisible();
-    // iframe 内では管理メニューを隠す
     await expect(frame.locator('#adminmenumain')).toBeHidden();
   });
 
-  test('コードで定義したグループや、無いグループの編集ルートは、案内を出す', async ({ page }) => {
+  test('コードで定義したグループの編集ルートは読み取り専用、無いグループの編集ルートは案内を出す', async ({ page }) => {
     test.skip(!hasAcf, 'ACF が有効ではない');
     await openManager(page, 'elements/fields/group_wpemdev_draft');
     const edit = page.locator('.wpem-fieldgroup-edit[data-group="group_wpemdev_draft"]');
-    await expect(edit).toContainText('固定ページで、状態が下書きのとき');
-    await expect(edit).toContainText('コードまたは JSON ファイルで定義されている');
-    await expect(edit.locator('a.wpem-fields__acf-link')).toHaveCount(0);
+    await expect(edit.locator('.wpem-fg-preview')).toContainText('固定ページで、状態が下書きのとき');
+    await expect(page.locator('.wpem-fg-readonly')).toContainText('PHP のコードで定義されているため、ここでは変更できません');
+    await expect(page.locator('.wpem-screen a.wpem-fields__acf-link')).toHaveCount(0);
     await openManager(page, 'elements/fields/group_wpeme2e_none');
     await expect(page.locator('.wpem-notice', { hasText: 'フィールドグループが見つかりません' })).toBeVisible();
     await page.locator('a.wpem-btn', { hasText: '一覧へ戻る' }).click();

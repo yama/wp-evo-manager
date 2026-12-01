@@ -2458,6 +2458,202 @@ tr:focus-within .wpem-row-actions {
   width: 100%;
 }
 
+/* フィールドグループの作成・編集（部品 → カスタムフィールド → 作成・編集） */
+.wpem-fields__group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#wpem-root .wpem-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: var(--wpem-muted);
+  font-size: 12px;
+}
+.wpem-fg .wpem-panel {
+  margin-bottom: 12px;
+}
+/* ラベルのない行（チェックボックスだけの行）は、入力欄の列にそろえる */
+.wpem-fg .wpem-field > .wpem-field__control:only-child {
+  grid-column: 2;
+}
+#wpem-root .wpem-fg-lead,
+#wpem-root .wpem-fg-note {
+  margin: 0 0 10px;
+}
+#wpem-root .wpem-fg-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+#wpem-root .wpem-fg .wpem-input.wpem-fg-short {
+  width: 140px;
+}
+#wpem-root .wpem-fg .wpem-input.wpem-fg-code {
+  max-width: 360px;
+  font-family: Consolas, Monaco, monospace;
+}
+.wpem-fg-readonly {
+  margin-bottom: 12px;
+}
+.wpem-fg-count {
+  font-size: 12px;
+  font-weight: 400;
+}
+.wpem-fg-location__set {
+  margin: 0 0 8px;
+}
+.wpem-fg-location__or {
+  margin: 0 0 6px;
+  color: var(--wpem-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.wpem-fg-location__rules {
+  padding: 8px 10px;
+  border: 1px solid var(--wpem-border);
+  border-radius: var(--wpem-radius);
+  background: #fafbfc;
+}
+.wpem-fg-location__rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+.wpem-fg-location__and {
+  min-width: 2.5em;
+  color: var(--wpem-muted);
+  font-size: 12px;
+}
+#wpem-root .wpem-fg-location__rule .wpem-input {
+  width: auto;
+  min-width: 140px;
+  max-width: 320px;
+}
+.wpem-fg-location__fixed {
+  padding: 4px 8px;
+  border: 1px dashed var(--wpem-border-strong);
+  border-radius: var(--wpem-radius);
+  background: #fff;
+  cursor: help;
+}
+.wpem-fg-location__add {
+  margin-top: 4px;
+}
+.wpem-fg-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid #c8d9ea;
+  border-radius: var(--wpem-radius);
+  background: #f2f7fc;
+}
+#wpem-root .wpem-fg-list {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+#wpem-root .wpem-fg-field {
+  margin: 0 0 6px;
+  border: 1px solid var(--wpem-border);
+  border-radius: var(--wpem-radius);
+  background: #fff;
+}
+#wpem-root .wpem-fg-field.is-open {
+  border-color: var(--wpem-border-strong);
+  box-shadow: var(--wpem-shadow);
+}
+#wpem-root .wpem-fg-field.has-error {
+  border-color: var(--wpem-danger-border);
+}
+#wpem-root .wpem-fg-field.is-drop {
+  border-color: var(--wpem-accent);
+  background: var(--wpem-accent-soft);
+}
+.wpem-fg-field.is-locked .wpem-fg-field__head {
+  background: #f6f7f8;
+}
+.wpem-fg-field__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 4px 8px;
+}
+.wpem-fg-field__handle {
+  color: var(--wpem-muted);
+  cursor: grab;
+}
+.wpem-fg-field__no {
+  min-width: 1.5em;
+  color: var(--wpem-muted);
+  font-size: 12px;
+  text-align: right;
+}
+.wpem-fg-field__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--wpem-heading);
+  font: inherit;
+  text-align: left;
+}
+button.wpem-fg-field__title {
+  cursor: pointer;
+}
+.wpem-fg-field__title .dashicons {
+  color: var(--wpem-muted);
+}
+.wpem-fg-field__type {
+  font-size: 12px;
+}
+.wpem-fg-field__locked {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12px;
+}
+#wpem-root .wpem-fg-field__locked .wpem-fields__acf-link {
+  margin-left: 0;
+}
+.wpem-fg-field__actions {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+#wpem-root fieldset.wpem-fg-field__body {
+  padding: 4px 14px 10px;
+  border-top: 1px solid var(--wpem-border);
+}
+.wpem-fg-rename {
+  margin-top: 6px;
+}
+#wpem-root .wpem-fg-renames {
+  margin: 8px 0 0;
+  padding-left: 1.4em;
+  list-style: disc;
+}
+.wpem-fg-advanced .wpem-collapsible {
+  margin: 0;
+}
+@media (max-width: 782px) {
+  .wpem-fg .wpem-field > .wpem-field__control:only-child {
+    grid-column: 1;
+  }
+  .wpem-fg-field__actions {
+    margin-left: 0;
+  }
+}
+
 /* エレメントを挿入（本文エディタ） */
 .wpem-picker {
   padding-top: 12px;

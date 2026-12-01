@@ -20,6 +20,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * Switch the content editor between rich text (TinyMCE) and plain HTML (CodeMirror)
 * Edit custom fields on the edit screen: Advanced Custom Fields fields (common field types), registered post meta and the classic custom fields
 * An overview of field definitions (ACF field groups with their location rules in plain sentences, and registered post meta)
+* A field group editor for ACF: create, edit, duplicate, and trash field groups without opening ACF's own screens. It saves through ACF's API, so the data is the same as ACF's; field types it cannot edit (such as repeaters) are kept untouched
 * Revisions, media, users, taxonomies, plugins, themes and settings in the same interface
 * Reusable HTML snippets as shortcodes, with attributes (no PHP code is executed)
 * Quick edit from the front end without leaving the page

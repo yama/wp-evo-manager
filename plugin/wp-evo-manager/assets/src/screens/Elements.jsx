@@ -195,13 +195,13 @@ export default function Elements({ tab: initialTab }) {
     loadElements(true)
       .then(setData)
       .catch((e) => setError(errorMessage(e)));
+  const reloadFields = () =>
+    api('/wpem/v1/elements/fields')
+      .then(setFields)
+      .catch((e) => setError(errorMessage(e)));
   useEffect(() => {
     reload();
-    if (tab === 'fields') {
-      api('/wpem/v1/elements/fields')
-        .then(setFields)
-        .catch((e) => setError(errorMessage(e)));
-    }
+    if (tab === 'fields') reloadFields();
   }, []);
 
   const editShortcode = async (id) => {
@@ -299,7 +299,7 @@ export default function Elements({ tab: initialTab }) {
         {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
         {!(tab === 'fields' ? fields : data) && !error && <Spinner />}
 
-        {tab === 'fields' && fields && <FieldsOverview fields={fields} filter={filter} />}
+        {tab === 'fields' && fields && <FieldsOverview fields={fields} filter={filter} onChanged={reloadFields} />}
 
         {data && tab === 'shortcodes' && (
           <table className="wpem-table">

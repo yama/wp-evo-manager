@@ -5,12 +5,14 @@
  *   - ACF のフィールドグループ: 表示する条件（文にして出す）・当てはまるコンテンツの例・項目・定義の場所
  *   - 登録済みのメタ: register_post_meta() で REST に公開されたもの（コードで定義される）
  * ACF の用語（フィールドグループ・ロケーションルール・フィールドタイプ）は、ふつうの言葉の説明を添える（Term）。
- * フィールドグループの作成・編集は #/elements/fields/new・#/elements/fields/:key（FieldGroupEdit.jsx）へ送る。
+ * フィールドグループの作成・編集は #/elements/fields/new・#/elements/fields/:key（FieldGroupEdit.jsx）で行う。
+ * DB に保存されたグループは「編集」「複製」、コード・JSON のグループは「定義を見る」（読み取り専用）。
  */
-import { boot } from '../lib/api';
-import { href, classicHref } from '../lib/app-context';
-import { Icon, EmptyState, StatusBadge } from '../components/ui';
+import { api, boot, errorMessage } from '../lib/api';
+import { useApp, href, classicHref } from '../lib/app-context';
+import { Button, Icon, EmptyState, StatusBadge } from '../components/ui';
 
+const { useState } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 /** 項目がこの数を超えるグループは、項目の一覧を畳んでおく */
@@ -89,8 +91,8 @@ export function locationSentence(and) {
   return sprintf(__('When %s', 'wp-evo-manager'), conditions);
 }
 
-/** 表示する条件。組どうしは「または」 */
-function Location({ location }) {
+/** 表示する条件。組どうしは「または」（フィールドグループの編集画面でも、入力中の条件を文にして見せるのに使う） */
+export function Location({ location }) {
   if (!location.length) return <span className="wpem-muted">{__('No conditions are set, so it is not shown anywhere.', 'wp-evo-manager')}</span>;
   return (
     <ul className="wpem-fields__rules">
@@ -207,10 +209,25 @@ function FieldRows({ fields }) {
   );
 }
 
-function Group({ group, canManage }) {
+function Group({ group, canManage, onChanged }) {
+  const app = useApp();
+  const [busy, setBusy] = useState(false);
   const count = group.fields.filter((f) => !f.layout).length;
   /* translators: %d: number of fields */
   const countText = sprintf(_n('%d field', '%d fields', count, 'wp-evo-manager'), count);
+  const duplicate = async () => {
+    setBusy(true);
+    try {
+      const copy = await api({ path: `/wpem/v1/elements/fields/${encodeURIComponent(group.key)}/duplicate`, method: 'POST' });
+      /* translators: %s: title of the new field group */
+      app.toast(sprintf(__('Duplicated as “%s”.', 'wp-evo-manager'), copy.title), 'success');
+      if (onChanged) onChanged();
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <section className="wpem-fields__group" data-group={group.key}>
       <header className="wpem-fields__group-head">
@@ -221,9 +238,21 @@ function Group({ group, canManage }) {
         </div>
         {/* 編集できるのは DB に保存されたグループだけ（コード・JSON だけのグループは定義元を直す） */}
         {canManage && group.source === 'db' && (
+          <div className="wpem-fields__group-actions">
+            <a className="wpem-btn wpem-btn--ghost" href={href(`elements/fields/${group.key}`)}>
+              <Icon name="edit" />
+              <span>{__('Edit', 'wp-evo-manager')}</span>
+            </a>
+            <Button variant="ghost" icon="admin-page" busy={busy} onClick={duplicate} title={__('Make a copy of this field group, with all its fields', 'wp-evo-manager')}>
+              {__('Duplicate', 'wp-evo-manager')}
+            </Button>
+          </div>
+        )}
+        {/* コード・JSON のグループは、定義を読み取り専用で見られる */}
+        {canManage && group.source !== 'db' && (
           <a className="wpem-btn wpem-btn--ghost" href={href(`elements/fields/${group.key}`)}>
-            <Icon name="edit" />
-            <span>{__('Edit', 'wp-evo-manager')}</span>
+            <Icon name="visibility" />
+            <span>{__('View definition', 'wp-evo-manager')}</span>
           </a>
         )}
       </header>
@@ -282,7 +311,7 @@ function defaultText(m) {
   return <code>{String(m.default)}</code>;
 }
 
-export default function FieldsOverview({ fields, filter }) {
+export default function FieldsOverview({ fields, filter, onChanged }) {
   const q = (filter || '').trim().toLowerCase();
   const has = (...texts) => !q || texts.some((t) => String(t || '').toLowerCase().includes(q));
   const groups = fields.acf.active ? fields.acf.groups.filter((g) => has(g.title, g.key, ...g.fields.map((f) => `${f.label} ${f.name}`))) : [];
@@ -318,7 +347,7 @@ export default function FieldsOverview({ fields, filter }) {
       ) : groups.length === 0 ? (
         <EmptyState icon="forms">{q ? __('No field groups match.', 'wp-evo-manager') : __('There are no field groups yet.', 'wp-evo-manager')}</EmptyState>
       ) : (
-        groups.map((g) => <Group key={g.key} group={g} canManage={canManageAcf(fields)} />)
+        groups.map((g) => <Group key={g.key} group={g} canManage={canManageAcf(fields)} onChanged={onChanged} />)
       )}
 
       <h2 className="wpem-fields__heading">

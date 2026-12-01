@@ -9,7 +9,7 @@
  *     当てはまる件数と、当てはまるコンテンツの例
  *   - 登録済みのメタ: register_post_meta() で REST に公開されたもの（コードで定義されるので、ここでは編集できない）
  * フィールドグループの作成・編集の操作を出すかどうかは、応答の can_manage（ACF の設定 capability。既定は manage_options）で決める。
- * 応答は、あとで Evo 管理画面の中に作る編集画面でも使えるよう、グループのキーと ID・保存されているままの条件（param・operator・value）・
+ * 応答は、フィールドグループの編集画面（class-rest-field-groups.php）へ進めるよう、グループのキーと ID・保存されているままの条件（param・operator・value）・
  * 項目のキーと親・項目の設定（can_manage のときだけ）を含める。
  *
  * @package WpEvoManager
@@ -130,7 +130,7 @@ class Rest_Fields_Overview {
 	 * @param array $location OR でつなぐ組の配列。組は AND でつなぐ条件の配列。
 	 * @return array 同じ形で、各条件にラベル（param_label・operator_label・value_label）を足したもの。
 	 */
-	private static function describe_location( $location ) {
+	public static function describe_location( $location ) {
 		$out = array();
 		foreach ( $location as $and ) {
 			$rules = array();
@@ -267,7 +267,7 @@ class Rest_Fields_Overview {
 				'required'   => ! empty( $field['required'] ),
 				'depth'      => $depth,
 				'parent'     => $parent,
-				// 編集画面（あとで作る）用。入れ子の項目は平らにして別の行で返すので、ここからは外す
+				// 保存されているままの設定。入れ子の項目は平らにして別の行で返すので、ここからは外す
 				'settings'   => $settings ? array_diff_key( $field, array( 'sub_fields' => 1, 'layouts' => 1, 'value' => 1, '_valid' => 1 ) ) : null,
 			);
 			if ( ! empty( $field['sub_fields'] ) && is_array( $field['sub_fields'] ) ) {
