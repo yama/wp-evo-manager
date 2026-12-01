@@ -47,6 +47,46 @@ export default function Classic({ url, title }) {
   const [current, setCurrent] = useState(url);
   const [docTitle, setDocTitle] = useState(title || '');
   const [loading, setLoading] = useState(true);
+  // iframe 内の文書ごとの「入力があったか」。読み込み完了（load）を待たずに見張り始めるため、文書ごとに覚えておく
+  const docState = useRef(new WeakMap());
+
+  /**
+   * iframe 内の標準画面で入力したら、未保存として扱う（ツリーなどで画面を移るときに確認が出るように）。
+   * iframe を外しても中のページの「離れる前の確認」は動かないため、こちらで代わりに見る。
+   * 同じオリジンのページだけが対象（管理画面なので通常は同じ）。
+   */
+  const watchInputs = (doc) => {
+    let st = docState.current.get(doc);
+    if (st) return st;
+    st = { dirty: false, mark: null };
+    st.mark = () => {
+      st.dirty = true;
+      app.setDirty(true);
+    };
+    docState.current.set(doc, st);
+    // 保存する内容を送るフォーム（method="post"。投稿の編集・設定など）の中の入力だけを数える。
+    // 一覧の検索・絞り込み（method="get"）や行のチェックボックスでは、確認を出さない
+    const markIfPostForm = (e) => {
+      const form = e.target && e.target.closest && e.target.closest('form');
+      if (form && (form.getAttribute('method') || '').toLowerCase() === 'post') st.mark();
+    };
+    doc.addEventListener('input', markIfPostForm, true);
+    doc.addEventListener('change', markIfPostForm, true);
+    return st;
+  };
+
+  // 読み込み中（画像やスクリプトを待っている間）でも入力できるため、新しい文書ができたらすぐ見張り始める
+  useEffect(() => {
+    const timer = setInterval(() => {
+      try {
+        const doc = ref.current && ref.current.contentDocument;
+        if (doc && doc.documentElement) watchInputs(doc);
+      } catch (e) {
+        /* 別オリジンなどで中を読めない */
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, []);
 
   // 標準の編集画面（WooCommerce の商品など）を開いているときは、ツリーでその投稿まで開いて選択する。
   // iframe 内で保存して新しい ID に移った場合も追従する。
@@ -60,35 +100,25 @@ export default function Classic({ url, title }) {
 
   const onLoad = () => {
     setLoading(false);
-    // 読み込み直した（保存して移動した・再読み込みした）ので、前のページの未保存の状態は消す
-    app.setDirty(false);
     try {
       const w = ref.current.contentWindow;
+      // 読み込み直した（保存して移動した・再読み込みした）ので、前のページの未保存の状態は消す。
+      // ただし、このページで読み込み中に入力し始めていたら、その入力は未保存として残す
+      const st = watchInputs(w.document);
+      app.setDirty(st.dirty);
       setCurrent(w.location.href);
       const h = w.document.querySelector('.wrap h1, h1');
       setDocTitle(h ? h.textContent.trim() : w.document.title.split('‹')[0].trim());
-      watchDirty(w);
+      watchEditors(w, st);
     } catch (e) {
-      /* noop */
+      // 別オリジンなどで中を読めない
+      app.setDirty(false);
     }
   };
 
-  /**
-   * iframe 内の標準画面で入力したら、未保存として扱う（ツリーなどで画面を移るときに確認が出るように）。
-   * iframe を外しても中のページの「離れる前の確認」は動かないため、こちらで代わりに見る。
-   * 同じオリジンのページだけが対象（管理画面なので通常は同じ）。
-   */
-  const watchDirty = (w) => {
-    const doc = w.document;
-    const mark = () => app.setDirty(true);
-    // 保存する内容を送るフォーム（method="post"。投稿の編集・設定など）の中の入力だけを数える。
-    // 一覧の検索・絞り込み（method="get"）や行のチェックボックスでは、確認を出さない
-    const markIfPostForm = (e) => {
-      const form = e.target && e.target.closest && e.target.closest('form');
-      if (form && (form.getAttribute('method') || '').toLowerCase() === 'post') mark();
-    };
-    doc.addEventListener('input', markIfPostForm, true);
-    doc.addEventListener('change', markIfPostForm, true);
+  /** エディタの入力を見る（エディタのスクリプトが動いたあと、読み込み完了時に付ける） */
+  const watchEditors = (w, st) => {
+    const mark = st.mark;
     // クラシックエディタ（TinyMCE）の本文は別の iframe の中なので、エディタのイベントで見る
     if (w.tinymce) {
       const attach = (ed) => ed && ed.on && ed.on('change input undo redo', mark);
