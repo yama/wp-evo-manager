@@ -323,6 +323,137 @@
   padding: 10px 12px 12px;
 }
 
+/* ---- 編集画面: カスタムフィールド（components/CustomFields.jsx） ---- */
+.wpem-cf {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wpem-cf-group + .wpem-cf-group {
+  margin-top: 12px;
+}
+.wpem-cf-section + .wpem-cf-section {
+  margin-top: 14px;
+}
+.wpem-cf-section__title {
+  margin-top: 0;
+}
+#wpem-root .wpem-cf-field .wpem-inline > input[type="text"] {
+  flex: none;
+  width: 120px;
+}
+#wpem-root .wpem-cf-name {
+  display: block;
+  margin-top: 2px;
+  padding: 0;
+  background: none;
+  color: var(--wpem-muted, #5f6b76);
+  font-size: 11px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.wpem-cf-required {
+  color: var(--wpem-danger, #b42318);
+}
+.wpem-cf-field.has-error .wpem-input,
+.wpem-cf-row.has-error .wpem-input {
+  border-color: var(--wpem-danger, #b42318);
+}
+.wpem-cf-readonly {
+  margin: 6px 0 0;
+}
+.wpem-cf-message {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--wpem-border-strong, #c3c9d0);
+  background: var(--wpem-bg, #f3f5f7);
+  font-size: 12px;
+}
+.wpem-cf-message p {
+  margin: 2px 0 0;
+  white-space: pre-line;
+}
+#wpem-root .wpem-cf-multi {
+  height: auto;
+  min-width: 200px;
+}
+#wpem-root .wpem-cf-color {
+  width: 40px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--wpem-border-strong, #c3c9d0);
+  border-radius: var(--wpem-radius, 4px);
+  background: var(--wpem-surface, #fff);
+  cursor: pointer;
+}
+.wpem-cf-media__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.wpem-cf-custom__intro {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+/* 読み直しの失敗（再試行）と、当てはまらなくなった項目の入力（コピー・破棄）の通知 */
+.wpem-cf-notice p {
+  margin: 0 0 8px;
+}
+.wpem-cf-orphans__list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.wpem-cf-orphans__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 4px;
+}
+.wpem-cf-orphans__value {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wpem-cf-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wpem-cf-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 240px) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.wpem-cf-row--head {
+  color: var(--wpem-muted, #5f6b76);
+  font-size: 12px;
+  font-weight: 600;
+}
+#wpem-root .wpem-cf-row textarea.wpem-input {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  resize: vertical;
+}
+.wpem-cf-row.is-deleted .wpem-input {
+  text-decoration: line-through;
+}
+.wpem-cf-custom__add {
+  margin: 10px 0 0;
+}
+@media (max-width: 782px) {
+  .wpem-cf-row {
+    grid-template-columns: 1fr;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0f2f4;
+  }
+  .wpem-cf-row--head {
+    display: none;
 /* ===== 操作の記録（Log.jsx） ===== */
 .wpem-log-user {
   display: inline-flex;

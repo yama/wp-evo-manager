@@ -34,7 +34,7 @@ function detailText(item) {
     return sprintf(__('%1$s → %2$s', 'wp-evo-manager'), d.old_parent ? d.old_parent_title || `#${d.old_parent}` : top, d.new_parent ? d.new_parent_title || `#${d.new_parent}` : top);
   }
   if (['created', 'unpublished', 'restored'].includes(item.action) && d.new_status && STATUS_LABELS[d.new_status]) {
-    /* translators: %s: status after the change (Draft, Published…) */
+    /* translators: %s: status */
     return sprintf(__('Status: %s', 'wp-evo-manager'), STATUS_LABELS[d.new_status]);
   }
   return '';
