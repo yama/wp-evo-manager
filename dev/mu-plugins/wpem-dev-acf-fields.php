@@ -50,6 +50,8 @@ add_action( 'acf/init', function () {
 			$field( 'wysiwyg', 'リッチテキスト' ),
 			$field( 'image', '画像' ),
 			$field( 'file', 'ファイル' ),
+			// ファイルの種類を絞った項目（ACF の設定どおりに検証するかの確認用）
+			$field( 'file', 'ファイル（PDF のみ）', array( 'key' => 'field_wpemdev_file_pdf', 'name' => 'wpemdev_file_pdf', 'mime_types' => 'pdf' ) ),
 			$field( 'accordion', '', array( 'key' => 'field_wpemdev_accordion_end', 'endpoint' => 1 ) ),
 			$field( 'text', '必須のテキスト', array( 'key' => 'field_wpemdev_required', 'name' => 'wpemdev_required', 'required' => 1, 'default_value' => '既定値' ) ),
 			$field( 'post_object', '関連ページ（未対応の種類）', array( 'post_type' => array( 'page' ) ) ),
@@ -78,6 +80,7 @@ add_action( 'acf/init', function () {
 		'fields'   => array(
 			array( 'key' => 'field_wpemdev_post_subtitle', 'name' => 'wpemdev_subtitle', 'label' => 'サブタイトル', 'type' => 'text' ),
 			array( 'key' => 'field_wpemdev_post_featured', 'name' => 'wpemdev_featured', 'label' => '注目記事', 'type' => 'true_false', 'message' => 'トップページで強調する' ),
+			array( 'key' => 'field_wpemdev_post_image', 'name' => 'wpemdev_image', 'label' => '画像', 'type' => 'image' ),
 		),
 	) );
 } );

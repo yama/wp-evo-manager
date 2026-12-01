@@ -12,6 +12,9 @@
  *   - 投稿の編集権限（edit_post）に加え、登録済みのメタとカスタムフィールドはキーごとに edit_post_meta / add_post_meta /
  *     delete_post_meta を確かめる（ACF の項目は ACF 自身と同じく edit_post で判断する。describe() のコメントを参照）
  *   - 保護されたメタ（アンダースコア始まりなど。is_protected_meta()）は読み書きしない
+ *   - 扱うのは Evo 管理画面で編集できる投稿タイプだけ（リビジョン・添付ファイルなどの ID は受け付けない。
+ *     リビジョンの ID へのメタの書き込みは、WordPress が親の投稿のメタに書き換えるため）
+ *   - 配列・オブジェクトをシリアライズした行は、標準の「カスタムフィールド」欄と同じく出さない（変更も削除もできない）
  *   - 値は種類ごとに検証・無害化する。1 つの値が不正でも全体は止めず、項目ごとのエラーとして返す
  *
  * @package WpEvoManager
@@ -48,8 +51,11 @@ class Rest_Fields {
 	 */
 	public static function register_routes() {
 		$permission = function ( $req ) {
-			$id = (int) $req['id'];
-			if ( ! get_post( $id ) ) {
+			$id   = (int) $req['id'];
+			$post = get_post( $id );
+			// リビジョン（自動保存を含む）・添付ファイルなど、Evo 管理画面で編集しない投稿タイプは扱わない。
+			// update_post_meta() などはリビジョンの ID を親の投稿の ID に読み替えるので、通すと親のメタを書き換えてしまう
+			if ( ! $post || ! Mode::is_supported_post_type( $post->post_type ) ) {
 				return new \WP_Error( 'wpem_not_found', __( 'Content not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
 			}
 			return current_user_can( 'edit_post', $id );
@@ -96,7 +102,8 @@ class Rest_Fields {
 	 */
 	private static function registered_meta( $type ) {
 		$out = array();
-		$all = array_merge( get_registered_meta_keys( 'post', '' ), get_registered_meta_keys( 'post', $type ) );
+		// array_merge() は数字だけのキーを振り直すため、array_replace() で重ねる（投稿タイプごとの登録を優先）
+		$all = array_replace( get_registered_meta_keys( 'post', '' ), get_registered_meta_keys( 'post', $type ) );
 		foreach ( $all as $key => $args ) {
 			$key = (string) $key;
 			if ( empty( $args['show_in_rest'] ) || empty( $args['single'] ) || ! in_array( $args['type'], array( 'string', 'number', 'integer', 'boolean' ), true ) ) {
@@ -109,6 +116,19 @@ class Rest_Fields {
 		}
 		ksort( $out );
 		return $out;
+	}
+
+	/**
+	 * 登録済みのメタの、REST のスキーマ（コアの WP_REST_Meta_Fields と同じ組み立て。show_in_rest.schema の enum・範囲・書式などを含む）。
+	 *
+	 * @param array $args register_meta() の引数。
+	 */
+	private static function meta_schema( $args ) {
+		$schema = array( 'type' => $args['type'] );
+		if ( is_array( $args['show_in_rest'] ) && isset( $args['show_in_rest']['schema'] ) && is_array( $args['show_in_rest']['schema'] ) ) {
+			$schema = array_merge( $schema, $args['show_in_rest']['schema'] );
+		}
+		return $schema;
 	}
 
 	/**
@@ -316,6 +336,17 @@ class Rest_Fields {
 				'editable'     => $editable,
 				'value'        => $value,
 			);
+			// 文字列で、選べる値が決まっているもの（スキーマの enum）は選択肢として返す
+			$schema = self::meta_schema( $args );
+			if ( 'string' === $args['type'] && ! empty( $schema['enum'] ) && is_array( $schema['enum'] ) ) {
+				$enum = array();
+				foreach ( $schema['enum'] as $choice ) {
+					if ( is_scalar( $choice ) ) {
+						$enum[] = array( 'value' => (string) $choice, 'label' => (string) $choice );
+					}
+				}
+				$fields[ count( $fields ) - 1 ]['choices'] = $enum;
+			}
 			if ( $editable ) {
 				$meta[ $key ] = $args;
 			}
@@ -338,17 +369,16 @@ class Rest_Fields {
 				if ( ! self::is_custom_key( $key, $owned ) ) {
 					continue;
 				}
-				$value    = $row['meta_value'];
-				$editable = true;
+				$value = $row['meta_value'];
 				if ( is_serialized( $value ) ) {
-					// 文字列をシリアライズしたものだけは、標準の画面と同じく元の文字列として扱う
-					if ( is_serialized_string( $value ) ) {
-						$value = maybe_unserialize( $value );
-					} else {
-						$editable = false;
+					// 標準の画面（_list_meta_row()）と同じ: 文字列をシリアライズしたものは元の文字列として扱い、
+					// 配列・オブジェクトをシリアライズしたものは行に出さない（この API から変更も削除もできない）
+					if ( ! is_serialized_string( $value ) ) {
+						continue;
 					}
+					$value = maybe_unserialize( $value );
 				}
-				$editable = $editable && current_user_can( 'edit_post_meta', $id, $key );
+				$editable = current_user_can( 'edit_post_meta', $id, $key );
 				$mid      = (int) $row['meta_id'];
 				$item     = array(
 					'meta_id'  => $mid,
@@ -379,13 +409,14 @@ class Rest_Fields {
 	}
 
 	/**
-	 * カスタムフィールドの行として扱えるキーか（保護されたメタ・ACF のメタ・登録済みのメタは扱わない）。
+	 * カスタムフィールドの行として扱えるキーか（保護されたメタ・ACF のメタ・登録済みのメタ・ブロックエディタが内部で使うメタは扱わない）。
+	 * 行の一覧・追加・名前の変更で共通。
 	 *
 	 * @param string $key   メタキー。
 	 * @param array  $owned describe() の owned。
 	 */
 	private static function is_custom_key( $key, $owned ) {
-		if ( '' === $key || is_protected_meta( $key, 'post' ) || isset( $owned['names'][ $key ] ) ) {
+		if ( '' === $key || is_protected_meta( $key, 'post' ) || isset( $owned['names'][ $key ] ) || in_array( $key, self::EXCLUDED_META, true ) ) {
 			return false;
 		}
 		foreach ( $owned['prefixes'] as $prefix ) {
@@ -572,6 +603,15 @@ class Rest_Fields {
 					if ( 'image' === $type && ! wp_attachment_is_image( $value ) ) {
 						return self::invalid( __( 'Select an image.', 'wp-evo-manager' ) );
 					}
+					// フィールドの設定（ファイルの種類・サイズ・画像の幅と高さ）は、ACF 自身の検証で確かめる
+					// （ACF の REST API の検証 validate_rest_value() と同じ呼び方。メッセージは ACF のもの）
+					if ( function_exists( 'acf_validate_attachment' ) ) {
+						$attachment = wp_prepare_attachment_for_js( $value );
+						$problems   = $attachment ? acf_validate_attachment( $attachment, $field, 'prepare' ) : array();
+						if ( $problems ) {
+							return self::invalid( implode( ' ', array_map( 'strval', (array) $problems ) ) );
+						}
+					}
 				}
 				break;
 			default:
@@ -587,6 +627,27 @@ class Rest_Fields {
 			return self::invalid( sprintf( __( 'Enter %d characters or fewer.', 'wp-evo-manager' ), (int) $field['maxlength'] ) );
 		}
 		return $value;
+	}
+
+	/**
+	 * 登録済みのメタの保存後の値が、保存しようとした値と同じか（update_post_meta() の false が「変更なし」かどうかの判断用）。
+	 *
+	 * @param string $type   メタの型（string・number・integer・boolean）。
+	 * @param mixed  $stored 保存されている値。
+	 * @param mixed  $wanted 保存しようとした値。
+	 */
+	private static function meta_equals( $type, $stored, $wanted ) {
+		if ( ! is_scalar( $stored ) ) {
+			return false;
+		}
+		if ( 'boolean' === $type ) {
+			return rest_sanitize_boolean( $stored ) === rest_sanitize_boolean( $wanted );
+		}
+		if ( 'string' === $type ) {
+			return (string) $stored === (string) $wanted;
+		}
+		// 数値は表記の違い（1.50 と 1.5）を同じとみなす
+		return is_numeric( $stored ) && is_numeric( $wanted ) && (float) $stored === (float) $wanted;
 	}
 
 	/**
@@ -612,6 +673,7 @@ class Rest_Fields {
 		$saved     = 0;
 		$forbidden = __( 'This field cannot be edited on this screen.', 'wp-evo-manager' );
 		$bad_type  = __( 'The value has an invalid format.', 'wp-evo-manager' );
+		$not_saved = __( 'Could not save this field.', 'wp-evo-manager' );
 
 		// ACF
 		$acf = $req['acf'];
@@ -627,8 +689,22 @@ class Rest_Fields {
 				$errors['acf'][ $key ] = $clean->get_error_message();
 				continue;
 			}
+			// 画像・ファイル: ACF は、どこにも添付されていないファイルをこの投稿に添付する（post_parent を書き換える）。
+			// そのファイルを編集できないユーザーの操作では書き換えさせない（項目の値としては選べる。ACF の標準の画面と同じ）
+			$keep_parent = in_array( $field['type'], array( 'image', 'file' ), true ) && $clean && ! current_user_can( 'edit_post', $clean );
+			if ( $keep_parent ) {
+				add_filter( 'acf/connect_attachment_to_post', '__return_false', 99 );
+			}
 			// ACF は update_metadata() へそのまま渡す（そこでスラッシュが外される）ため、付けてから渡す
-			update_field( $key, wp_slash( $clean ), $id );
+			$result = update_field( $key, wp_slash( $clean ), $id );
+			if ( $keep_parent ) {
+				remove_filter( 'acf/connect_attachment_to_post', '__return_false', 99 );
+			}
+			// false は「値が変わっていない」ときにも返る。保存後の値が送った値と違うときだけ失敗として扱う
+			if ( ! $result && self::acf_output_value( $field, get_field( $key, $id, false ) ) !== self::acf_output_value( $field, $clean ) ) {
+				$errors['acf'][ $key ] = $not_saved;
+				continue;
+			}
 			++$saved;
 		}
 
@@ -661,7 +737,11 @@ class Rest_Fields {
 						$errors['meta'][ $key ] = $forbidden;
 						continue;
 					}
-					delete_post_meta( $id, wp_slash( $key ) );
+					// 値がもともと無いときも false が返るので、消したあとに残っているかで判断する
+					if ( ! delete_post_meta( $id, wp_slash( $key ) ) && metadata_exists( 'post', $id, $key ) ) {
+						$errors['meta'][ $key ] = $not_saved;
+						continue;
+					}
 					++$saved;
 					continue;
 				}
@@ -671,7 +751,27 @@ class Rest_Fields {
 				}
 				$clean = 'integer' === $type ? (int) $clean : (float) $clean;
 			}
-			update_post_meta( $id, wp_slash( $key ), is_string( $clean ) ? wp_slash( $clean ) : $clean );
+			// 登録時の REST のスキーマ（enum・範囲・書式など）で確かめる。コアの REST API（meta）と同じ規則
+			$schema = self::meta_schema( $info['meta'][ $key ] );
+			$valid  = rest_validate_value_from_schema( $clean, $schema, $key );
+			if ( is_wp_error( $valid ) ) {
+				$errors['meta'][ $key ] = $valid->get_error_message();
+				continue;
+			}
+			$clean = rest_sanitize_value_from_schema( $clean, $schema, $key );
+			if ( is_wp_error( $clean ) ) {
+				$errors['meta'][ $key ] = $clean->get_error_message();
+				continue;
+			}
+			if ( null !== $clean && ! is_scalar( $clean ) ) {
+				$errors['meta'][ $key ] = $bad_type;
+				continue;
+			}
+			// false は「値が変わっていない」ときにも返る。保存後の値が送った値と違うときだけ失敗として扱う
+			if ( ! update_post_meta( $id, wp_slash( $key ), is_string( $clean ) ? wp_slash( $clean ) : $clean ) && ! self::meta_equals( $type, get_post_meta( $id, $key, true ), $clean ) ) {
+				$errors['meta'][ $key ] = $not_saved;
+				continue;
+			}
 			++$saved;
 		}
 
@@ -704,7 +804,10 @@ class Rest_Fields {
 			} elseif ( ! current_user_can( 'delete_post_meta', $id, $row->meta_key ) ) {
 				$fail( 'delete', array( 'meta_id' => $mid ), $forbidden );
 			} else {
-				delete_metadata_by_mid( 'post', $mid );
+				if ( ! delete_metadata_by_mid( 'post', $mid ) && get_metadata_by_mid( 'post', $mid ) ) {
+					$fail( 'delete', array( 'meta_id' => $mid ), __( 'Could not delete the custom field.', 'wp-evo-manager' ) );
+					continue;
+				}
 				unset( $info['rows'][ $mid ] );
 				++$saved;
 			}
@@ -723,7 +826,8 @@ class Rest_Fields {
 				continue;
 			}
 			$key   = array_key_exists( 'key', $item ) ? self::clean_key( $item['key'] ) : $row->meta_key;
-			$value = array_key_exists( 'value', $item ) ? $item['value'] : $info['rows'][ $mid ]['value'];
+			// 値を省いたとき（名前だけの変更）は、いまの行の値を使う（get_metadata_by_mid() はシリアライズした文字列を元に戻して返す）
+			$value = array_key_exists( 'value', $item ) ? $item['value'] : $row->meta_value;
 			if ( ! is_scalar( $value ) && null !== $value ) {
 				$fail( 'update', $ref, $bad_type );
 				continue;
@@ -741,7 +845,15 @@ class Rest_Fields {
 				continue;
 			}
 			// update_metadata_by_mid() はスラッシュを外さないので、そのまま渡す
-			update_metadata_by_mid( 'post', $mid, self::filter_html( (string) $value ), $key );
+			$value = self::filter_html( (string) $value );
+			if ( ! update_metadata_by_mid( 'post', $mid, $value, $key ) ) {
+				// false は「何も変わっていない」ときにも返る。行が求めた名前と値になっていなければ失敗
+				$now = get_metadata_by_mid( 'post', $mid );
+				if ( ! $now || $now->meta_key !== $key || ! is_scalar( $now->meta_value ) || (string) $now->meta_value !== $value ) {
+					$fail( 'update', $ref, __( 'Could not update the custom field.', 'wp-evo-manager' ) );
+					continue;
+				}
+			}
 			++$saved;
 		}
 

@@ -1,6 +1,7 @@
 // カスタムフィールド（編集画面の「カスタムフィールド」タブ、/wpem/v1/fields）。
 // ACF の項目は、開発用のフィールドグループ（dev/mu-plugins/wpem-dev-acf-fields.php。キーは field_wpemdev_○○）を使う。
 // ACF が入っていない環境（./bin/install-plugins.sh を実行していない）では、ACF の項目のテストは飛ばす。
+// 登録済みのメタは、開発用の wpemdev_layout（enum）・wpemdev_priority（0〜10 の整数）を使う（dev/mu-plugins/wpem-dev-sample-types.php）。
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { MANAGER, openManager, rest, restError, createPage, deletePages, unique } from './helpers.mjs';
@@ -21,6 +22,20 @@ function acfField(data, key) {
 
 const cf = (page, key) => page.locator(`.wpem-cf [data-field="${key}"]`);
 const input = (page, key) => page.locator(`[id="wpem-cf-${key}"]`);
+/** WP-CLI で PHP を実行し、出力を返す（REST では作れないメタを用意するため） */
+const wpEval = (code) => execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+/** カスタムフィールドの保存（POST）を止めておく。戻り値: { posted: 送信を待つ, release: 通す } */
+async function holdFieldsPost(page) {
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const fieldsPost = /wpem(\/|%2F)v1(\/|%2F)fields(\/|%2F)\d+/;
+  await page.route(fieldsPost, async (route) => {
+    if (route.request().method() === 'POST') await gate;
+    await route.continue();
+  });
+  const posted = page.waitForRequest((r) => fieldsPost.test(r.url()) && r.method() === 'POST');
+  return { posted, release };
+}
 
 async function openFieldsTab(page, id) {
   await openManager(page, `resource/${id}`);
@@ -124,6 +139,19 @@ test.describe('カスタムフィールド', () => {
       expect(r.errors.acf.field_wpemdev_image).toBeUndefined();
       expect(acfField(r, 'field_wpemdev_image').value).toBe(media.id);
       expect(acfField(r, 'field_wpemdev_file').value).toBe(0);
+      // ファイルの種類を絞った項目（PDF のみ）に画像は入れられない（ACF の設定どおりに検証する）。絞っていない項目には入る
+      const r2 = await postFields(page, id, { acf: { field_wpemdev_file_pdf: media.id, field_wpemdev_file: media.id } });
+      expect(r2.errors.acf.field_wpemdev_file_pdf).toContain('pdf');
+      expect(r2.errors.acf.field_wpemdev_file).toBeUndefined();
+      expect(r2.saved).toBe(1);
+      expect(acfField(r2, 'field_wpemdev_file_pdf').value).toBe(0);
+      expect(acfField(r2, 'field_wpemdev_file').value).toBe(media.id);
+      // 同じ値をもう一度送っても（ACF の update_field() は false を返す）、失敗にはしない
+      const r3 = await postFields(page, id, { acf: { field_wpemdev_file: media.id, field_wpemdev_image: media.id } });
+      expect(r3.has_errors).toBe(false);
+      expect(r3.saved).toBe(2);
+      // 添付ファイルそのものの ID では、この API は使えない
+      expect((await restError(page, { path: fieldsPath(media.id) })).status).toBe(404);
       // 画面には選んだ画像が出て、「削除」で外せる
       await openFieldsTab(page, id);
       await expect(cf(page, 'field_wpemdev_image').locator('img')).toBeVisible();
@@ -218,18 +246,11 @@ test.describe('カスタムフィールド', () => {
     await added.locator('input').fill('e2e_inflight');
     await added.locator('textarea').fill('送信した値');
     // カスタムフィールドの保存を遅らせ、その間に追加行を編集する
-    let release;
-    const gate = new Promise((r) => (release = r));
-    const fieldsPost = /wpem(\/|%2F)v1(\/|%2F)fields(\/|%2F)\d+/;
-    await page.route(fieldsPost, async (route) => {
-      if (route.request().method() === 'POST') await gate;
-      await route.continue();
-    });
-    const posted = page.waitForRequest((r) => fieldsPost.test(r.url()) && r.method() === 'POST');
+    const hold = await holdFieldsPost(page);
     await page.keyboard.press('Control+s');
-    await posted;
+    await hold.posted;
     await added.locator('textarea').fill('保存中に変えた値');
-    release();
+    hold.release();
     await expect(page.locator('.wpem-toast', { hasText: 'まだ保存されていません' }).first()).toBeVisible();
     await page.unrouteAll({ behavior: 'wait' });
     expect((await getFields(page, id)).custom.rows.map((r) => [r.key, r.value])).toEqual([['e2e_inflight', '送信した値']]);
@@ -365,6 +386,176 @@ test.describe('カスタムフィールド', () => {
     const data = await getFields(page, id);
     expect(data.custom.rows).toEqual([]);
     if (hasAcf) expect(acfField(data, 'field_wpemdev_text').value).toBe('');
+  });
+
+  test('リビジョンの ID では読み書きできない（親のページのメタを書き換えない）', async ({ page }) => {
+    const id = created[0];
+    await rest(page, { path: `/wp/v2/pages/${id}`, method: 'POST', data: { content: 'リビジョンを作るための変更' } });
+    const revisions = await rest(page, { path: `/wp/v2/pages/${id}/revisions?_fields=id` });
+    expect(revisions.length).toBeGreaterThan(0);
+    const rev = revisions[0].id;
+    expect((await restError(page, { path: fieldsPath(rev) })).status).toBe(404);
+    const write = await restError(page, { path: fieldsPath(rev), method: 'POST', data: { custom: { add: [{ key: 'e2e_rev', value: 'x' }] }, meta: { wpemdev_layout: 'wide' } } });
+    expect(write.status).toBe(404);
+    const data = await getFields(page, id);
+    expect(data.custom.rows).toEqual([]);
+    expect(data.groups.find((g) => g.source === 'meta').fields.find((f) => f.key === 'wpemdev_layout').value).toBe('normal');
+  });
+
+  test('配列をシリアライズした行と footnotes は行に出さず、変更も削除も追加もできない', async ({ page }) => {
+    test.setTimeout(120_000);
+    const id = created[0];
+    // 配列のメタ（標準の「カスタムフィールド」欄にも出ない）と、シリアライズした形の文字列のメタ（WordPress がもう一度シリアライズして保存し、標準の欄と同じく元の文字列として出る）
+    const [arrayMid, stringMid] = wpEval(`echo add_post_meta(${id}, 'e2e_array', array('a' => 1)) . ',' . add_post_meta(${id}, 'e2e_sstring', wp_slash(serialize('abc')));`).split(',').map(Number);
+    expect(arrayMid).toBeGreaterThan(0);
+    // ブロックエディタの脚注（登録済みのメタだが、この画面には出さない）
+    await rest(page, { path: `/wp/v2/pages/${id}`, method: 'POST', data: { meta: { footnotes: '[{"id":"e2e","content":"脚注"}]' } } });
+
+    const data = await getFields(page, id);
+    expect(data.custom.rows.map((r) => [r.meta_id, r.key, r.value, r.editable])).toEqual([[stringMid, 'e2e_sstring', 's:3:"abc";', true]]);
+    expect(JSON.stringify(data.groups)).not.toContain('footnotes');
+
+    const r = await postFields(page, id, {
+      custom: {
+        delete: [arrayMid],
+        update: [{ meta_id: arrayMid, key: 'e2e_array', value: '書き換え' }, { meta_id: stringMid, key: 'footnotes' }],
+        add: [{ key: 'footnotes', value: '[]' }],
+      },
+    });
+    expect(r.errors.custom.map((e) => `${e.op}:${e.index ?? e.meta_id}`).sort()).toEqual([`add:0`, `delete:${arrayMid}`, `update:${arrayMid}`, `update:${stringMid}`].sort());
+    expect(r.saved).toBe(0);
+    // 配列のメタと脚注はそのまま
+    expect(JSON.parse(wpEval(`echo wp_json_encode(array(get_post_meta(${id}, 'e2e_array'), get_post_meta(${id}, 'footnotes')));`))).toEqual([[{ a: 1 }], ['[{"id":"e2e","content":"脚注"}]']]);
+  });
+
+  test('行の名前だけの変更はいまの値を保ち、変わらない更新は失敗にしない', async ({ page }) => {
+    const id = created[0];
+    const row = (await postFields(page, id, { custom: { add: [{ key: 'e2e_keep', value: '最初の値' }] } })).custom.rows[0];
+    // 値を省いて名前だけ変える
+    let r = await postFields(page, id, { custom: { update: [{ meta_id: row.meta_id, key: 'e2e_keep2' }] } });
+    expect(r.has_errors).toBe(false);
+    expect(r.custom.rows.map((x) => [x.meta_id, x.key, x.value])).toEqual([[row.meta_id, 'e2e_keep2', '最初の値']]);
+    // 同じ内容の更新（update_metadata_by_mid() は false を返す）は成功として扱う
+    r = await postFields(page, id, { custom: { update: [{ meta_id: row.meta_id, key: 'e2e_keep2', value: '最初の値' }] } });
+    expect(r.has_errors).toBe(false);
+    expect(r.saved).toBe(1);
+    // 消した行をもう一度消そうとすると、見つからないエラー
+    r = await postFields(page, id, { custom: { delete: [row.meta_id] } });
+    expect(r.has_errors).toBe(false);
+    r = await postFields(page, id, { custom: { delete: [row.meta_id] } });
+    expect(r.errors.custom.map((e) => `${e.op}:${e.meta_id}`)).toEqual([`delete:${row.meta_id}`]);
+  });
+
+  test('登録済みのメタは、登録時のスキーマ（enum・範囲）で検証する', async ({ page }) => {
+    const id = created[0];
+    const meta = (data, key) => data.groups.find((g) => g.source === 'meta').fields.find((f) => f.key === key);
+    const data = await getFields(page, id);
+    expect(meta(data, 'wpemdev_layout').value).toBe('normal'); // 既定値
+    expect(meta(data, 'wpemdev_layout').choices.map((c) => c.value)).toEqual(['normal', 'wide', 'narrow']);
+    expect(meta(data, 'wpemdev_priority').value).toBe('');
+
+    // enum にない値・範囲外の値・整数でない値は項目ごとのエラー
+    let r = await postFields(page, id, { meta: { wpemdev_layout: 'huge', wpemdev_priority: '11' } });
+    expect(Object.keys(r.errors.meta).sort()).toEqual(['wpemdev_layout', 'wpemdev_priority']);
+    expect(r.saved).toBe(0);
+    expect(meta(r, 'wpemdev_layout').value).toBe('normal');
+    r = await postFields(page, id, { meta: { wpemdev_priority: '1.5' } });
+    expect(Object.keys(r.errors.meta)).toEqual(['wpemdev_priority']);
+
+    // 正しい値は保存される。同じ値をもう一度送っても（update_post_meta() は false を返す）失敗にしない
+    for (let i = 0; i < 2; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      r = await postFields(page, id, { meta: { wpemdev_layout: 'wide', wpemdev_priority: '5' } });
+      expect(r.has_errors).toBe(false);
+      expect(r.saved).toBe(2);
+      expect(meta(r, 'wpemdev_layout').value).toBe('wide');
+      expect(meta(r, 'wpemdev_priority').value).toBe('5');
+    }
+    // 数値を空にすると、メタを消して既定値に戻す。もともと無いときも失敗にしない
+    for (let i = 0; i < 2; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      r = await postFields(page, id, { meta: { wpemdev_priority: '' } });
+      expect(r.has_errors).toBe(false);
+      expect(meta(r, 'wpemdev_priority').value).toBe('');
+    }
+
+    // 画面: 選べる値が決まっている項目は選択式
+    await openFieldsTab(page, id);
+    await expect(input(page, 'wpemdev_layout')).toHaveValue('wide');
+    await input(page, 'wpemdev_layout').selectOption('narrow');
+    await input(page, 'wpemdev_priority').fill('20');
+    await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+    await expect(cf(page, 'wpemdev_priority').locator('.wpem-cf-error')).toBeVisible();
+    await input(page, 'wpemdev_priority').fill('7');
+    await saveAndWait(page);
+    const after = await getFields(page, id);
+    expect(meta(after, 'wpemdev_layout').value).toBe('narrow');
+    expect(meta(after, 'wpemdev_priority').value).toBe('7');
+  });
+
+  test('削除を保存している間は「元に戻す」を押せない（保存前なら取り消せる）', async ({ page }) => {
+    const id = created[0];
+    const added = await postFields(page, id, { custom: { add: [{ key: 'e2e_del', value: '消す行' }, { key: 'e2e_stay', value: '残す行' }] } });
+    const [del, stay] = added.custom.rows;
+    await openFieldsTab(page, id);
+    const custom = page.locator('.wpem-cf-custom');
+    const row = (r) => custom.locator(`.wpem-cf-row[data-meta-id="${r.meta_id}"]`);
+    const undo = (r) => row(r).locator('.wpem-btn', { hasText: '元に戻す' });
+    // 保存前は取り消せる
+    await row(stay).locator('.wpem-btn', { hasText: '削除' }).click();
+    await expect(undo(stay)).toBeEnabled();
+    await undo(stay).click();
+    await expect(row(stay)).not.toHaveClass(/is-deleted/);
+    // 削除を保存している間は取り消せない
+    await row(del).locator('.wpem-btn', { hasText: '削除' }).click();
+    const hold = await holdFieldsPost(page);
+    await page.keyboard.press('Control+s');
+    await hold.posted;
+    await expect(undo(del)).toBeDisabled();
+    hold.release();
+    await expect(row(del)).toHaveCount(0);
+    await page.unrouteAll({ behavior: 'wait' });
+    // 行は消え、未保存の変更は残らない（取り消したつもりの削除が黙って実行されることがない）
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    expect((await getFields(page, id)).custom.rows.map((r) => r.key)).toEqual(['e2e_stay']);
+  });
+
+  test('ほかのユーザーの未添付のファイルを選んでも、そのファイルの添付先は書き換えない', async ({ page, browser }) => {
+    test.skip(!hasAcf, 'ACF が有効でない');
+    const id = created[0];
+    const upload = (name) =>
+      page.evaluate(async (filename) => {
+        const b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+        const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const fd = new FormData();
+        fd.append('file', new Blob([bin], { type: 'image/png' }), filename);
+        return window.wp.apiFetch({ path: '/wp/v2/media', method: 'POST', body: fd });
+      }, name);
+    const parentOf = async (mediaId) => (await rest(page, { path: `/wp/v2/media/${mediaId}?_fields=post` })).post || 0;
+    const mine = await upload('e2e-parent-mine.png');
+    const others = await upload('e2e-parent-others.png');
+    const ctx = await browser.newContext({ storageState: 'test-results/.auth/author.json' });
+    let postId = 0;
+    try {
+      // 投稿者は、管理者のファイルを編集できない。自分の投稿の項目に選ぶことはできるが、添付先は変わらない
+      const p = await ctx.newPage();
+      await p.goto(MANAGER);
+      await p.waitForFunction(() => window.wp && window.wp.apiFetch);
+      postId = (await rest(p, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('FieldAuthor'), status: 'draft' } })).id;
+      const r = await postFields(p, postId, { acf: { field_wpemdev_post_image: others.id } });
+      expect(r.has_errors).toBe(false);
+      expect(acfField(r, 'field_wpemdev_post_image').value).toBe(others.id);
+      expect(await parentOf(others.id)).toBe(0);
+      // 編集できるファイルは、ACF の標準の動作どおり、その投稿に添付される
+      const r2 = await postFields(page, id, { acf: { field_wpemdev_image: mine.id } });
+      expect(r2.has_errors).toBe(false);
+      expect(await parentOf(mine.id)).toBe(id);
+    } finally {
+      await ctx.close();
+      if (postId) await rest(page, { path: `/wp/v2/posts/${postId}?force=true`, method: 'DELETE' }).catch(() => {});
+      await rest(page, { path: `/wp/v2/media/${mine.id}?force=true`, method: 'DELETE' }).catch(() => {});
+      await rest(page, { path: `/wp/v2/media/${others.id}?force=true`, method: 'DELETE' }).catch(() => {});
+    }
   });
 
   test('新規作成の画面では、保存後に編集できる旨を表示する', async ({ page }) => {

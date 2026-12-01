@@ -33,6 +33,13 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
   const [errors, setErrors] = useState(emptyErrors);
   // 選び直した画像・ファイルの表示用の情報（フィールドのキー => 情報）
   const [picked, setPicked] = useState({});
+  // 削除を送信して応答を待っている行（meta_id）。応答までは「元に戻す」を止める（サーバーではもう消えているかもしれないため）
+  const [deleting, setDeletingState] = useState([]);
+  const deletingRef = useRef(deleting);
+  const setDeleting = (next) => {
+    deletingRef.current = next;
+    setDeletingState(next);
+  };
   const draftRef = useRef(draft);
   const setDraft = (next) => {
     draftRef.current = next;
@@ -49,6 +56,7 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
     setError(null);
     setDraft(emptyDraft());
     setErrors(emptyErrors());
+    setDeleting([]);
     api(`/wpem/v1/fields/${postId}`)
       .then((r) => {
         if (!alive) return;
@@ -89,21 +97,29 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
         const sent = draftRef.current;
         // 名前も値も空の追加行は送らない
         const sentAdded = sent.added.filter((a) => a.key.trim() !== '' || a.value !== '');
-        const r = await api({
-          path: `/wpem/v1/fields/${postId}`,
-          method: 'POST',
-          data: {
-            acf: sent.acf,
-            meta: sent.meta,
-            custom: {
-              update: Object.entries(sent.rows)
-                .filter(([mid]) => !sent.deleted.includes(Number(mid)))
-                .map(([mid, row]) => ({ meta_id: Number(mid), key: row.key, value: row.value })),
-              add: sentAdded.map((a) => ({ key: a.key, value: a.value })),
-              delete: sent.deleted,
+        // 送信した削除は、応答が返るまで取り消せない（取り消しても行は消えていて、取り消したことだけが失われるため）。
+        // 失敗した削除は、応答のあとも「削除する」のまま残るので、そこで取り消せる
+        setDeleting(sent.deleted);
+        let r;
+        try {
+          r = await api({
+            path: `/wpem/v1/fields/${postId}`,
+            method: 'POST',
+            data: {
+              acf: sent.acf,
+              meta: sent.meta,
+              custom: {
+                update: Object.entries(sent.rows)
+                  .filter(([mid]) => !sent.deleted.includes(Number(mid)))
+                  .map(([mid, row]) => ({ meta_id: Number(mid), key: row.key, value: row.value })),
+                add: sentAdded.map((a) => ({ key: a.key, value: a.value })),
+                delete: sent.deleted,
+              },
             },
-          },
-        });
+          });
+        } finally {
+          setDeleting([]);
+        }
         const errs = emptyErrors();
         Object.assign(errs.acf, r.errors.acf);
         Object.assign(errs.meta, r.errors.meta);
@@ -268,6 +284,10 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
         );
       }
       default:
+        // 登録済みのメタで、選べる値が決まっているもの（スキーマの enum）
+        if (src === 'meta' && choices.length) {
+          return <Select id={id} value={value} onChange={set} options={[...(choices.some((c) => c.value === value) ? [] : [{ value: '', label: __('— Select —', 'wp-evo-manager') }]), ...choices]} />;
+        }
         // text・string
         return <TextInput id={id} value={value} maxLength={field.maxlength || undefined} onChange={set} />;
     }
@@ -329,7 +349,10 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
   const custom = data.custom;
   const rowValue = (row) => (draft.rows[row.meta_id] ? draft.rows[row.meta_id] : { key: row.key, value: row.value });
   const editRow = (row, patch) => edit((d) => ({ ...d, rows: { ...d.rows, [row.meta_id]: { ...rowValue(row), ...patch } } }));
-  const toggleDelete = (mid) => edit((d) => ({ ...d, deleted: d.deleted.includes(mid) ? d.deleted.filter((x) => x !== mid) : [...d.deleted, mid] }));
+  const toggleDelete = (mid) => {
+    if (deletingRef.current.includes(mid)) return;
+    edit((d) => ({ ...d, deleted: d.deleted.includes(mid) ? d.deleted.filter((x) => x !== mid) : [...d.deleted, mid] }));
+  };
   const addRow = () => {
     tmpSeq += 1;
     const tmp = `new${tmpSeq}`;
@@ -394,7 +417,7 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
                     <TextInput value={v.key} onChange={(key) => editRow(row, { key })} disabled={!row.editable || deleted} aria-label={__('Name', 'wp-evo-manager')} />
                     <div>
                       <textarea className="wpem-input" rows={v.value.includes('\n') ? 3 : 1} value={v.value} onChange={(e) => editRow(row, { value: e.target.value })} disabled={!row.editable || deleted} aria-label={__('Value', 'wp-evo-manager')} />
-                      {!row.editable && <p className="wpem-field__help">{__('This value cannot be edited on this screen (structured data, or no permission).', 'wp-evo-manager')}</p>}
+                      {!row.editable && <p className="wpem-field__help">{__('You do not have permission to edit this field.', 'wp-evo-manager')}</p>}
                       {deleted && <p className="wpem-field__help">{__('This field will be deleted when you save.', 'wp-evo-manager')}</p>}
                       {err && (
                         <p className="wpem-field__error wpem-cf-error" role="alert">
@@ -403,7 +426,7 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
                       )}
                     </div>
                     {deleted ? (
-                      <Button variant="ghost" icon="undo" onClick={() => toggleDelete(row.meta_id)}>
+                      <Button variant="ghost" icon="undo" onClick={() => toggleDelete(row.meta_id)} disabled={deleting.includes(row.meta_id)}>
                         {__('Undo', 'wp-evo-manager')}
                       </Button>
                     ) : (
