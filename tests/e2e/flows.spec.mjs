@@ -82,6 +82,22 @@ test.describe('操作の流れ', () => {
     await expect(page.locator('.wpem-pagination').last().locator('.wpem-pagination__num.is-current')).toHaveText('2');
   });
 
+  test('一覧は行のどこをクリックしても編集画面を開き、チェックボックスの列は選択の切り替えになる', async ({ page }) => {
+    await openManager(page, 'list/manual');
+    const row = page.locator('.wpem-table tbody tr').first();
+    await expect(row).toBeVisible();
+    const title = (await row.locator('.wpem-title-link').textContent()).trim();
+    // チェックボックスの列（チェックボックスの外側）は選択の切り替え
+    await row.locator('.wpem-col-check').click({ position: { x: 2, y: 2 } });
+    await expect(row).toHaveClass(/is-selected/);
+    await row.locator('.wpem-col-check').click({ position: { x: 2, y: 2 } });
+    await expect(row).not.toHaveClass(/is-selected/);
+    // 状態の列（リンクではない部分）をクリックで編集画面へ
+    await row.locator('td').nth(3).click();
+    await expect(page).toHaveURL(/#\/resource\/\d+/);
+    await expect(page.locator('#wpem-title')).toHaveValue(title);
+  });
+
   test('リビジョンの「比較」は現在の内容との差分を開く', async ({ page }) => {
     await openManager(page);
     const p = await createPage(page, unique('Rich'), { content: '<p>a</p>' });

@@ -1180,6 +1180,16 @@ body.wpem-resizing iframe {
 .wpem-table tbody tr:hover {
   background: #fafbfc;
 }
+/* 行全体をクリックで開ける一覧（ResourceList.jsx） */
+.wpem-table tbody tr.wpem-row-link {
+  cursor: pointer;
+}
+.wpem-table tbody tr.wpem-row-link:hover {
+  background: #f2f7fb;
+}
+.wpem-table tbody tr.wpem-row-link:hover .wpem-title-link {
+  text-decoration: underline;
+}
 .wpem-table tr.is-selected {
   background: var(--wpem-accent-soft) !important;
 }

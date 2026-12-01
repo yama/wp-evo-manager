@@ -226,8 +226,26 @@ export default function ResourceList({ type, parent, query }) {
                 const author = p._embedded && p._embedded.author && p._embedded.author[0];
                 const terms = p._embedded && p._embedded['wp:term'] ? p._embedded['wp:term'].flat().map((x) => decodeEntities(x.name)) : [];
                 const name = rendered(p.title) || '(無題)';
+                const toggleSelect = () => setSelected(selected.includes(p.id) ? selected.filter((x) => x !== p.id) : [...selected, p.id]);
+                // 行のどこをクリック（タップ）しても編集画面を開く。リンク・ボタン・入力欄はそれぞれの動作を優先し、
+                // チェックボックスの列は選択の切り替え、文字を選択したときは開かない。Ctrl/Cmd・中クリックは新しいタブ
+                const onRowClick = (e) => {
+                  if (e.target.closest('a, button, input, select, textarea, label')) return;
+                  if (e.target.closest('.wpem-col-check')) {
+                    if (e.button === 0) toggleSelect();
+                    return;
+                  }
+                  const sel = window.getSelection && window.getSelection();
+                  if (sel && !sel.isCollapsed && String(sel).trim()) return;
+                  const url = href(`resource/${p.id}`);
+                  if (e.ctrlKey || e.metaKey || e.button === 1) {
+                    window.open(`${window.location.pathname}${window.location.search}${url}`, '_blank', 'noopener');
+                  } else if (e.button === 0) {
+                    app.navigate(url);
+                  }
+                };
                 return (
-                  <tr key={p.id} className={selected.includes(p.id) ? 'is-selected' : ''}>
+                  <tr key={p.id} className={`wpem-row-link ${selected.includes(p.id) ? 'is-selected' : ''}`} onClick={onRowClick} onAuxClick={onRowClick}>
                     <td className="wpem-col-check">
                       <input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, p.id] : selected.filter((x) => x !== p.id))} aria-label={`${name} を選択`} />
                     </td>
