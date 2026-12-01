@@ -54,6 +54,8 @@ function App() {
   const [treeHidden, setTreeHidden] = useState(() => storageGet(TREE_HIDDEN_KEY, '0') === '1');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const treeShown = narrow ? drawerOpen : !treeHidden;
+  // サイトを停止中か（上部メニューの「サイト停止中」。設定の保存で変わる）
+  const [siteOffline, setSiteOffline] = useState(() => !!boot.site.offline);
   const [current, setCurrent] = useState(null); // 右ペインで開いているコンテンツ { id, type }
   const dirtyRef = useRef(false);
   const lastHashRef = useRef(window.location.hash);
@@ -192,6 +194,10 @@ function App() {
         busRef.current.emit({ kind: 'reveal', id, type });
       },
       treeBus: busRef.current,
+      setSiteOffline(v) {
+        boot.site.offline = !!v;
+        setSiteOffline(!!v);
+      },
       current,
       setCurrent,
       /** ツリーのクリックで値を選ぶモード（親ページの選択など） */
@@ -251,7 +257,7 @@ function App() {
         {/* クイック編集（公開ページのパネル内）では、上部メニューとツリーを出さず編集画面だけにする */}
         {!isQuick && (
           <>
-            <TopMenu onToggleTree={toggleTree} treeShown={treeShown} />
+            <TopMenu onToggleTree={toggleTree} treeShown={treeShown} siteOffline={siteOffline} />
             <aside className="wpem-tree-pane" aria-label={__('Content tree', 'wp-evo-manager')}>
               <Tree />
             </aside>

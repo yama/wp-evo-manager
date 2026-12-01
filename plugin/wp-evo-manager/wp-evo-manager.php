@@ -38,6 +38,7 @@ require_once WPEM_DIR . 'includes/class-rest-elements.php';
 require_once WPEM_DIR . 'includes/class-rest-fields.php';
 require_once WPEM_DIR . 'includes/class-quick-edit.php';
 require_once WPEM_DIR . 'includes/class-custom-shortcodes.php';
+require_once WPEM_DIR . 'includes/class-maintenance.php';
 
 register_activation_hook( __FILE__, array( 'WpEvoManager\\Welcome', 'on_activate' ) );
 
@@ -52,6 +53,7 @@ add_action( 'plugins_loaded', function () {
 	WpEvoManager\Admin_Page::init();
 	WpEvoManager\Quick_Edit::init();
 	WpEvoManager\Custom_Shortcodes::init();
+	WpEvoManager\Maintenance::init();
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Tree', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_System', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Revisions', 'register_routes' ) );

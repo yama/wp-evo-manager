@@ -10,7 +10,7 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'wpem_default_mode', 'wpem_activation_notice' ) as $wpem_option ) {
+foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_site_status', 'wpem_offline_mode', 'wpem_offline_page', 'wpem_offline_message', 'wpem_offline_roles' ) as $wpem_option ) {
 	delete_option( $wpem_option );
 }
 foreach ( array( 'wpem_mode', 'wpem_welcome_done' ) as $wpem_meta ) {

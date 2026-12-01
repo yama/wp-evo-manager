@@ -237,6 +237,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'postsPage'  => 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0,
 				'dateFormat' => get_option( 'date_format' ),
 				'timeFormat' => get_option( 'time_format' ),
+				// サイトを停止中か（上部の「サイト停止中」の表示。class-maintenance.php）
+				'offline'    => Maintenance::is_offline(),
 			),
 			'user'       => array(
 				'id'          => $user->ID,

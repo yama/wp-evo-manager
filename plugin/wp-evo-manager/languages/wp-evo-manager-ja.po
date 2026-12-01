@@ -75,8 +75,8 @@ msgstr "他のプラグインの JavaScript との競合や、通信の問題が
 #: includes/class-admin-page.php:160
 #: includes/class-mode.php:338
 #: assets/src/components/ErrorBoundary.jsx:48
-#: assets/src/components/TopMenu.jsx:332
-#: assets/src/screens/Settings.jsx:321
+#: assets/src/components/TopMenu.jsx:345
+#: assets/src/screens/Settings.jsx:383
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替える"
 
@@ -98,7 +98,7 @@ msgstr "再読み込み"
 msgid "If you cannot get into the admin screen at all, rename or delete the %s folder using FTP or a file manager. WordPress will automatically treat the plugin as deactivated."
 msgstr "管理画面にまったく入れない場合は、FTP やファイルマネージャーで %s のフォルダー名を変更するか削除してください。WordPress が自動でプラグインを無効として扱います。"
 
-#: includes/class-admin-page.php:312
+#: includes/class-admin-page.php:314
 msgid "Blog"
 msgstr "ブログ"
 
@@ -306,31 +306,31 @@ msgstr "カスタムフィールドを追加できませんでした。"
 msgid "Could not restore the revision."
 msgstr "リビジョンに戻せませんでした。"
 
-#: includes/class-rest-system.php:337
+#: includes/class-rest-system.php:396
 msgid "Invalid timezone."
 msgstr "タイムゾーンが不正です。"
 
-#: includes/class-rest-system.php:341
+#: includes/class-rest-system.php:400
 msgid "Invalid email address."
 msgstr "メールアドレスが不正です。"
 
-#: includes/class-rest-system.php:346
+#: includes/class-rest-system.php:405
 msgid "Invalid default role for new users."
 msgstr "新規ユーザーのデフォルト権限グループが不正です。"
 
-#: includes/class-rest-system.php:350
+#: includes/class-rest-system.php:409
 msgid "Please specify a page."
 msgstr "固定ページを指定してください。"
 
-#: includes/class-rest-system.php:354
+#: includes/class-rest-system.php:413
 msgid "Invalid language."
 msgstr "言語が不正です。"
 
-#: includes/class-rest-system.php:390
+#: includes/class-rest-system.php:449
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ".htaccess に書き込めませんでした。標準のパーマリンク設定画面に表示される内容で、.htaccess を手動で更新してください。"
 
-#: includes/class-rest-system.php:409
+#: includes/class-rest-system.php:468
 msgid "Theme not found."
 msgstr "テーマが見つかりません。"
 
@@ -562,6 +562,7 @@ msgstr "設定"
 #: assets/src/components/CustomFields.jsx:436
 #: assets/src/screens/Settings.jsx:63
 #: assets/src/screens/Settings.jsx:64
+#: assets/src/screens/Settings.jsx:170
 msgid "— Select —"
 msgstr "— 選択 —"
 
@@ -931,8 +932,8 @@ msgid "Home"
 msgstr "ホーム"
 
 #: assets/src/components/TopMenu.jsx:23
-#: assets/src/components/TopMenu.jsx:309
-#: assets/src/components/TopMenu.jsx:311
+#: assets/src/components/TopMenu.jsx:322
+#: assets/src/components/TopMenu.jsx:324
 #: assets/src/screens/Dashboard.jsx:71
 msgid "View site"
 msgstr "サイトを表示"
@@ -993,7 +994,7 @@ msgid "New user"
 msgstr "新規ユーザー"
 
 #: assets/src/components/TopMenu.jsx:78
-#: assets/src/components/TopMenu.jsx:321
+#: assets/src/components/TopMenu.jsx:334
 #: assets/src/screens/UserEdit.jsx:213
 #: assets/src/screens/UserEdit.jsx:326
 msgid "Profile"
@@ -1068,7 +1069,7 @@ msgid "Evo Manager settings"
 msgstr "Evo 管理画面の設定"
 
 #: assets/src/components/TopMenu.jsx:260
-#: assets/src/screens/Settings.jsx:307
+#: assets/src/screens/Settings.jsx:369
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替え"
@@ -1078,17 +1079,17 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr "WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。"
 
 #: assets/src/components/TopMenu.jsx:262
-#: assets/src/screens/Settings.jsx:307
+#: assets/src/screens/Settings.jsx:369
 msgid "Switch"
 msgstr "切り替える"
 
 #: assets/src/components/TopMenu.jsx:269
-#: assets/src/index.jsx:273
+#: assets/src/index.jsx:279
 msgid "Hide tree"
 msgstr "ツリーを隠す"
 
 #: assets/src/components/TopMenu.jsx:269
-#: assets/src/index.jsx:273
+#: assets/src/index.jsx:279
 msgid "Show tree"
 msgstr "ツリーを表示"
 
@@ -1104,7 +1105,7 @@ msgstr "メニュー"
 msgid "Main menu"
 msgstr "メインメニュー"
 
-#: assets/src/components/TopMenu.jsx:336
+#: assets/src/components/TopMenu.jsx:349
 msgid "Log out"
 msgstr "ログアウト"
 
@@ -1530,7 +1531,7 @@ msgid "No matches"
 msgstr "該当なし"
 
 #: assets/src/components/Tree.jsx:1033
-#: assets/src/index.jsx:255
+#: assets/src/index.jsx:261
 msgid "Content tree"
 msgstr "コンテンツツリー"
 
@@ -1575,15 +1576,15 @@ msgstr "確認"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: assets/src/index.jsx:93
+#: assets/src/index.jsx:95
 msgid "You have unsaved changes. Discard them and leave?"
 msgstr "保存されていない変更があります。破棄して移動しますか？"
 
-#: assets/src/index.jsx:265
+#: assets/src/index.jsx:271
 msgid "Resize the tree"
 msgstr "ツリーの幅を変更"
 
-#: assets/src/index.jsx:266
+#: assets/src/index.jsx:272
 msgid "Drag to resize, double-click to restore the width, click to collapse"
 msgstr "ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
 
@@ -1880,7 +1881,7 @@ msgstr "ショートコードを作成"
 #: assets/src/screens/Elements.jsx:78
 #: assets/src/screens/Media.jsx:191
 #: assets/src/screens/ResourceEdit.jsx:523
-#: assets/src/screens/Settings.jsx:269
+#: assets/src/screens/Settings.jsx:331
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Save"
 msgstr "保存"
@@ -3030,64 +3031,64 @@ msgstr "WordPress 標準の管理画面"
 msgid "Used when a user has not chosen one themselves."
 msgstr "各ユーザーが自分で切り替えていない場合に使われます。"
 
-#: assets/src/screens/Settings.jsx:183
+#: assets/src/screens/Settings.jsx:244
 msgid "Custom:"
 msgstr "カスタム:"
 
-#: assets/src/screens/Settings.jsx:200
+#: assets/src/screens/Settings.jsx:261
 msgid "Custom structure:"
 msgstr "カスタム構造:"
 
-#: assets/src/screens/Settings.jsx:229
+#: assets/src/screens/Settings.jsx:290
 msgid "Settings not found."
 msgstr "設定が見つかりません。"
 
-#: assets/src/screens/Settings.jsx:245
+#: assets/src/screens/Settings.jsx:306
 msgid "Settings saved."
 msgstr "設定を保存しました。"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:261
+#: assets/src/screens/Settings.jsx:323
 #, js-format
 msgid "Settings: %s"
 msgstr "設定: %s"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:263
+#: assets/src/screens/Settings.jsx:325
 #, js-format
 msgid "Settings › %s"
 msgstr "設定 › %s"
 
-#: assets/src/screens/Settings.jsx:274
+#: assets/src/screens/Settings.jsx:336
 #: assets/src/screens/Themes.jsx:79
 msgid "Open in the standard admin"
 msgstr "標準画面で開く"
 
-#: assets/src/screens/Settings.jsx:296
+#: assets/src/screens/Settings.jsx:358
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr "プラグインが追加した設定項目は「標準画面で開く」から編集できます。"
 
-#: assets/src/screens/Settings.jsx:307
+#: assets/src/screens/Settings.jsx:369
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr "あなたの表示を WordPress 標準の管理画面に切り替えます。管理バーからいつでも戻せます。"
 
-#: assets/src/screens/Settings.jsx:317
+#: assets/src/screens/Settings.jsx:379
 msgid "Your view"
 msgstr "あなたの表示"
 
-#: assets/src/screens/Settings.jsx:318
+#: assets/src/screens/Settings.jsx:380
 msgid "You are currently using Evo Manager."
 msgstr "現在、Evo 管理画面を使用しています。"
 
-#: assets/src/screens/Settings.jsx:324
+#: assets/src/screens/Settings.jsx:386
 msgid "How to switch back if something goes wrong"
 msgstr "困ったときの戻し方"
 
-#: assets/src/screens/Settings.jsx:326
+#: assets/src/screens/Settings.jsx:388
 msgid "To stop using this plugin"
 msgstr "利用をやめるとき"
 
-#: assets/src/screens/Settings.jsx:327
+#: assets/src/screens/Settings.jsx:389
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr "プラグイン画面で WP Evo Manager を無効化・削除してください。作成・編集したコンテンツはそのまま残ります。削除すると、当プラグインの設定（各ユーザーの表示切替など）も消去されます。"
 
@@ -3527,3 +3528,79 @@ msgstr "困ったときの戻し方（控えておいてください）"
 #: assets/src/screens/Welcome.jsx:83
 msgid "If a conflict with another plugin or the like causes display or operation problems, you can return to the standard WordPress admin in the following ways. You can open this screen at any time from the top menu “Site” → “Getting started & help”."
 msgstr "他のプラグインとの相性などで表示や操作に問題が起きたときは、次の方法で WordPress 標準の管理画面に戻せます。この画面は上部メニュー「サイト」→「はじめに・困ったとき」からいつでも開けます。"
+
+#: includes/class-maintenance.php:132
+#: assets/src/screens/Settings.jsx:160
+msgid "The site is under maintenance. Please check back soon."
+msgstr "ただいまメンテナンス中です。しばらくお待ちください。"
+
+#: includes/class-maintenance.php:235
+#: assets/src/components/TopMenu.jsx:314
+#: assets/src/components/TopMenu.jsx:319
+msgid "Site offline"
+msgstr "サイト停止中"
+
+#: includes/class-maintenance.php:237
+#: assets/src/components/TopMenu.jsx:317
+msgid "Visitors see the maintenance page (HTTP 503)."
+msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。"
+
+#: includes/class-rest-system.php:370
+msgid "Please choose a published page without a password."
+msgstr "公開中でパスワードのない固定ページを選んでください。"
+
+#: assets/src/components/TopMenu.jsx:312
+msgid "Visitors see the maintenance page (HTTP 503). Click to change the site status."
+msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。クリックでサイトの状態の設定を開きます。"
+
+#: assets/src/screens/Settings.jsx:138
+msgid "Site status"
+msgstr "サイトの状態"
+
+#: assets/src/screens/Settings.jsx:141
+msgid "Online"
+msgstr "公開中"
+
+#: assets/src/screens/Settings.jsx:142
+msgid "Offline (visitors see a maintenance page)"
+msgstr "停止中（訪問者にはメンテナンス中のページを表示）"
+
+#: assets/src/screens/Settings.jsx:144
+msgid "While offline, visitors get an HTTP 503 response instead of the site (feeds, sitemaps and the REST API included). The admin screens and the login screen keep working."
+msgstr "停止中は、訪問者にサイトの代わりに HTTP 503 を返します（フィード・サイトマップ・REST API も含む）。管理画面とログイン画面はそのまま使えます。"
+
+#: assets/src/screens/Settings.jsx:148
+msgid "Visitors see"
+msgstr "訪問者に表示するもの"
+
+#: assets/src/screens/Settings.jsx:151
+msgid "A message"
+msgstr "メッセージ"
+
+#: assets/src/screens/Settings.jsx:152
+msgid "This page"
+msgstr "固定ページ"
+
+#: assets/src/screens/Settings.jsx:158
+msgid "Message"
+msgstr "メッセージ"
+
+#: assets/src/screens/Settings.jsx:161
+msgid "Leave blank to use the default message."
+msgstr "空欄なら既定のメッセージを表示します。"
+
+#: assets/src/screens/Settings.jsx:166
+msgid "Page to show"
+msgstr "表示するページ"
+
+#: assets/src/screens/Settings.jsx:171
+msgid "The page is shown with the theme at every address. If no page is selected, or the page is no longer published, the message is shown instead."
+msgstr "どの URL でも、このページをテーマのデザインで表示します。ページを選んでいない、またはページが公開されなくなった場合は、メッセージを表示します。"
+
+#: assets/src/screens/Settings.jsx:176
+msgid "Who can still see the site"
+msgstr "停止中もサイトを見られる人"
+
+#: assets/src/screens/Settings.jsx:178
+msgid "If none is selected, logged-in users who can edit posts (contributors and above) see the site as usual. Administrators can always see it."
+msgstr "どれも選ばなければ、投稿を編集できるログイン中のユーザー（寄稿者以上）はふだんどおりサイトを見られます。管理者は常に見られます。"
