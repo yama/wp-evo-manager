@@ -184,6 +184,104 @@ class Custom_Shortcodes {
 		return esc_attr( $value );
 	}
 
+	/** 項目のひな形の差し込み（{名前}・{名前|既定値}・{field:メタのキー}） */
+	const ITEM_VAR_RE = '/\{(field:[A-Za-z0-9_-]+|[a-z0-9_-]+)(?:\|([^{}]*))?\}/i';
+
+	/**
+	 * 登録済み（有効）のショートコードのひな形。[wpem_menu]・[wpem_list] の項目のひな形として使う。
+	 *
+	 * @param string $tag 名前。
+	 * @return string|null
+	 */
+	public static function template( $tag ) {
+		$tag = strtolower( trim( (string) $tag ) );
+		return isset( self::$templates[ $tag ] ) ? self::$templates[ $tag ] : null;
+	}
+
+	/**
+	 * ひな形が使っている差し込みの名前（小文字。field:○○ のキーはそのまま）。
+	 *
+	 * @param string $template ひな形。
+	 * @return string[]
+	 */
+	public static function template_vars( $template ) {
+		preg_match_all( self::ITEM_VAR_RE, (string) $template, $m );
+		$out = array();
+		foreach ( $m[1] as $name ) {
+			$out[] = 0 === stripos( $name, 'field:' ) ? 'field:' . substr( $name, 6 ) : strtolower( $name );
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
+	 * 項目のひな形に値を差し込む（[wpem_menu]・[wpem_list] 用。ショートコードの展開と同じエスケープの規則）。
+	 *
+	 * 値は投稿のタイトルやカスタムフィールドなど、ひな形を書いた人とは別の人が入力したものなので、
+	 * 差し込む位置に合わせて必ずエスケープする:
+	 *   - URL として扱われる属性（href・src など）: esc_url
+	 *   - イベント属性（onclick など）・<script> の中: JavaScript の文字列としてエスケープ
+	 *   - style 属性・<style> の中: CSS の区切りになる文字を除いてからエスケープ
+	 *   - そのほか（本文・ふつうの属性）: esc_attr
+	 * $html の値（組み立て済みの HTML。子のメニューや項目の並び）だけは、タグの外ならそのまま差し込む。
+	 * 値が空で {名前|既定値} の既定値があれば、既定値を使う。知らない名前は空にする。
+	 *
+	 * @param string   $template ひな形。
+	 * @param callable $lookup   名前（小文字。field:○○ のキーはそのまま）を受け取り、値（文字列）か null を返す。
+	 * @param array    $html     名前 => 組み立て済みの HTML。
+	 */
+	public static function fill( $template, $lookup, $html = array() ) {
+		$template = (string) $template;
+		return preg_replace_callback(
+			self::ITEM_VAR_RE,
+			function ( $m ) use ( $template, $lookup, $html ) {
+				$name      = 0 === stripos( $m[1][0], 'field:' ) ? 'field:' . substr( $m[1][0], 6 ) : strtolower( $m[1][0] );
+				$offset    = $m[0][1];
+				$attribute = self::attribute_at( $template, $offset );
+				$element   = self::raw_text_element_at( $template, $offset );
+				if ( isset( $html[ $name ] ) ) {
+					if ( '' === $attribute && '' === $element ) {
+						return $html[ $name ];
+					}
+					$value = wp_strip_all_tags( (string) $html[ $name ] );
+				} else {
+					$value = $lookup( $name );
+					$value = null === $value ? '' : (string) $value;
+				}
+				if ( '' === $value && isset( $m[2] ) ) {
+					$value = $m[2][0];
+				}
+				if ( 'script' === $element ) {
+					return esc_js( $value );
+				}
+				if ( 'style' === $element || 'style' === $attribute ) {
+					return esc_attr( preg_replace( '/[\x00-\x1f"\'()\\\\;{}<>]/', '', $value ) );
+				}
+				return self::escape_for_context( $value, $attribute );
+			},
+			$template,
+			-1,
+			$count,
+			PREG_OFFSET_CAPTURE
+		);
+	}
+
+	/**
+	 * ひな形の offset の位置が <script>・<style> の中か（中ならその要素名、外なら空文字）。
+	 *
+	 * @param string $template ひな形。
+	 * @param int    $offset   位置（バイト）。
+	 */
+	private static function raw_text_element_at( $template, $offset ) {
+		$before = strtolower( substr( $template, 0, $offset ) );
+		foreach ( array( 'script', 'style' ) as $element ) {
+			$open = strrpos( $before, '<' . $element );
+			if ( false !== $open && false === strpos( $before, '</' . $element, $open ) ) {
+				return $element;
+			}
+		}
+		return '';
+	}
+
 	/**
 	 * いま展開しているのが、HTML をそのまま書ける人のコンテンツか。
 	 * 投稿本文の中ならその作成者の権限で判断する。判断できないときは安全側（信頼しない）。

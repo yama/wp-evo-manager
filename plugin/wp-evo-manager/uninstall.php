@@ -4,13 +4,14 @@
  * 投稿・固定ページ等のコンテンツや、他プラグインの有効化状態には触れない。
  * 「部品」で作ったショートコードの定義（投稿タイプ wpem_shortcode）も、本文の [名前] と対になる内容なので残す
  * （入れ直せば元どおり展開される）。
+ * 項目ごとのメニューの設定（投稿メタ _wpem_hide_in_menu・_wpem_menu_title）も、コンテンツの一部として残す。
  *
  * @package WpEvoManager
  */
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'wpem_default_mode', 'wpem_activation_notice' ) as $wpem_option ) {
+foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_tree_version' ) as $wpem_option ) {
 	delete_option( $wpem_option );
 }
 foreach ( array( 'wpem_mode', 'wpem_welcome_done' ) as $wpem_meta ) {

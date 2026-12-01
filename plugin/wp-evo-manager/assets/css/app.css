@@ -2484,3 +2484,42 @@ tr:focus-within .wpem-row-actions {
     transition: none !important;
   }
 }
+
+/* ===== ツリーからのメニュー・一覧（[wpem_menu]・[wpem_list]） ===== */
+/* ツリー: メニューに表示しない項目の印 */
+#wpem-root .wpem-node__flag--nomenu.dashicons {
+  opacity: 0.55;
+}
+/* 部品: 使い方（属性の一覧と使用例） */
+.wpem-elements__docs {
+  display: grid;
+  gap: 8px;
+}
+.wpem-elements__docs p {
+  margin: 0;
+}
+#wpem-root .wpem-elements__attrs td,
+#wpem-root .wpem-elements__attrs th {
+  padding: 4px 8px;
+  vertical-align: top;
+}
+.wpem-elements__examples {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wpem-elements__examples li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+/* 部品を挿入: 属性を選ぶフォーム */
+.wpem-picker-form {
+  display: grid;
+  gap: 4px;
+}
+.wpem-picker-form__actions {
+  justify-content: flex-end;
+  margin-top: 8px;
+}

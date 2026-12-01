@@ -364,6 +364,9 @@ class Rest_Tree {
 			'is_front'    => $p->ID === $front,
 			'is_posts'    => $p->ID === $posts,
 			'sticky'      => 'post' === $p->post_type && is_sticky( $p->ID ),
+			// メニュー（[wpem_menu]）に表示しない設定と、メニューでの表示名
+			'hide_menu'   => Tree_Menus::is_hidden( $p->ID ),
+			'menu_title'  => Tree_Menus::menu_title( $p->ID ),
 			'link'        => get_permalink( $p ),
 			'can_edit'    => current_user_can( 'edit_post', $p->ID ),
 			'can_delete'  => current_user_can( 'delete_post', $p->ID ),
