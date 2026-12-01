@@ -1,0 +1,96 @@
+// 見た目の比較（スクリーンショット）。CSS の整理などで見た目が変わっていないことを確かめる。
+// 基準の画像は tests/e2e/visual.spec.mjs-snapshots/ にある。意図して見た目を変えたときは
+//   npx playwright test tests/e2e/visual.spec.mjs --update-snapshots
+// で更新し、差分を目で確かめてからコミットする。
+// ツリーや表の中身は開発環境のサンプルデータ（./bin/setup.sh）なので比べる。テストを流すたびに変わる部分
+// （日付・件数・リビジョン数・最近の編集など）だけを隠して比べる。
+import { test, expect } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { MANAGER, pageIdBySlug, openManager } from './helpers.mjs';
+
+const OPTIONS = { maxDiffPixelRatio: 0.002, animations: 'disabled' };
+
+async function show(page, route, ready) {
+  await page.goto('about:blank');
+  await page.goto(`${MANAGER}#/${route}`);
+  await expect(page.locator(ready).first()).toBeVisible();
+  // フォント・遅延読み込みの落ち着きを待つ
+  await page.evaluate(() => document.fonts && document.fonts.ready);
+  await page.waitForTimeout(600);
+}
+
+// 流すたびに変わる部分
+const volatile = (page) => [
+  page.locator('.wpem-node__count'), // ツリーの件数
+  page.locator('.wpem-table:not(.wpem-table--compact) tbody td:last-child'), // 一覧の日付
+  page.locator('.wpem-table tbody td.wpem-col-num'), // 並び順（ツリーの移動のテストで振り直される。前後関係は変わらない）
+  page.locator('.wpem-collapsible__summary'), // 編集画面の「ページ属性」の要約（並び順を含む）
+  page.locator('.wpem-table--compact'), // ホームの最近の編集など
+  page.locator('.wpem-screen-sub'), // 見出しの件数
+  page.locator('.wpem-pagination'), // 件数
+  page.locator('.wpem-media-grid'), // アップロードされたファイル
+  page.locator('.wpem-tab .wpem-badge, .wpem-tab__badge'), // リビジョン数
+  page.locator('.wpem-edit-meta'), // 最終更新日時
+];
+
+test.describe('見た目の比較', () => {
+  test.beforeAll(() => {
+    // ほかのテストが途中で失敗して残ったデータを消し、ツリーと一覧の中身をそろえる
+    execFileSync('./bin/wp', ['eval-file', '/dev-scripts/cleanup-e2e.php'], { stdio: 'ignore' });
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // ツリーの開閉状態などをそろえる
+    await page.goto(`${MANAGER}#/`);
+    await page.evaluate(() => {
+      try {
+        window.localStorage.clear();
+      } catch (e) {
+        /* noop */
+      }
+    });
+  });
+
+  test('ホーム', async ({ page }) => {
+    await show(page, '', '.wpem-screen-title');
+    await expect(page).toHaveScreenshot('home.png', { ...OPTIONS, mask: volatile(page) });
+  });
+
+  test('固定ページの一覧', async ({ page }) => {
+    await show(page, 'list/page', '.wpem-table tbody tr');
+    await expect(page).toHaveScreenshot('list-page.png', { ...OPTIONS, mask: volatile(page) });
+  });
+
+  test('編集画面', async ({ page }) => {
+    await openManager(page);
+    const id = await pageIdBySlug(page, 'about');
+    await show(page, `resource/${id}`, '#wpem-title');
+    await expect(page.locator('.wpem-content-editor .CodeMirror')).toBeVisible();
+    await expect(page).toHaveScreenshot('edit.png', { ...OPTIONS, mask: volatile(page) });
+  });
+
+  test('部品', async ({ page }) => {
+    await show(page, 'elements/patterns', '.wpem-elements .wpem-table, .wpem-elements .wpem-empty');
+    await expect(page).toHaveScreenshot('elements.png', { ...OPTIONS, mask: volatile(page) });
+  });
+
+  test('設定', async ({ page }) => {
+    await show(page, 'settings/reading', '.wpem-form');
+    await expect(page).toHaveScreenshot('settings.png', { ...OPTIONS, mask: volatile(page) });
+  });
+
+  test('メディア', async ({ page }) => {
+    await show(page, 'media', '.wpem-screen-title');
+    await expect(page).toHaveScreenshot('media.png', { ...OPTIONS, mask: volatile(page) });
+  });
+
+  test('スマホ幅: 一覧とメニュー', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await show(page, 'list/page', '.wpem-table tbody tr');
+    await expect(page).toHaveScreenshot('mobile-list.png', { ...OPTIONS, mask: volatile(page) });
+    await page.locator('.wpem-topbar__menu-toggle').click();
+    await page.locator('.wpem-menu__top > button', { hasText: 'コンテンツ' }).click();
+    await expect(page).toHaveScreenshot('mobile-menu.png', { ...OPTIONS, mask: volatile(page) });
+  });
+});
