@@ -2,7 +2,7 @@
  * ユーザー一覧。コア REST /wp/v2/users を使う。
  */
 import { apiList, qs, boot, formatDate } from '../lib/api';
-import { useList, useDebounced } from '../lib/hooks';
+import { useList, useSearchPaging } from '../lib/hooks';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
@@ -15,13 +15,9 @@ export function roleLabel(slug) {
 export default function Users({ query = {} }) {
   const app = useApp();
   const caps = boot.user.caps;
-  const [search, setSearch] = useState(query.search || '');
-  // 検索は入力が止まってから（lib/hooks.js）
-  const term = useDebounced(search.trim());
+  // 検索は入力が止まってから。言葉が変わったら 1 ページ目から（lib/hooks.js）
+  const { search, setSearch, term, page, setPage } = useSearchPaging(query.search || '');
   const [role, setRole] = useState(query.role || '');
-  const [page, setPage] = useState(1);
-  // 検索の言葉が変わったら 1 ページ目から
-  useEffect(() => setPage(1), [term]);
   // 一覧の取得（前の条件の応答は捨て、取り直すときはエラーを消す。lib/hooks.js）。
   // 一覧を見る権限がなければ取得しない（以前は取得して 403 を受け取っていた）
   const list = useList(

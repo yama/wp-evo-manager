@@ -32,12 +32,25 @@ export function useList(fetcher, deps) {
   };
 }
 
-/** 入力が ms ミリ秒止まってから、値を返す（検索欄の入力のたびに取得しないように）。 */
-export function useDebounced(value, ms = 350) {
-  const [debounced, setDebounced] = useState(value);
+/**
+ * 検索欄とページ番号。入力が ms ミリ秒止まってから、検索の言葉（term）を確定し、同時にページを 1 に戻す
+ * （別々に更新すると「新しい言葉＋古いページ番号」でいったん取得してしまうため、1 つの状態として持つ）。
+ */
+export function useSearchPaging(initial = '', ms = 350) {
+  const [search, setSearch] = useState(initial);
+  const [query, setQuery] = useState({ term: initial.trim(), page: 1 });
   useEffect(() => {
-    const t = window.setTimeout(() => setDebounced(value), ms);
+    const t = window.setTimeout(() => {
+      const term = search.trim();
+      setQuery((cur) => (cur.term === term ? cur : { term, page: 1 }));
+    }, ms);
     return () => window.clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
+  }, [search, ms]);
+  return {
+    search,
+    setSearch,
+    term: query.term,
+    page: query.page,
+    setPage: (page) => setQuery((cur) => ({ ...cur, page })),
+  };
 }

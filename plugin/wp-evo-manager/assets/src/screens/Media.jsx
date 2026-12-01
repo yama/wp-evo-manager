@@ -4,7 +4,7 @@
 import { api, apiList, qs, boot, errorMessage, rendered, formatDate, formatBytes } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { copyText } from '../lib/elements';
-import { useList, useDebounced } from '../lib/hooks';
+import { useList, useSearchPaging } from '../lib/hooks';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect, useRef } = window.wp.element;
@@ -206,13 +206,12 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
 export default function Media({ query = {} }) {
   const app = useApp();
   const canUpload = boot.user.caps.upload_files;
-  const [search, setSearch] = useState(query.search || '');
-  // 検索は入力が止まってから（lib/hooks.js）
-  const term = useDebounced(search.trim());
+  // 検索は入力が止まってから。言葉が変わったら 1 ページ目から（lib/hooks.js）
+  const { search, setSearch, term, page, setPage } = useSearchPaging(query.search || '');
   const [type, setType] = useState('');
-  const [page, setPage] = useState(1);
-  // 検索の言葉が変わったら 1 ページ目から
-  useEffect(() => setPage(1), [term]);
+  // アップロードの完了時点のページ番号を見るため（処理の途中でページを移っても、その時点の値で判断する）
+  const pageRef = useRef(page);
+  pageRef.current = page;
   // 一覧の取得（前の条件の応答は捨て、取り直すときはエラーを消す。lib/hooks.js）
   // 編集用（context=edit）だと編集できないメディアは除かれるため、他人のメディアを編集できないユーザーは閲覧用で取得する
   const mediaList = useList(
@@ -254,8 +253,8 @@ export default function Media({ query = {} }) {
       }
     }
     if (ok) app.toast(`${ok} 件のファイルをアップロードしました。`, 'success');
-    // 1 ページ目に新しいファイルが並ぶ（すでに 1 ページ目なら取り直す。以前は同じ一覧を 2 回取得していた）
-    if (page === 1) mediaList.reload();
+    // 1 ページ目に新しいファイルが並ぶ。完了時点で 1 ページ目なら取り直し、ほかのページなら 1 ページ目へ戻る
+    if (pageRef.current === 1) mediaList.reload();
     else setPage(1);
   };
 

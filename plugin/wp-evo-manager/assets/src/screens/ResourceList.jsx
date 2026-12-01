@@ -137,9 +137,10 @@ export default function ResourceList({ type, parent, query }) {
         return { id, type, parent: p.parent || 0, title: rendered(p.title) };
       });
       setBusy(true);
-      await trashManyWithUndo(app, items, { onRestored: () => setReload((n) => n + 1) });
+      const moved = await trashManyWithUndo(app, items, { onRestored: () => setReload((n) => n + 1) });
       setBusy(false);
-      setReload((n) => n + 1);
+      // 確認でキャンセルしたとき（0 件）は読み込み直さない（読み込み直すと選択が外れる）
+      if (moved) setReload((n) => n + 1);
       return;
     }
     if (action === 'delete' && !(await app.confirm({ title: '完全に削除', message: `${selected.length} 件を完全に削除します。取り消せません。`, danger: true, okLabel: '削除' }))) return;
