@@ -20,11 +20,13 @@ export function storageGet(key, fallback) {
   }
 }
 
+/** 保存できたら true（プライベートモードや容量の上限で保存できなければ false） */
 export function storageSet(key, value) {
   try {
     window.localStorage.setItem(key, String(value));
+    return true;
   } catch (e) {
-    /* プライベートモード等では保存しない */
+    return false;
   }
 }
 
@@ -38,7 +40,7 @@ export function storageGetJSON(key, fallback) {
 }
 
 export function storageSetJSON(key, value) {
-  storageSet(key, JSON.stringify(value));
+  return storageSet(key, JSON.stringify(value));
 }
 
 // 本文エディタの種類: 既定と、投稿ごとの記録（最近使った EDITOR_POSTS_LIMIT 件まで。以前は投稿ごとにキーが増え続けた）。
@@ -66,10 +68,10 @@ function readEditorRecord() {
       if (id === 'default') record.default = mode;
       else if (/^\d+$/.test(id)) record.posts.push([parseInt(id, 10), mode]);
     });
+    // 新しい形式で保存できたときだけ、以前のキーを消す（容量の上限などで保存できなければ、以前の記録を残す）
     if (legacy.length) {
       record.posts = record.posts.slice(-EDITOR_POSTS_LIMIT);
-      storageSetJSON(EDITOR_KEY, record);
-      legacy.forEach((k) => window.localStorage.removeItem(k));
+      if (storageSetJSON(EDITOR_KEY, record)) legacy.forEach((k) => window.localStorage.removeItem(k));
     }
   } catch (e) {
     /* 使えないときは既定値 */
