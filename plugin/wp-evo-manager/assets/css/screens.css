@@ -454,6 +454,9 @@
   }
   .wpem-cf-row--head {
     display: none;
+  }
+}
+
 /* ===== 操作の記録（Log.jsx） ===== */
 .wpem-log-user {
   display: inline-flex;
