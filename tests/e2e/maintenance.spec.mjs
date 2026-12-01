@@ -136,13 +136,14 @@ test.describe('サイトの停止', () => {
     await openManager(page);
     await saveSettings(page, { wpem_site_status: 'offline' });
 
-    const login = await anon(playwright, '/wp-login.php');
-    expect(login.status).toBe(200);
-    expect(login.body).toContain('user_login');
-    // wp-admin は（503 ではなく）ログイン画面へ送る
+    // wp-admin は（503 ではなく）ログイン画面へ送る。ログイン画面の URL は、SiteGuard などで
+    // 名前が変わっていることがあるので、wp-admin の転送先を使う（tests/e2e/global-setup.mjs と同じ考え方）
     const admin = await anon(playwright, '/wp-admin/');
     expect(admin.status).toBe(302);
-    expect(admin.headers.location).toContain('wp-login.php');
+    const loginUrl = new URL(admin.headers.location);
+    const login = await anon(playwright, loginUrl.pathname + loginUrl.search);
+    expect(login.status).toBe(200);
+    expect(login.body).toContain('user_login');
     expect((await anon(playwright, '/wp-admin/admin-ajax.php')).status).not.toBe(503);
     expect((await anon(playwright, '/wp-cron.php')).status).toBe(200);
     const robots = await anon(playwright, '/robots.txt');
