@@ -14,6 +14,39 @@
  * 「動きを減らす」設定（prefers-reduced-motion）では、ツリーの開閉などのアニメーションを止める。
  */
 
+/*
+ * 目次（この順に並んでいる。各部品の規則は、基本 → 状態 → その部品の @media の順に 1 か所へまとめる）:
+ *    1. デザイントークン
+ *    2. 土台（全体の文字・リンクの色）
+ *    3. シェル（MODX shell.css のグリッド構成にならう）
+ *    4. 上部メニュー
+ *    5. ツリー
+ *    6. 右クリックメニュー（MODX #mx_contextmenu にならう）
+ *    7. 画面共通: 画面の枠（見出しの帯・パネル）
+ *    8. 画面共通: 小物
+ *    9. 画面共通: ボタン（MODX の action-buttons を現代的に）
+ *   10. 画面共通: フォーム
+ *   11. 画面共通: 畳める項目グループ
+ *   12. 画面共通: タブ（MODX tabpane）
+ *   13. 画面共通: 一覧（絞り込み・表・一括操作の帯）
+ *   14. 画面共通: ページ送り
+ *   15. 画面共通: 配置（カードの並び・2 列）
+ *   16. 画面共通: バッジ
+ *   17. 画面共通: 通知（お知らせの枠・画面右下の通知）
+ *   18. 画面共通: 読み込み中・空の表示
+ *   19. 画面共通: モーダル
+ *   20. 編集画面
+ *   21. ダッシュボード
+ *   22. 標準画面（iframe）
+ *   23. はじめに・困ったとき
+ *   24. リビジョン
+ *   25. エレメント
+ *   26. 部品: 自作のショートコードの編集
+ *   27. フォーカス表示（画面全体で 1 種類にそろえる）
+ *   28. 動きを減らす設定（prefers-reduced-motion）
+ */
+
+/* ===== デザイントークン ===== */
 :root {
   /* 色（AuroraFlow テーマ由来） */
   --wpem-primary: #1d5f8a;
@@ -77,7 +110,7 @@
   --wpem-focus-on-dark: #fff;
 }
 
-/* ===== シェル（MODX shell.css のグリッド構成にならう） ===== */
+/* ===== 土台（全体の文字・リンクの色） ===== */
 #wpem-root {
   position: fixed;
   inset: 0;
@@ -103,7 +136,14 @@
 :where(#wpem-root) a:is(:hover, :focus, :active) {
   color: var(--wpem-link);
 }
+#wpem-root code {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #eef1f4;
+  font-size: 12px;
+}
 
+/* ===== シェル（MODX shell.css のグリッド構成にならう） ===== */
 .wpem-boot {
   padding: 40px;
   color: var(--wpem-muted);
@@ -192,6 +232,70 @@ body.wpem-resizing iframe {
   min-width: 0;
   overflow: auto;
   position: relative;
+}
+
+/* ツリーの引き出しの背景（スマホ幅だけ表示。下のメディアクエリを参照） */
+.wpem-tree-backdrop {
+  display: none;
+}
+@media (max-width: 782px) {
+  /* ツリーの開閉は上部の帯のボタンで行う。左端のつまみ（14px の列）は出さず、左右の余白をそろえる
+     （PC 幅でツリーを隠した設定 is-tree-hidden も、スマホ幅では効かせない） */
+  .wpem-shell,
+  .wpem-shell.is-tree-hidden {
+    grid-template-columns: 0 0 minmax(0, 1fr);
+  }
+  .wpem-resizer {
+    display: none;
+  }
+  /* ツリーは本文に重なる引き出しにする（スワイプで指に合わせて動かせるように）。
+     開いているときは is-drawer-open（PC 幅の is-tree-hidden とは別の状態） */
+  .wpem-shell .wpem-tree-pane {
+    position: fixed;
+    top: var(--wpem-topbar-h);
+    bottom: 0;
+    left: 0;
+    z-index: var(--wpem-z-drawer);
+    width: min(85vw, 320px);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    box-shadow: var(--wpem-shadow-lg);
+  }
+  .wpem-shell .wpem-tree-pane > .wpem-tree-wrap {
+    min-width: 0;
+  }
+  .wpem-shell.is-drawer-open .wpem-tree-pane {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.25s ease;
+  }
+  /* 開いているときは本文を暗くし、タップで閉じる */
+  .wpem-shell .wpem-tree-backdrop {
+    display: block;
+    position: fixed;
+    top: var(--wpem-topbar-h);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--wpem-z-drawer-backdrop);
+    background: rgba(16, 24, 40, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+  .wpem-shell.is-drawer-open .wpem-tree-backdrop {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s ease;
+  }
+}
+
+/* クイック編集（公開ページのパネル内）: 編集画面だけを表示する */
+.wpem-shell.is-quick {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main";
 }
 
 /* ===== 上部メニュー ===== */
@@ -378,6 +482,62 @@ body.wpem-resizing iframe {
   width: 22px;
   height: 22px;
   border-radius: 50%;
+}
+@media (max-width: 960px) {
+  .wpem-topbar__link span,
+  .wpem-usermenu button span {
+    display: none;
+  }
+}
+@media (max-width: 782px) {
+  .wpem-brand__name {
+    display: none;
+  }
+  /* 上部メニューは「メニュー」ボタンで開く縦並びのパネルにする */
+  .wpem-topbar__menu-toggle {
+    display: flex;
+  }
+  .wpem-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - var(--wpem-topbar-h));
+    overflow-y: auto;
+    padding: 6px;
+    background: var(--wpem-topbar-bg);
+    box-shadow: var(--wpem-shadow-lg);
+  }
+  .wpem-menu.is-mobile-open {
+    display: block;
+  }
+  .wpem-menu__bar {
+    flex-direction: column;
+  }
+  .wpem-menu__top > button {
+    width: 100%;
+    height: 40px;
+  }
+  .wpem-menu__top > button .wpem-menu__caret {
+    margin-left: auto;
+  }
+  .wpem-menu__drop,
+  .wpem-menu__drop.is-wide {
+    position: static;
+    min-width: 0;
+    max-height: none;
+    margin: 2px 0 6px;
+    box-shadow: none;
+  }
+  .wpem-usermenu .wpem-menu__drop {
+    position: absolute;
+    min-width: 220px;
+    box-shadow: var(--wpem-shadow-lg);
+  }
+  .wpem-topbar__link {
+    display: none;
+  }
 }
 
 /* ===== ツリー ===== */
@@ -695,6 +855,21 @@ body.wpem-resizing iframe {
   cursor: pointer;
 }
 
+/* ツリー: 続きの読み込みと一覧への導線（MODX の「残り N 件を表示」） */
+.wpem-tree__more-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 2px 0 4px calc(var(--depth, 0) * 16px + 22px);
+}
+.wpem-tree__more-row .wpem-tree__more {
+  margin: 0;
+}
+.wpem-tree__list-link {
+  font-size: 12px;
+}
+
 /* ===== 右クリックメニュー（MODX #mx_contextmenu にならう） ===== */
 .wpem-ctx {
   position: fixed;
@@ -761,7 +936,7 @@ body.wpem-resizing iframe {
   background: var(--wpem-border);
 }
 
-/* ===== 画面共通 ===== */
+/* ===== 画面共通: 画面の枠（見出しの帯・パネル） ===== */
 .wpem-screen {
   padding: 0 20px 40px;
   max-width: 1280px;
@@ -824,7 +999,6 @@ body.wpem-resizing iframe {
   padding: 0;
   overflow: clip;
 }
-
 .wpem-panel__title {
   display: flex;
   align-items: center;
@@ -838,10 +1012,30 @@ body.wpem-resizing iframe {
 .wpem-panel__title .dashicons {
   color: var(--wpem-accent);
 }
-
 .wpem-panel > h2.wpem-panel__title:not(:first-child) {
   margin-top: 20px;
 }
+.wpem-panel--notice {
+  border-color: var(--wpem-warning-border);
+  background: #fffcf5;
+}
+@media (max-width: 960px) {
+  /* 表が収まらない幅では、見出し行の固定より横スクロールを優先する */
+  .wpem-panel--flush {
+    overflow-x: auto;
+  }
+}
+@media (max-width: 782px) {
+  .wpem-screen {
+    padding: 0 12px 32px;
+  }
+  .wpem-screen-header {
+    margin: 0 -12px 12px;
+    padding: 10px 12px;
+  }
+}
+
+/* ===== 画面共通: 小物 ===== */
 .wpem-muted {
   color: var(--wpem-muted);
 }
@@ -862,14 +1056,14 @@ body.wpem-resizing iframe {
   gap: 6px;
   margin-top: 6px;
 }
-
-#wpem-root code {
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: #eef1f4;
-  font-size: 12px;
+@media (max-width: 782px) {
+  /* 表は優先度の低い列を隠す（それでも収まらなければ横にスクロール） */
+  #wpem-root .wpem-hide-sm {
+    display: none;
+  }
 }
-/* ボタン（MODX の action-buttons を現代的に） */
+
+/* ===== 画面共通: ボタン（MODX の action-buttons を現代的に） ===== */
 .wpem-btn {
   display: inline-flex;
   align-items: center;
@@ -995,7 +1189,7 @@ body.wpem-resizing iframe {
   min-height: 30px;
 }
 
-/* フォーム */
+/* ===== 画面共通: フォーム ===== */
 .wpem-input,
 #wpem-root input[type="text"].wpem-input,
 #wpem-root input[type="number"].wpem-input,
@@ -1095,8 +1289,60 @@ fieldset.wpem-form:not(.wpem-panel) {
 .wpem-radios .wpem-check input {
   margin-top: 0 !important;
 }
+@media (max-width: 960px) {
+  .wpem-field {
+    grid-template-columns: 1fr;
+  }
+  .wpem-field__label {
+    padding-top: 0;
+  }
+}
 
-/* タブ（MODX tabpane） */
+/* ===== 画面共通: 畳める項目グループ ===== */
+.wpem-collapsible {
+  border-top: 1px solid #f0f2f4;
+}
+.wpem-collapsible__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--wpem-heading);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wpem-collapsible__head:hover .wpem-collapsible__title {
+  color: var(--wpem-primary);
+}
+.wpem-collapsible__head .dashicons {
+  flex: 0 0 16px;
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--wpem-muted);
+}
+.wpem-collapsible__title {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+.wpem-collapsible__summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wpem-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wpem-collapsible__body > .wpem-field:last-child {
+  border-bottom: 0;
+}
+
+/* ===== 画面共通: タブ（MODX tabpane） ===== */
 .wpem-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -1143,7 +1389,7 @@ fieldset.wpem-form:not(.wpem-panel) {
   display: none;
 }
 
-/* 一覧 */
+/* ===== 画面共通: 一覧（絞り込み・表・一括操作の帯） ===== */
 .wpem-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1231,7 +1477,8 @@ fieldset.wpem-form:not(.wpem-panel) {
 #wpem-root .wpem-table th.wpem-sortable.is-sorted .wpem-sortable__icon,
 #wpem-root .wpem-table th.wpem-sortable > button:hover .wpem-sortable__icon {
   opacity: 1;
-}.wpem-screen .wpem-table:not(.wpem-table--compact) thead th {
+}
+.wpem-screen .wpem-table:not(.wpem-table--compact) thead th {
   position: sticky;
   top: calc(var(--wpem-header-h, 0px) + var(--wpem-dock-h, 0px));
   z-index: var(--wpem-z-sticky-head);
@@ -1297,6 +1544,11 @@ tr:hover .wpem-row-actions,
 tr:focus-within .wpem-row-actions {
   visibility: visible;
 }
+
+/* 一覧の日付の 2 行目（更新日時） */
+.wpem-date-sub {
+  display: block;
+}
 .wpem-selection-dock {
   position: sticky;
   top: var(--wpem-header-h, 0px);
@@ -1312,6 +1564,32 @@ tr:focus-within .wpem-row-actions {
   background: #eaf2f9;
   box-shadow: var(--wpem-shadow);
 }
+/* 表が収まらない幅では、見出し行を固定しない（パネルの側で横にスクロールする。.wpem-panel--flush を参照） */
+@media (max-width: 960px) {
+  .wpem-screen .wpem-table:not(.wpem-table--compact) thead th {
+    position: static;
+  }
+}
+@media (max-width: 782px) {
+  /* ホームの「最近編集した」などの小さな表は、項目名を 1 行目に出して折り返す */
+  .wpem-table--compact tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid #eef0f2;
+  }
+  .wpem-table--compact td {
+    padding: 0;
+    border: 0;
+  }
+  .wpem-table--compact td:first-child {
+    flex: 1 1 100%;
+  }
+}
+
+/* ===== 画面共通: ページ送り ===== */
 /* ページ送りは画面の下部に固定する（長い一覧でもスクロールせずに次のページへ移れるように） */
 .wpem-pagination {
   position: sticky;
@@ -1326,12 +1604,44 @@ tr:focus-within .wpem-row-actions {
   background: var(--wpem-bg);
   border-top: 1px solid var(--wpem-border);
 }
+
+/* ページ番号 */
+.wpem-pagination__total {
+  margin-right: 4px;
+}
+.wpem-pagination__num {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--wpem-radius);
+  background: none;
+  color: var(--wpem-text);
+  font: inherit;
+  cursor: pointer;
+}
+.wpem-pagination__num:hover {
+  border-color: var(--wpem-border-strong);
+  background: var(--wpem-surface);
+}
+.wpem-pagination__num.is-current {
+  border-color: var(--wpem-primary);
+  background: var(--wpem-primary);
+  color: #fff;
+  font-weight: 600;
+  cursor: default;
+}
+.wpem-pagination__gap {
+  color: var(--wpem-muted);
+}
 @media (max-width: 782px) {
   .wpem-pagination {
     margin: 12px -12px 0;
     padding: 8px 12px;
   }
 }
+
+/* ===== 画面共通: 配置（カードの並び・2 列） ===== */
 .wpem-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -1355,8 +1665,24 @@ tr:focus-within .wpem-row-actions {
 .wpem-split .wpem-field__label {
   padding-top: 0;
 }
+/* ダッシュボードの 2 列（1 列にする @media を .wpem-split と共有しているので、ここに置く） */
+.wpem-dash-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.wpem-dash-wide {
+  grid-column: 1 / -1;
+}
+/* 狭い PC 幅では 2 列の配置を 1 列にする */
+@media (max-width: 960px) {
+  .wpem-dash-grid,
+  .wpem-split {
+    grid-template-columns: 1fr;
+  }
+}
 
-/* バッジ */
+/* ===== 画面共通: バッジ ===== */
 .wpem-badge {
   display: inline-block;
   margin: 0 4px 0 0;
@@ -1398,7 +1724,7 @@ tr:focus-within .wpem-row-actions {
   color: var(--wpem-danger);
 }
 
-/* 通知 */
+/* ===== 画面共通: 通知（お知らせの枠・画面右下の通知） ===== */
 .wpem-notice {
   margin: 0 0 14px;
   padding: 10px 14px;
@@ -1416,7 +1742,6 @@ tr:focus-within .wpem-row-actions {
   background: var(--wpem-danger-bg);
   color: var(--wpem-danger);
 }
-
 .wpem-toasts {
   position: fixed;
   right: 20px;
@@ -1445,12 +1770,51 @@ tr:focus-within .wpem-row-actions {
 .wpem-toast--error {
   background: #7a1d14;
 }
+
+/* 通知の操作ボタン（元に戻す）と閉じるボタン */
+.wpem-toast {
+  align-items: center;
+  cursor: default;
+}
+.wpem-toast__message {
+  flex: 1;
+}
+.wpem-toast__action {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--wpem-radius);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wpem-toast__action:hover,
+.wpem-toast__action:focus-visible {
+  background: rgba(255, 255, 255, 0.15);
+}
+.wpem-toast__close {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+.wpem-toast__close .dashicons {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
 @keyframes wpem-in {
   from {
     transform: translateY(8px);
     opacity: 0;
   }
 }
+
+/* ===== 画面共通: 読み込み中・空の表示 ===== */
 @keyframes wpem-spin {
   to {
     transform: rotate(360deg);
@@ -1487,7 +1851,7 @@ tr:focus-within .wpem-row-actions {
   opacity: 0.6;
 }
 
-/* モーダル */
+/* ===== 画面共通: モーダル ===== */
 .wpem-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1614,7 +1978,6 @@ tr:focus-within .wpem-row-actions {
   font-family: Consolas, Monaco, monospace;
   font-size: 13px;
 }
-
 .wpem-content-editor .CodeMirror {
   border: 1px solid var(--wpem-border-strong);
   border-radius: var(--wpem-radius);
@@ -1688,6 +2051,23 @@ tr:focus-within .wpem-row-actions {
   margin-top: 4px;
 }
 
+/* 未保存の変更 */
+.wpem-dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wpem-warning);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wpem-dirty__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d98a00;
+}
+
 /* ===== ダッシュボード ===== */
 .wpem-shortcuts {
   display: grid;
@@ -1719,14 +2099,6 @@ tr:focus-within .wpem-row-actions {
   width: 26px;
   height: 26px;
   color: var(--wpem-accent);
-}
-.wpem-dash-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 16px;
-}
-.wpem-dash-wide {
-  grid-column: 1 / -1;
 }
 .wpem-dl {
   display: grid;
@@ -1769,164 +2141,6 @@ tr:focus-within .wpem-row-actions {
   background: #f0f0f1;
 }
 
-/* ===== レスポンシブ ===== */
-@media (max-width: 960px) {
-  .wpem-dash-grid,
-  .wpem-split {
-    grid-template-columns: 1fr;
-  }
-  .wpem-field {
-    grid-template-columns: 1fr;
-  }
-  .wpem-field__label {
-    padding-top: 0;
-  }
-  .wpem-topbar__link span,
-  .wpem-usermenu button span {
-    display: none;
-  }
-  /* 表が収まらない幅では、見出し行の固定より横スクロールを優先する */
-  .wpem-panel--flush {
-    overflow-x: auto;
-  }
-  .wpem-screen .wpem-table:not(.wpem-table--compact) thead th {
-    position: static;
-  }
-}
-@media (max-width: 782px) {
-  /* ツリーの開閉は上部の帯のボタンで行う。左端のつまみ（14px の列）は出さず、左右の余白をそろえる
-     （PC 幅でツリーを隠した設定 is-tree-hidden も、スマホ幅では効かせない） */
-  .wpem-shell,
-  .wpem-shell.is-tree-hidden {
-    grid-template-columns: 0 0 minmax(0, 1fr);
-  }
-  .wpem-resizer {
-    display: none;
-  }
-  /* ツリーは本文に重なる引き出しにする（スワイプで指に合わせて動かせるように）。
-     開いているときは is-drawer-open（PC 幅の is-tree-hidden とは別の状態） */
-  .wpem-shell .wpem-tree-pane {
-    position: fixed;
-    top: var(--wpem-topbar-h);
-    bottom: 0;
-    left: 0;
-    z-index: var(--wpem-z-drawer);
-    width: min(85vw, 320px);
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition: transform 0.25s ease, visibility 0s linear 0.25s;
-    box-shadow: var(--wpem-shadow-lg);
-  }
-  .wpem-shell .wpem-tree-pane > .wpem-tree-wrap {
-    min-width: 0;
-  }
-  .wpem-shell.is-drawer-open .wpem-tree-pane {
-    transform: none;
-    visibility: visible;
-    transition: transform 0.25s ease;
-  }
-  /* 開いているときは本文を暗くし、タップで閉じる */
-  .wpem-shell .wpem-tree-backdrop {
-    display: block;
-    position: fixed;
-    top: var(--wpem-topbar-h);
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: var(--wpem-z-drawer-backdrop);
-    background: rgba(16, 24, 40, 0.35);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
-  }
-  .wpem-shell.is-drawer-open .wpem-tree-backdrop {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.25s ease;
-  }
-  .wpem-brand__name {
-    display: none;
-  }
-  /* 上部メニューは「メニュー」ボタンで開く縦並びのパネルにする */
-  .wpem-topbar__menu-toggle {
-    display: flex;
-  }
-  .wpem-menu {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    max-height: calc(100vh - var(--wpem-topbar-h));
-    overflow-y: auto;
-    padding: 6px;
-    background: var(--wpem-topbar-bg);
-    box-shadow: var(--wpem-shadow-lg);
-  }
-  .wpem-menu.is-mobile-open {
-    display: block;
-  }
-  .wpem-menu__bar {
-    flex-direction: column;
-  }
-  .wpem-menu__top > button {
-    width: 100%;
-    height: 40px;
-  }
-  .wpem-menu__top > button .wpem-menu__caret {
-    margin-left: auto;
-  }
-  .wpem-menu__drop,
-  .wpem-menu__drop.is-wide {
-    position: static;
-    min-width: 0;
-    max-height: none;
-    margin: 2px 0 6px;
-    box-shadow: none;
-  }
-  .wpem-usermenu .wpem-menu__drop {
-    position: absolute;
-    min-width: 220px;
-    box-shadow: var(--wpem-shadow-lg);
-  }
-  .wpem-topbar__link {
-    display: none;
-  }
-  /* 表は優先度の低い列を隠す（それでも収まらなければ横にスクロール） */
-  #wpem-root .wpem-hide-sm {
-    display: none;
-  }
-  .wpem-screen {
-    padding: 0 12px 32px;
-  }
-  .wpem-screen-header {
-    margin: 0 -12px 12px;
-    padding: 10px 12px;
-  }
-  /* ホームの「最近編集した」などの小さな表は、項目名を 1 行目に出して折り返す */
-  .wpem-table--compact tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 10px;
-    padding: 6px 0;
-    border-bottom: 1px solid #eef0f2;
-  }
-  .wpem-table--compact td {
-    padding: 0;
-    border: 0;
-  }
-  .wpem-table--compact td:first-child {
-    flex: 1 1 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #wpem-root * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
 /* ===== はじめに・困ったとき ===== */
 .wpem-tips {
   display: grid;
@@ -1954,10 +2168,6 @@ tr:focus-within .wpem-row-actions {
   color: var(--wpem-muted);
   font-size: 12px;
 }
-.wpem-panel--notice {
-  border-color: var(--wpem-warning-border);
-  background: #fffcf5;
-}
 .wpem-recovery {
   margin: 8px 0 0 1.4em;
   padding: 0;
@@ -1967,21 +2177,6 @@ tr:focus-within .wpem-row-actions {
 }
 .wpem-screen-error p {
   margin: 4px 0;
-}
-
-/* ツリー: 続きの読み込みと一覧への導線（MODX の「残り N 件を表示」） */
-.wpem-tree__more-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  padding: 2px 0 4px calc(var(--depth, 0) * 16px + 22px);
-}
-.wpem-tree__more-row .wpem-tree__more {
-  margin: 0;
-}
-.wpem-tree__list-link {
-  font-size: 12px;
 }
 
 /* ===== リビジョン ===== */
@@ -2025,6 +2220,25 @@ tr:focus-within .wpem-row-actions {
 }
 .wpem-modal:has(.wpem-revisions__frame) .wpem-modal__body {
   padding: 0;
+}
+
+/* リビジョン表: 操作ボタンの列位置をそろえる（左寄せ） */
+.wpem-revisions .wpem-table .wpem-col-actions {
+  text-align: left;
+}
+/* スマホ幅: 操作ボタンを縦に並べ、列を細くして横スクロールなしで押せるようにする */
+@media (max-width: 782px) {
+  .wpem-revisions .wpem-revisions__actions {
+    white-space: normal;
+  }
+  .wpem-revisions .wpem-revisions__actions .wpem-btn {
+    display: flex;
+    width: 100%;
+    margin: 0 0 4px;
+  }
+  .wpem-revisions td.wpem-nowrap {
+    white-space: normal;
+  }
 }
 
 /* ===== エレメント ===== */
@@ -2133,156 +2347,36 @@ tr:focus-within .wpem-row-actions {
   font-size: 12px;
 }
 
-/* ===== 畳める項目グループ ===== */
-.wpem-collapsible {
-  border-top: 1px solid #f0f2f4;
+/* ===== 部品: 自作のショートコードの編集 ===== */
+.wpem-shortcode-editor .wpem-field {
+  grid-template-columns: 120px minmax(0, 1fr);
 }
-.wpem-collapsible__head {
+.wpem-shortcode-editor__tag {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  padding: 10px 0;
-  border: 0;
-  background: none;
-  color: var(--wpem-heading);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.wpem-collapsible__head:hover .wpem-collapsible__title {
-  color: var(--wpem-primary);
-}
-.wpem-collapsible__head .dashicons {
-  flex: 0 0 16px;
-  font-size: 16px;
-  width: 16px;
-  height: 16px;
+  gap: 4px;
+  max-width: 360px;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 15px;
   color: var(--wpem-muted);
 }
-.wpem-collapsible__title {
-  flex: 0 0 auto;
-  font-weight: 600;
+.wpem-shortcode-editor__tag .wpem-input {
+  font-family: inherit;
 }
-.wpem-collapsible__summary {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--wpem-muted);
+.wpem-shortcode-editor .wpem-field__help code {
+  padding: 0 3px;
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.wpem-collapsible__body > .wpem-field:last-child {
-  border-bottom: 0;
-}
-
-/* 通知の操作ボタン（元に戻す）と閉じるボタン */
-.wpem-toast {
-  align-items: center;
-  cursor: default;
-}
-.wpem-toast__message {
-  flex: 1;
-}
-.wpem-toast__action {
-  flex: 0 0 auto;
-  padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: var(--wpem-radius);
-  background: transparent;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.wpem-toast__action:hover,
-.wpem-toast__action:focus-visible {
-  background: rgba(255, 255, 255, 0.15);
-}
-.wpem-toast__close {
-  flex: 0 0 auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: rgba(255, 255, 255, 0.7);
-  cursor: pointer;
-}
-.wpem-toast__close .dashicons {
-  font-size: 16px;
-  width: 16px;
-  height: 16px;
-}
-
-/* 未保存の変更 */
-.wpem-dirty {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--wpem-warning);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.wpem-dirty__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #d98a00;
-}
-
-/* ページ番号 */
-.wpem-pagination__total {
-  margin-right: 4px;
-}
-.wpem-pagination__num {
-  min-width: 30px;
-  height: 30px;
-  padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--wpem-radius);
-  background: none;
-  color: var(--wpem-text);
-  font: inherit;
-  cursor: pointer;
-}
-.wpem-pagination__num:hover {
-  border-color: var(--wpem-border-strong);
-  background: var(--wpem-surface);
-}
-.wpem-pagination__num.is-current {
-  border-color: var(--wpem-primary);
-  background: var(--wpem-primary);
-  color: #fff;
-  font-weight: 600;
-  cursor: default;
-}
-.wpem-pagination__gap {
-  color: var(--wpem-muted);
-}
-
-/* リビジョン表: 操作ボタンの列位置をそろえる（左寄せ） */
-.wpem-revisions .wpem-table .wpem-col-actions {
-  text-align: left;
-}
-/* スマホ幅: 操作ボタンを縦に並べ、列を細くして横スクロールなしで押せるようにする */
-@media (max-width: 782px) {
-  .wpem-revisions .wpem-revisions__actions {
-    white-space: normal;
-  }
-  .wpem-revisions .wpem-revisions__actions .wpem-btn {
-    display: flex;
-    width: 100%;
-    margin: 0 0 4px;
-  }
-  .wpem-revisions td.wpem-nowrap {
-    white-space: normal;
+@media (max-width: 960px) {
+  .wpem-shortcode-editor .wpem-field {
+    grid-template-columns: 1fr;
   }
 }
 
 /* ===== フォーカス表示（画面全体で 1 種類にそろえる） =====
  * キーボード操作のときだけ、2px の枠を出す。マウスのクリックでは出さない。
  * WordPress コアの a:focus（box-shadow）や [role="treeitem"]（outline: 0）を打ち消す。
+ * 各部品の規則を後ろから上書きするので、部品の節より後ろに置く。
  */
 #wpem-root :focus {
   outline: none;
@@ -2307,45 +2401,12 @@ tr:focus-within .wpem-row-actions {
   outline-color: var(--wpem-focus);
 }
 
-/* 一覧の日付の 2 行目（更新日時） */
-.wpem-date-sub {
-  display: block;
-}
-
-/* ツリーの引き出しの背景（スマホ幅だけ表示。上のメディアクエリを参照） */
-.wpem-tree-backdrop {
-  display: none;
-}
-
-/* クイック編集（公開ページのパネル内）: 編集画面だけを表示する */
-.wpem-shell.is-quick {
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "main";
-}
-
-/* 部品: 自作のショートコードの編集 */
-.wpem-shortcode-editor .wpem-field {
-  grid-template-columns: 120px minmax(0, 1fr);
-}
-.wpem-shortcode-editor__tag {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 360px;
-  font-family: Consolas, Monaco, monospace;
-  font-size: 15px;
-  color: var(--wpem-muted);
-}
-.wpem-shortcode-editor__tag .wpem-input {
-  font-family: inherit;
-}
-.wpem-shortcode-editor .wpem-field__help code {
-  padding: 0 3px;
-  font-size: 12px;
-}
-@media (max-width: 960px) {
-  .wpem-shortcode-editor .wpem-field {
-    grid-template-columns: 1fr;
+/* ===== 動きを減らす設定（prefers-reduced-motion） =====
+ * すべての部品のアニメーションを止めるので、いちばん最後に置く。
+ */
+@media (prefers-reduced-motion: reduce) {
+  #wpem-root * {
+    animation: none !important;
+    transition: none !important;
   }
 }

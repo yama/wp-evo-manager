@@ -203,6 +203,15 @@
   gap: 6px;
   margin-top: 12px;
 }
+@media (max-width: 960px) {
+  .wpem-media-layout.has-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wpem-media-detail {
+    position: static;
+    max-height: none;
+  }
+}
 
 /* ---- タクソノミー ---- */
 .wpem-term-name {
@@ -312,14 +321,4 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 10px 12px 12px;
-}
-
-@media (max-width: 960px) {
-  .wpem-media-layout.has-detail {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .wpem-media-detail {
-    position: static;
-    max-height: none;
-  }
 }
