@@ -27,7 +27,7 @@ const TREE_HIDDEN_KEY = 'wpem.treeHidden';
 const DEFAULT_TREE_WIDTH = 280;
 
 
-/** ツリーの再読み込み要求を伝える簡易イベントバス。 */
+/** 画面の間で出来事（ev.kind）を伝える簡易イベントバス。ツリーの再読み込み・ノードの表示のほか、ツリーの操作を開いている編集画面へ知らせるのにも使う。 */
 function createBus() {
   const subs = new Set();
   return {

@@ -4,7 +4,7 @@
  */
 import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities, STATUS_LABELS, LIST_STATUSES } from '../lib/api';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
-import { trashManyWithUndo, apiUntrash, apiDeletePermanently } from '../lib/resource-actions';
+import { trashManyWithUndo, setStatusManyWithUndo, apiUntrash, apiDeletePermanently, runEach, reasons } from '../lib/content-actions';
 import { useHashQuery } from '../lib/hooks';
 import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
 
@@ -129,17 +129,20 @@ export default function ResourceList({ type, parent, query }) {
 
   const bulk = async (action) => {
     if (!selected.length) return;
-    // 一括のゴミ箱は、ツリー・編集画面と同じく「元に戻す」付き（lib/resource-actions.js）
-    if (action === 'trash') {
-      const items = selected.map((id) => {
-        const p = (data ? data.items : []).find((x) => x.id === id) || {};
-        return { id, type, parent: p.parent || 0, title: rendered(p.title) };
-      });
+    const targets = selected.map((id) => {
+      const p = (data ? data.items : []).find((x) => x.id === id) || {};
+      return { id, type, parent: p.parent || 0, title: rendered(p.title), status: p.status };
+    });
+    const reloadList = () => setReload((n) => n + 1);
+    // ゴミ箱と、公開・下書きへは、ツリーの一括操作と同じく「元に戻す」付き（lib/content-actions.js）
+    if (action === 'trash' || action === 'publish' || action === 'draft') {
       setBusy(true);
-      const moved = await trashManyWithUndo(app, items, { onRestored: () => setReload((n) => n + 1) });
+      const done =
+        action === 'trash' ? await trashManyWithUndo(app, targets, { onRestored: reloadList }) : await setStatusManyWithUndo(app, targets, action, { onChanged: reloadList });
       setBusy(false);
-      // 確認でキャンセルしたとき（0 件）は読み込み直さない（読み込み直すと選択が外れる）
-      if (moved) setReload((n) => n + 1);
+      // 確認でキャンセルしたとき・変えるものがなかったとき（0 件）は読み込み直さない（読み込み直すと選択が外れる）。
+      // 公開・下書きへは、変えたあとと元に戻したあとに onChanged で読み込み直している
+      if (done && action === 'trash') reloadList();
       return;
     }
     if (action === 'delete') {
@@ -153,28 +156,14 @@ export default function ResourceList({ type, parent, query }) {
       if (!confirmed) return;
     }
     setBusy(true);
-    let ok = 0;
-    const errors = [];
-    for (const id of selected) {
-      const item = { id, type };
-      try {
-        // eslint-disable-next-line no-await-in-loop
-        if (action === 'publish' || action === 'draft') await api({ path: `${typePath(type)}/${id}`, method: 'POST', data: { status: action } });
-        // eslint-disable-next-line no-await-in-loop
-        else if (action === 'untrash') await apiUntrash(item);
-        // eslint-disable-next-line no-await-in-loop
-        else if (action === 'delete') await apiDeletePermanently(item);
-        ok++;
-      } catch (e) {
-        errors.push(`ID ${id}: ${errorMessage(e)}`);
-      }
-    }
+    // ゴミ箱からの復元・完全な削除（「元に戻す」はない）
+    const { done, failed } = await runEach(targets, (item) => (action === 'untrash' ? apiUntrash(item) : apiDeletePermanently(item)));
     setBusy(false);
     /* translators: %d: number of items */
-    if (ok) app.toast(sprintf(_n('%d item processed.', '%d items processed.', ok, 'wp-evo-manager'), ok), 'success');
-    if (errors.length) app.toast(errors.join(' / '), 'error');
+    if (done.length) app.toast(sprintf(_n('%d item processed.', '%d items processed.', done.length, 'wp-evo-manager'), done.length), 'success');
+    if (failed.length) app.toast(reasons(failed), 'error');
     app.refreshTree({ type });
-    setReload((n) => n + 1);
+    reloadList();
   };
 
   const items = data ? data.items : [];
