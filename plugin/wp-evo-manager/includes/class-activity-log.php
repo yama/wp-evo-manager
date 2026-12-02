@@ -166,10 +166,11 @@ class Activity_Log {
 		// 当プラグインのテーブルの整理。WordPress の API では扱えず、結果をキャッシュする読み取りでもない
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', $table, gmdate( 'Y-m-d H:i:s', time() - self::KEEP_DAYS * DAY_IN_SECONDS ) ) );
-		// 新しい順で KEEP_ROWS 件目より後ろ（古いもの）を消す
-		$edge = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i ORDER BY id DESC LIMIT 1 OFFSET %d', $table, self::KEEP_ROWS ) );
+		// 新しい順（一覧と同じ created_at, id の順）で KEEP_ROWS 件目より後ろ（古いもの）を消す。
+		// 更新の記録はまとめるときに created_at だけを新しくするので、ID の順では最近の操作を消してしまう
+		$edge = $wpdb->get_row( $wpdb->prepare( 'SELECT id, created_at FROM %i ORDER BY created_at DESC, id DESC LIMIT 1 OFFSET %d', $table, self::KEEP_ROWS ) );
 		if ( $edge ) {
-			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id <= %d', $table, (int) $edge ) );
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s OR ( created_at = %s AND id <= %d )', $table, $edge->created_at, $edge->created_at, (int) $edge->id ) );
 		}
 		// phpcs:enable
 	}
@@ -516,12 +517,18 @@ class Activity_Log {
 		$me    = get_current_user_id();
 		$admin = current_user_can( 'list_users' );
 		$full  = array();
+		$some  = array();
 		$exact = true;
 		foreach ( self::loggable_types() as $type ) {
 			if ( self::can_edit_all( $type ) ) {
 				$full[] = $type;
-			} else {
-				$exact = false;
+				continue;
+			}
+			$exact = false;
+			// 他人のコンテンツの一部（下書きなど）だけ編集できる種類: その種類のものを候補にして、can_see() で確かめる
+			$obj = get_post_type_object( $type );
+			if ( $obj && current_user_can( $obj->cap->edit_others_posts ) ) {
+				$some[] = $type;
 			}
 		}
 		// 自分の操作（コンテンツについてのもの）
@@ -531,6 +538,10 @@ class Activity_Log {
 		if ( $full ) {
 			$parts[] = '(p.ID IS NOT NULL AND p.post_type IN (' . implode( ',', array_fill( 0, count( $full ), '%s' ) ) . '))';
 			$args    = array_merge( $args, $full );
+		}
+		if ( $some ) {
+			$parts[] = '(p.ID IS NOT NULL AND p.post_type IN (' . implode( ',', array_fill( 0, count( $some ), '%s' ) ) . '))';
+			$args    = array_merge( $args, $some );
 		}
 		$parts[] = '(p.ID IS NOT NULL AND p.post_author = %d)';
 		$args[]  = $me;
@@ -699,29 +710,41 @@ class Activity_Log {
 	 */
 	public static function rest_recent() {
 		global $wpdb;
-		// 当プラグインのテーブルの読み取り（操作のたびに変わるのでキャッシュしない）
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$rows = $wpdb->get_results( $wpdb->prepare(
-			'SELECT object_id, MAX(created_at) AS last_at FROM %i WHERE user_id = %d AND object_type = %s AND action <> %s GROUP BY object_id ORDER BY last_at DESC, object_id DESC LIMIT 40',
-			self::table(),
-			get_current_user_id(),
-			'post',
-			'deleted'
-		) );
+		$types = array_values( array_filter( get_post_types( array(), 'names' ), array( Mode::class, 'is_supported_post_type' ) ) );
 		$items = array();
-		foreach ( $rows as $row ) {
-			$post = get_post( (int) $row->object_id );
-			if ( ! $post || 'trash' === $post->post_status || ! Mode::is_supported_post_type( $post->post_type ) || ! current_user_can( 'edit_post', $post->ID ) ) {
-				continue;
+		if ( ! $types ) {
+			return rest_ensure_response( array( 'items' => $items, 'enabled' => self::is_enabled() ) );
+		}
+		// いまもあってゴミ箱にないものだけを SQL で選び、編集できるかは 1 件ずつ確かめる。
+		// 編集できないものが続いても 10 件そろうまで（または記録が尽きるまで）次の候補を読む
+		$type_ph = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+		$batch   = 40;
+		for ( $offset = 0; count( $items ) < 10; $offset += $batch ) {
+			// 当プラグインのテーブルの読み取り（操作のたびに変わるのでキャッシュしない）
+			// （IN の %s は投稿タイプの数だけ並べたもの）
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+			$rows = $wpdb->get_results( $wpdb->prepare(
+				"SELECT l.object_id, MAX(l.created_at) AS last_at FROM %i l INNER JOIN %i p ON p.ID = l.object_id WHERE l.user_id = %d AND l.object_type = %s AND l.action <> %s AND p.post_status <> %s AND p.post_type IN ({$type_ph}) GROUP BY l.object_id ORDER BY last_at DESC, l.object_id DESC LIMIT %d OFFSET %d",
+				array_merge( array( self::table(), $wpdb->posts, get_current_user_id(), 'post', 'deleted', 'trash' ), $types, array( $batch, $offset ) )
+			) );
+			// phpcs:enable
+			foreach ( $rows as $row ) {
+				$post = get_post( (int) $row->object_id );
+				if ( ! $post || 'trash' === $post->post_status || ! Mode::is_supported_post_type( $post->post_type ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+					continue;
+				}
+				$items[] = array(
+					'id'     => $post->ID,
+					'type'   => $post->post_type,
+					'title'  => $post->post_title,
+					'status' => $post->post_status,
+					'time'   => gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $row->last_at . ' UTC' ) ),
+				);
+				if ( count( $items ) >= 10 ) {
+					break;
+				}
 			}
-			$items[] = array(
-				'id'     => $post->ID,
-				'type'   => $post->post_type,
-				'title'  => $post->post_title,
-				'status' => $post->post_status,
-				'time'   => gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $row->last_at . ' UTC' ) ),
-			);
-			if ( count( $items ) >= 10 ) {
+			if ( count( $rows ) < $batch ) {
 				break;
 			}
 		}
