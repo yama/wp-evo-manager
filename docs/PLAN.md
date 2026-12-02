@@ -134,7 +134,7 @@ MODX のテンプレート変数にあたる。編集画面の「カスタムフ
 
 ## 8. CI（2026-12-02）
 
-GitHub Actions（`.github/workflows/ci.yml`）で、プルリクエストと main への push のたびに lint・E2E・Plugin Check を実行する。見方は README の「CI」。
+GitHub Actions（`.github/workflows/ci.yml`）で、プルリクエストと main への push のたびに lint・E2E・Plugin Check を実行する。見方は [開発](development.md#ci) の「CI」。
 
 | 論点 | 判断 | 理由 |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ GitHub Actions（`.github/workflows/ci.yml`）で、プルリクエストと mai
 | E2E の準備のキャッシュ | Chromium（`~/.cache/ms-playwright`。キーは package-lock.json）と、`--with-deps` が apt で入れるフォントなどの .deb（キーはランナーのイメージと package-lock.json）を `actions/cache` に残す。プラグインはキャッシュしない（2026-12-02 から） | 準備の時間のばらつきのほとんどは、Ubuntu のミラーからの .deb（21.5 MB）の取得だった（同じ実行の中でも 0 秒〜5 分 49 秒）。4 分割で 5 つのジョブがそれぞれ取りに行くようになり、どれか 1 つが遅いと全体が待たされる。apt は同じ版の .deb が手元にあればそれを使い、版が上がっていれば取りに行くので、入るパッケージの版はキャッシュがないときと同じ。プラグインの取得は 1 件 1〜2 秒で安定しており、キャッシュすると最新版で確かめられなくなる |
 | 見た目の比較 | 別のジョブに分け、一致しなければジョブを失敗にする（2026-12-02 から。それまでは失敗にしていなかった）。基準画像は CI の環境で作る（`workflow_dispatch` の `update_snapshots`）。しきい値は変えず、流すたびに変わる部分（日付・件数・ID など）だけを隠す | 開発環境で作った基準画像は、入っているプラグイン（ツリーの WooCommerce のページなど）やサンプルデータの ID の違いで CI と一致しなかった。CI の環境で作り直し、続けて 2 回以上一致することを確かめてから失敗の扱いに戻した |
 | フォント | Playwright の `--with-deps` が入れるもの（WenQuanYi Zen Hei・IPA ゴシックなど）と DejaVu だけにする。Noto Sans CJK は足さない | 開発環境と同じ組み合わせにして、手元で見た目の比較を流したときの差を小さくする。日本語フォントを足すと描画が基準画像から離れる |
-| Plugin Check | JSON の出力を読み、エラーがあるときだけ失敗にする | `wp plugin check` の終了コードは結果を表さない。残している警告（README 参照）で止めない |
+| Plugin Check | JSON の出力を読み、エラーがあるときだけ失敗にする | `wp plugin check` の終了コードは結果を表さない。残している警告（[開発](development.md#wordpressorg-向けの確認) 参照）で止めない |
 | 翻訳 | `.po` の未翻訳・fuzzy・`.pot` との食い違いを Node.js のスクリプトで確かめる。`./bin/i18n.sh` の作り直しとの比較はしない | 作り直すと日時や WP-CLI の版が書き込まれ、内容が同じでも差分が出る |
 
 ## 9. 公開終了日時（2026-12-02）
@@ -259,7 +259,7 @@ MODX の `editor_css_path`（エディタに読み込む CSS）・`editor_css_se
 
 ## 15. キーボード操作（2026-12-02）
 
-マウスなしでツリーと画面全体を操作できるようにした。キーの一覧は README の「キーボード操作」と、画面の `?`（`components/KeyboardHelp.jsx`）。
+マウスなしでツリーと画面全体を操作できるようにした。キーの一覧は [キーボード操作](keyboard.md) と、画面の `?`（`components/KeyboardHelp.jsx`）。
 
 | 論点 | 判断 |
 | --- | --- |
@@ -277,7 +277,7 @@ MODX の `editor_css_path`（エディタに読み込む CSS）・`editor_css_se
 
 ## 16. ツリーからのメニュー・一覧（2026-12-02）
 
-MODX の「ツリーがそのままサイトの構造」を、出力の側でも使えるようにする。Wayfinder にあたる `[wpem_menu]` と、Ditto / DocLister にあたる `[wpem_list]`（`includes/class-tree-menus.php`）。属性の一覧は README を参照。
+MODX の「ツリーがそのままサイトの構造」を、出力の側でも使えるようにする。Wayfinder にあたる `[wpem_menu]` と、Ditto / DocLister にあたる `[wpem_list]`（`includes/class-tree-menus.php`）。属性の一覧は [ツリーからのメニュー・一覧](shortcodes.md) を参照。
 
 | 論点 | 判断 |
 | --- | --- |

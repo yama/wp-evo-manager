@@ -1,7 +1,7 @@
 // Plugin Check（wp plugin check … --format=json）の結果をまとめ、エラーがあれば失敗にする（CI の plugin-check で実行）。
 //   ./bin/wp plugin check wp-evo-manager --format=json > plugin-check.txt
 //   node scripts/plugin-check-report.mjs plugin-check.txt
-// 警告は一覧に出すだけで失敗にしない（残っている警告は README の「WordPress.org 向けの確認」を参照）。
+// 警告は一覧に出すだけで失敗にしない（残っている警告は docs/development.md の「WordPress.org 向けの確認」を参照）。
 // wp plugin check の終了コードは結果を表さないため、出力の種類（type）で判定する。
 // 出力は「FILE: ファイル名」の行と、その指摘の JSON 配列の行の繰り返し。
 import fs from 'node:fs';
