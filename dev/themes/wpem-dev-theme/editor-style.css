@@ -1,0 +1,13 @@
+/*
+ * 開発用テーマのエディタ用スタイル（add_editor_style() で登録）。
+ * リッチテキストエディタの本文に当たることの確認用（tests/e2e/editor-css.spec.mjs が色を確かめる）。
+ * 既存の本文の見た目を変えないよう、専用のクラスだけに当てる。
+ */
+.note {
+	padding: 8px 12px;
+	border-left: 4px solid rgb(1, 102, 153);
+	color: rgb(1, 102, 153);
+}
+p.lead {
+	font-size: 1.25em;
+}

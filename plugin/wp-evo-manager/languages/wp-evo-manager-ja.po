@@ -7,8 +7,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T03:47:36+00:00\n"
-"PO-Revision-Date: 2026-12-02T03:47:36+00:00\n"
+"POT-Creation-Date: 2026-12-02T05:35:56+00:00\n"
+"PO-Revision-Date: 2026-12-02T05:35:56+00:00\n"
 "Language: ja\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Domain: wp-evo-manager\n"
@@ -103,7 +103,7 @@ msgstr "（削除されたユーザー）"
 msgid "Evo Manager"
 msgstr "Evo 管理画面"
 
-#: includes/class-admin-page.php:129
+#: includes/class-admin-page.php:131
 #: assets/src/components/TermsField.jsx:95
 #: assets/src/components/Tree.jsx:690
 #: assets/src/components/ui.jsx:26
@@ -112,43 +112,43 @@ msgid "Loading…"
 msgstr "読み込み中…"
 
 #. translators: 1: opening link tag, 2: closing link tag
-#: includes/class-admin-page.php:132
+#: includes/class-admin-page.php:134
 #, php-format
 msgid "Evo Manager requires JavaScript. %1$sSwitch to the standard admin%2$s"
 msgstr "Evo 管理画面には JavaScript が必要です。%1$s標準の管理画面に切り替える%2$s"
 
 #. translators: %s: URL of the script that failed to load
-#: includes/class-admin-page.php:152
+#: includes/class-admin-page.php:154
 #, php-format
 msgid "Could not load: %s"
 msgstr "読み込めませんでした: %s"
 
-#: includes/class-admin-page.php:153
+#: includes/class-admin-page.php:155
 msgid "The screen did not start within the expected time."
 msgstr "一定時間内に起動しませんでした。"
 
-#: includes/class-admin-page.php:157
+#: includes/class-admin-page.php:159
 msgid "Evo Manager could not be displayed"
 msgstr "Evo 管理画面を表示できませんでした"
 
-#: includes/class-admin-page.php:158
+#: includes/class-admin-page.php:160
 msgid "This may be caused by a conflict with another plugin's JavaScript or by a network problem. You can use the standard WordPress admin in the following ways."
 msgstr "他のプラグインの JavaScript との競合や、通信の問題が考えられます。次の方法で WordPress 標準の管理画面を使えます。"
 
-#: includes/class-admin-page.php:160
+#: includes/class-admin-page.php:162
 #: includes/class-mode.php:338
 #: assets/src/components/ErrorBoundary.jsx:48
 #: assets/src/components/TopMenu.jsx:372
-#: assets/src/screens/Settings.jsx:390
+#: assets/src/screens/Settings.jsx:449
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替える"
 
-#: includes/class-admin-page.php:161
+#: includes/class-admin-page.php:163
 #: assets/src/components/ErrorBoundary.jsx:45
 msgid "Open in the standard admin just this once"
 msgstr "今回だけ標準画面で開く"
 
-#: includes/class-admin-page.php:162
+#: includes/class-admin-page.php:164
 #: assets/src/components/ErrorBoundary.jsx:42
 #: assets/src/components/Tree.jsx:621
 #: assets/src/screens/Classic.jsx:193
@@ -157,12 +157,12 @@ msgid "Reload"
 msgstr "再読み込み"
 
 #. translators: %s: plugin folder path
-#: includes/class-admin-page.php:169
+#: includes/class-admin-page.php:171
 #, php-format
 msgid "If you cannot get into the admin screen at all, rename or delete the %s folder using FTP or a file manager. WordPress will automatically treat the plugin as deactivated."
 msgstr "管理画面にまったく入れない場合は、FTP やファイルマネージャーで %s のフォルダー名を変更するか削除してください。WordPress が自動でプラグインを無効として扱います。"
 
-#: includes/class-admin-page.php:316
+#: includes/class-admin-page.php:318
 msgid "Blog"
 msgstr "ブログ"
 
@@ -185,8 +185,27 @@ msgstr "名前は半角の英小文字・数字・ハイフン・アンダース
 msgid "[%s] is already in use. Please choose a different name."
 msgstr "[%s] は既に使われています。別の名前にしてください。"
 
+#. translators: %d: maximum number of lines
+#: includes/class-editor-styles.php:124
+#: includes/class-editor-styles.php:148
+#, php-format
+msgid "Too many lines (up to %d)."
+msgstr "行が多すぎます（%d 行まで）。"
+
+#. translators: %s: the line the user entered
+#: includes/class-editor-styles.php:131
+#, php-format
+msgid "Only stylesheets on this site can be used: %s"
+msgstr "このサイトのスタイルシートだけを指定できます: %s"
+
+#. translators: %s: the line the user entered
+#: includes/class-editor-styles.php:158
+#, php-format
+msgid "Write each line as “Label=class” (letters, digits, hyphens and underscores): %s"
+msgstr "1 行ずつ「ラベル=クラス」の形で書いてください（クラスは英数字・ハイフン・アンダースコア）: %s"
+
 #: includes/class-maintenance.php:137
-#: assets/src/screens/Settings.jsx:167
+#: assets/src/screens/Settings.jsx:196
 msgid "The site is under maintenance. Please check back soon."
 msgstr "ただいまメンテナンス中です。しばらくお待ちください。"
 
@@ -549,35 +568,39 @@ msgstr "この投稿タイプはカスタムフィールドに対応していま
 msgid "Could not restore the revision."
 msgstr "リビジョンに戻せませんでした。"
 
-#: includes/class-rest-system.php:390
+#: includes/class-rest-system.php:393
+msgid "Invalid value."
+msgstr "値が正しくありません。"
+
+#: includes/class-rest-system.php:428
 msgid "Please choose a published page without a password (the posts page cannot be used)."
 msgstr "公開中でパスワードのない固定ページを選んでください（投稿ページは使えません）。"
 
-#: includes/class-rest-system.php:416
+#: includes/class-rest-system.php:454
 msgid "Invalid timezone."
 msgstr "タイムゾーンが不正です。"
 
-#: includes/class-rest-system.php:420
+#: includes/class-rest-system.php:458
 msgid "Invalid email address."
 msgstr "メールアドレスが不正です。"
 
-#: includes/class-rest-system.php:425
+#: includes/class-rest-system.php:463
 msgid "Invalid default role for new users."
 msgstr "新規ユーザーのデフォルト権限グループが不正です。"
 
-#: includes/class-rest-system.php:429
+#: includes/class-rest-system.php:467
 msgid "Please specify a page."
 msgstr "固定ページを指定してください。"
 
-#: includes/class-rest-system.php:433
+#: includes/class-rest-system.php:471
 msgid "Invalid language."
 msgstr "言語が不正です。"
 
-#: includes/class-rest-system.php:469
+#: includes/class-rest-system.php:507
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ".htaccess に書き込めませんでした。標準のパーマリンク設定画面に表示される内容で、.htaccess を手動で更新してください。"
 
-#: includes/class-rest-system.php:488
+#: includes/class-rest-system.php:528
 msgid "Theme not found."
 msgstr "テーマが見つかりません。"
 
@@ -623,7 +646,7 @@ msgstr "並び順を保存できませんでした。変更は取り消しまし
 #. translators: %s: title of the original post
 #. translators: %s: field label
 #: includes/class-rest-tree.php:574
-#: assets/src/screens/FieldGroupEdit.jsx:541
+#: assets/src/screens/FieldGroupEdit.jsx:556
 #, php-format,js-format
 msgid "%s (copy)"
 msgstr "%s（コピー）"
@@ -767,37 +790,37 @@ msgstr "保存しました（閉じるとページに反映されます）"
 msgid "● Saved. Changes made after saving have not been saved yet"
 msgstr "● 保存しました。保存したあとの変更は、まだ保存されていません"
 
-#: assets/src/components/ContentEditor.jsx:173
-#: assets/src/components/ContentEditor.jsx:203
+#: assets/src/components/ContentEditor.jsx:199
+#: assets/src/components/ContentEditor.jsx:229
 msgid "Insert media"
 msgstr "メディアを挿入"
 
-#: assets/src/components/ContentEditor.jsx:173
+#: assets/src/components/ContentEditor.jsx:199
 msgid "Insert"
 msgstr "挿入"
 
-#: assets/src/components/ContentEditor.jsx:190
+#: assets/src/components/ContentEditor.jsx:216
 msgid "Editor"
 msgstr "エディタ"
 
-#: assets/src/components/ContentEditor.jsx:191
+#: assets/src/components/ContentEditor.jsx:217
 msgid "Editor:"
 msgstr "エディタ:"
 
-#: assets/src/components/ContentEditor.jsx:194
+#: assets/src/components/ContentEditor.jsx:220
 msgid "Rich text"
 msgstr "リッチテキスト"
 
-#: assets/src/components/ContentEditor.jsx:198
+#: assets/src/components/ContentEditor.jsx:224
 msgid "Direct HTML editing"
 msgstr "HTML 直接編集"
 
-#: assets/src/components/ContentEditor.jsx:207
+#: assets/src/components/ContentEditor.jsx:233
 #: assets/src/components/ElementPicker.jsx:39
 msgid "Insert element"
 msgstr "部品を挿入"
 
-#: assets/src/components/ContentEditor.jsx:220
+#: assets/src/components/ContentEditor.jsx:246
 msgid "This content was created with the block editor. Editing it as rich text may lose the block delimiters (<!-- wp: -->). Direct HTML editing is recommended."
 msgstr "ブロックエディタで作成された本文です。リッチテキストで編集するとブロックの区切り（<!-- wp: -->）が失われることがあります。HTML 直接編集をおすすめします。"
 
@@ -856,7 +879,7 @@ msgstr "破棄する"
 
 #: assets/src/components/CustomFields.jsx:229
 #: assets/src/components/CustomFields.jsx:325
-#: assets/src/screens/ResourceEdit.jsx:999
+#: assets/src/screens/ResourceEdit.jsx:1000
 msgid "Select image"
 msgstr "画像を選択"
 
@@ -875,13 +898,13 @@ msgstr "設定"
 #: assets/src/components/CustomFields.jsx:339
 #: assets/src/screens/Settings.jsx:63
 #: assets/src/screens/Settings.jsx:64
-#: assets/src/screens/Settings.jsx:177
+#: assets/src/screens/Settings.jsx:206
 msgid "— Select —"
 msgstr "— 選択 —"
 
 #: assets/src/components/CustomFields.jsx:290
-#: assets/src/screens/ResourceEdit.jsx:875
-#: assets/src/screens/ResourceEdit.jsx:898
+#: assets/src/screens/ResourceEdit.jsx:876
+#: assets/src/screens/ResourceEdit.jsx:899
 msgid "Clear"
 msgstr "クリア"
 
@@ -890,12 +913,12 @@ msgid "Pick a color"
 msgstr "色を選ぶ"
 
 #: assets/src/components/CustomFields.jsx:325
-#: assets/src/screens/ResourceEdit.jsx:999
+#: assets/src/screens/ResourceEdit.jsx:1000
 msgid "Change"
 msgstr "変更"
 
 #: assets/src/components/CustomFields.jsx:329
-#: assets/src/screens/ResourceEdit.jsx:1003
+#: assets/src/screens/ResourceEdit.jsx:1004
 msgid "Remove"
 msgstr "削除"
 
@@ -937,7 +960,7 @@ msgstr "登録済みの項目"
 #: assets/src/components/CustomFields.jsx:462
 #: assets/src/components/TopMenu.jsx:69
 #: assets/src/screens/Elements.jsx:138
-#: assets/src/screens/FieldGroupEdit.jsx:639
+#: assets/src/screens/FieldGroupEdit.jsx:654
 #: assets/src/screens/ResourceEdit.jsx:587
 msgid "Custom fields"
 msgstr "カスタムフィールド"
@@ -950,7 +973,7 @@ msgstr "このコンテンツに保存する名前と値の組です（標準の
 #: assets/src/lib/content-actions.js:123
 #: assets/src/lib/content-actions.js:184
 #: assets/src/lib/content-actions.js:344
-#: assets/src/screens/FieldGroupEdit.jsx:476
+#: assets/src/screens/FieldGroupEdit.jsx:491
 msgid "Undo"
 msgstr "元に戻す"
 
@@ -959,7 +982,7 @@ msgstr "元に戻す"
 #: assets/src/screens/Elements.jsx:221
 #: assets/src/screens/Elements.jsx:329
 #: assets/src/screens/FieldGroupEdit.jsx:258
-#: assets/src/screens/FieldGroupEdit.jsx:578
+#: assets/src/screens/FieldGroupEdit.jsx:593
 #: assets/src/screens/Media.jsx:200
 #: assets/src/screens/Plugins.jsx:93
 #: assets/src/screens/Plugins.jsx:228
@@ -976,7 +999,7 @@ msgid "This field will be deleted when you save."
 msgstr "保存すると、この項目は削除されます。"
 
 #: assets/src/components/CustomFields.jsx:519
-#: assets/src/screens/FieldGroupEdit.jsx:721
+#: assets/src/screens/FieldGroupEdit.jsx:736
 msgid "Add field"
 msgstr "項目を追加"
 
@@ -1296,7 +1319,7 @@ msgstr "メディア"
 
 #: assets/src/components/TopMenu.jsx:63
 #: assets/src/screens/Elements.jsx:247
-#: assets/src/screens/FieldGroupEdit.jsx:637
+#: assets/src/screens/FieldGroupEdit.jsx:652
 msgid "Elements"
 msgstr "部品"
 
@@ -1336,8 +1359,8 @@ msgstr "ユーザー"
 
 #: assets/src/components/TopMenu.jsx:94
 #: assets/src/screens/Dashboard.jsx:106
-#: assets/src/screens/Themes.jsx:65
-#: assets/src/screens/Themes.jsx:76
+#: assets/src/screens/Themes.jsx:71
+#: assets/src/screens/Themes.jsx:82
 msgid "Themes"
 msgstr "テーマ"
 
@@ -1401,7 +1424,7 @@ msgid "Custom fields (ACF)"
 msgstr "カスタムフィールド（ACF）"
 
 #: assets/src/components/TopMenu.jsx:287
-#: assets/src/screens/Settings.jsx:376
+#: assets/src/screens/Settings.jsx:435
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替え"
@@ -1411,7 +1434,7 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr "WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。"
 
 #: assets/src/components/TopMenu.jsx:289
-#: assets/src/screens/Settings.jsx:376
+#: assets/src/screens/Settings.jsx:435
 msgid "Switch"
 msgstr "切り替える"
 
@@ -1642,8 +1665,8 @@ msgstr "公開する"
 #: assets/src/lib/content-actions.js:171
 #: assets/src/lib/content-actions.js:200
 #: assets/src/lib/content-actions.js:208
-#: assets/src/screens/FieldGroupEdit.jsx:465
-#: assets/src/screens/FieldGroupEdit.jsx:625
+#: assets/src/screens/FieldGroupEdit.jsx:479
+#: assets/src/screens/FieldGroupEdit.jsx:640
 #: assets/src/screens/ResourceEdit.jsx:564
 msgid "Move to trash"
 msgstr "ゴミ箱へ移動"
@@ -1763,7 +1786,7 @@ msgid "Password protected"
 msgstr "パスワード保護"
 
 #: assets/src/components/Tree.jsx:764
-#: assets/src/screens/ResourceEdit.jsx:919
+#: assets/src/screens/ResourceEdit.jsx:920
 msgid "Sticky"
 msgstr "先頭に固定"
 
@@ -1799,14 +1822,14 @@ msgstr "ゴミ箱の中身を表示"
 
 #: assets/src/components/Tree.jsx:863
 #: assets/src/components/Tree.jsx:864
-#: assets/src/screens/FieldGroupEdit.jsx:746
+#: assets/src/screens/FieldGroupEdit.jsx:761
 #: assets/src/screens/ResourceEdit.jsx:789
 #: assets/src/screens/ResourceList.jsx:291
 msgid "Order"
 msgstr "並び順"
 
 #: assets/src/components/Tree.jsx:865
-#: assets/src/screens/FieldGroupEdit.jsx:660
+#: assets/src/screens/FieldGroupEdit.jsx:675
 #: assets/src/screens/Log.jsx:145
 #: assets/src/screens/Media.jsx:173
 #: assets/src/screens/ResourceEdit.jsx:703
@@ -1901,7 +1924,7 @@ msgstr "コンテンツツリー"
 #: assets/src/screens/ElementsFields.jsx:136
 #: assets/src/screens/Media.jsx:274
 #: assets/src/screens/Terms.jsx:181
-#: assets/src/screens/Themes.jsx:72
+#: assets/src/screens/Themes.jsx:78
 #, js-format
 msgid "%d item"
 msgid_plural "%d items"
@@ -1931,7 +1954,7 @@ msgstr "確認"
 
 #: assets/src/components/ui.jsx:288
 #: assets/src/screens/Elements.jsx:78
-#: assets/src/screens/FieldGroupEdit.jsx:632
+#: assets/src/screens/FieldGroupEdit.jsx:647
 #: assets/src/screens/ResourceEdit.jsx:662
 #: assets/src/screens/Terms.jsx:217
 #: assets/src/screens/UserEdit.jsx:78
@@ -2114,13 +2137,13 @@ msgstr "「%s」をゴミ箱へ移動しますか？"
 #. translators: %s: content title
 #. translators: %s: field group title
 #: assets/src/lib/content-actions.js:183
-#: assets/src/screens/FieldGroupEdit.jsx:474
+#: assets/src/screens/FieldGroupEdit.jsx:489
 #, js-format
 msgid "“%s” was moved to the trash."
 msgstr "「%s」をゴミ箱へ移動しました。"
 
 #: assets/src/lib/content-actions.js:184
-#: assets/src/screens/FieldGroupEdit.jsx:480
+#: assets/src/screens/FieldGroupEdit.jsx:495
 msgid "Restored from the trash."
 msgstr "ゴミ箱から戻しました。"
 
@@ -2410,7 +2433,7 @@ msgid "Shown on the edit screen as an explanation. It does not save any value."
 msgstr "編集画面に説明として表示します。値は保存しません。"
 
 #: assets/src/lib/hooks.js:106
-#: assets/src/screens/FieldGroupEdit.jsx:615
+#: assets/src/screens/FieldGroupEdit.jsx:630
 #: assets/src/screens/Media.jsx:232
 #: assets/src/screens/ResourceEdit.jsx:602
 msgid "You have unsaved changes"
@@ -2531,10 +2554,10 @@ msgid "Create shortcode"
 msgstr "ショートコードを作成"
 
 #: assets/src/screens/Elements.jsx:80
-#: assets/src/screens/FieldGroupEdit.jsx:620
+#: assets/src/screens/FieldGroupEdit.jsx:635
 #: assets/src/screens/Media.jsx:191
 #: assets/src/screens/ResourceEdit.jsx:619
-#: assets/src/screens/Settings.jsx:338
+#: assets/src/screens/Settings.jsx:392
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Save"
 msgstr "保存"
@@ -2545,7 +2568,7 @@ msgstr "半角の英小文字・数字・ハイフン・アンダースコア。
 
 #: assets/src/screens/Elements.jsx:94
 #: assets/src/screens/ElementsFields.jsx:376
-#: assets/src/screens/FieldGroupEdit.jsx:734
+#: assets/src/screens/FieldGroupEdit.jsx:749
 #: assets/src/screens/Media.jsx:184
 #: assets/src/screens/Plugins.jsx:185
 #: assets/src/screens/Terms.jsx:210
@@ -2633,8 +2656,8 @@ msgid "Manage patterns (standard admin)"
 msgstr "パターンの管理（標準画面）"
 
 #: assets/src/screens/Elements.jsx:269
-#: assets/src/screens/FieldGroupEdit.jsx:501
-#: assets/src/screens/FieldGroupEdit.jsx:641
+#: assets/src/screens/FieldGroupEdit.jsx:516
+#: assets/src/screens/FieldGroupEdit.jsx:656
 msgid "Create field group"
 msgstr "フィールドグループを作成"
 
@@ -2844,13 +2867,13 @@ msgstr "ラベル"
 #: assets/src/screens/ElementsFields.jsx:202
 #: assets/src/screens/FieldGroupEdit.jsx:216
 #: assets/src/screens/FieldGroupEdit.jsx:226
-#: assets/src/screens/FieldGroupEdit.jsx:388
+#: assets/src/screens/FieldGroupEdit.jsx:396
 msgid "(no label)"
 msgstr "（ラベルなし）"
 
 #. translators: %d: number of fields
 #: assets/src/screens/ElementsFields.jsx:225
-#: assets/src/screens/FieldGroupEdit.jsx:689
+#: assets/src/screens/FieldGroupEdit.jsx:704
 #, js-format
 msgid "%d field"
 msgid_plural "%d fields"
@@ -2864,7 +2887,7 @@ msgstr "「%s」として複製しました。"
 
 #: assets/src/screens/ElementsFields.jsx:244
 #: assets/src/screens/Plugins.jsx:166
-#: assets/src/screens/Themes.jsx:98
+#: assets/src/screens/Themes.jsx:104
 msgid "Active"
 msgstr "有効"
 
@@ -2890,7 +2913,7 @@ msgid "Appears on"
 msgstr "表示されるコンテンツ"
 
 #: assets/src/screens/ElementsFields.jsx:281
-#: assets/src/screens/FieldGroupEdit.jsx:694
+#: assets/src/screens/FieldGroupEdit.jsx:709
 msgid "This group has no fields."
 msgstr "このグループには項目がありません。"
 
@@ -3115,210 +3138,210 @@ msgid "Required (the content cannot be saved while this is empty)"
 msgstr "必須にする（空のままでは保存できなくなります）"
 
 #. translators: %s: field group title
-#: assets/src/screens/FieldGroupEdit.jsx:406
+#: assets/src/screens/FieldGroupEdit.jsx:413
 #, js-format
 msgid "Field group “%s” was created."
 msgstr "フィールドグループ「%s」を作成しました。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:406
+#: assets/src/screens/FieldGroupEdit.jsx:413
 #, js-format
 msgid "Field group “%s” was saved."
 msgstr "フィールドグループ「%s」を保存しました。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:418
+#: assets/src/screens/FieldGroupEdit.jsx:432
 msgid "Rename fields that have saved values?"
 msgstr "値が保存されている項目の名前を変えますか？"
 
-#: assets/src/screens/FieldGroupEdit.jsx:421
+#: assets/src/screens/FieldGroupEdit.jsx:435
 msgid "The values are saved under the old name. They are not moved to the new name: they stay in the database, but no longer appear in the field, and the theme no longer gets them with the new name."
 msgstr "値は古い名前で保存されています。新しい名前へは移りません。データベースには残りますが、項目には表示されなくなり、テーマも新しい名前では取り出せません。"
 
 #. translators: %d: number of saved values
-#: assets/src/screens/FieldGroupEdit.jsx:429
+#: assets/src/screens/FieldGroupEdit.jsx:443
 #, js-format
 msgid "(%d saved value)"
 msgid_plural "(%d saved values)"
 msgstr[0] "（保存されている値: %d 件）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:437
+#: assets/src/screens/FieldGroupEdit.jsx:451
 msgid "Rename and save"
 msgstr "名前を変えて保存"
 
-#: assets/src/screens/FieldGroupEdit.jsx:459
+#: assets/src/screens/FieldGroupEdit.jsx:473
 msgid "Move field group to trash"
 msgstr "フィールドグループをゴミ箱へ移動"
 
 #. translators: %s: field group title
-#: assets/src/screens/FieldGroupEdit.jsx:462
+#: assets/src/screens/FieldGroupEdit.jsx:476
 #, js-format
 msgid "Move “%s” to the trash? Its fields disappear from the edit screens. The values already saved stay in the database, and appear again if you restore the group."
 msgstr "「%s」をゴミ箱へ移動しますか？ このグループの項目は、編集画面に表示されなくなります。保存済みの値はデータベースに残り、グループを復元すればまた表示されます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:498
+#: assets/src/screens/FieldGroupEdit.jsx:513
 msgid "Back to the list"
 msgstr "一覧へ戻る"
 
-#: assets/src/screens/FieldGroupEdit.jsx:501
+#: assets/src/screens/FieldGroupEdit.jsx:516
 msgid "Field group (read-only)"
 msgstr "フィールドグループ（読み取り専用）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:501
+#: assets/src/screens/FieldGroupEdit.jsx:516
 msgid "Edit field group"
 msgstr "フィールドグループを編集"
 
-#: assets/src/screens/FieldGroupEdit.jsx:507
+#: assets/src/screens/FieldGroupEdit.jsx:522
 msgid "You do not have permission to manage field groups."
 msgstr "フィールドグループを管理する権限がありません。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:563
+#: assets/src/screens/FieldGroupEdit.jsx:578
 msgid "Delete field"
 msgstr "項目を削除"
 
 #. translators: %s: field label
-#: assets/src/screens/FieldGroupEdit.jsx:567
+#: assets/src/screens/FieldGroupEdit.jsx:582
 #, js-format
 msgid "Delete the field “%s”? It disappears from the edit screens when you save this group."
 msgstr "項目「%s」を削除しますか？ このグループを保存すると、編集画面に表示されなくなります。"
 
 #. translators: %d: number of saved values
-#: assets/src/screens/FieldGroupEdit.jsx:574
+#: assets/src/screens/FieldGroupEdit.jsx:589
 #, js-format
 msgid "%d value already saved for it stays in the database (it is not deleted), but can no longer be seen or edited here."
 msgid_plural "%d values already saved for it stay in the database (they are not deleted), but can no longer be seen or edited here."
 msgstr[0] "この項目に保存済みの %d 件の値は、データベースに残ります（削除されません）が、ここでは見ることも編集することもできなくなります。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:577
+#: assets/src/screens/FieldGroupEdit.jsx:592
 msgid "Values already saved for it stay in the database (they are not deleted)."
 msgstr "この項目に保存済みの値は、データベースに残ります（削除されません）。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:604
+#: assets/src/screens/FieldGroupEdit.jsx:619
 msgid "Below the content (standard)"
 msgstr "本文の下（標準）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:605
+#: assets/src/screens/FieldGroupEdit.jsx:620
 msgid "Right below the title"
 msgstr "タイトルのすぐ下"
 
-#: assets/src/screens/FieldGroupEdit.jsx:606
+#: assets/src/screens/FieldGroupEdit.jsx:621
 msgid "In the side column"
 msgstr "横の欄（サイド）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:619
+#: assets/src/screens/FieldGroupEdit.jsx:634
 #: assets/src/screens/ResourceEdit.jsx:617
 msgid "Save (Ctrl+S)"
 msgstr "保存（Ctrl+S）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:620
+#: assets/src/screens/FieldGroupEdit.jsx:635
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Create"
 msgstr "作成"
 
-#: assets/src/screens/FieldGroupEdit.jsx:636
+#: assets/src/screens/FieldGroupEdit.jsx:651
 msgid "Breadcrumb"
 msgstr "パンくずリスト"
 
-#: assets/src/screens/FieldGroupEdit.jsx:647
+#: assets/src/screens/FieldGroupEdit.jsx:662
 msgid "This field group is defined in a JSON file (acf-json) of the theme, so it cannot be changed here. This is its definition. To change it, edit the file, or sync it on ACF’s screen first."
 msgstr "このフィールドグループは、テーマの JSON ファイル（acf-json）で定義されているため、ここでは変更できません。表示しているのは、その定義です。変更するには、ファイルを直すか、先に ACF の画面で同期してください。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:648
+#: assets/src/screens/FieldGroupEdit.jsx:663
 msgid "This field group is defined in PHP code by a plugin or the theme, so it cannot be changed here. This is its definition. To change it, edit the code that registers it."
 msgstr "このフィールドグループは、プラグインまたはテーマの PHP のコードで定義されているため、ここでは変更できません。表示しているのは、その定義です。変更するには、登録しているコードを直してください。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:659
+#: assets/src/screens/FieldGroupEdit.jsx:674
 msgid "Field group"
 msgstr "フィールドグループ"
 
-#: assets/src/screens/FieldGroupEdit.jsx:660
+#: assets/src/screens/FieldGroupEdit.jsx:675
 msgid "The heading shown above these fields on the edit screen, for example “Product details”."
 msgstr "編集画面で、これらの項目の上に出る見出しです（例: 「商品の詳細」）。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:665
+#: assets/src/screens/FieldGroupEdit.jsx:680
 msgid "Active (show these fields on the edit screens)"
 msgstr "有効（これらの項目を編集画面に表示する）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:666
+#: assets/src/screens/FieldGroupEdit.jsx:681
 msgid "Turn this off to hide the fields without deleting anything. The saved values stay."
 msgstr "外すと、何も削除せずに項目を隠せます。保存済みの値は残ります。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:671
+#: assets/src/screens/FieldGroupEdit.jsx:686
 msgid "Where to show"
 msgstr "表示する条件"
 
-#: assets/src/screens/FieldGroupEdit.jsx:673
+#: assets/src/screens/FieldGroupEdit.jsx:688
 msgid "Choose which content gets these fields. Conditions joined by “and” must all match; if there are several sets, matching any one set is enough. ACF calls these “location rules”."
 msgstr "これらの項目を、どのコンテンツに表示するかを選びます。「かつ」でつないだ条件は、すべて当てはまる必要があります。組が複数あるときは、どれか 1 組に当てはまれば表示します。ACF では「ロケーションルール」と呼びます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:678
+#: assets/src/screens/FieldGroupEdit.jsx:693
 msgid "Shown:"
 msgstr "表示されるのは:"
 
-#: assets/src/screens/FieldGroupEdit.jsx:685
+#: assets/src/screens/FieldGroupEdit.jsx:700
 msgid "Fields"
 msgstr "項目"
 
-#: assets/src/screens/FieldGroupEdit.jsx:694
+#: assets/src/screens/FieldGroupEdit.jsx:709
 msgid "There are no fields yet. Add the inputs you want on the edit screen."
 msgstr "項目はまだありません。編集画面に出したい入力欄を追加してください。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:726
+#: assets/src/screens/FieldGroupEdit.jsx:741
 msgid "Fields marked “Kept as it is” are of a type this screen cannot edit (such as a repeater or a link to other content). They stay exactly as they are when you save; only their position can be changed here."
 msgstr "「そのまま残します」と付いた項目は、この画面では編集できない種類です（繰り返しや、ほかのコンテンツへのリンクなど）。保存してもそのまま残り、ここでは並び順だけを変えられます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:732
+#: assets/src/screens/FieldGroupEdit.jsx:747
 msgid "Advanced settings"
 msgstr "詳細設定"
 
-#: assets/src/screens/FieldGroupEdit.jsx:732
+#: assets/src/screens/FieldGroupEdit.jsx:747
 msgid "Description, position, order, and label placement"
 msgstr "説明・位置・並び順・ラベルの配置"
 
-#: assets/src/screens/FieldGroupEdit.jsx:734
+#: assets/src/screens/FieldGroupEdit.jsx:749
 msgid "A note for yourself, shown in the list of field groups."
 msgstr "自分用のメモです。フィールドグループの一覧に表示されます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:739
+#: assets/src/screens/FieldGroupEdit.jsx:754
 msgid "Position"
 msgstr "位置"
 
-#: assets/src/screens/FieldGroupEdit.jsx:741
+#: assets/src/screens/FieldGroupEdit.jsx:756
 msgid "Where the fields go on WordPress’s standard edit screen. In this admin screen they are always on the “Custom fields” tab."
 msgstr "WordPress 標準の編集画面での、項目の位置です。この管理画面では、いつも「カスタムフィールド」タブに表示します。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:746
+#: assets/src/screens/FieldGroupEdit.jsx:761
 msgid "When several field groups are shown on the same content, the group with the smaller number comes first."
 msgstr "同じコンテンツに複数のフィールドグループが表示されるとき、数字の小さいグループが先に並びます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:750
+#: assets/src/screens/FieldGroupEdit.jsx:765
 msgid "Label placement"
 msgstr "ラベルの配置"
 
-#: assets/src/screens/FieldGroupEdit.jsx:750
-#: assets/src/screens/FieldGroupEdit.jsx:762
+#: assets/src/screens/FieldGroupEdit.jsx:765
+#: assets/src/screens/FieldGroupEdit.jsx:777
 msgid "Used on WordPress’s standard edit screen."
 msgstr "WordPress 標準の編集画面で使われます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:756
+#: assets/src/screens/FieldGroupEdit.jsx:771
 msgid "Above the input"
 msgstr "入力欄の上"
 
-#: assets/src/screens/FieldGroupEdit.jsx:757
+#: assets/src/screens/FieldGroupEdit.jsx:772
 msgid "To the left of the input"
 msgstr "入力欄の左"
 
-#: assets/src/screens/FieldGroupEdit.jsx:762
+#: assets/src/screens/FieldGroupEdit.jsx:777
 msgid "Help text placement"
 msgstr "説明の配置"
 
-#: assets/src/screens/FieldGroupEdit.jsx:768
+#: assets/src/screens/FieldGroupEdit.jsx:783
 msgid "Below the label"
 msgstr "ラベルの下"
 
-#: assets/src/screens/FieldGroupEdit.jsx:769
+#: assets/src/screens/FieldGroupEdit.jsx:784
 msgid "Below the input"
 msgstr "入力欄の下"
 
-#: assets/src/screens/FieldGroupEdit.jsx:775
+#: assets/src/screens/FieldGroupEdit.jsx:790
 msgid "Other settings of ACF (hiding parts of the standard edit screen, conditional display of a field, the width of a field, and so on) cannot be changed here. They are kept as they are when you save."
 msgstr "ACF のそのほかの設定（標準の編集画面の一部を隠す・項目の条件付きの表示・項目の幅など）は、ここでは変更できません。保存しても、そのまま残ります。"
 
@@ -3675,7 +3698,7 @@ msgstr "無効化"
 
 #: assets/src/screens/Plugins.jsx:223
 #: assets/src/screens/Themes.jsx:46
-#: assets/src/screens/Themes.jsx:135
+#: assets/src/screens/Themes.jsx:141
 msgid "Activate"
 msgstr "有効化"
 
@@ -4046,74 +4069,74 @@ msgstr "ページビルダー"
 msgid "Edit with Elementor"
 msgstr "Elementor で編集"
 
-#: assets/src/screens/ResourceEdit.jsx:852
+#: assets/src/screens/ResourceEdit.jsx:853
 msgid "Publish status"
 msgstr "公開状態"
 
-#: assets/src/screens/ResourceEdit.jsx:855
+#: assets/src/screens/ResourceEdit.jsx:856
 msgid "Publish date and time"
 msgstr "公開日時"
 
-#: assets/src/screens/ResourceEdit.jsx:855
+#: assets/src/screens/ResourceEdit.jsx:856
 msgid "If you set a future date and save as “Published”, the content will be scheduled. If left blank, the time of saving is used."
 msgstr "未来の日時を指定して「公開」で保存すると予約投稿になります。空欄なら保存時の日時です。"
 
-#: assets/src/screens/ResourceEdit.jsx:881
+#: assets/src/screens/ResourceEdit.jsx:882
 msgid "Unpublish on"
 msgstr "公開終了日時"
 
-#: assets/src/screens/ResourceEdit.jsx:882
+#: assets/src/screens/ResourceEdit.jsx:883
 msgid "At this date and time, the published content is automatically unpublished. Leave blank to keep it published (the MODX equivalent of the unpublish date)."
 msgstr "この日時になると、公開中のコンテンツを自動で公開終了にします。空欄なら公開したままです（MODX の公開終了日時に相当）。"
 
-#: assets/src/screens/ResourceEdit.jsx:909
+#: assets/src/screens/ResourceEdit.jsx:910
 msgid "After unpublishing"
 msgstr "公開終了後"
 
-#: assets/src/screens/ResourceEdit.jsx:914
+#: assets/src/screens/ResourceEdit.jsx:915
 msgid "Password protection"
 msgstr "パスワード保護"
 
-#: assets/src/screens/ResourceEdit.jsx:914
+#: assets/src/screens/ResourceEdit.jsx:915
 msgid "When set, only people who know the password can view it."
 msgstr "設定するとパスワードを知っている人だけが閲覧できます。"
 
-#: assets/src/screens/ResourceEdit.jsx:920
+#: assets/src/screens/ResourceEdit.jsx:921
 msgid "Stick to the top of the blog"
 msgstr "ブログの先頭に固定表示する"
 
-#: assets/src/screens/ResourceEdit.jsx:924
+#: assets/src/screens/ResourceEdit.jsx:925
 #: assets/src/screens/Settings.jsx:81
 msgid "Discussion"
 msgstr "ディスカッション"
 
-#: assets/src/screens/ResourceEdit.jsx:925
+#: assets/src/screens/ResourceEdit.jsx:926
 msgid "Allow comments"
 msgstr "コメントを許可"
 
-#: assets/src/screens/ResourceEdit.jsx:926
+#: assets/src/screens/ResourceEdit.jsx:927
 msgid "Allow trackbacks and pingbacks"
 msgstr "トラックバック・ピンバックを許可"
 
-#: assets/src/screens/ResourceEdit.jsx:930
+#: assets/src/screens/ResourceEdit.jsx:931
 msgid "Featured image"
 msgstr "アイキャッチ画像"
 
-#: assets/src/screens/ResourceEdit.jsx:935
+#: assets/src/screens/ResourceEdit.jsx:936
 msgid "Information"
 msgstr "情報"
 
 #. translators: 1: ID, 2: status, 3: publish date, 4: last modified date
-#: assets/src/screens/ResourceEdit.jsx:937
+#: assets/src/screens/ResourceEdit.jsx:938
 #, js-format
 msgid "ID: %1$s / Status: %2$s / Published: %3$s / Modified: %4$s"
 msgstr "ID: %1$s / 状態: %2$s / 公開日: %3$s / 更新: %4$s"
 
-#: assets/src/screens/ResourceEdit.jsx:937
+#: assets/src/screens/ResourceEdit.jsx:938
 msgid "Not set"
 msgstr "未設定"
 
-#: assets/src/screens/ResourceEdit.jsx:958
+#: assets/src/screens/ResourceEdit.jsx:959
 msgid "Custom fields can be edited after you save this content for the first time."
 msgstr "カスタムフィールドは、このコンテンツを一度保存すると編集できます。"
 
@@ -4527,128 +4550,164 @@ msgstr "WordPress 標準の管理画面"
 msgid "Used when a user has not chosen one themselves."
 msgstr "各ユーザーが自分で切り替えていない場合に使われます。"
 
-#: assets/src/screens/Settings.jsx:137
+#: assets/src/screens/Settings.jsx:138
+msgid "Theme editor styles"
+msgstr "テーマのエディタ用スタイル"
+
+#: assets/src/screens/Settings.jsx:141
+msgid "Use the theme’s editor styles, plus the stylesheets below"
+msgstr "テーマのエディタ用スタイルと、下のスタイルシートを使う"
+
+#: assets/src/screens/Settings.jsx:142
+msgid "Use only the stylesheets below"
+msgstr "下のスタイルシートだけを使う"
+
+#: assets/src/screens/Settings.jsx:143
+msgid "None (WordPress defaults only)"
+msgstr "なし（WordPress の既定のみ）"
+
+#: assets/src/screens/Settings.jsx:145
+msgid "Styles applied to the content inside the rich text editor, so that it looks closer to the public page. The theme’s editor styles are the ones it registers with add_editor_style()."
+msgstr "リッチテキストエディタの中の本文に当てるスタイルです。公開ページに近い見た目で編集できます。テーマのエディタ用スタイルは、テーマが add_editor_style() で登録したものです。"
+
+#: assets/src/screens/Settings.jsx:149
+msgid "Editor stylesheets"
+msgstr "エディタのスタイルシート"
+
+#: assets/src/screens/Settings.jsx:153
+msgid "One URL per line. Only stylesheets on this site can be used. A path such as /wp-content/… is read from this site, and {theme} is replaced with the URL of the active theme’s folder."
+msgstr "1 行に 1 つ、URL を書きます。このサイトのスタイルシートだけを指定できます。/wp-content/… のようなパスはこのサイトから読み込み、{theme} は有効なテーマのフォルダーの URL に置き換わります。"
+
+#: assets/src/screens/Settings.jsx:158
+msgid "Style formats"
+msgstr "スタイルの選択肢"
+
+#: assets/src/screens/Settings.jsx:162
+msgid "One per line, as “Label=class”. They are listed in a “Formats” menu on the editor toolbar; choosing one wraps the selected text in a span with that class. Write “Label=tag.class” (for example “Lead=p.lead”) to add the class to the paragraph or other element at the cursor instead."
+msgstr "1 行に 1 つ、「ラベル=クラス」の形で書きます。エディタのツールバーの「スタイル」に並び、選ぶと、選択した文字をそのクラスの span で囲みます。「ラベル=タグ.クラス」（例: 「リード文=p.lead」）と書くと、カーソルのある段落などの要素にクラスを付けます。"
+
+#: assets/src/screens/Settings.jsx:166
 msgid "Activity log"
 msgstr "操作の記録"
 
-#: assets/src/screens/Settings.jsx:139
+#: assets/src/screens/Settings.jsx:168
 msgid "Record activity"
 msgstr "操作を記録する"
 
-#: assets/src/screens/Settings.jsx:140
+#: assets/src/screens/Settings.jsx:169
 msgid "Records who created, edited, published, trashed, restored, deleted or moved content, and logins. IP addresses are not stored. Entries are kept for up to 90 days and 5,000 entries. When turned off, nothing new is recorded."
 msgstr "だれがコンテンツを作成・編集・公開・ゴミ箱へ移動・復元・削除・移動したかと、ログインを記録します。IP アドレスは保存しません。記録は最長 90 日・最大 5,000 件まで残します。オフにすると、新しい操作は記録されません。"
 
-#: assets/src/screens/Settings.jsx:145
+#: assets/src/screens/Settings.jsx:174
 msgid "Site status"
 msgstr "サイトの状態"
 
-#: assets/src/screens/Settings.jsx:148
+#: assets/src/screens/Settings.jsx:177
 msgid "Online"
 msgstr "公開中"
 
-#: assets/src/screens/Settings.jsx:149
+#: assets/src/screens/Settings.jsx:178
 msgid "Offline (visitors see a maintenance page)"
 msgstr "停止中（訪問者にはメンテナンス中のページを表示）"
 
-#: assets/src/screens/Settings.jsx:151
+#: assets/src/screens/Settings.jsx:180
 msgid "While offline, visitors get an HTTP 503 response instead of the site (feeds, sitemaps and the REST API included). The admin screens and the login screen keep working."
 msgstr "停止中は、訪問者にサイトの代わりに HTTP 503 を返します（フィード・サイトマップ・REST API も含む）。管理画面とログイン画面はそのまま使えます。"
 
-#: assets/src/screens/Settings.jsx:155
+#: assets/src/screens/Settings.jsx:184
 msgid "Visitors see"
 msgstr "訪問者に表示するもの"
 
-#: assets/src/screens/Settings.jsx:158
+#: assets/src/screens/Settings.jsx:187
 msgid "A message"
 msgstr "メッセージ"
 
-#: assets/src/screens/Settings.jsx:159
+#: assets/src/screens/Settings.jsx:188
 msgid "This page"
 msgstr "固定ページ"
 
-#: assets/src/screens/Settings.jsx:165
+#: assets/src/screens/Settings.jsx:194
 msgid "Message"
 msgstr "メッセージ"
 
-#: assets/src/screens/Settings.jsx:168
+#: assets/src/screens/Settings.jsx:197
 msgid "Leave blank to use the default message."
 msgstr "空欄なら既定のメッセージを表示します。"
 
-#: assets/src/screens/Settings.jsx:173
+#: assets/src/screens/Settings.jsx:202
 msgid "Page to show"
 msgstr "表示するページ"
 
-#: assets/src/screens/Settings.jsx:178
+#: assets/src/screens/Settings.jsx:207
 msgid "The page is shown with the theme at every address. If no page is selected, or the page is no longer published, the message is shown instead."
 msgstr "どの URL でも、このページをテーマのデザインで表示します。ページを選んでいない、またはページが公開されなくなった場合は、メッセージを表示します。"
 
-#: assets/src/screens/Settings.jsx:183
+#: assets/src/screens/Settings.jsx:212
 msgid "Who can still see the site"
 msgstr "停止中もサイトを見られる人"
 
-#: assets/src/screens/Settings.jsx:185
+#: assets/src/screens/Settings.jsx:214
 msgid "If none is selected, logged-in users who can edit posts (contributors and above) see the site as usual. Administrators can always see it."
 msgstr "どれも選ばなければ、投稿を編集できるログイン中のユーザー（寄稿者以上）はふだんどおりサイトを見られます。管理者は常に見られます。"
 
-#: assets/src/screens/Settings.jsx:251
+#: assets/src/screens/Settings.jsx:291
 msgid "Custom:"
 msgstr "カスタム:"
 
-#: assets/src/screens/Settings.jsx:268
+#: assets/src/screens/Settings.jsx:308
 msgid "Custom structure:"
 msgstr "カスタム構造:"
 
-#: assets/src/screens/Settings.jsx:297
+#: assets/src/screens/Settings.jsx:338
 msgid "Settings not found."
 msgstr "設定が見つかりません。"
 
-#: assets/src/screens/Settings.jsx:313
+#: assets/src/screens/Settings.jsx:364
 msgid "Settings saved."
 msgstr "設定を保存しました。"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:330
+#: assets/src/screens/Settings.jsx:384
 #, js-format
 msgid "Settings: %s"
 msgstr "設定: %s"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:332
+#: assets/src/screens/Settings.jsx:386
 #, js-format
 msgid "Settings › %s"
 msgstr "設定 › %s"
 
-#: assets/src/screens/Settings.jsx:343
-#: assets/src/screens/Themes.jsx:79
+#: assets/src/screens/Settings.jsx:397
+#: assets/src/screens/Themes.jsx:85
 msgid "Open in the standard admin"
 msgstr "標準画面で開く"
 
-#: assets/src/screens/Settings.jsx:365
+#: assets/src/screens/Settings.jsx:424
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr "プラグインが追加した設定項目は「標準画面で開く」から編集できます。"
 
-#: assets/src/screens/Settings.jsx:376
+#: assets/src/screens/Settings.jsx:435
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr "あなたの表示を WordPress 標準の管理画面に切り替えます。管理バーからいつでも戻せます。"
 
-#: assets/src/screens/Settings.jsx:386
+#: assets/src/screens/Settings.jsx:445
 msgid "Your view"
 msgstr "あなたの表示"
 
-#: assets/src/screens/Settings.jsx:387
+#: assets/src/screens/Settings.jsx:446
 msgid "You are currently using Evo Manager."
 msgstr "現在、Evo 管理画面を使用しています。"
 
-#: assets/src/screens/Settings.jsx:393
+#: assets/src/screens/Settings.jsx:452
 msgid "How to switch back if something goes wrong"
 msgstr "困ったときの戻し方"
 
-#: assets/src/screens/Settings.jsx:395
+#: assets/src/screens/Settings.jsx:454
 msgid "To stop using this plugin"
 msgstr "利用をやめるとき"
 
-#: assets/src/screens/Settings.jsx:396
+#: assets/src/screens/Settings.jsx:455
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr "プラグイン画面で WP Evo Manager を無効化・削除してください。作成・編集したコンテンツはそのまま残ります。削除すると、当プラグインの設定（各ユーザーの表示切替など）も消去されます。"
 
@@ -4750,33 +4809,33 @@ msgstr "「%s」を有効化します。公開サイトの見た目がすぐに�
 msgid "Theme “%s” was activated."
 msgstr "テーマ「%s」を有効化しました。"
 
-#: assets/src/screens/Themes.jsx:66
+#: assets/src/screens/Themes.jsx:72
 msgid "You do not have permission to switch themes."
 msgstr "テーマを変更する権限がありません。"
 
-#: assets/src/screens/Themes.jsx:77
+#: assets/src/screens/Themes.jsx:83
 msgid "Themes (standard admin)"
 msgstr "テーマ（標準画面）"
 
-#: assets/src/screens/Themes.jsx:88
+#: assets/src/screens/Themes.jsx:94
 msgid "No themes found."
 msgstr "テーマが見つかりません。"
 
 #. translators: %s: parent theme directory name
-#: assets/src/screens/Themes.jsx:110
+#: assets/src/screens/Themes.jsx:116
 #, js-format
 msgid "Parent theme: %s"
 msgstr "親テーマ: %s"
 
-#: assets/src/screens/Themes.jsx:115
+#: assets/src/screens/Themes.jsx:121
 msgid "Block theme (the Site Editor opens in the standard admin)"
 msgstr "ブロックテーマ（サイトエディターは標準画面で編集します）"
 
-#: assets/src/screens/Themes.jsx:123
+#: assets/src/screens/Themes.jsx:129
 msgid "Customize"
 msgstr "カスタマイズ"
 
-#: assets/src/screens/Themes.jsx:129
+#: assets/src/screens/Themes.jsx:135
 msgid "Site Editor"
 msgstr "サイトエディター"
 
