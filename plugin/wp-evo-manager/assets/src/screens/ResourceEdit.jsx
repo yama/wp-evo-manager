@@ -22,7 +22,6 @@ const { __, _x, sprintf } = window.wp.i18n;
 
 const AFTER_SAVE_KEY = 'wpem.afterSave';
 
-
 /** REST の date（サイトのローカル時刻 "YYYY-MM-DDTHH:MM:SS"）を datetime-local 用へ */
 const toLocalInput = (d) => (d ? d.slice(0, 16) : '');
 
