@@ -140,7 +140,14 @@ function AppearsOn({ group }) {
           {count}
         </span>
       ) : (
-        <span className="wpem-fields__usage wpem-muted" title={__('Not counted: there are several sets of conditions that may overlap.', 'wp-evo-manager')}>
+        <span
+          className="wpem-fields__usage wpem-muted"
+          title={
+            group.usage_limited
+              ? __('Not counted: some of this content belongs to other users or is otherwise not editable by you.', 'wp-evo-manager')
+              : __('Not counted: there are several sets of conditions that may overlap.', 'wp-evo-manager')
+          }
+        >
           —
         </span>
       )}

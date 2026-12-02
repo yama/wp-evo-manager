@@ -372,3 +372,20 @@ test.describe('部品: カスタムフィールドの定義の一覧（編集者
     await expect(page.locator('.wpem-fields__noacf a')).toHaveCount(0);
   });
 });
+
+test.describe('部品: カスタムフィールドの定義の一覧（投稿者）', () => {
+  test.use({ storageState: 'test-results/.auth/author.json' });
+
+  test('他人の投稿を編集できないユーザーには、件数を数えない（例は編集できるものだけ）', async ({ page }) => {
+    await page.goto(`${MANAGER}#/elements/fields`);
+    await expect(page.locator('.wpem-fields')).toBeVisible();
+    const data = await overview(page);
+    test.skip(!data.acf.active, 'ACF が有効ではない');
+    // 投稿の件数（wp_count_posts()）には他人の投稿・非公開の投稿も入るので、数えずに「—」にする
+    const post = data.acf.groups.find((g) => g.key === 'group_wpemdev_post');
+    expect(post).toMatchObject({ usage: null, usage_limited: true });
+    const usage = group(page, 'group_wpemdev_post').locator('.wpem-fields__usage');
+    await expect(usage).toHaveText('—');
+    await expect(usage).toHaveAttribute('title', /ほかのユーザー/);
+  });
+});

@@ -432,8 +432,8 @@ msgstr "フォームはありません。"
 #: assets/src/screens/Dashboard.jsx:22
 #: assets/src/screens/Elements.jsx:161
 #: assets/src/screens/Elements.jsx:376
-#: assets/src/screens/ElementsFields.jsx:153
-#: assets/src/screens/ElementsFields.jsx:218
+#: assets/src/screens/ElementsFields.jsx:160
+#: assets/src/screens/ElementsFields.jsx:226
 #: assets/src/screens/ResourceEdit.jsx:188
 #: assets/src/screens/ResourceEdit.jsx:474
 #: assets/src/screens/ResourceList.jsx:90
@@ -564,8 +564,8 @@ msgstr "作成者"
 
 #: assets/src/components/RevisionsPanel.jsx:117
 #: assets/src/screens/Elements.jsx:364
-#: assets/src/screens/ElementsFields.jsx:177
-#: assets/src/screens/ElementsFields.jsx:336
+#: assets/src/screens/ElementsFields.jsx:184
+#: assets/src/screens/ElementsFields.jsx:344
 #: assets/src/screens/Media.jsx:146
 msgid "Type"
 msgstr "種類"
@@ -959,7 +959,7 @@ msgstr[0] "%d 件を削除しました。"
 #: assets/src/screens/Elements.jsx:326
 #: assets/src/screens/Elements.jsx:389
 #: assets/src/screens/Elements.jsx:430
-#: assets/src/screens/ElementsFields.jsx:226
+#: assets/src/screens/ElementsFields.jsx:234
 #: assets/src/screens/ResourceList.jsx:343
 #: assets/src/screens/Terms.jsx:261
 #: assets/src/screens/Users.jsx:99
@@ -1497,7 +1497,7 @@ msgstr "保存"
 #: assets/src/components/CustomFields.jsx:574
 #: assets/src/components/CustomFields.jsx:599
 #: assets/src/screens/Elements.jsx:87
-#: assets/src/screens/ElementsFields.jsx:175
+#: assets/src/screens/ElementsFields.jsx:182
 #: assets/src/screens/Terms.jsx:199
 #: assets/src/screens/Terms.jsx:238
 #: assets/src/screens/UserEdit.jsx:312
@@ -1510,7 +1510,7 @@ msgid "Lowercase letters, digits, hyphens, and underscores. You cannot use the n
 msgstr "半角の英小文字・数字・ハイフン・アンダースコア。既にあるショートコードと同じ名前は使えません。"
 
 #: assets/src/screens/Elements.jsx:94
-#: assets/src/screens/ElementsFields.jsx:339
+#: assets/src/screens/ElementsFields.jsx:347
 #: assets/src/screens/Media.jsx:184
 #: assets/src/screens/Plugins.jsx:185
 #: assets/src/screens/Terms.jsx:210
@@ -1877,13 +1877,13 @@ msgstr "インストール"
 msgid "All"
 msgstr "すべて"
 
-#: assets/src/screens/ElementsFields.jsx:219
+#: assets/src/screens/ElementsFields.jsx:227
 #: assets/src/screens/Plugins.jsx:166
 #: assets/src/screens/Themes.jsx:98
 msgid "Active"
 msgstr "有効"
 
-#: assets/src/screens/ElementsFields.jsx:219
+#: assets/src/screens/ElementsFields.jsx:227
 #: assets/src/screens/Plugins.jsx:167
 msgid "Inactive"
 msgstr "無効"
@@ -3344,7 +3344,7 @@ msgid "Pick a color"
 msgstr "色を選ぶ"
 
 #: assets/src/components/CustomFields.jsx:449
-#: assets/src/screens/ElementsFields.jsx:194
+#: assets/src/screens/ElementsFields.jsx:202
 msgid "Required"
 msgstr "必須"
 
@@ -3453,8 +3453,8 @@ msgstr "ショートコード・パターン・フォーム・カスタムフィ
 msgid "Create field group"
 msgstr "フィールドグループを作成"
 
-#: assets/src/screens/ElementsFields.jsx:309
-#: assets/src/screens/ElementsFields.jsx:311
+#: assets/src/screens/ElementsFields.jsx:317
+#: assets/src/screens/ElementsFields.jsx:319
 msgid "Field groups"
 msgstr "フィールドグループ"
 
@@ -3477,95 +3477,95 @@ msgstr "コードで定義"
 msgid "Defined in JSON (sync available)"
 msgstr "JSON で定義（同期できます）"
 
-#: assets/src/screens/ElementsFields.jsx:174
+#: assets/src/screens/ElementsFields.jsx:181
 msgid "Label"
 msgstr "ラベル"
 
-#: assets/src/screens/ElementsFields.jsx:192
+#: assets/src/screens/ElementsFields.jsx:200
 msgid "(no label)"
 msgstr "（ラベルなし）"
 
 #. translators: %d: number of fields
-#: assets/src/screens/ElementsFields.jsx:213
+#: assets/src/screens/ElementsFields.jsx:221
 #, js-format
 msgid "%d field"
 msgid_plural "%d fields"
 msgstr[0] "%d 個の項目"
 
-#: assets/src/screens/ElementsFields.jsx:233
+#: assets/src/screens/ElementsFields.jsx:241
 msgid "Shown when"
 msgstr "表示する条件"
 
-#: assets/src/screens/ElementsFields.jsx:244
+#: assets/src/screens/ElementsFields.jsx:252
 msgid "This group has no fields."
 msgstr "このグループには項目がありません。"
 
-#: assets/src/screens/ElementsFields.jsx:260
+#: assets/src/screens/ElementsFields.jsx:268
 msgid "Field groups are defined with the Advanced Custom Fields (ACF) plugin, or in code with register_post_meta(). ACF is not active on this site."
 msgstr "項目の定義は、Advanced Custom Fields（ACF）プラグイン、またはコード（register_post_meta()）で行います。このサイトでは ACF が有効になっていません。"
 
-#: assets/src/screens/ElementsFields.jsx:264
+#: assets/src/screens/ElementsFields.jsx:272
 msgid "Activate ACF on the Plugins screen"
 msgstr "プラグイン画面で ACF を有効化"
 
-#: assets/src/screens/ElementsFields.jsx:270
+#: assets/src/screens/ElementsFields.jsx:278
 msgid "Install ACF on the Plugins screen"
 msgstr "プラグイン画面で ACF をインストール"
 
-#: assets/src/screens/ElementsFields.jsx:281
+#: assets/src/screens/ElementsFields.jsx:289
 msgid "(empty)"
 msgstr "（空）"
 
-#: assets/src/screens/ElementsFields.jsx:319
+#: assets/src/screens/ElementsFields.jsx:327
 msgid "No field groups match."
 msgstr "当てはまるフィールドグループがありません。"
 
-#: assets/src/screens/ElementsFields.jsx:319
+#: assets/src/screens/ElementsFields.jsx:327
 msgid "There are no field groups yet."
 msgstr "フィールドグループはまだありません。"
 
-#: assets/src/screens/ElementsFields.jsx:325
+#: assets/src/screens/ElementsFields.jsx:333
 msgid "Registered meta"
 msgstr "登録済みのメタ"
 
-#: assets/src/screens/ElementsFields.jsx:327
+#: assets/src/screens/ElementsFields.jsx:335
 msgid "Meta keys registered in code with register_post_meta() and exposed to the REST API. They are defined by a plugin or the theme and cannot be changed here."
 msgstr "コード（register_post_meta()）で登録され、REST API に公開されているメタです。プラグインやテーマが定義するもので、ここでは変更できません。"
 
-#: assets/src/screens/ElementsFields.jsx:329
+#: assets/src/screens/ElementsFields.jsx:337
 msgid "No registered meta matches."
 msgstr "当てはまる登録済みのメタがありません。"
 
-#: assets/src/screens/ElementsFields.jsx:329
+#: assets/src/screens/ElementsFields.jsx:337
 msgid "There is no registered meta."
 msgstr "登録済みのメタはありません。"
 
-#: assets/src/screens/ElementsFields.jsx:334
+#: assets/src/screens/ElementsFields.jsx:342
 msgid "Key"
 msgstr "キー"
 
-#: assets/src/screens/ElementsFields.jsx:335
+#: assets/src/screens/ElementsFields.jsx:343
 msgid "Post type"
 msgstr "投稿タイプ"
 
-#: assets/src/screens/ElementsFields.jsx:337
+#: assets/src/screens/ElementsFields.jsx:345
 msgid "Values"
 msgstr "値の数"
 
-#: assets/src/screens/ElementsFields.jsx:338
+#: assets/src/screens/ElementsFields.jsx:346
 msgid "Default"
 msgstr "既定値"
 
-#: assets/src/screens/ElementsFields.jsx:348
+#: assets/src/screens/ElementsFields.jsx:356
 msgid "All post types"
 msgstr "すべての投稿タイプ"
 
-#: assets/src/screens/ElementsFields.jsx:350
+#: assets/src/screens/ElementsFields.jsx:358
 msgctxt "meta value"
 msgid "Single"
 msgstr "単一"
 
-#: assets/src/screens/ElementsFields.jsx:350
+#: assets/src/screens/ElementsFields.jsx:358
 msgctxt "meta value"
 msgid "Multiple"
 msgstr "複数"
@@ -3749,44 +3749,44 @@ msgstr "いま当てはまるコンテンツはありません。"
 msgid "Number of items that match the conditions, among the content you can edit here (trash excluded)."
 msgstr "ここで編集できるコンテンツのうち、条件に当てはまる件数です（ゴミ箱を除く）。"
 
-#: assets/src/screens/ElementsFields.jsx:143
+#: assets/src/screens/ElementsFields.jsx:148
 msgid "Not counted: there are several sets of conditions that may overlap."
 msgstr "数えていません: 条件の組が複数あり、重なりうるためです。"
 
-#: assets/src/screens/ElementsFields.jsx:149
+#: assets/src/screens/ElementsFields.jsx:156
 msgctxt "before a list of example posts"
 msgid "e.g."
 msgstr "例:"
 
-#: assets/src/screens/ElementsFields.jsx:238
+#: assets/src/screens/ElementsFields.jsx:246
 msgid "Appears on"
 msgstr "表示されるコンテンツ"
 
-#: assets/src/screens/ElementsFields.jsx:294
+#: assets/src/screens/ElementsFields.jsx:302
 msgid "What is a field group?"
 msgstr "フィールドグループとは"
 
-#: assets/src/screens/ElementsFields.jsx:295
+#: assets/src/screens/ElementsFields.jsx:303
 msgid "A set of extra input fields, such as a subtitle, a price, or an image, that is added to the edit screen."
 msgstr "サブタイトル・価格・画像のような入力欄をまとめて、編集画面に足すものです。"
 
-#: assets/src/screens/ElementsFields.jsx:298
+#: assets/src/screens/ElementsFields.jsx:306
 msgid "Where do the fields appear?"
 msgstr "入力欄はどこに出るか"
 
-#: assets/src/screens/ElementsFields.jsx:299
+#: assets/src/screens/ElementsFields.jsx:307
 msgid "Each group has conditions (“pages only”, “only while a draft”, and so on). On content that matches, the fields appear on the “Custom fields” tab of the edit screen."
 msgstr "グループごとに条件（「固定ページだけ」「下書きの間だけ」など）があります。条件に当てはまるコンテンツでは、編集画面の「カスタムフィールド」タブに入力欄が出ます。"
 
-#: assets/src/screens/ElementsFields.jsx:302
+#: assets/src/screens/ElementsFields.jsx:310
 msgid "Coming from MODX?"
 msgstr "MODX との対応"
 
-#: assets/src/screens/ElementsFields.jsx:303
+#: assets/src/screens/ElementsFields.jsx:311
 msgid "A field is a template variable. A field group does what assigning template variables to a template does: it decides which content gets them."
 msgstr "1 つの項目がテンプレート変数にあたります。フィールドグループは、テンプレート変数をテンプレートに割り当てる操作にあたり、どのコンテンツに出すかを決めます。"
 
-#: assets/src/screens/ElementsFields.jsx:312
+#: assets/src/screens/ElementsFields.jsx:320
 #: assets/src/screens/FieldGroupEdit.jsx:61
 msgid "Open in ACF’s screen"
 msgstr "ACF の画面で開く"
@@ -3814,3 +3814,7 @@ msgstr "フィールドグループの編集画面は、次の更新で追加し
 #: assets/src/screens/FieldGroupEdit.jsx:57
 msgid "This group is defined in code or a JSON file, so it is changed where it is defined."
 msgstr "このグループはコードまたは JSON ファイルで定義されているので、定義している場所で変更します。"
+
+#: assets/src/screens/ElementsFields.jsx:147
+msgid "Not counted: some of this content belongs to other users or is otherwise not editable by you."
+msgstr "数えていません: ほかのユーザーのコンテンツなど、あなたが編集できないものが含まれるためです。"
