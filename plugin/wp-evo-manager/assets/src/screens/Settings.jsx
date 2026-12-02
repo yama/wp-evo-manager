@@ -3,7 +3,7 @@
  * 値の保存は /wpem/v1/settings（許可リスト＋sanitize_option）で行う。
  * ここにない設定項目は「標準画面で開く」から WordPress 標準の設定画面を使う。
  */
-import { api, boot, errorMessage } from '../lib/api';
+import { api, qs, boot, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { useDirtyForm } from '../lib/hooks';
 import { Button, Icon, ScreenHeader, Tabs, Field, Spinner, Checkbox, EmptyState } from '../components/ui';
@@ -327,7 +327,9 @@ export default function Settings({ section }) {
   const sec = SECTIONS[section];
 
   useEffect(() => {
-    api('/wpem/v1/settings')
+    // ページの選択肢は、この節で使うものだけを求める（ページが数千件あると選択肢だけで大きくなるため）
+    const pageChoices = sec ? [...new Set(sec.fields.map((f) => f.choices).filter((c) => c === 'pages' || c === 'publishedPages'))] : [];
+    api(qs('/wpem/v1/settings', { page_choices: pageChoices.join(',') || 'none' }))
       .then((r) => {
         setData(r);
         editForm.setValues(r.values);
@@ -347,7 +349,8 @@ export default function Settings({ section }) {
     });
     try {
       const r = await api({ path: '/wpem/v1/settings', method: 'POST', data: payload });
-      setData(r);
+      // 保存の応答にはページの選択肢がないので、読み込んだときのものを残す
+      setData((d) => ({ ...r, choices: { ...r.choices, pages: d.choices.pages, publishedPages: d.choices.publishedPages } }));
       const failed = r.errors || {};
       setFieldErrors(failed);
       const errs = Object.values(failed);

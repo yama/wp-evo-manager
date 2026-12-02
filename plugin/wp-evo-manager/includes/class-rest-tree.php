@@ -35,6 +35,12 @@ class Rest_Tree {
 	const LEAF_PAGE = 50;
 
 	/**
+	 * 子ごと複製できる子孫の数の上限（1 件ずつ wp_insert_post() で作るので、1 件 20ms ほどかかる。
+	 * 上限がないと、数千件の枝で PHP の実行時間の上限に達し、途中までの複製が残る）。wpem_duplicate_limit で変更できる。
+	 */
+	const DUPLICATE_LIMIT = 500;
+
+	/**
 	 * ルート登録。
 	 */
 	public static function register_routes() {
@@ -445,10 +451,13 @@ class Rest_Tree {
 		}
 
 		// 「元に戻す」で使う、移動前の位置（画面の並び替えやページ分割に左右されないよう、保存されている順序で求める）
-		$undo       = self::position_of( $post );
 		$old_parent = (int) $post->post_parent;
+		$old_ids    = self::sibling_ids( $post->post_type, $old_parent );
+		$undo       = self::position_of( $post, $old_ids );
 
-		$ids = self::sibling_ids( $post->post_type, $parent, $post->ID );
+		$ids = $old_parent === $parent
+			? array_values( array_diff( $old_ids, array( $post->ID ) ) )
+			: self::sibling_ids( $post->post_type, $parent, $post->ID );
 		if ( 'inside' === $position ) {
 			$ids[] = $post->ID;
 		} else {
@@ -457,16 +466,13 @@ class Rest_Tree {
 			array_splice( $ids, $at, 0, array( $post->ID ) );
 		}
 
+		// 兄弟が数千件あっても投稿の全体（本文・メタ）を読まないよう、並び順だけを読む
+		$orders  = self::menu_orders( $ids );
 		$changed = array();
 		foreach ( $ids as $order => $id ) {
-			$p = ( $id === $post->ID ) ? $post : get_post( $id );
 			$needs_parent = ( $id === $post->ID && (int) $post->post_parent !== $parent );
-			if ( (int) $p->menu_order === $order && ! $needs_parent ) {
+			if ( isset( $orders[ $id ] ) && $orders[ $id ] === $order && ! $needs_parent ) {
 				continue;
-			}
-			if ( ! current_user_can( 'edit_post', $id ) ) {
-				/* translators: %s: post title */
-				return new \WP_Error( 'wpem_forbidden', sprintf( __( 'Cannot reorder because you do not have permission to edit “%s”.', 'wp-evo-manager' ), get_the_title( $id ) ), array( 'status' => 403 ) );
 			}
 			$changed[ $id ] = array(
 				'ID'         => $id,
@@ -474,6 +480,14 @@ class Rest_Tree {
 			);
 			if ( $needs_parent ) {
 				$changed[ $id ]['post_parent'] = $parent;
+			}
+		}
+		// 権限の確認（edit_post）は投稿を読むので、変える行だけをまとめて読み込んでおく
+		_prime_post_caches( array_keys( $changed ), false, false );
+		foreach ( array_keys( $changed ) as $id ) {
+			if ( ! current_user_can( 'edit_post', $id ) ) {
+				/* translators: %s: post title */
+				return new \WP_Error( 'wpem_forbidden', sprintf( __( 'Cannot reorder because you do not have permission to edit “%s”.', 'wp-evo-manager' ), get_the_title( $id ) ), array( 'status' => 403 ) );
 			}
 		}
 		// 並び順と親だけを更新する。wp_update_post() は投稿全体を保存し直すため、現在のテーマにない
@@ -487,15 +501,9 @@ class Rest_Tree {
 			// 何も変更していない
 			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order (the database transaction could not be started).', 'wp-evo-manager' ), array( 'status' => 500 ) );
 		}
-		foreach ( $changed as $id => $data ) {
-			$cols = array( 'menu_order' => (int) $data['menu_order'] );
-			if ( isset( $data['post_parent'] ) ) {
-				$cols['post_parent'] = (int) $data['post_parent'];
-			}
-			if ( false === $wpdb->update( $wpdb->posts, $cols, array( 'ID' => $id ), array_fill( 0, count( $cols ), '%d' ), array( '%d' ) ) ) {
-				$wpdb->query( 'ROLLBACK' );
-				return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order. The changes were rolled back.', 'wp-evo-manager' ), array( 'status' => 500 ) );
-			}
+		if ( $changed && ! self::update_orders( $changed ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order. The changes were rolled back.', 'wp-evo-manager' ), array( 'status' => 500 ) );
 		}
 		if ( $changed && false === $wpdb->query( 'COMMIT' ) ) {
 			// 確定できなかった（MySQL では確定に失敗したトランザクションは反映されない）。念のため取り消しを送る
@@ -534,26 +542,89 @@ class Rest_Tree {
 	 * @return int[]
 	 */
 	private static function sibling_ids( $type, $parent, $exclude = 0 ) {
+		// ID だけを読む（兄弟が数千件でも、投稿の全体とメタを読み込まない）
 		$siblings = get_posts( array(
-			'post_type'        => $type,
-			'post_parent'      => $parent,
-			'post_status'      => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
-			'posts_per_page'   => -1,
-			'orderby'          => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
-			'exclude'          => $exclude ? array( $exclude ) : array(),
-			'suppress_filters' => false,
+			'post_type'              => $type,
+			'post_parent'            => $parent,
+			'post_status'            => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
+			'posts_per_page'         => -1,
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+			'orderby'                => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
+			'exclude'                => $exclude ? array( $exclude ) : array(),
+			'suppress_filters'       => false,
 		) );
-		return array_map( 'intval', wp_list_pluck( $siblings, 'ID' ) );
+		return array_map( 'intval', $siblings );
+	}
+
+	/**
+	 * 保存されている menu_order（ID => 値）。
+	 *
+	 * @param int[] $ids 投稿 ID。
+	 * @return array<int,int>
+	 */
+	private static function menu_orders( $ids ) {
+		global $wpdb;
+		$out = array();
+		foreach ( array_chunk( array_map( 'intval', $ids ), 1000 ) as $chunk ) {
+			$ph = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ID, menu_order FROM {$wpdb->posts} WHERE ID IN ($ph)", $chunk ) );
+			foreach ( $rows as $r ) {
+				$out[ (int) $r->ID ] = (int) $r->menu_order;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * 並び順（と親）を書き込む。兄弟が多いと数千行になるので、1 行ずつではなく CASE でまとめて更新する。
+	 * 呼び出し側のトランザクションの中で呼ぶ。
+	 *
+	 * @param array $changed ID => array( 'menu_order' => int, 'post_parent' => int（変えるときだけ） )。
+	 * @return bool 失敗したら false。
+	 */
+	private static function update_orders( $changed ) {
+		global $wpdb;
+		foreach ( array_chunk( $changed, 500, true ) as $chunk ) {
+			$cases  = array();
+			$values = array();
+			foreach ( $chunk as $id => $data ) {
+				$cases[]  = 'WHEN %d THEN %d';
+				$values[] = (int) $id;
+				$values[] = (int) $data['menu_order'];
+			}
+			$ids = array_map( 'intval', array_keys( $chunk ) );
+			$ph  = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+			$sql = "UPDATE {$wpdb->posts} SET menu_order = CASE ID " . implode( ' ', $cases ) . " END WHERE ID IN ($ph)";
+			// CASE と IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			if ( false === $wpdb->query( $wpdb->prepare( $sql, array_merge( $values, $ids ) ) ) ) {
+				return false;
+			}
+		}
+		foreach ( $changed as $id => $data ) {
+			if ( isset( $data['post_parent'] ) ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				if ( false === $wpdb->update( $wpdb->posts, array( 'post_parent' => (int) $data['post_parent'] ), array( 'ID' => (int) $id ), array( '%d' ), array( '%d' ) ) ) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	/**
 	 * いまの位置を、移動の要求（target・position）の形で表す。次の兄弟の前、なければ前の兄弟の後ろ、なければ親の中。
 	 *
 	 * @param \WP_Post $post 投稿。
+	 * @param int[]    $all  同じ親の子の ID（保存されている順序。sibling_ids()）。
 	 */
-	private static function position_of( $post ) {
+	private static function position_of( $post, $all ) {
 		$parent = (int) $post->post_parent;
-		$all    = self::sibling_ids( $post->post_type, $parent );
 		$at     = array_search( (int) $post->ID, $all, true );
 		$next   = false !== $at && isset( $all[ $at + 1 ] ) ? $all[ $at + 1 ] : 0;
 		$prev   = false !== $at && $at > 0 ? $all[ $at - 1 ] : 0;
@@ -573,6 +644,17 @@ class Rest_Tree {
 	 */
 	public static function duplicate( $req ) {
 		$src = get_post( (int) $req['id'] );
+		if ( $req['children'] ) {
+			$limit = (int) apply_filters( 'wpem_duplicate_limit', self::DUPLICATE_LIMIT );
+			if ( self::count_descendants( $src, $limit + 1 ) > $limit ) {
+				return new \WP_Error(
+					'wpem_too_many',
+					/* translators: %d: maximum number of child pages */
+					sprintf( _n( 'Cannot duplicate including child pages because there are more than %d child page. Duplicate a smaller branch instead.', 'Cannot duplicate including child pages because there are more than %d child pages. Duplicate a smaller branch instead.', $limit, 'wp-evo-manager' ), $limit ),
+					array( 'status' => 400, 'limit' => $limit )
+				);
+			}
+		}
 		/* translators: %s: name of the original item (post title, field label…) */
 		$new = self::copy_post( $src, (int) $src->post_parent, sprintf( __( '%s (copy)', 'wp-evo-manager' ), $src->post_title ), (int) $src->menu_order + 1 );
 		if ( is_wp_error( $new ) ) {
@@ -594,6 +676,29 @@ class Rest_Tree {
 			'skipped'        => $skipped,
 			'skipped_hidden' => $hidden,
 		) );
+	}
+
+	/**
+	 * 子孫の数（複製の対象と同じ状態）。$stop 件に達したらそこで数えるのをやめる。
+	 *
+	 * @param \WP_Post $post 起点。
+	 * @param int      $stop 数えるのをやめる件数。
+	 */
+	private static function count_descendants( $post, $stop ) {
+		global $wpdb;
+		$statuses = array( 'publish', 'future', 'draft', 'pending', 'private' );
+		$st_ph    = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+		$level    = array( (int) $post->ID );
+		$count    = 0;
+		// 1 階層ずつ、子の ID だけを読む
+		while ( $level && $count < $stop ) {
+			$id_ph = implode( ',', array_fill( 0, count( $level ), '%d' ) );
+			// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+			$level  = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_parent IN ($id_ph) AND post_status IN ($st_ph) LIMIT %d", array_merge( array( $post->post_type ), $level, $statuses, array( $stop - $count ) ) ) ) );
+			$count += count( $level );
+		}
+		return $count;
 	}
 
 	/**
