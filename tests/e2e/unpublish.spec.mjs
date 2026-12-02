@@ -2,11 +2,11 @@
 // 編集画面での設定・検証・解除、ツリーの印、ホームのサイトスケジュール、WP-Cron の予定と実行、取りこぼしへの備え。
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, wpPhp } from './helpers.mjs';
 
-/** WP-CLI で PHP を実行し、出力を返す（メタ・WP-Cron の予定の確認と、公開終了の実行のため） */
-const wpEval = (code) => execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-/** WP-CLI のコマンド。失敗しても止めない（WP-Cron が先に実行して、予定がもう無い場合がある） */
+/** PHP を実行し、出力を返す（メタ・WP-Cron の予定の確認と、公開終了の実行のため）。WP-CLI のコンテナを毎回作らない速い版 */
+const wpEval = wpPhp;
+/** WP-CLI のコマンド（WP-Cron の予定を WP-CLI から実行する確認のため）。失敗しても止めない（WP-Cron が先に実行して、予定がもう無い場合がある） */
 const wpTry = (...args) => {
   try {
     execFileSync('./bin/wp', args, { stdio: 'ignore' });

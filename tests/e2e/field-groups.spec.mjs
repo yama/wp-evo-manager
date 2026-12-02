@@ -3,10 +3,10 @@
 // テストが作るグループの題名は「E2E-FG-」で始める（途中で失敗して残ったものは dev/cleanup-e2e.php が消す）。
 // コードで定義したグループは、開発用のもの（dev/mu-plugins/wpem-dev-acf-fields.php）を使う。
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { MANAGER, openManager, rest, restError, createPage, deletePages, unique, holdRequests } from './helpers.mjs';
+import { MANAGER, openManager, rest, restError, createPage, deletePages, unique, holdRequests, wpPhp } from './helpers.mjs';
 
-const wpEval = (code) => execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+/** PHP を実行し、出力を返す（ACF のデータを用意する・DB のままの値を確かめるため）。WP-CLI のコンテナを毎回作らない速い版 */
+const wpEval = wpPhp;
 const groupsPath = '/wpem/v1/elements/fields';
 const getGroup = (page, key) => rest(page, { path: `${groupsPath}/${key}` });
 const saveGroup = (page, key, data) => rest(page, { path: key ? `${groupsPath}/${key}` : groupsPath, method: 'POST', data });
