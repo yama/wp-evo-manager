@@ -4,6 +4,7 @@
 import { api, boot, errorMessage, formatDate, STATUS_LABELS } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { Icon, ScreenHeader, Spinner, StatusBadge } from '../components/ui';
+import { MyRecent } from './Log';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
@@ -135,6 +136,7 @@ export default function Dashboard({ focus }) {
             </h2>
             <ResourceTable items={data.recent} empty={__('Nothing yet.', 'wp-evo-manager')} />
           </section>
+          <MyRecent />
           <section className="wpem-panel" ref={scheduleRef}>
             <h2 className="wpem-panel__title">
               <Icon name="clock" /> {__('Site schedule (scheduled publishing and unpublishing)', 'wp-evo-manager')}

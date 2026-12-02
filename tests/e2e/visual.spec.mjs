@@ -52,8 +52,15 @@ test.describe('見た目の比較', () => {
   });
 
   test('ホーム', async ({ page }) => {
+    // 「自分が最近編集したもの」は、ほかのテストの操作（管理者の編集）で件数が変わり、下のカードの位置がずれる。
+    // 空の応答に差し替えて高さをそろえる（apiFetch は /wp-json/… と ?rest_route=… のどちらも使う）
+    await page.route(
+      (url) => decodeURIComponent(url.href).includes('/wpem/v1/log/recent'),
+      (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [], enabled: true }) })
+    );
     // 見出しはデータの取得より先に出るため、取得後に描かれる本体を待つ
     await show(page, '', '.wpem-dash-grid');
+    await expect(page.locator('.wpem-my-recent .wpem-muted').first()).toBeVisible();
     await expect(page).toHaveScreenshot('home.png', { ...OPTIONS, mask: volatile(page) });
   });
 
