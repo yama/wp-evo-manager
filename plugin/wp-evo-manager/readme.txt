@@ -26,6 +26,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * The rich text editor uses the theme's editor styles; you can add stylesheets from your own site and define style formats (classes) for the toolbar
 * Revisions, media, users, taxonomies, plugins, themes and settings in the same interface
 * Reusable HTML snippets as shortcodes, with attributes (no PHP code is executed)
+* Menus and lists built from the tree: the `[wpem_menu]` shortcode outputs a nested menu that follows the page tree (with per-page "Show in menus" and "Menu title" settings), and `[wpem_list]` lists child pages or posts with sorting, taxonomy filters, pagination and item templates
 * Quick edit from the front end without leaving the page
 * An activity log: who created, edited, published, trashed, restored, deleted or moved content and when, with filters, a per-item history and a "recently edited by you" list
 * Take the site offline for maintenance: visitors get an HTTP 503 response with a message or a page of your choice, while editors keep seeing the site

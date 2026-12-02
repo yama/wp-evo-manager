@@ -56,6 +56,9 @@ function nodeTooltip(node) {
     /* translators: %s: order number */
     node.menu_order !== undefined ? sprintf(__('Order: %s', 'wp-evo-manager'), node.menu_order) : '',
     node.password ? __('Protected by a password', 'wp-evo-manager') : '',
+    node.hide_menu ? __('Hidden from menus', 'wp-evo-manager') : '',
+    /* translators: %s: menu title */
+    node.menu_title ? sprintf(__('Menu title: %s', 'wp-evo-manager'), node.menu_title) : '',
     node.is_front ? __('Front page', 'wp-evo-manager') : '',
     node.is_posts ? __('Posts page', 'wp-evo-manager') : '',
     /* translators: %s: URL the page redirects to */
@@ -1064,6 +1067,7 @@ export default function Tree() {
             {node.unpublish && <Icon name="hourglass" className="wpem-node__flag wpem-node__flag--unpublish" title={sprintf(/* translators: %s: date and time */ __('Unpublishes on %s', 'wp-evo-manager'), formatDate(node.unpublish))} />}
             {node.password && <Icon name="lock" className="wpem-node__flag" title={__('Password protected', 'wp-evo-manager')} />}
             {node.sticky && <Icon name="sticky" className="wpem-node__flag" title={__('Sticky', 'wp-evo-manager')} />}
+            {node.hide_menu && <Icon name="menu-alt" className="wpem-node__flag wpem-node__flag--nomenu" title={__('Hidden from menus', 'wp-evo-manager')} />}
             {checked && <Icon name="yes" className="wpem-node__check" />}
           </button>
         </div>

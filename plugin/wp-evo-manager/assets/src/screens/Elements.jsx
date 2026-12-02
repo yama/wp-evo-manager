@@ -168,6 +168,47 @@ function Usage({ kind, keyName }) {
   );
 }
 
+/** ツリーからのメニュー・一覧（[wpem_menu]・[wpem_list]）の使い方: 属性の一覧と、コピーできる使用例 */
+function BuiltinDocs({ item }) {
+  return (
+    <div className="wpem-elements__docs">
+      <table className="wpem-table wpem-elements__attrs">
+        <thead>
+          <tr>
+            <th>{__('Attribute', 'wp-evo-manager')}</th>
+            <th>{__('Default', 'wp-evo-manager')}</th>
+            <th>{__('Description', 'wp-evo-manager')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {item.attributes.map(([name, def, text]) => (
+            <tr key={name}>
+              <td>
+                <code>{name}</code>
+              </td>
+              <td>{def ? <code>{def}</code> : <span className="wpem-muted">—</span>}</td>
+              <td>{text}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {item.notes.map((n) => (
+        <p key={n} className="wpem-muted">
+          {n}
+        </p>
+      ))}
+      <strong>{__('Examples', 'wp-evo-manager')}</strong>
+      <ul className="wpem-elements__examples">
+        {item.examples.map((code) => (
+          <li key={code}>
+            <code className="wpem-elements__code">{code}</code> <CopyButton text={code} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function CopyButton({ text }) {
   const app = useApp();
   return (
@@ -189,6 +230,7 @@ export default function Elements({ tab: initialTab }) {
   const [filter, setFilter] = useState('');
   const [open, setOpen] = useState(null); // 使用箇所を開いている要素
   const [editing, setEditing] = useState(null); // 自作のショートコードの編集: 'new' | 定義
+  const [docs, setDocs] = useState(null); // 使い方を開いている組み込みのショートコード
   const tab = TABS.find((t) => t.id === initialTab) ? initialTab : 'shortcodes';
 
   const reload = () =>
@@ -308,7 +350,7 @@ export default function Elements({ tab: initialTab }) {
                 <Fragment key={g.key}>
                   <tr className="wpem-elements__group">
                     <th colSpan={3}>
-                      <Icon name={g.provider.type === 'core' ? 'wordpress' : g.provider.type === 'theme' ? 'admin-appearance' : g.provider.type === 'custom' ? 'edit' : 'admin-plugins'} /> {g.provider.name}
+                      <Icon name={g.provider.type === 'core' ? 'wordpress' : g.provider.type === 'theme' ? 'admin-appearance' : g.provider.type === 'custom' ? 'edit' : g.provider.type === 'builtin' ? 'networking' : 'admin-plugins'} /> {g.provider.name}
                       <span className="wpem-muted"> {g.items.length}</span>
                     </th>
                   </tr>
@@ -318,7 +360,7 @@ export default function Elements({ tab: initialTab }) {
                         <td>
                           <code className="wpem-elements__code">{s.code}</code>
                         </td>
-                        <td className="wpem-muted">{s.custom ? s.description || __('(no description)', 'wp-evo-manager') : g.provider.type === 'core' ? __('WordPress built-in', 'wp-evo-manager') : g.provider.name}</td>
+                        <td className="wpem-muted">{s.builtin ? s.description : s.custom ? s.description || __('(no description)', 'wp-evo-manager') : g.provider.type === 'core' ? __('WordPress built-in', 'wp-evo-manager') : g.provider.name}</td>
                         <td className="wpem-col-actions">
                           {s.custom && canEditShortcodes() && (
                             <>
@@ -330,12 +372,24 @@ export default function Elements({ tab: initialTab }) {
                               </Button>
                             </>
                           )}
+                          {s.builtin && (
+                            <Button variant="ghost" icon="editor-help" aria-expanded={docs === s.tag} onClick={() => setDocs(docs === s.tag ? null : s.tag)}>
+                              {__('How to use', 'wp-evo-manager')}
+                            </Button>
+                          )}
                           <Button variant="ghost" icon="search" onClick={() => setOpen(open === s.tag ? null : s.tag)}>
                             {__('Where used', 'wp-evo-manager')}
                           </Button>
                           <CopyButton text={s.code} />
                         </td>
                       </tr>
+                      {s.builtin && docs === s.tag && (
+                        <tr className="wpem-elements__usage">
+                          <td colSpan={3}>
+                            <BuiltinDocs item={s} />
+                          </td>
+                        </tr>
+                      )}
                       {open === s.tag && (
                         <tr className="wpem-elements__usage">
                           <td colSpan={3}>
