@@ -4,9 +4,46 @@
 import { api, boot, errorMessage, formatDate, STATUS_LABELS } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { Icon, ScreenHeader, Spinner, StatusBadge } from '../components/ui';
+import { MyRecent } from './Log';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
-const { __, _n, sprintf } = window.wp.i18n;
+const { __, _n, _x, sprintf } = window.wp.i18n;
+
+/**
+ * サイトスケジュール: 予約公開（date）と公開終了（unpublish）を日時の早い順に並べ、どちらの予定かを表示する。
+ * 予約中で公開終了日時もあるコンテンツは 2 行になる。
+ */
+function ScheduleTable({ scheduled, unpublishing }) {
+  const rows = [...scheduled.map((n) => ({ n, kind: 'publish', when: n.date })), ...unpublishing.map((n) => ({ n, kind: 'unpublish', when: n.unpublish }))].sort((a, b) => (a.when < b.when ? -1 : a.when > b.when ? 1 : 0));
+  if (!rows.length) return <p className="wpem-muted">{__('There is no scheduled content.', 'wp-evo-manager')}</p>;
+  return (
+    <table className="wpem-table wpem-table--compact wpem-schedule">
+      <tbody>
+        {rows.map(({ n, kind, when }) => {
+          const t = (boot.postTypes || []).find((x) => x.name === n.type);
+          return (
+            <tr key={`${kind}-${n.id}`} className={`wpem-schedule__row is-${kind}`}>
+              <td>
+                <a className={`wpem-title-link is-${n.status}`} href={href(`resource/${n.id}`, kind === 'unpublish' ? { tab: 'settings' } : undefined)}>
+                  <Icon name={t ? t.icon : 'media-default'} /> {n.title || __('(no title)', 'wp-evo-manager')}
+                </a>
+                <span className="wpem-muted"> ({n.id})</span>
+              </td>
+              <td>
+                {kind === 'publish' ? (
+                  <span className="wpem-badge wpem-badge--future">{_x('Publish', 'scheduled event', 'wp-evo-manager')}</span>
+                ) : (
+                  <span className="wpem-badge wpem-badge--unpublish">{_x('Unpublish', 'scheduled event', 'wp-evo-manager')}</span>
+                )}
+              </td>
+              <td className="wpem-muted wpem-nowrap">{formatDate(when)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
 
 function ResourceTable({ items, empty, dateField = 'modified', showAuthor = true }) {
   if (!items.length) return <p className="wpem-muted">{empty}</p>;
@@ -99,11 +136,12 @@ export default function Dashboard({ focus }) {
             </h2>
             <ResourceTable items={data.recent} empty={__('Nothing yet.', 'wp-evo-manager')} />
           </section>
+          <MyRecent />
           <section className="wpem-panel" ref={scheduleRef}>
             <h2 className="wpem-panel__title">
-              <Icon name="clock" /> {__('Site schedule (scheduled publishing)', 'wp-evo-manager')}
+              <Icon name="clock" /> {__('Site schedule (scheduled publishing and unpublishing)', 'wp-evo-manager')}
             </h2>
-            <ResourceTable items={data.scheduled} empty={__('There is no scheduled content.', 'wp-evo-manager')} dateField="date" showAuthor={false} />
+            <ScheduleTable scheduled={data.scheduled} unpublishing={data.unpublishing || []} />
           </section>
           <section className="wpem-panel">
             <h2 className="wpem-panel__title">

@@ -3,8 +3,7 @@
 // ACF が入っていない環境（./bin/install-plugins.sh を実行していない）では、ACF の項目のテストは飛ばす。
 // 登録済みのメタは、開発用の wpemdev_layout（enum）・wpemdev_priority（0〜10 の整数）を使う（dev/mu-plugins/wpem-dev-sample-types.php）。
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { MANAGER, openManager, rest, restError, createPage, deletePages, unique } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, unique, toast, asRole, wp, wpEval, holdRequests, failRequests } from './helpers.mjs';
 
 const fieldsPath = (id) => `/wpem/v1/fields/${id}`;
 const getFields = (page, id) => rest(page, { path: fieldsPath(id) });
@@ -22,22 +21,10 @@ function acfField(data, key) {
 
 const cf = (page, key) => page.locator(`.wpem-cf [data-field="${key}"]`);
 const input = (page, key) => page.locator(`[id="wpem-cf-${key}"]`);
-/** WP-CLI で PHP を実行し、出力を返す（REST では作れないメタを用意するため） */
-const wpEval = (code) => execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 /** カスタムフィールドの API（/wpem/v1/fields/{id}）の URL */
 const fieldsUrl = /wpem(\/|%2F)v1(\/|%2F)fields(\/|%2F)\d+/;
 /** カスタムフィールドの保存（POST）を止めておく。戻り値: { posted: 送信を待つ, release: 通す } */
-async function holdFieldsPost(page) {
-  let release;
-  const gate = new Promise((r) => (release = r));
-  const fieldsPost = fieldsUrl;
-  await page.route(fieldsPost, async (route) => {
-    if (route.request().method() === 'POST') await gate;
-    await route.continue();
-  });
-  const posted = page.waitForRequest((r) => fieldsPost.test(r.url()) && r.method() === 'POST');
-  return { posted, release };
-}
+const holdFieldsPost = (page) => holdRequests(page, fieldsUrl);
 
 async function openFieldsTab(page, id) {
   await openManager(page, `resource/${id}`);
@@ -47,7 +34,7 @@ async function openFieldsTab(page, id) {
 
 async function saveAndWait(page) {
   await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
-  await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+  await expect(toast(page, '保存しました').first()).toBeVisible();
   await expect(page.locator('.wpem-dirty')).toHaveCount(0);
 }
 
@@ -253,7 +240,7 @@ test.describe('カスタムフィールド', () => {
     await hold.posted;
     await added.locator('textarea').fill('保存中に変えた値');
     hold.release();
-    await expect(page.locator('.wpem-toast', { hasText: 'まだ保存されていません' }).first()).toBeVisible();
+    await expect(toast(page, 'まだ保存されていません').first()).toBeVisible();
     await page.unrouteAll({ behavior: 'wait' });
     expect((await getFields(page, id)).custom.rows.map((r) => [r.key, r.value])).toEqual([['e2e_inflight', '送信した値']]);
     // 画面には保存中に変えた値が残り、未保存のまま
@@ -272,7 +259,7 @@ test.describe('カスタムフィールド', () => {
     await expect(page.locator('.wpem-cf')).toContainText('下書きのときの項目');
     // 項目は変えずに公開する（本体だけの保存）
     await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     // 公開したので、下書きのときの項目は当てはまらなくなる
     await page.locator('.wpem-tab', { hasText: 'カスタムフィールド' }).click();
     await expect(page.locator('.wpem-cf')).not.toContainText('下書きのときの項目');
@@ -373,18 +360,12 @@ test.describe('カスタムフィールド', () => {
 
   test('寄稿者は他人のページの項目を読み書きできない', async ({ page, browser }) => {
     const id = created[0];
-    const ctx = await browser.newContext({ storageState: 'test-results/.auth/contributor.json' });
-    try {
-      const p = await ctx.newPage();
-      await p.goto(MANAGER);
-      await p.waitForFunction(() => window.wp && window.wp.apiFetch);
+    await asRole(browser, 'contributor', async (p) => {
       const read = await restError(p, { path: fieldsPath(id) });
       expect(read.status).toBe(403);
       const write = await restError(p, { path: fieldsPath(id), method: 'POST', data: { custom: { add: [{ key: 'e2e_contrib', value: 'x' }] }, acf: { field_wpemdev_text: 'x' } } });
       expect(write.status).toBe(403);
-    } finally {
-      await ctx.close();
-    }
+    });
     const data = await getFields(page, id);
     expect(data.custom.rows).toEqual([]);
     if (hasAcf) expect(acfField(data, 'field_wpemdev_text').value).toBe('');
@@ -470,28 +451,24 @@ test.describe('カスタムフィールド', () => {
 
   test('名前だけの変更は、保存済みの値に HTML の無害化をかけない（送った値にだけかける）', async ({ page, browser }) => {
     const raw = '<style>.e2e{color:red}</style><b>太字</b>';
-    let ctx;
     let postId = 0;
     try {
       // 投稿者（unfiltered_html の権限がない）の投稿に、管理者が HTML を含む値の行を入れておく
-      ctx = await browser.newContext({ storageState: 'test-results/.auth/author.json' });
-      const p = await ctx.newPage();
-      await p.goto(MANAGER);
-      await p.waitForFunction(() => window.wp && window.wp.apiFetch);
-      postId = (await rest(p, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('FieldAuthor'), status: 'draft' } })).id;
-      const row = (await postFields(page, postId, { custom: { add: [{ key: 'e2e_html', value: raw }] } })).custom.rows[0];
-      expect(row.value).toBe(raw);
-      // 投稿者が値を省いて名前だけ変える: 値はそのまま
-      let r = await postFields(p, postId, { custom: { update: [{ meta_id: row.meta_id, key: 'e2e_html2' }] } });
-      expect(r.has_errors).toBe(false);
-      expect(r.custom.rows.map((x) => [x.meta_id, x.key, x.value])).toEqual([[row.meta_id, 'e2e_html2', raw]]);
-      // 投稿者が値を送ったときは、その値を無害化する
-      r = await postFields(p, postId, { custom: { update: [{ meta_id: row.meta_id, key: 'e2e_html2', value: raw }] } });
-      expect(r.has_errors).toBe(false);
-      expect(r.custom.rows[0].value).toContain('<b>太字</b>');
-      expect(r.custom.rows[0].value).not.toContain('<style>');
+      await asRole(browser, 'author', async (p) => {
+        postId = (await rest(p, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('FieldAuthor'), status: 'draft' } })).id;
+        const row = (await postFields(page, postId, { custom: { add: [{ key: 'e2e_html', value: raw }] } })).custom.rows[0];
+        expect(row.value).toBe(raw);
+        // 投稿者が値を省いて名前だけ変える: 値はそのまま
+        let r = await postFields(p, postId, { custom: { update: [{ meta_id: row.meta_id, key: 'e2e_html2' }] } });
+        expect(r.has_errors).toBe(false);
+        expect(r.custom.rows.map((x) => [x.meta_id, x.key, x.value])).toEqual([[row.meta_id, 'e2e_html2', raw]]);
+        // 投稿者が値を送ったときは、その値を無害化する
+        r = await postFields(p, postId, { custom: { update: [{ meta_id: row.meta_id, key: 'e2e_html2', value: raw }] } });
+        expect(r.has_errors).toBe(false);
+        expect(r.custom.rows[0].value).toContain('<b>太字</b>');
+        expect(r.custom.rows[0].value).not.toContain('<style>');
+      });
     } finally {
-      if (ctx) await ctx.close();
       if (postId) await rest(page, { path: `/wp/v2/posts/${postId}?force=true`, method: 'DELETE' }).catch(() => {});
     }
   });
@@ -617,7 +594,7 @@ test.describe('カスタムフィールド', () => {
     expect(acfField(await getFields(page, p.id), 'field_wpemdev_text').value).toBe('もう一度保存する');
     // 通知は破棄するまで残り、値をコピーできる
     await item.locator('.wpem-btn', { hasText: 'コピー' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: 'コピーしました' })).toBeVisible();
+    await expect(toast(page, 'コピーしました')).toBeVisible();
     expect(await page.evaluate(() => window.navigator.clipboard.readText())).toBe('公開前に書いたメモ');
     await notice.locator('.wpem-btn', { hasText: '破棄する' }).click();
     await expect(notice).toHaveCount(0);
@@ -711,10 +688,7 @@ test.describe('カスタムフィールド', () => {
   test('項目の読み込み・読み直しに失敗したら知らせ、「再試行」や次の読み直しの成功で解消する', async ({ page }) => {
     const id = created[0];
     let fail = true;
-    await page.route(fieldsUrl, (route) => {
-      if (route.request().method() !== 'GET' || !fail) return route.continue();
-      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'e2e_fail', message: 'E2E の失敗', data: { status: 500 } }) });
-    });
+    await failRequests(page, fieldsUrl, { method: 'GET', status: 500, code: 'e2e_fail', message: 'E2E の失敗', when: () => fail });
     const saveTitle = async (title) => {
       await page.locator('.wpem-tab', { hasText: '一般' }).click();
       await page.locator('#wpem-title').fill(title);
@@ -771,29 +745,25 @@ test.describe('カスタムフィールド', () => {
     const parentOf = async (mediaId) => (await rest(page, { path: `/wp/v2/media/${mediaId}?_fields=post` })).post || 0;
     // 作ったものは、作るたびに控える（途中で失敗しても、できているものだけを片付ける）
     const mediaIds = [];
-    let ctx;
     let postId = 0;
     try {
       const mine = await upload('e2e-parent-mine.png');
       mediaIds.push(mine.id);
       const others = await upload('e2e-parent-others.png');
       mediaIds.push(others.id);
-      ctx = await browser.newContext({ storageState: 'test-results/.auth/author.json' });
       // 投稿者は、管理者のファイルを編集できない。自分の投稿の項目に選ぶことはできるが、添付先は変わらない
-      const p = await ctx.newPage();
-      await p.goto(MANAGER);
-      await p.waitForFunction(() => window.wp && window.wp.apiFetch);
-      postId = (await rest(p, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('FieldAuthor'), status: 'draft' } })).id;
-      const r = await postFields(p, postId, { acf: { field_wpemdev_post_image: others.id } });
-      expect(r.has_errors).toBe(false);
-      expect(acfField(r, 'field_wpemdev_post_image').value).toBe(others.id);
-      expect(await parentOf(others.id)).toBe(0);
+      await asRole(browser, 'author', async (p) => {
+        postId = (await rest(p, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('FieldAuthor'), status: 'draft' } })).id;
+        const r = await postFields(p, postId, { acf: { field_wpemdev_post_image: others.id } });
+        expect(r.has_errors).toBe(false);
+        expect(acfField(r, 'field_wpemdev_post_image').value).toBe(others.id);
+        expect(await parentOf(others.id)).toBe(0);
+      });
       // 編集できるファイルは、ACF の標準の動作どおり、その投稿に添付される
       const r2 = await postFields(page, id, { acf: { field_wpemdev_image: mine.id } });
       expect(r2.has_errors).toBe(false);
       expect(await parentOf(mine.id)).toBe(id);
     } finally {
-      if (ctx) await ctx.close().catch(() => {});
       if (postId) await rest(page, { path: `/wp/v2/posts/${postId}?force=true`, method: 'DELETE' }).catch(() => {});
       for (const mediaId of mediaIds) {
         // eslint-disable-next-line no-await-in-loop
@@ -813,7 +783,6 @@ test.describe('カスタムフィールド', () => {
     test.skip(!hasAcf, 'ACF が有効でない（この状態はほかのテストで確かめている）');
     test.setTimeout(180_000);
     const id = created[0];
-    const wp = (...args) => execFileSync('./bin/wp', args, { stdio: 'ignore' });
     wp('plugin', 'deactivate', 'advanced-custom-fields');
     try {
       const data = await getFields(page, id);

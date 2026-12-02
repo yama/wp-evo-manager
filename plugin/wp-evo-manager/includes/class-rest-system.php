@@ -76,6 +76,8 @@ class Rest_System {
 			'tag_base'               => array( 'section' => 'permalink', 'type' => 'string' ),
 			// 当プラグイン。
 			Mode::OPTION             => array( 'section' => 'manager', 'type' => 'string' ),
+			// 操作の記録（class-activity-log.php）。
+			Activity_Log::OPTION     => array( 'section' => 'manager', 'type' => 'bool' ),
 		);
 	}
 
@@ -193,9 +195,18 @@ class Rest_System {
 		$theme    = wp_get_theme();
 		$comments = wp_count_comments();
 
+		$unpublishing = array();
+		foreach ( Unpublish::upcoming( $types ) as $p ) {
+			if ( current_user_can( 'edit_post', $p->ID ) ) {
+				$unpublishing[] = Rest_Tree::node( $p );
+			}
+		}
+
 		return rest_ensure_response( array(
 			'recent'    => $q( array( 'orderby' => 'modified', 'order' => 'DESC', 'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private' ) ) ),
 			'scheduled' => $q( array( 'orderby' => 'date', 'order' => 'ASC', 'post_status' => 'future' ) ),
+			// 公開終了を待っているコンテンツ（日時の早い順。各項目の unpublish がその日時）
+			'unpublishing' => $unpublishing,
 			'drafts'    => $q( array( 'orderby' => 'modified', 'order' => 'DESC', 'post_status' => array( 'draft', 'pending' ), 'author' => get_current_user_id() ) ),
 			'counts'    => $counts,
 			'comments'  => array( 'moderated' => (int) $comments->moderated, 'approved' => (int) $comments->approved ),
@@ -219,6 +230,10 @@ class Rest_System {
 			$v = get_option( $key );
 			if ( Mode::OPTION === $key ) {
 				$v = Mode::get_default_mode();
+			}
+			if ( Activity_Log::OPTION === $key ) {
+				// 未保存なら既定（記録する）
+				$v = Activity_Log::is_enabled();
 			}
 			$values[ $key ] = self::cast( $v, $f['type'] );
 		}
@@ -323,6 +338,11 @@ class Rest_System {
 
 			if ( Mode::OPTION === $key ) {
 				update_option( Mode::OPTION, 'classic' === $value ? 'classic' : 'evo' );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Activity_Log::OPTION === $key ) {
+				update_option( Activity_Log::OPTION, $value ? 1 : 0 );
 				$updated[] = $key;
 				continue;
 			}
