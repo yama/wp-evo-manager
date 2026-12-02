@@ -2037,6 +2037,59 @@ tr:focus-within .wpem-row-actions {
   margin-top: 0;
 }
 
+/* ===== キーボード操作の一覧（components/KeyboardHelp.jsx） ===== */
+.wpem-keys__section + .wpem-keys__section {
+  margin-top: 16px;
+}
+.wpem-keys h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--wpem-heading);
+}
+.wpem-keys__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.wpem-keys__table :is(th, td) {
+  padding: 4px 8px 4px 0;
+  border-top: 1px solid var(--wpem-border);
+  font-weight: normal;
+  text-align: left;
+  vertical-align: top;
+}
+.wpem-keys__table th {
+  width: 40%;
+  white-space: nowrap;
+}
+.wpem-keys__or {
+  margin: 0 6px;
+  color: var(--wpem-muted);
+}
+.wpem-keys kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 5px;
+  border: 1px solid var(--wpem-border);
+  border-bottom-width: 2px;
+  border-radius: var(--wpem-radius);
+  background: var(--wpem-surface);
+  color: var(--wpem-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+.wpem-keys__note {
+  margin: 14px 0 0;
+  color: var(--wpem-muted);
+  font-size: 12px;
+}
+@media (max-width: 782px) {
+  .wpem-keys__table th {
+    width: auto;
+    white-space: normal;
+  }
+}
+
 /* ===== 編集画面 ===== */
 .wpem-edit-meta {
   display: flex;
@@ -2877,6 +2930,14 @@ button.wpem-fg-field__title {
 }
 /* 一覧の中の項目（メニュー・ツリー・タブなど）は内側に出して、隣と重ならないようにする */
 #wpem-root :is(.wpem-menu__drop a, .wpem-ctx__item, .wpem-picker__item, .wpem-node__label, .wpem-node__toggle, .wpem-tab, .wpem-media-item, .wpem-collapsible__head):focus-visible {
+  outline-offset: -2px;
+}
+/* ツリーの項目（li[role="treeitem"]）は子の一覧も含むので、枠は項目全体ではなく行（.wpem-node）に出す */
+#wpem-root .wpem-tree [role="treeitem"]:focus-visible {
+  outline: none;
+}
+#wpem-root .wpem-tree [role="treeitem"]:focus-visible > .wpem-node {
+  outline: 2px solid var(--wpem-focus);
   outline-offset: -2px;
 }
 /* 濃い色の帯（上部メニュー・通知）の上では白い枠にする */
