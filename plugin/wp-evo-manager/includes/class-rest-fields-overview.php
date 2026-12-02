@@ -100,19 +100,21 @@ class Rest_Fields_Overview {
 			// DB に保存されたグループだけが ACF の画面で編集できる。コード・JSON だけのグループは ID を持たない
 			$source   = $id ? 'db' : ( 'json' === $local ? 'json' : 'code' );
 			$location = isset( $group['location'] ) && is_array( $group['location'] ) ? $group['location'] : array();
-			$matches  = $active ? self::matches( $location, $counts ) : array( 'usage' => 0, 'preview' => array() );
+			$matches  = $active ? self::matches( $location, $counts ) : array( 'usage' => 0, 'preview' => array(), 'limited' => false );
 			$groups[] = array(
-				'key'         => (string) $group['key'],
-				'id'          => $id,
-				'title'       => (string) $group['title'],
-				'description' => isset( $group['description'] ) ? (string) $group['description'] : '',
-				'active'      => (bool) $active,
-				'source'      => $source,
-				'location'    => self::describe_location( $location ),
-				'fields'      => self::describe_fields( (array) acf_get_fields( $group ), $can_manage ),
-				'usage'       => $matches['usage'],
-				'preview'     => $matches['preview'],
-				'edit_url'    => $id && $can_manage ? admin_url( 'post.php?post=' . $id . '&action=edit' ) : '',
+				'key'           => (string) $group['key'],
+				'id'            => $id,
+				'title'         => (string) $group['title'],
+				'description'   => isset( $group['description'] ) ? (string) $group['description'] : '',
+				'active'        => (bool) $active,
+				'source'        => $source,
+				'location'      => self::describe_location( $location ),
+				'fields'        => self::describe_fields( (array) acf_get_fields( $group ), $can_manage ),
+				'usage'         => $matches['usage'],
+				// 件数を数えない理由: いまのユーザーが編集できないコンテンツ（他人の投稿など）がある投稿タイプに当てはまる
+				'usage_limited' => $matches['limited'],
+				'preview'       => $matches['preview'],
+				'edit_url'      => $id && $can_manage ? admin_url( 'post.php?post=' . $id . '&action=edit' ) : '',
 			);
 		}
 		return array(
@@ -331,7 +333,7 @@ class Rest_Fields_Overview {
 		foreach ( $location as $and ) {
 			$query = self::query_for( (array) $and, $counts );
 			if ( null === $query ) {
-				return array( 'usage' => null, 'preview' => null );
+				return array( 'usage' => null, 'preview' => null, 'limited' => false );
 			}
 			$simple    = $simple && ! $query['extra'];
 			$queries[] = $query;
@@ -341,8 +343,19 @@ class Rest_Fields_Overview {
 			return $query['types'] && $query['statuses'];
 		} ) );
 
+		// 件数の集計と検索の総数は、ユーザーの権限によらない数なので、当てはまりうる投稿タイプのどれかで
+		// いまのユーザーが編集できないもの（他人の投稿・非公開・公開済み）があれば、数えずに null にする
+		$limited = false;
+		foreach ( $queries as $query ) {
+			foreach ( $query['types'] as $type ) {
+				$limited = $limited || ! self::edits_all( $type );
+			}
+		}
+
 		$usage = 0;
-		if ( $simple ) {
+		if ( $limited ) {
+			$usage = null;
+		} elseif ( $simple ) {
 			$pairs = array();
 			foreach ( $queries as $query ) {
 				foreach ( $query['types'] as $type ) {
@@ -367,11 +380,11 @@ class Rest_Fields_Overview {
 				'orderby'                => 'modified',
 				'order'                  => 'DESC',
 				'ignore_sticky_posts'    => true,
-				'no_found_rows'          => $simple || count( $queries ) > 1,
+				'no_found_rows'          => $limited || $simple || count( $queries ) > 1,
 				'update_post_meta_cache' => false,
 				'update_post_term_cache' => false,
 			) );
-			if ( ! $simple && 1 === count( $queries ) ) {
+			if ( ! $limited && ! $simple && 1 === count( $queries ) ) {
 				$usage = (int) $found->found_posts;
 			}
 			foreach ( $found->posts as $post ) {
@@ -389,7 +402,25 @@ class Rest_Fields_Overview {
 		usort( $preview, function ( $a, $b ) {
 			return strcmp( $b['modified'], $a['modified'] );
 		} );
-		return array( 'usage' => $usage, 'preview' => array_slice( $preview, 0, self::PREVIEW_LIMIT ) );
+		return array( 'usage' => $usage, 'preview' => array_slice( $preview, 0, self::PREVIEW_LIMIT ), 'limited' => $limited );
+	}
+
+	/**
+	 * いまのユーザーが、その投稿タイプのコンテンツをすべて編集できるか（他人の投稿・非公開・公開済みのものも）。
+	 *
+	 * @param string $type 投稿タイプ。
+	 */
+	private static function edits_all( $type ) {
+		$obj = get_post_type_object( $type );
+		if ( ! $obj ) {
+			return false;
+		}
+		foreach ( array( 'edit_others_posts', 'edit_private_posts', 'edit_published_posts' ) as $cap ) {
+			if ( isset( $obj->cap->$cap ) && ! current_user_can( $obj->cap->$cap ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

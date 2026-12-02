@@ -1,10 +1,10 @@
 /**
- * 一覧画面で共通に使うフック。
+ * 一覧・編集の画面で共通に使うフック。
  */
 import { errorMessage } from './api';
 import { href, useApp } from './app-context';
 
-const { useEffect, useState } = window.wp.element;
+const { useEffect, useRef, useState } = window.wp.element;
 const { __ } = window.wp.i18n;
 
 /**
@@ -106,6 +106,59 @@ export function useDirtyForm(initial) {
       const ok = await app.confirm({ title: __('You have unsaved changes', 'wp-evo-manager'), message, okLabel: __('Discard', 'wp-evo-manager'), danger: true });
       if (ok) markSaved();
       return ok;
+    },
+  };
+}
+
+/**
+ * 状態と、その「いまの値」を持つ ref の組。描画を待たずに最新の値を読みたいとき
+ * （await のあとの処理・続けて呼ばれるイベントハンドラーなど）に、ref.current を読む。
+ * @returns {[any, Function, { current: any }]} [value, set, ref]。set(next) は ref をすぐに書き換え、再描画を頼む
+ */
+export function useRefState(initial) {
+  const [value, setValue] = useState(initial);
+  const ref = useRef(value);
+  const set = (next) => {
+    ref.current = next;
+    setValue(next);
+  };
+  return [value, set, ref];
+}
+
+/**
+ * 行き違う要求（読み込み・読み直し・保存）の応答を、古いものから捨てるための通し番号。
+ *   - begin() … 要求を始める。応答が届いたときに渡す札（t）を返す
+ *   - isMounted() … この画面がまだある
+ *   - isGone(t) … この画面がもうない、または対象（scope。投稿の ID など）がほかのものに変わった
+ *   - isStale(t) … isGone(t)、または t より後に始めた要求の応答を、すでに反映している
+ *   - accept(t) … 応答を反映してよければ true を返し、反映済みとして記録する（isStale(t) なら false）
+ */
+export function useRequestTracker(scope) {
+  const seq = useRef(0);
+  const applied = useRef(0);
+  const mounted = useRef(true);
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const isGone = (t) => !mounted.current || t.scope !== scopeRef.current;
+  const isStale = (t) => isGone(t) || t.seq <= applied.current;
+  return {
+    begin: () => {
+      seq.current += 1;
+      return { seq: seq.current, scope };
+    },
+    isMounted: () => mounted.current,
+    isGone,
+    isStale,
+    accept: (t) => {
+      if (isStale(t)) return false;
+      applied.current = t.seq;
+      return true;
     },
   };
 }

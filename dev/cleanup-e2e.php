@@ -4,7 +4,7 @@
  *   ./bin/wp eval-file /dev-scripts/cleanup-e2e.php
  *
  * テストが作るデータの名前だけを対象にする（タイトル全体が一致するものだけ。通常のページを消さないように）。
- *   投稿・固定ページ・パターン: 「接頭辞-英数字8文字」（tests/e2e/helpers.mjs の unique()。Date.now() の 36 進表記）、
+ *   投稿・固定ページ・パターン: 「接頭辞-英数字 8 文字以上」（tests/e2e/helpers.mjs の unique()。Date.now() の 36 進表記 + 通し番号）、
  *     その後ろに「 改」などの追記や「（コピー）」が付いたもの、固定の名前（Ctx-elementor・Post-e2e-xss）
  *   添付ファイル: e2e-○○（screens.spec.mjs・roles.spec.mjs がアップロードするファイル名）
  *   自作のショートコード: e2e_○○（elements.spec.mjs）
@@ -12,7 +12,7 @@
  *     または題名が「E2E-FG-」で始まるもの（field-groups.spec.mjs が Evo 管理画面で作るグループ。キーは uniqid() なので題名で見分ける。
  *     ゴミ箱・無効のものも含む）
  */
-$wpem_title = '/^(?:(?:DnD(?:-[AB])?|Rich|HTML|Parent|Child|Cycle|Ctx|After|Post|Field)-[a-z0-9]{8}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
+$wpem_title = '/^(?:(?:DnD(?:-[AB])?|Bulk-[A-Z]|Rich|HTML|Parent|Child|Cycle(?:-[A-Z])?|Ctx|After|Post|Field(?:Author|-[a-z]+[0-9]*)?)-[a-z0-9]{8,}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
 $wpem_count = 0;
 
 $wpem_types = array( 'page', 'post', 'wp_block' );
