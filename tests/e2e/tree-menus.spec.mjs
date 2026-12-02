@@ -88,6 +88,43 @@ test.describe('ツリーからのメニュー・一覧', () => {
     await front.close();
   });
 
+  test('include_parent の親も、「メニューに表示」を外すと出ない', async ({ page }) => {
+    const t = await makeTree(page, (id) => `[wpem_menu parent="${id}" depth="1" include_parent="1" class="e2e-menu"]`);
+    await setMenu(page, t.root.id, { _wpem_hide_in_menu: true });
+    const front = await view(t.host.link);
+    expect(await texts(front.locator('ul.e2e-menu > li > a'))).toEqual([`${t.base} 子A`, `${t.base} 子B`, `${t.base} 子C`]);
+    await front.close();
+  });
+
+  test('一覧: 読めないパスワード保護のものは、件数・ページ送りの枠を使わない', async ({ page, browser }) => {
+    const base = unique('Menu');
+    const root = await make(page, `${base} 親`);
+    await make(page, `${base} 記事1`, { parent: root.id });
+    await make(page, `${base} 記事2`, { parent: root.id });
+    // タイトルの降順で先頭になる項目を、パスワード保護にする（作成者は管理者なので、寄稿者は編集できない）
+    const locked = await make(page, `${base} 記事3`, { parent: root.id });
+    await rest(page, { path: `/wp/v2/pages/${locked.id}`, method: 'POST', data: { password: 'secret' } });
+    const host = await make(page, `${base} 表示`, {
+      content: `[wpem_list parent="${root.id}" limit="1" orderby="title" order="DESC" paginate="1" class="e2e-list"]`,
+    });
+    // 寄稿者は edit_posts を持つので、1 件ずつ権限を確かめる側（キャッシュを使わない）
+    const ctx = await browser.newContext({ storageState: 'test-results/.auth/contributor.json' });
+    try {
+      const front = await ctx.newPage();
+      await front.goto(host.link);
+      expect(await texts(front.locator('ul.e2e-list a'))).toEqual([`${base} 記事2`]);
+      await expect(front.locator('.wpem-pagination__status')).toHaveText('1 / 2 ページ');
+    } finally {
+      await ctx.close();
+    }
+    // 管理者には、パスワード保護のものも出る
+    const own = await page.context().newPage();
+    await own.goto(host.link);
+    expect(await texts(own.locator('ul.e2e-list a'))).toEqual([`${base} 記事3`]);
+    await expect(own.locator('.wpem-pagination__status')).toHaveText('1 / 3 ページ');
+    await own.close();
+  });
+
   test('表示中のページと祖先にクラスが付く', async ({ page }) => {
     const t = await makeTree(page, (id) => `[wpem_menu parent="${id}" depth="3" class="e2e-menu"]`);
     // 孫A1 のページ自身にメニューを置く

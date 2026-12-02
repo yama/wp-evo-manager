@@ -518,7 +518,8 @@ class Tree_Menus {
 		$rows = array();
 		if ( $include_parent ) {
 			$post = get_post( $parent );
-			if ( $post && self::visible( $post, $privileged ) && ! in_array( (int) $post->ID, $exclude, true ) ) {
+			// メニューに表示しない設定（is_hidden）は、親そのものにも当てる
+			if ( $post && self::visible( $post, $privileged ) && ! in_array( (int) $post->ID, $exclude, true ) && ! self::is_hidden( $post->ID ) ) {
 				$rows[] = array_merge( self::row( $post, $need, $image_size, true ), array( 'self' => true ) );
 			}
 		}
@@ -706,6 +707,7 @@ class Tree_Menus {
 		if ( ! $privileged ) {
 			$args['has_password'] = false;
 		}
+		$filters = array();
 		if ( $has_parent ) {
 			// 子孫までたどる場合は、親にする ID を階層ごとに集める（件数に上限）
 			$parents = array( $query['parent'] );
@@ -724,6 +726,7 @@ class Tree_Menus {
 				$parents = array_merge( $parents, array_map( 'intval', $level ) );
 			}
 			$args['post_parent__in'] = $parents;
+			$filters['post_parent__in'] = $parents;
 		}
 		if ( '' !== $query['taxonomy'] ) {
 			$numeric = ! array_filter( $query['terms'], function ( $t ) {
@@ -735,6 +738,14 @@ class Tree_Menus {
 				'field'    => $numeric ? 'term_id' : 'slug',
 				'terms'    => $numeric ? array_map( 'intval', $query['terms'] ) : $query['terms'],
 			) );
+			$filters['tax_query'] = $args['tax_query']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+		}
+		if ( $privileged ) {
+			// 読めない非公開・パスワード保護のものが件数やページ送りの枠を使わないよう、先にクエリから外す
+			$hidden = self::unreadable_ids( $query['type'], $filters, $privileged );
+			if ( $hidden ) {
+				$args['post__not_in'] = $hidden;
+			}
 		}
 		$q = new \WP_Query( $args );
 		if ( $need['thumbnail'] ) {
@@ -747,6 +758,39 @@ class Tree_Menus {
 			}
 		}
 		return array( 'rows' => $rows, 'total' => $query['paginate'] ? (int) $q->found_posts : count( $rows ) );
+	}
+
+	/**
+	 * 非公開・パスワード保護のもののうち、いまの閲覧者が読めないものの ID（一覧の件数・ページ送りから外すため）。
+	 * 対象になるのは非公開・パスワード保護のものだけなので、通常は少ない。
+	 *
+	 * @param string $type       投稿タイプ。
+	 * @param array  $filters    一覧と同じ絞り込み（post_parent__in・tax_query）。
+	 * @param bool   $privileged 非公開のものを読めるかもしれない人か。
+	 * @return int[]
+	 */
+	private static function unreadable_ids( $type, $filters, $privileged ) {
+		$base = array_merge( $filters, array(
+			'post_type'              => $type,
+			'posts_per_page'         => -1,
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'ignore_sticky_posts'    => true,
+			'update_post_term_cache' => false,
+			'suppress_filters'       => false,
+		) );
+		$ids = array_merge(
+			get_posts( array_merge( $base, array( 'post_status' => 'publish', 'has_password' => true ) ) ),
+			get_posts( array_merge( $base, array( 'post_status' => 'private' ) ) )
+		);
+		$out = array();
+		foreach ( $ids as $id ) {
+			$post = get_post( $id );
+			if ( $post && ! self::visible( $post, $privileged ) ) {
+				$out[] = (int) $id;
+			}
+		}
+		return $out;
 	}
 
 	/**
