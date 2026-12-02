@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T08:04:01+00:00\n"
+"POT-Creation-Date: 2026-12-02T19:43:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -99,7 +99,7 @@ msgstr ""
 
 #: includes/class-admin-page.php:40
 #: includes/class-admin-page.php:41
-#: includes/class-mode.php:332
+#: includes/class-mode.php:349
 #: assets/src/screens/Settings.jsx:123
 msgid "Evo Manager"
 msgstr ""
@@ -137,7 +137,7 @@ msgid "This may be caused by a conflict with another plugin's JavaScript or by a
 msgstr ""
 
 #: includes/class-admin-page.php:162
-#: includes/class-mode.php:338
+#: includes/class-mode.php:355
 #: assets/src/components/ErrorBoundary.jsx:48
 #: assets/src/components/TopMenu.jsx:487
 #: assets/src/screens/Settings.jsx:449
@@ -150,6 +150,7 @@ msgid "Open in the standard admin just this once"
 msgstr ""
 
 #: includes/class-admin-page.php:164
+#: assets/src/components/EditLock.jsx:133
 #: assets/src/components/ErrorBoundary.jsx:42
 #: assets/src/components/Tree.jsx:657
 #: assets/src/screens/Classic.jsx:193
@@ -184,6 +185,10 @@ msgstr ""
 #: includes/class-custom-shortcodes.php:712
 #, php-format
 msgid "[%s] is already in use. Please choose a different name."
+msgstr ""
+
+#: includes/class-edit-lock.php:182
+msgid "Could not lock the content for editing."
 msgstr ""
 
 #. translators: %d: maximum number of lines
@@ -221,12 +226,12 @@ msgstr ""
 msgid "Visitors see the maintenance page (HTTP 503)."
 msgstr ""
 
-#: includes/class-mode.php:344
+#: includes/class-mode.php:361
 msgid "Switch to Evo Manager"
 msgstr ""
 
 #. translators: %s: name of the PHP constant (WPEM_DISABLE)
-#: includes/class-mode.php:402
+#: includes/class-mode.php:419
 #, php-format
 msgid "WP Evo Manager is disabled by the %s constant. The standard admin is in use."
 msgstr ""
@@ -289,287 +294,288 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: includes/class-rest-field-groups.php:129
+#: includes/class-rest-field-groups.php:124
 msgid "Advanced Custom Fields (ACF) is not active."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:562
+#: includes/class-rest-field-groups.php:545
 msgid "Field group not found."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:577
+#: includes/class-rest-field-groups.php:560
 msgid "This field group is defined in code or a JSON file, so it cannot be changed here."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:622
+#: includes/class-rest-field-groups.php:605
 msgid "A choice needs a value before “ : ”."
 msgstr ""
 
 #. translators: %s: value of a choice
-#: includes/class-rest-field-groups.php:626
+#: includes/class-rest-field-groups.php:609
 #, php-format
 msgid "The choice value “%s” is used more than once."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:631
-#: includes/class-rest-field-groups.php:982
+#: includes/class-rest-field-groups.php:614
+#: includes/class-rest-field-groups.php:965
 msgid "Enter at least one choice."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:659
-#: includes/class-rest-field-groups.php:666
-#: includes/class-rest-field-groups.php:773
-#: includes/class-rest-field-groups.php:785
-#: includes/class-rest-field-groups.php:936
-#: includes/class-rest-field-groups.php:956
+#: includes/class-rest-field-groups.php:642
+#: includes/class-rest-field-groups.php:649
+#: includes/class-rest-field-groups.php:756
+#: includes/class-rest-field-groups.php:768
+#: includes/class-rest-field-groups.php:919
+#: includes/class-rest-field-groups.php:939
 msgid "This value is not valid."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:677
-#: includes/class-rest-field-groups.php:792
+#: includes/class-rest-field-groups.php:660
+#: includes/class-rest-field-groups.php:775
 msgid "Enter a whole number of 0 or more."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:686
-#: includes/class-rest-fields.php:476
+#: includes/class-rest-field-groups.php:669
+#: includes/class-rest-fields.php:471
 msgid "Enter a number."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:691
+#: includes/class-rest-field-groups.php:674
 msgid "Enter a format."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:714
+#: includes/class-rest-field-groups.php:697
 msgid "The maximum must not be less than the minimum."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:717
+#: includes/class-rest-field-groups.php:700
 msgid "Enter a number greater than 0."
 msgstr ""
 
 #. translators: %s: value
-#: includes/class-rest-field-groups.php:737
+#: includes/class-rest-field-groups.php:720
 #, php-format
 msgid "The default “%s” is not one of the choices."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:745
+#: includes/class-rest-field-groups.php:728
 msgid "Only one default can be set."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:763
+#: includes/class-rest-field-groups.php:746
 msgid "Enter a title."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:765
+#: includes/class-rest-field-groups.php:748
 msgid "The title is too long."
 msgstr ""
 
 #. translators: %s: name of a condition (location rule parameter)
-#: includes/class-rest-field-groups.php:817
+#: includes/class-rest-field-groups.php:800
 #, php-format
 msgid "The condition “%s” cannot be set here."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:821
+#: includes/class-rest-field-groups.php:804
 msgid "A condition uses a comparison that cannot be set here."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:826
+#: includes/class-rest-field-groups.php:809
 msgid "Choose a value for every condition."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:839
+#: includes/class-rest-field-groups.php:822
 msgid "Add at least one condition, so that the group is shown somewhere."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:841
+#: includes/class-rest-field-groups.php:824
 msgid "There are too many conditions."
 msgstr ""
 
 #. translators: %s: field label
-#: includes/class-rest-field-groups.php:868
+#: includes/class-rest-field-groups.php:851
 #, php-format
 msgid "The field “%s” is of a type that cannot be edited here, so it cannot be deleted here. Delete it on ACF’s screen."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:874
+#: includes/class-rest-field-groups.php:857
 msgid "There are too many fields."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:898
+#: includes/class-rest-field-groups.php:881
 msgid "A field no longer exists. It may have been deleted on another screen. Reload and try again."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:920
+#: includes/class-rest-field-groups.php:903
 msgid "This field type cannot be used here."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:938
+#: includes/class-rest-field-groups.php:921
 msgid "Enter a label."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:944
+#: includes/class-rest-field-groups.php:927
 msgid "Enter a name."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:946
+#: includes/class-rest-field-groups.php:929
 #: assets/src/screens/FieldGroupEdit.jsx:282
 msgid "Use only lowercase letters, digits, and underscores."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:948
+#: includes/class-rest-field-groups.php:931
 msgid "The name is too long."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:950
+#: includes/class-rest-field-groups.php:933
 msgid "The name cannot start with “field_”."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:990
-#: includes/class-rest-field-groups.php:1017
+#: includes/class-rest-field-groups.php:973
+#: includes/class-rest-field-groups.php:1000
 msgid "This name is already used by another field in this group."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:1106
+#: includes/class-rest-field-groups.php:1089
 msgid "This field group was changed on another screen after you opened it. Reload it and make your changes again."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:1126
+#: includes/class-rest-field-groups.php:1109
 msgid "Some values are not valid. Check the marked fields."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:1137
+#: includes/class-rest-field-groups.php:1120
 msgid "Renaming a field that already has saved values needs confirmation."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:1150
-#: includes/class-rest-field-groups.php:1184
+#: includes/class-rest-field-groups.php:1133
+#: includes/class-rest-field-groups.php:1167
 msgid "Could not save the field group."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:1206
+#: includes/class-rest-field-groups.php:1189
 msgid "Could not move the field group to the trash."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:1225
+#: includes/class-rest-field-groups.php:1208
 msgid "Could not restore the field group."
 msgstr ""
 
-#: includes/class-rest-field-groups.php:1244
+#: includes/class-rest-field-groups.php:1227
 msgid "Could not duplicate the field group."
 msgstr ""
 
-#: includes/class-rest-fields.php:74
-#: includes/class-rest-revisions.php:69
-#: includes/class-rest-tree.php:392
-#: includes/class-rest-tree.php:416
-msgid "Content not found."
-msgstr ""
-
-#: includes/class-rest-fields.php:470
+#: includes/class-rest-fields.php:465
 msgid "This field cannot be edited on this screen."
 msgstr ""
 
-#: includes/class-rest-fields.php:472
+#: includes/class-rest-fields.php:467
 msgid "The value has an invalid format."
 msgstr ""
 
-#: includes/class-rest-fields.php:474
+#: includes/class-rest-fields.php:469
 msgid "The value is not one of the available choices."
 msgstr ""
 
-#: includes/class-rest-fields.php:478
+#: includes/class-rest-fields.php:473
 msgid "Could not save this field."
 msgstr ""
 
-#: includes/class-rest-fields.php:480
+#: includes/class-rest-fields.php:475
 msgid "This custom field was not found. It may have been deleted."
 msgstr ""
 
-#: includes/class-rest-fields.php:482
+#: includes/class-rest-fields.php:477
 msgid "This name cannot be used for a custom field."
 msgstr ""
 
-#: includes/class-rest-fields.php:484
+#: includes/class-rest-fields.php:479
 msgid "Enter a name for the custom field."
 msgstr ""
 
 #. translators: %s: minimum value
-#: includes/class-rest-fields.php:571
+#: includes/class-rest-fields.php:566
 #, php-format
 msgid "The value must be %s or more."
 msgstr ""
 
 #. translators: %s: maximum value
-#: includes/class-rest-fields.php:575
+#: includes/class-rest-fields.php:570
 #, php-format
 msgid "The value must be %s or less."
 msgstr ""
 
-#: includes/class-rest-fields.php:584
+#: includes/class-rest-fields.php:579
 msgid "Enter a valid email address."
 msgstr ""
 
-#: includes/class-rest-fields.php:593
+#: includes/class-rest-fields.php:588
 msgid "Enter a valid URL."
 msgstr ""
 
-#: includes/class-rest-fields.php:623
+#: includes/class-rest-fields.php:618
 msgid "Enter a valid date."
 msgstr ""
 
-#: includes/class-rest-fields.php:631
+#: includes/class-rest-fields.php:626
 msgid "Enter a valid date and time."
 msgstr ""
 
-#: includes/class-rest-fields.php:639
+#: includes/class-rest-fields.php:634
 msgid "Enter a valid time."
 msgstr ""
 
-#: includes/class-rest-fields.php:649
+#: includes/class-rest-fields.php:644
 msgid "Enter a color code such as #1d6fa5."
 msgstr ""
 
-#: includes/class-rest-fields.php:661
+#: includes/class-rest-fields.php:656
 msgid "The selected file was not found in the media library."
 msgstr ""
 
-#: includes/class-rest-fields.php:664
+#: includes/class-rest-fields.php:659
 msgid "Select an image."
 msgstr ""
 
-#: includes/class-rest-fields.php:683
+#: includes/class-rest-fields.php:678
 msgid "This field is required."
 msgstr ""
 
 #. translators: %d: maximum number of characters
-#: includes/class-rest-fields.php:687
+#: includes/class-rest-fields.php:682
 #, php-format
 msgid "Enter %d characters or fewer."
 msgstr ""
 
-#: includes/class-rest-fields.php:757
+#: includes/class-rest-fields.php:752
 msgid "Enter a whole number."
 msgstr ""
 
-#: includes/class-rest-fields.php:900
+#: includes/class-rest-fields.php:895
 msgid "Could not delete the custom field."
 msgstr ""
 
-#: includes/class-rest-fields.php:947
+#: includes/class-rest-fields.php:942
 msgid "Could not update the custom field."
 msgstr ""
 
-#: includes/class-rest-fields.php:976
+#: includes/class-rest-fields.php:971
 msgid "Could not add the custom field."
 msgstr ""
 
-#: includes/class-rest-fields.php:993
+#: includes/class-rest-fields.php:988
 msgid "This post type does not support custom fields."
 msgstr ""
 
-#: includes/class-rest-revisions.php:141
+#. translators: %s: user display name
+#: includes/class-rest-revisions.php:133
+#: includes/class-rest-tree.php:423
+#: assets/src/lib/content-actions.js:72
+#, php-format,js-format
+msgid "%s is currently editing it."
+msgstr ""
+
+#: includes/class-rest-revisions.php:147
 msgid "Could not restore the revision."
 msgstr ""
 
@@ -609,58 +615,62 @@ msgstr ""
 msgid "Theme not found."
 msgstr ""
 
-#: includes/class-rest-tree.php:420
-#: includes/class-rest-tree.php:423
-#: includes/class-rest-tree.php:440
+#: includes/class-rest-tree.php:427
+#: includes/class-rest-tree.php:430
+#: includes/class-rest-tree.php:447
 #: assets/src/components/Tree.jsx:479
 msgid "Invalid destination."
 msgstr ""
 
-#: includes/class-rest-tree.php:426
+#: includes/class-rest-tree.php:433
 msgid "An item cannot be moved to its own position."
 msgstr ""
 
-#: includes/class-rest-tree.php:431
+#: includes/class-rest-tree.php:438
 msgid "This cannot be undone because the original location was changed by a later operation."
 msgstr ""
 
-#: includes/class-rest-tree.php:435
+#: includes/class-rest-tree.php:442
 msgid "This post type is not hierarchical."
 msgstr ""
 
-#: includes/class-rest-tree.php:443
+#: includes/class-rest-tree.php:450
 #: assets/src/components/Tree.jsx:484
 msgid "An item cannot be moved under itself or its descendants."
 msgstr ""
 
 #. translators: %s: post title
-#: includes/class-rest-tree.php:469
+#: includes/class-rest-tree.php:476
 #, php-format
 msgid "Cannot reorder because you do not have permission to edit “%s”."
 msgstr ""
 
-#: includes/class-rest-tree.php:488
+#: includes/class-rest-tree.php:495
 msgid "Could not save the order (the database transaction could not be started)."
 msgstr ""
 
-#: includes/class-rest-tree.php:497
-#: includes/class-rest-tree.php:506
+#: includes/class-rest-tree.php:504
+#: includes/class-rest-tree.php:513
 msgid "Could not save the order. The changes were rolled back."
 msgstr ""
 
 #. translators: %s: name of the original item (post title, field label…)
-#: includes/class-rest-tree.php:577
-#: assets/src/screens/FieldGroupEdit.jsx:560
+#: includes/class-rest-tree.php:584
+#: assets/src/screens/FieldGroupEdit.jsx:550
 #, php-format,js-format
 msgid "%s (copy)"
 msgstr ""
 
-#: includes/class-rest-tree.php:693
+#: includes/class-rest-tree.php:700
 msgid "This item is not in the trash."
 msgstr ""
 
-#: includes/class-rest-tree.php:703
+#: includes/class-rest-tree.php:710
 msgid "Failed to restore."
+msgstr ""
+
+#: includes/class-rest-util.php:28
+msgid "Content not found."
 msgstr ""
 
 #: includes/class-tree-menus.php:123
@@ -670,12 +680,12 @@ msgstr ""
 #: includes/class-tree-menus.php:306
 #: assets/src/components/ElementPicker.jsx:39
 #: assets/src/components/ElementPicker.jsx:166
-#: assets/src/components/RevisionsPanel.jsx:84
+#: assets/src/components/RevisionsPanel.jsx:89
 #: assets/src/components/Tree.jsx:73
 #: assets/src/components/Tree.jsx:613
 #: assets/src/components/Tree.jsx:1061
 #: assets/src/components/Tree.jsx:1261
-#: assets/src/lib/content-actions.js:16
+#: assets/src/lib/content-actions.js:22
 #: assets/src/screens/Dashboard.jsx:28
 #: assets/src/screens/Dashboard.jsx:59
 #: assets/src/screens/Elements.jsx:161
@@ -686,12 +696,12 @@ msgstr ""
 #: assets/src/screens/Log.jsx:176
 #: assets/src/screens/Log.jsx:179
 #: assets/src/screens/Log.jsx:230
-#: assets/src/screens/ResourceEdit.jsx:274
-#: assets/src/screens/ResourceEdit.jsx:540
-#: assets/src/screens/ResourceEdit.jsx:621
-#: assets/src/screens/ResourceEdit.jsx:752
+#: assets/src/screens/ResourceEdit.jsx:271
+#: assets/src/screens/ResourceEdit.jsx:595
+#: assets/src/screens/ResourceEdit.jsx:683
+#: assets/src/screens/ResourceEdit.jsx:820
 #: assets/src/screens/ResourceList.jsx:90
-#: assets/src/screens/ResourceList.jsx:301
+#: assets/src/screens/ResourceList.jsx:297
 msgid "(no title)"
 msgstr ""
 
@@ -821,27 +831,27 @@ msgstr ""
 msgid "Only published items without a password are shown. Without tpl, each item is a link in a list."
 msgstr ""
 
-#: includes/class-unpublish.php:280
-#: includes/class-unpublish.php:289
-#: includes/class-unpublish.php:337
+#: includes/class-unpublish.php:274
+#: includes/class-unpublish.php:283
+#: includes/class-unpublish.php:331
 msgid "The unpublish date is not a valid date and time."
 msgstr ""
 
-#: includes/class-unpublish.php:298
+#: includes/class-unpublish.php:292
 msgid "You are not allowed to make this content private."
 msgstr ""
 
-#: includes/class-unpublish.php:301
+#: includes/class-unpublish.php:295
 msgid "You are not allowed to move this content to the trash."
 msgstr ""
 
-#: includes/class-unpublish.php:308
-#: assets/src/screens/ResourceEdit.jsx:351
+#: includes/class-unpublish.php:302
+#: assets/src/screens/ResourceEdit.jsx:350
 msgid "The unpublish date must be in the future."
 msgstr ""
 
-#: includes/class-unpublish.php:318
-#: assets/src/screens/ResourceEdit.jsx:352
+#: includes/class-unpublish.php:312
+#: assets/src/screens/ResourceEdit.jsx:351
 msgid "The unpublish date must be later than the publish date."
 msgstr ""
 
@@ -855,7 +865,7 @@ msgstr ""
 
 #: includes/class-weblink.php:324
 #: includes/class-weblink.php:334
-#: assets/src/screens/ResourceEdit.jsx:537
+#: assets/src/screens/ResourceEdit.jsx:592
 msgid "A link cannot point to itself."
 msgstr ""
 
@@ -920,11 +930,12 @@ msgid "Save and close"
 msgstr ""
 
 #: assets/js/quick.js:55
+#: assets/src/components/EditLock.jsx:28
 #: assets/src/components/KeyboardHelp.jsx:88
 #: assets/src/components/ui.jsx:266
 #: assets/src/components/ui.jsx:295
-#: assets/src/screens/Media.jsx:130
-#: assets/src/screens/ResourceEdit.jsx:685
+#: assets/src/screens/Media.jsx:126
+#: assets/src/screens/ResourceEdit.jsx:747
 msgid "Close"
 msgstr ""
 
@@ -953,43 +964,43 @@ msgstr ""
 msgid "● Saved. Changes made after saving have not been saved yet"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:199
-#: assets/src/components/ContentEditor.jsx:229
+#: assets/src/components/ContentEditor.jsx:201
+#: assets/src/components/ContentEditor.jsx:230
 msgid "Insert media"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:199
+#: assets/src/components/ContentEditor.jsx:202
 #: assets/src/components/ElementPicker.jsx:82
 msgid "Insert"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:216
+#: assets/src/components/ContentEditor.jsx:217
 msgid "Editor"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:217
+#: assets/src/components/ContentEditor.jsx:218
 msgid "Editor:"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:220
+#: assets/src/components/ContentEditor.jsx:221
 msgid "Rich text"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:224
+#: assets/src/components/ContentEditor.jsx:225
 msgid "Direct HTML editing"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:233
+#: assets/src/components/ContentEditor.jsx:234
 #: assets/src/components/ElementPicker.jsx:137
 msgid "Insert element"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:246
+#: assets/src/components/ContentEditor.jsx:247
 msgid "This content was created with the block editor. Editing it as rich text may lose the block delimiters (<!-- wp: -->). Direct HTML editing is recommended."
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:36
-#: assets/src/components/CustomFields.jsx:467
+#: assets/src/components/CustomFields.jsx:37
+#: assets/src/components/CustomFields.jsx:465
 #: assets/src/screens/Elements.jsx:87
 #: assets/src/screens/ElementsFields.jsx:190
 #: assets/src/screens/FieldGroupEdit.jsx:277
@@ -1000,171 +1011,259 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:38
-#: assets/src/components/CustomFields.jsx:468
+#: assets/src/components/CustomFields.jsx:39
+#: assets/src/components/CustomFields.jsx:466
 #: assets/src/screens/FieldGroupEdit.jsx:106
 msgid "Value"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:180
+#: assets/src/components/CustomFields.jsx:181
 msgid "Retry"
 msgstr ""
 
 #. translators: %s: error message
-#: assets/src/components/CustomFields.jsx:194
+#: assets/src/components/CustomFields.jsx:195
 #, js-format
 msgid "The custom fields could not be reloaded, so the fields shown here may be out of date: %s"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:205
+#: assets/src/components/CustomFields.jsx:206
 msgid "These changes could not be saved because the field no longer applies:"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:211
+#: assets/src/components/CustomFields.jsx:212
 #: assets/src/screens/Elements.jsx:218
 msgid "Copied."
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:211
+#: assets/src/components/CustomFields.jsx:212
 #: assets/src/screens/Elements.jsx:218
 msgid "Could not copy."
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:212
+#: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:220
 msgid "Copy"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:217
-#: assets/src/lib/hooks.js:106
-#: assets/src/screens/Media.jsx:232
+#: assets/src/components/CustomFields.jsx:218
+#: assets/src/lib/hooks.js:102
+#: assets/src/screens/Media.jsx:228
 msgid "Discard"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:229
-#: assets/src/components/CustomFields.jsx:325
-#: assets/src/screens/ResourceEdit.jsx:1029
+#: assets/src/components/CustomFields.jsx:230
+#: assets/src/components/CustomFields.jsx:323
+#: assets/src/screens/ResourceEdit.jsx:1099
 msgid "Select image"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:229
-#: assets/src/components/CustomFields.jsx:325
+#: assets/src/components/CustomFields.jsx:230
+#: assets/src/components/CustomFields.jsx:323
 msgid "Select file"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:232
-#: assets/src/screens/ResourceEdit.jsx:562
+#: assets/src/components/CustomFields.jsx:231
+#: assets/src/screens/ResourceEdit.jsx:619
 msgctxt "verb"
 msgid "Set"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:269
-#: assets/src/components/CustomFields.jsx:339
+#: assets/src/components/CustomFields.jsx:267
+#: assets/src/components/CustomFields.jsx:337
 #: assets/src/screens/Settings.jsx:63
 #: assets/src/screens/Settings.jsx:64
 #: assets/src/screens/Settings.jsx:206
 msgid "— Select —"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:290
-#: assets/src/screens/ResourceEdit.jsx:899
-#: assets/src/screens/ResourceEdit.jsx:922
+#: assets/src/components/CustomFields.jsx:288
+#: assets/src/screens/ResourceEdit.jsx:967
+#: assets/src/screens/ResourceEdit.jsx:990
 msgid "Clear"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:308
+#: assets/src/components/CustomFields.jsx:306
 msgid "Pick a color"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:325
-#: assets/src/screens/ResourceEdit.jsx:1029
+#: assets/src/components/CustomFields.jsx:323
+#: assets/src/screens/ResourceEdit.jsx:1099
 msgid "Change"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:329
-#: assets/src/screens/ResourceEdit.jsx:1033
+#: assets/src/components/CustomFields.jsx:327
+#: assets/src/screens/ResourceEdit.jsx:1103
 msgid "Remove"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:352
+#: assets/src/components/CustomFields.jsx:350
 #: assets/src/screens/ElementsFields.jsx:210
 #: assets/src/screens/FieldGroupEdit.jsx:218
 msgid "Required"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:361
+#: assets/src/components/CustomFields.jsx:359
 msgid "Enter as HTML."
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:372
-#: assets/src/components/CustomFields.jsx:494
+#: assets/src/components/CustomFields.jsx:370
+#: assets/src/components/CustomFields.jsx:492
 msgid "You do not have permission to edit this field."
 msgstr ""
 
 #. translators: %s: field type name (e.g. repeater)
-#: assets/src/components/CustomFields.jsx:374
+#: assets/src/components/CustomFields.jsx:372
 #, js-format
 msgid "This type of field (%s) cannot be edited on this screen."
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:376
-#: assets/src/screens/ResourceEdit.jsx:716
-#: assets/src/screens/ResourceEdit.jsx:847
+#: assets/src/components/CustomFields.jsx:374
+#: assets/src/screens/ResourceEdit.jsx:778
+#: assets/src/screens/ResourceEdit.jsx:915
 msgid "Open in the standard editor"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:425
+#: assets/src/components/CustomFields.jsx:423
 msgid "There are no custom fields for this content."
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:441
+#: assets/src/components/CustomFields.jsx:439
 msgid "Registered fields"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:462
+#: assets/src/components/CustomFields.jsx:460
 #: assets/src/components/TopMenu.jsx:74
 #: assets/src/screens/Elements.jsx:138
-#: assets/src/screens/FieldGroupEdit.jsx:658
-#: assets/src/screens/ResourceEdit.jsx:610
+#: assets/src/screens/FieldGroupEdit.jsx:648
+#: assets/src/screens/ResourceEdit.jsx:667
 msgid "Custom fields"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:463
+#: assets/src/components/CustomFields.jsx:461
 msgid "Pairs of a name and a value saved with this content (the same as the “Custom Fields” box on the standard edit screen)."
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:485
-#: assets/src/lib/content-actions.js:123
-#: assets/src/lib/content-actions.js:184
-#: assets/src/lib/content-actions.js:344
-#: assets/src/screens/FieldGroupEdit.jsx:495
+#: assets/src/components/CustomFields.jsx:483
+#: assets/src/lib/content-actions.js:159
+#: assets/src/lib/content-actions.js:227
+#: assets/src/lib/content-actions.js:403
+#: assets/src/screens/FieldGroupEdit.jsx:485
 msgid "Undo"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:489
-#: assets/src/components/CustomFields.jsx:510
+#: assets/src/components/CustomFields.jsx:487
+#: assets/src/components/CustomFields.jsx:508
 #: assets/src/screens/Elements.jsx:263
 #: assets/src/screens/Elements.jsx:371
 #: assets/src/screens/FieldGroupEdit.jsx:258
-#: assets/src/screens/FieldGroupEdit.jsx:597
-#: assets/src/screens/Media.jsx:200
+#: assets/src/screens/FieldGroupEdit.jsx:587
+#: assets/src/screens/Media.jsx:196
 #: assets/src/screens/Plugins.jsx:93
 #: assets/src/screens/Plugins.jsx:228
-#: assets/src/screens/ResourceEdit.jsx:670
-#: assets/src/screens/ResourceList.jsx:154
+#: assets/src/screens/ResourceEdit.jsx:732
+#: assets/src/screens/ResourceList.jsx:150
 #: assets/src/screens/Terms.jsx:153
 #: assets/src/screens/Terms.jsx:266
 #: assets/src/screens/UserEdit.jsx:236
 msgid "Delete"
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:495
+#: assets/src/components/CustomFields.jsx:493
 msgid "This field will be deleted when you save."
 msgstr ""
 
-#: assets/src/components/CustomFields.jsx:519
-#: assets/src/screens/FieldGroupEdit.jsx:740
+#: assets/src/components/CustomFields.jsx:517
+#: assets/src/screens/FieldGroupEdit.jsx:730
 msgid "Add field"
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:28
+#: assets/src/screens/ResourceEdit.jsx:292
+#: assets/src/screens/ResourceEdit.jsx:720
+#: assets/src/screens/UserEdit.jsx:241
+msgid "Back to list"
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:35
+msgid "Discard unsaved changes?"
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:36
+msgid "Your unsaved changes will be discarded, and the latest content will be loaded."
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:37
+msgid "Discard and take over"
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:45
+msgid "You took over editing."
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:48
+msgid "You cannot take over editing of this content."
+msgstr ""
+
+#. translators: %s: user display name
+#: assets/src/components/EditLock.jsx:58
+#, js-format
+msgid "%s is currently editing this content."
+msgstr ""
+
+#. translators: %s: user display name
+#: assets/src/components/EditLock.jsx:60
+#, js-format
+msgid "%s has taken over and is currently editing."
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:65
+msgid "This content is being edited"
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:69
+msgid "View only"
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:72
+#: assets/src/components/EditLock.jsx:137
+msgid "Take over"
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:84
+msgid "If you take over, the other user will no longer be able to save their changes. You can also just view it, or go back."
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:84
+msgid "You can view it, or go back."
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:94
+msgid "Someone else has taken over"
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:99
+msgid "Keep viewing"
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:110
+msgid "You can no longer save on this screen. Changes you have not saved remain on the screen, so copy anything you need before leaving."
+msgstr ""
+
+#: assets/src/components/EditLock.jsx:120
+msgid "No one else is editing this content now. Take over to edit it (the latest content is loaded)."
+msgstr ""
+
+#. translators: %s: user display name
+#: assets/src/components/EditLock.jsx:123
+#, js-format
+msgid "%s has taken over editing. Saving is disabled on this screen."
+msgstr ""
+
+#. translators: %s: user display name
+#: assets/src/components/EditLock.jsx:126
+#, js-format
+msgid "%s is currently editing this content. You are only viewing it, and saving is disabled."
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:35
@@ -1186,13 +1285,13 @@ msgid "%1$s (ID: %2$s)"
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:45
-#: assets/src/components/RevisionsPanel.jsx:117
+#: assets/src/components/RevisionsPanel.jsx:122
 #: assets/src/screens/Elements.jsx:418
 #: assets/src/screens/ElementsFields.jsx:192
 #: assets/src/screens/ElementsFields.jsx:379
 #: assets/src/screens/FieldGroupEdit.jsx:301
 #: assets/src/screens/Log.jsx:146
-#: assets/src/screens/Media.jsx:146
+#: assets/src/screens/Media.jsx:142
 msgid "Type"
 msgstr ""
 
@@ -1206,8 +1305,8 @@ msgid "Start from"
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:60
-#: assets/src/screens/ResourceEdit.jsx:756
-#: assets/src/screens/ResourceEdit.jsx:800
+#: assets/src/screens/ResourceEdit.jsx:824
+#: assets/src/screens/ResourceEdit.jsx:868
 msgid "Select from tree"
 msgstr ""
 
@@ -1430,111 +1529,111 @@ msgstr ""
 msgid "Add <define /> to <file /> to use the standard admin for all users."
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:38
-#: assets/src/components/RevisionsPanel.jsx:146
+#: assets/src/components/RevisionsPanel.jsx:42
+#: assets/src/components/RevisionsPanel.jsx:151
 msgid "Revert to this revision"
 msgstr ""
 
 #. translators: 1: revision date, 2: author name
-#: assets/src/components/RevisionsPanel.jsx:42
+#: assets/src/components/RevisionsPanel.jsx:46
 #, js-format
 msgid "The content will be reverted to the revision from %1$s (%2$s). The title, content, and excerpt will be replaced."
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:44
+#: assets/src/components/RevisionsPanel.jsx:48
 msgid "The current content is also kept as a revision, so you can undo this later."
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:45
+#: assets/src/components/RevisionsPanel.jsx:49
 msgid "Unsaved changes will be discarded."
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:48
+#: assets/src/components/RevisionsPanel.jsx:52
 msgid "Revert"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:54
+#: assets/src/components/RevisionsPanel.jsx:59
 msgid "Reverted to the revision."
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:69
+#: assets/src/components/RevisionsPanel.jsx:74
 msgid "A revision was restored on the comparison screen, so the content was reloaded."
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:79
+#: assets/src/components/RevisionsPanel.jsx:84
 msgid "This post type is configured not to keep revisions."
 msgstr ""
 
 #. translators: %s: content title
-#: assets/src/components/RevisionsPanel.jsx:84
+#: assets/src/components/RevisionsPanel.jsx:89
 #, js-format
 msgid "Compare revisions — %s"
 msgstr ""
 
 #. translators: %d: number of revisions kept
-#: assets/src/components/RevisionsPanel.jsx:95
+#: assets/src/components/RevisionsPanel.jsx:100
 #, js-format
 msgid "WordPress keeps a revision every time you save. <span>(This site keeps only the latest %d.)</span>"
 msgid_plural "WordPress keeps a revision every time you save. <span>(This site keeps only the latest %d.)</span>"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/components/RevisionsPanel.jsx:100
+#: assets/src/components/RevisionsPanel.jsx:105
 msgid "WordPress keeps a revision every time you save."
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:101
+#: assets/src/components/RevisionsPanel.jsx:106
 msgid "This site is configured not to keep revisions (WP_POST_REVISIONS)."
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:105
+#: assets/src/components/RevisionsPanel.jsx:110
 msgid "Compare changes"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:110
+#: assets/src/components/RevisionsPanel.jsx:115
 msgid "There are no revisions yet. One is created when you save."
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:115
+#: assets/src/components/RevisionsPanel.jsx:120
 msgid "Date and time"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:116
+#: assets/src/components/RevisionsPanel.jsx:121
 msgctxt "revision"
 msgid "Author"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:118
+#: assets/src/components/RevisionsPanel.jsx:123
 msgid "Characters"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:131
+#: assets/src/components/RevisionsPanel.jsx:136
 msgid "Current content"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:131
+#: assets/src/components/RevisionsPanel.jsx:136
 msgid "Autosave"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:131
+#: assets/src/components/RevisionsPanel.jsx:136
 msgid "Revision"
 msgstr ""
 
 #. translators: %s: signed difference in the number of characters (e.g. +120)
-#: assets/src/components/RevisionsPanel.jsx:137
+#: assets/src/components/RevisionsPanel.jsx:142
 #, js-format
 msgid "%s vs. current"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:143
+#: assets/src/components/RevisionsPanel.jsx:148
 msgid "Compare"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:147
+#: assets/src/components/RevisionsPanel.jsx:152
 msgid "Revert<span> to this revision</span>"
 msgstr ""
 
-#: assets/src/components/RevisionsPanel.jsx:158
+#: assets/src/components/RevisionsPanel.jsx:163
 msgid "Compare revisions (WordPress standard)"
 msgstr ""
 
@@ -1620,21 +1719,21 @@ msgstr ""
 
 #. translators: %s: post type label
 #: assets/src/components/TopMenu.jsx:57
-#: assets/src/screens/ResourceList.jsx:178
+#: assets/src/screens/ResourceList.jsx:174
 #, js-format
 msgid "%s list"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:61
 #: assets/src/screens/Dashboard.jsx:103
-#: assets/src/screens/Media.jsx:291
+#: assets/src/screens/Media.jsx:287
 #: assets/src/screens/Settings.jsx:100
 msgid "Media"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:68
 #: assets/src/screens/Elements.jsx:289
-#: assets/src/screens/FieldGroupEdit.jsx:656
+#: assets/src/screens/FieldGroupEdit.jsx:646
 msgid "Elements"
 msgstr ""
 
@@ -1643,7 +1742,7 @@ msgid "Extra input fields added to the edit screen (field groups)."
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:87
-#: assets/src/screens/ResourceEdit.jsx:608
+#: assets/src/screens/ResourceEdit.jsx:665
 msgid "Taxonomies"
 msgstr ""
 
@@ -1785,7 +1884,7 @@ msgstr ""
 
 #. translators: %s: slug
 #: assets/src/components/Tree.jsx:53
-#: assets/src/screens/ResourceEdit.jsx:594
+#: assets/src/screens/ResourceEdit.jsx:651
 #, js-format
 msgid "Slug: %s"
 msgstr ""
@@ -1823,13 +1922,13 @@ msgid "Menu title: %s"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:62
-#: assets/src/screens/ResourceEdit.jsx:694
-#: assets/src/screens/ResourceList.jsx:329
+#: assets/src/screens/ResourceEdit.jsx:756
+#: assets/src/screens/ResourceList.jsx:325
 msgid "Front page"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:63
-#: assets/src/screens/ResourceEdit.jsx:695
+#: assets/src/screens/ResourceEdit.jsx:757
 #: assets/src/screens/Settings.jsx:64
 msgid "Posts page"
 msgstr ""
@@ -1852,7 +1951,7 @@ msgid "Select content of the same type."
 msgstr ""
 
 #: assets/src/components/Tree.jsx:349
-#: assets/src/screens/ResourceEdit.jsx:270
+#: assets/src/screens/ResourceEdit.jsx:267
 msgid "(Root)"
 msgstr ""
 
@@ -1871,7 +1970,7 @@ msgstr ""
 
 #. translators: 1: page title, 2: reason
 #: assets/src/components/Tree.jsx:530
-#: assets/src/lib/content-actions.js:29
+#: assets/src/lib/content-actions.js:35
 #, js-format
 msgid "“%1$s” (%2$s)"
 msgstr ""
@@ -1898,8 +1997,8 @@ msgstr ""
 
 #. translators: used between list items, there is a space after the comma
 #: assets/src/components/Tree.jsx:543
-#: assets/src/lib/content-actions.js:31
-#: assets/src/screens/ResourceList.jsx:308
+#: assets/src/lib/content-actions.js:37
+#: assets/src/screens/ResourceList.jsx:304
 #: assets/src/screens/UserEdit.jsx:13
 #: assets/src/screens/Users.jsx:13
 msgid ", "
@@ -1951,7 +2050,7 @@ msgstr[1] ""
 #: assets/src/screens/Elements.jsx:443
 #: assets/src/screens/Elements.jsx:484
 #: assets/src/screens/ElementsFields.jsx:258
-#: assets/src/screens/ResourceList.jsx:332
+#: assets/src/screens/ResourceList.jsx:328
 #: assets/src/screens/Terms.jsx:261
 #: assets/src/screens/Users.jsx:99
 msgid "Edit"
@@ -1978,7 +2077,7 @@ msgstr ""
 #: assets/src/components/Tree.jsx:628
 #: assets/src/screens/ElementsFields.jsx:261
 #: assets/src/screens/FieldGroupEdit.jsx:257
-#: assets/src/screens/ResourceEdit.jsx:665
+#: assets/src/screens/ResourceEdit.jsx:727
 msgid "Duplicate"
 msgstr ""
 
@@ -1991,18 +2090,18 @@ msgid "Unpublish (back to draft)"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:634
-#: assets/src/screens/ResourceEdit.jsx:640
+#: assets/src/screens/ResourceEdit.jsx:702
 msgid "Publish"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:636
-#: assets/src/lib/content-actions.js:164
-#: assets/src/lib/content-actions.js:171
 #: assets/src/lib/content-actions.js:200
-#: assets/src/lib/content-actions.js:208
-#: assets/src/screens/FieldGroupEdit.jsx:483
-#: assets/src/screens/FieldGroupEdit.jsx:644
-#: assets/src/screens/ResourceEdit.jsx:587
+#: assets/src/lib/content-actions.js:207
+#: assets/src/lib/content-actions.js:243
+#: assets/src/lib/content-actions.js:251
+#: assets/src/screens/FieldGroupEdit.jsx:473
+#: assets/src/screens/FieldGroupEdit.jsx:634
+#: assets/src/screens/ResourceEdit.jsx:644
 msgid "Move to trash"
 msgstr ""
 
@@ -2023,24 +2122,24 @@ msgid "Restore from trash"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:645
-#: assets/src/lib/content-actions.js:259
-#: assets/src/lib/content-actions.js:262
-#: assets/src/screens/Media.jsx:100
-#: assets/src/screens/ResourceList.jsx:150
-#: assets/src/screens/ResourceList.jsx:253
+#: assets/src/lib/content-actions.js:306
+#: assets/src/lib/content-actions.js:309
+#: assets/src/screens/Media.jsx:96
+#: assets/src/screens/ResourceList.jsx:146
+#: assets/src/screens/ResourceList.jsx:249
 msgid "Delete permanently"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:654
-#: assets/src/screens/ResourceEdit.jsx:657
-#: assets/src/screens/ResourceList.jsx:186
+#: assets/src/screens/ResourceEdit.jsx:719
+#: assets/src/screens/ResourceList.jsx:182
 msgid "Create new"
 msgstr ""
 
 #. translators: %s: post type name
 #: assets/src/components/Tree.jsx:655
 #: assets/src/components/Tree.jsx:1170
-#: assets/src/screens/ResourceEdit.jsx:617
+#: assets/src/screens/ResourceEdit.jsx:679
 msgid "New link"
 msgstr ""
 
@@ -2097,12 +2196,12 @@ msgid "Expand"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:1063
-#: assets/src/screens/ResourceEdit.jsx:572
+#: assets/src/screens/ResourceEdit.jsx:629
 msgid "Draft"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:1064
-#: assets/src/screens/ResourceEdit.jsx:573
+#: assets/src/screens/ResourceEdit.jsx:630
 msgid "Pending review"
 msgstr ""
 
@@ -2116,19 +2215,19 @@ msgstr ""
 
 #. translators: %s: date and time
 #: assets/src/components/Tree.jsx:1067
-#: assets/src/screens/ResourceEdit.jsx:698
+#: assets/src/screens/ResourceEdit.jsx:760
 #, js-format
 msgid "Unpublishes on %s"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:1068
-#: assets/src/screens/ResourceEdit.jsx:692
-#: assets/src/screens/ResourceList.jsx:341
+#: assets/src/screens/ResourceEdit.jsx:754
+#: assets/src/screens/ResourceList.jsx:337
 msgid "Password protected"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:1069
-#: assets/src/screens/ResourceEdit.jsx:949
+#: assets/src/screens/ResourceEdit.jsx:1017
 msgid "Sticky"
 msgstr ""
 
@@ -2164,18 +2263,18 @@ msgstr ""
 
 #: assets/src/components/Tree.jsx:1180
 #: assets/src/components/Tree.jsx:1181
-#: assets/src/screens/FieldGroupEdit.jsx:765
-#: assets/src/screens/ResourceEdit.jsx:812
-#: assets/src/screens/ResourceList.jsx:291
+#: assets/src/screens/FieldGroupEdit.jsx:755
+#: assets/src/screens/ResourceEdit.jsx:880
+#: assets/src/screens/ResourceList.jsx:287
 msgid "Order"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:1182
-#: assets/src/screens/FieldGroupEdit.jsx:679
+#: assets/src/screens/FieldGroupEdit.jsx:669
 #: assets/src/screens/Log.jsx:145
-#: assets/src/screens/Media.jsx:173
-#: assets/src/screens/ResourceEdit.jsx:726
-#: assets/src/screens/ResourceList.jsx:289
+#: assets/src/screens/Media.jsx:169
+#: assets/src/screens/ResourceEdit.jsx:794
+#: assets/src/screens/ResourceList.jsx:285
 msgid "Title"
 msgstr ""
 
@@ -2201,7 +2300,7 @@ msgstr ""
 
 #. translators: %d: number of selected items
 #: assets/src/components/Tree.jsx:1196
-#: assets/src/screens/ResourceList.jsx:246
+#: assets/src/screens/ResourceList.jsx:242
 #, js-format
 msgid "%d item selected"
 msgid_plural "%d items selected"
@@ -2209,23 +2308,23 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/src/components/Tree.jsx:1199
-#: assets/src/screens/ResourceList.jsx:272
+#: assets/src/screens/ResourceList.jsx:268
 msgid "Clear selection"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:1206
-#: assets/src/screens/ResourceList.jsx:260
+#: assets/src/screens/ResourceList.jsx:256
 msgctxt "bulk action"
 msgid "Publish"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:1211
-#: assets/src/screens/ResourceList.jsx:264
+#: assets/src/screens/ResourceList.jsx:260
 msgid "Move to draft"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:1216
-#: assets/src/screens/ResourceList.jsx:267
+#: assets/src/screens/ResourceList.jsx:263
 msgctxt "bulk action"
 msgid "Move to trash"
 msgstr ""
@@ -2264,7 +2363,7 @@ msgstr ""
 #: assets/src/components/ui.jsx:183
 #: assets/src/screens/Dashboard.jsx:200
 #: assets/src/screens/ElementsFields.jsx:142
-#: assets/src/screens/Media.jsx:274
+#: assets/src/screens/Media.jsx:270
 #: assets/src/screens/Terms.jsx:181
 #: assets/src/screens/Themes.jsx:78
 #, js-format
@@ -2293,8 +2392,8 @@ msgstr ""
 
 #: assets/src/components/ui.jsx:313
 #: assets/src/screens/Elements.jsx:78
-#: assets/src/screens/FieldGroupEdit.jsx:651
-#: assets/src/screens/ResourceEdit.jsx:685
+#: assets/src/screens/FieldGroupEdit.jsx:641
+#: assets/src/screens/ResourceEdit.jsx:747
 #: assets/src/screens/Terms.jsx:217
 #: assets/src/screens/UserEdit.jsx:78
 msgid "Cancel"
@@ -2454,17 +2553,23 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: joins two sentences. 1: first sentence, 2: next sentence
-#: assets/src/lib/content-actions.js:22
+#: assets/src/lib/content-actions.js:28
 #, js-format
 msgid "%1$s %2$s"
 msgstr ""
 
-#: assets/src/lib/content-actions.js:48
+#. translators: 1: content title, 2: reason (e.g. "Taro is currently editing it.")
+#: assets/src/lib/content-actions.js:64
+#, js-format
+msgid "“%1$s” cannot be moved. %2$s"
+msgstr ""
+
+#: assets/src/lib/content-actions.js:84
 msgid "Unsaved changes in the content you are editing will be discarded."
 msgstr ""
 
 #. translators: 1: number of items that failed, 2: number of items in total, 3: list of items with reasons
-#: assets/src/lib/content-actions.js:134
+#: assets/src/lib/content-actions.js:170
 #, js-format
 msgid "%1$d of %2$d item could not be put back: %3$s"
 msgid_plural "%1$d of %2$d items could not be put back: %3$s"
@@ -2472,25 +2577,31 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: content title
-#: assets/src/lib/content-actions.js:167
+#: assets/src/lib/content-actions.js:203
 #, js-format
 msgid "Move “%s” to the trash?"
 msgstr ""
 
+#. translators: 1: content title, 2: user display name
+#: assets/src/lib/content-actions.js:215
+#, js-format
+msgid "“%1$s” cannot be moved to the trash. %2$s is currently editing it."
+msgstr ""
+
 #. translators: %s: title of the item (content, field group…)
-#: assets/src/lib/content-actions.js:183
-#: assets/src/screens/FieldGroupEdit.jsx:493
+#: assets/src/lib/content-actions.js:226
+#: assets/src/screens/FieldGroupEdit.jsx:483
 #, js-format
 msgid "“%s” was moved to the trash."
 msgstr ""
 
-#: assets/src/lib/content-actions.js:184
-#: assets/src/screens/FieldGroupEdit.jsx:499
+#: assets/src/lib/content-actions.js:227
+#: assets/src/screens/FieldGroupEdit.jsx:489
 msgid "Restored from the trash."
 msgstr ""
 
 #. translators: %d: number of items
-#: assets/src/lib/content-actions.js:203
+#: assets/src/lib/content-actions.js:246
 #, js-format
 msgid "Move %d item to the trash?"
 msgid_plural "Move %d items to the trash?"
@@ -2498,7 +2609,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of items
-#: assets/src/lib/content-actions.js:217
+#: assets/src/lib/content-actions.js:264
 #, js-format
 msgid "%d item was moved to the trash."
 msgid_plural "%d items were moved to the trash."
@@ -2506,7 +2617,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of items that failed, 2: number of items in total, 3: list of items with reasons
-#: assets/src/lib/content-actions.js:220
+#: assets/src/lib/content-actions.js:267
 #, js-format
 msgid "%1$d of %2$d item could not be moved to the trash: %3$s"
 msgid_plural "%1$d of %2$d items could not be moved to the trash: %3$s"
@@ -2514,33 +2625,39 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of items
-#: assets/src/lib/content-actions.js:223
+#: assets/src/lib/content-actions.js:270
 #, js-format
 msgid "%d item was restored from the trash."
 msgid_plural "%d items were restored from the trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/lib/content-actions.js:241
+#: assets/src/lib/content-actions.js:288
 msgid "Restored."
 msgstr ""
 
 #. translators: %s: content title
-#: assets/src/lib/content-actions.js:261
+#: assets/src/lib/content-actions.js:308
 #, js-format
 msgid "“%s” will be permanently deleted. This action cannot be undone."
 msgstr ""
 
-#: assets/src/lib/content-actions.js:272
+#: assets/src/lib/content-actions.js:319
 msgid "Permanently deleted."
 msgstr ""
 
-#: assets/src/lib/content-actions.js:293
+#. translators: 1: content title, 2: user display name
+#: assets/src/lib/content-actions.js:331
+#, js-format
+msgid "“%1$s” cannot be changed. %2$s is currently editing it."
+msgstr ""
+
+#: assets/src/lib/content-actions.js:345
 msgid "The selected items are already in that state."
 msgstr ""
 
 #. translators: %d: number of items
-#: assets/src/lib/content-actions.js:307
+#: assets/src/lib/content-actions.js:366
 #, js-format
 msgid "%d item was published."
 msgid_plural "%d items were published."
@@ -2548,7 +2665,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of items
-#: assets/src/lib/content-actions.js:309
+#: assets/src/lib/content-actions.js:368
 #, js-format
 msgid "%d item was changed to draft."
 msgid_plural "%d items were changed to draft."
@@ -2556,7 +2673,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of items that failed, 2: number of items in total, 3: list of items with reasons
-#: assets/src/lib/content-actions.js:312
+#: assets/src/lib/content-actions.js:371
 #, js-format
 msgid "%1$d of %2$d item could not be changed: %3$s"
 msgid_plural "%1$d of %2$d items could not be changed: %3$s"
@@ -2564,7 +2681,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of items
-#: assets/src/lib/content-actions.js:315
+#: assets/src/lib/content-actions.js:374
 #, js-format
 msgid "%d item was put back to its previous status."
 msgid_plural "%d items were put back to their previous status."
@@ -2572,18 +2689,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: content title
-#: assets/src/lib/content-actions.js:342
+#: assets/src/lib/content-actions.js:401
 #, js-format
 msgid "“%s” was moved."
 msgstr ""
 
-#: assets/src/lib/content-actions.js:348
-#: assets/src/lib/content-actions.js:388
+#: assets/src/lib/content-actions.js:407
+#: assets/src/lib/content-actions.js:448
 msgid "The move was undone."
 msgstr ""
 
 #. translators: %d: number of items
-#: assets/src/lib/content-actions.js:384
+#: assets/src/lib/content-actions.js:444
 #, js-format
 msgid "%d item was moved."
 msgid_plural "%d items were moved."
@@ -2591,7 +2708,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of items that failed, 2: number of items in total, 3: list of items with reasons
-#: assets/src/lib/content-actions.js:387
+#: assets/src/lib/content-actions.js:447
 #, js-format
 msgid "%1$d of %2$d item could not be moved: %3$s"
 msgid_plural "%1$d of %2$d items could not be moved: %3$s"
@@ -2784,10 +2901,10 @@ msgstr ""
 msgid "Shown on the edit screen as an explanation. It does not save any value."
 msgstr ""
 
-#: assets/src/lib/hooks.js:106
-#: assets/src/screens/FieldGroupEdit.jsx:634
-#: assets/src/screens/Media.jsx:232
-#: assets/src/screens/ResourceEdit.jsx:625
+#: assets/src/lib/hooks.js:102
+#: assets/src/screens/FieldGroupEdit.jsx:624
+#: assets/src/screens/Media.jsx:228
+#: assets/src/screens/ResourceEdit.jsx:687
 msgid "You have unsaved changes"
 msgstr ""
 
@@ -2907,9 +3024,9 @@ msgid "Create shortcode"
 msgstr ""
 
 #: assets/src/screens/Elements.jsx:80
-#: assets/src/screens/FieldGroupEdit.jsx:639
-#: assets/src/screens/Media.jsx:191
-#: assets/src/screens/ResourceEdit.jsx:642
+#: assets/src/screens/FieldGroupEdit.jsx:629
+#: assets/src/screens/Media.jsx:187
+#: assets/src/screens/ResourceEdit.jsx:704
 #: assets/src/screens/Settings.jsx:392
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Save"
@@ -2922,8 +3039,8 @@ msgstr ""
 #: assets/src/screens/Elements.jsx:94
 #: assets/src/screens/Elements.jsx:180
 #: assets/src/screens/ElementsFields.jsx:382
-#: assets/src/screens/FieldGroupEdit.jsx:753
-#: assets/src/screens/Media.jsx:184
+#: assets/src/screens/FieldGroupEdit.jsx:743
+#: assets/src/screens/Media.jsx:180
 #: assets/src/screens/Plugins.jsx:185
 #: assets/src/screens/Terms.jsx:210
 #: assets/src/screens/Terms.jsx:241
@@ -3024,8 +3141,8 @@ msgid "Manage patterns (standard admin)"
 msgstr ""
 
 #: assets/src/screens/Elements.jsx:311
-#: assets/src/screens/FieldGroupEdit.jsx:520
-#: assets/src/screens/FieldGroupEdit.jsx:660
+#: assets/src/screens/FieldGroupEdit.jsx:510
+#: assets/src/screens/FieldGroupEdit.jsx:650
 msgid "Create field group"
 msgstr ""
 
@@ -3241,13 +3358,13 @@ msgstr ""
 #: assets/src/screens/ElementsFields.jsx:208
 #: assets/src/screens/FieldGroupEdit.jsx:216
 #: assets/src/screens/FieldGroupEdit.jsx:226
-#: assets/src/screens/FieldGroupEdit.jsx:396
+#: assets/src/screens/FieldGroupEdit.jsx:386
 msgid "(no label)"
 msgstr ""
 
 #. translators: %d: number of fields
 #: assets/src/screens/ElementsFields.jsx:231
-#: assets/src/screens/FieldGroupEdit.jsx:708
+#: assets/src/screens/FieldGroupEdit.jsx:698
 #, js-format
 msgid "%d field"
 msgid_plural "%d fields"
@@ -3288,7 +3405,7 @@ msgid "Appears on"
 msgstr ""
 
 #: assets/src/screens/ElementsFields.jsx:287
-#: assets/src/screens/FieldGroupEdit.jsx:713
+#: assets/src/screens/FieldGroupEdit.jsx:703
 msgid "This group has no fields."
 msgstr ""
 
@@ -3511,213 +3628,213 @@ msgid "Required (the content cannot be saved while this is empty)"
 msgstr ""
 
 #. translators: %s: field group title
-#: assets/src/screens/FieldGroupEdit.jsx:414
+#: assets/src/screens/FieldGroupEdit.jsx:404
 #, js-format
 msgid "Field group “%s” was created."
 msgstr ""
 
 #. translators: %s: field group title
-#: assets/src/screens/FieldGroupEdit.jsx:415
+#: assets/src/screens/FieldGroupEdit.jsx:405
 #, js-format
 msgid "Field group “%s” was saved."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:436
+#: assets/src/screens/FieldGroupEdit.jsx:426
 msgid "Rename fields that have saved values?"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:439
+#: assets/src/screens/FieldGroupEdit.jsx:429
 msgid "The values are saved under the old name. They are not moved to the new name: they stay in the database, but no longer appear in the field, and the theme no longer gets them with the new name."
 msgstr ""
 
 #. translators: %d: number of saved values
-#: assets/src/screens/FieldGroupEdit.jsx:447
+#: assets/src/screens/FieldGroupEdit.jsx:437
 #, js-format
 msgid "(%d saved value)"
 msgid_plural "(%d saved values)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:455
+#: assets/src/screens/FieldGroupEdit.jsx:445
 msgid "Rename and save"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:477
+#: assets/src/screens/FieldGroupEdit.jsx:467
 msgid "Move field group to trash"
 msgstr ""
 
 #. translators: %s: field group title
-#: assets/src/screens/FieldGroupEdit.jsx:480
+#: assets/src/screens/FieldGroupEdit.jsx:470
 #, js-format
 msgid "Move “%s” to the trash? Its fields disappear from the edit screens. The values already saved stay in the database, and appear again if you restore the group."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:517
+#: assets/src/screens/FieldGroupEdit.jsx:507
 msgid "Back to the list"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:520
+#: assets/src/screens/FieldGroupEdit.jsx:510
 msgid "Field group (read-only)"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:520
+#: assets/src/screens/FieldGroupEdit.jsx:510
 msgid "Edit field group"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:526
+#: assets/src/screens/FieldGroupEdit.jsx:516
 msgid "You do not have permission to manage field groups."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:582
+#: assets/src/screens/FieldGroupEdit.jsx:572
 msgid "Delete field"
 msgstr ""
 
 #. translators: %s: field label
-#: assets/src/screens/FieldGroupEdit.jsx:586
+#: assets/src/screens/FieldGroupEdit.jsx:576
 #, js-format
 msgid "Delete the field “%s”? It disappears from the edit screens when you save this group."
 msgstr ""
 
 #. translators: %d: number of saved values
-#: assets/src/screens/FieldGroupEdit.jsx:593
+#: assets/src/screens/FieldGroupEdit.jsx:583
 #, js-format
 msgid "%d value already saved for it stays in the database (it is not deleted), but can no longer be seen or edited here."
 msgid_plural "%d values already saved for it stay in the database (they are not deleted), but can no longer be seen or edited here."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:596
+#: assets/src/screens/FieldGroupEdit.jsx:586
 msgid "Values already saved for it stay in the database (they are not deleted)."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:623
+#: assets/src/screens/FieldGroupEdit.jsx:613
 msgid "Below the content (standard)"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:624
+#: assets/src/screens/FieldGroupEdit.jsx:614
 msgid "Right below the title"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:625
+#: assets/src/screens/FieldGroupEdit.jsx:615
 msgid "In the side column"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:638
-#: assets/src/screens/ResourceEdit.jsx:640
+#: assets/src/screens/FieldGroupEdit.jsx:628
+#: assets/src/screens/ResourceEdit.jsx:702
 msgid "Save (Ctrl+S)"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:639
+#: assets/src/screens/FieldGroupEdit.jsx:629
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Create"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:655
+#: assets/src/screens/FieldGroupEdit.jsx:645
 msgid "Breadcrumb"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:666
+#: assets/src/screens/FieldGroupEdit.jsx:656
 msgid "This field group is defined in a JSON file (acf-json) of the theme, so it cannot be changed here. This is its definition. To change it, edit the file, or sync it on ACF’s screen first."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:667
+#: assets/src/screens/FieldGroupEdit.jsx:657
 msgid "This field group is defined in PHP code by a plugin or the theme, so it cannot be changed here. This is its definition. To change it, edit the code that registers it."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:678
+#: assets/src/screens/FieldGroupEdit.jsx:668
 msgid "Field group"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:679
+#: assets/src/screens/FieldGroupEdit.jsx:669
 msgid "The heading shown above these fields on the edit screen, for example “Product details”."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:684
+#: assets/src/screens/FieldGroupEdit.jsx:674
 msgid "Active (show these fields on the edit screens)"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:685
+#: assets/src/screens/FieldGroupEdit.jsx:675
 msgid "Turn this off to hide the fields without deleting anything. The saved values stay."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:690
+#: assets/src/screens/FieldGroupEdit.jsx:680
 msgid "Where to show"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:692
+#: assets/src/screens/FieldGroupEdit.jsx:682
 msgid "Choose which content gets these fields. Conditions joined by “and” must all match; if there are several sets, matching any one set is enough. ACF calls these “location rules”."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:697
+#: assets/src/screens/FieldGroupEdit.jsx:687
 msgid "Shown:"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:704
+#: assets/src/screens/FieldGroupEdit.jsx:694
 msgid "Fields"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:713
+#: assets/src/screens/FieldGroupEdit.jsx:703
 msgid "There are no fields yet. Add the inputs you want on the edit screen."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:745
+#: assets/src/screens/FieldGroupEdit.jsx:735
 msgid "Fields marked “Kept as it is” are of a type this screen cannot edit (such as a repeater or a link to other content). They stay exactly as they are when you save; only their position can be changed here."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:751
+#: assets/src/screens/FieldGroupEdit.jsx:741
 msgid "Advanced settings"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:751
+#: assets/src/screens/FieldGroupEdit.jsx:741
 msgid "Description, position, order, and label placement"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:753
+#: assets/src/screens/FieldGroupEdit.jsx:743
 msgid "A note for yourself, shown in the list of field groups."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:758
+#: assets/src/screens/FieldGroupEdit.jsx:748
 msgid "Position"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:760
+#: assets/src/screens/FieldGroupEdit.jsx:750
 msgid "Where the fields go on WordPress’s standard edit screen. In this admin screen they are always on the “Custom fields” tab."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:765
+#: assets/src/screens/FieldGroupEdit.jsx:755
 msgid "When several field groups are shown on the same content, the group with the smaller number comes first."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:769
+#: assets/src/screens/FieldGroupEdit.jsx:759
 msgid "Label placement"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:769
-#: assets/src/screens/FieldGroupEdit.jsx:781
+#: assets/src/screens/FieldGroupEdit.jsx:759
+#: assets/src/screens/FieldGroupEdit.jsx:771
 msgid "Used on WordPress’s standard edit screen."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:775
+#: assets/src/screens/FieldGroupEdit.jsx:765
 msgid "Above the input"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:776
+#: assets/src/screens/FieldGroupEdit.jsx:766
 msgid "To the left of the input"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:781
+#: assets/src/screens/FieldGroupEdit.jsx:771
 msgid "Help text placement"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:787
+#: assets/src/screens/FieldGroupEdit.jsx:777
 msgid "Below the label"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:788
+#: assets/src/screens/FieldGroupEdit.jsx:778
 msgid "Below the input"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:794
+#: assets/src/screens/FieldGroupEdit.jsx:784
 msgid "Other settings of ACF (hiding parts of the standard edit screen, conditional display of a field, the width of a field, and so on) cannot be changed here. They are kept as they are when you save."
 msgstr ""
 
@@ -3789,7 +3906,7 @@ msgid "Filter by user"
 msgstr ""
 
 #: assets/src/screens/Log.jsx:127
-#: assets/src/screens/Media.jsx:313
+#: assets/src/screens/Media.jsx:309
 msgid "Filter by type"
 msgstr ""
 
@@ -3858,84 +3975,84 @@ msgstr ""
 msgid "Documents & other"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:86
+#: assets/src/screens/Media.jsx:82
 msgid "Media saved."
 msgstr ""
 
-#: assets/src/screens/Media.jsx:97
+#: assets/src/screens/Media.jsx:93
 msgid "Delete media"
 msgstr ""
 
 #. translators: %s: media title
-#: assets/src/screens/Media.jsx:99
+#: assets/src/screens/Media.jsx:95
 #, js-format
 msgid "“%s” will be permanently deleted. If it is used in content, it will no longer be displayed. This action cannot be undone."
 msgstr ""
 
-#: assets/src/screens/Media.jsx:108
+#: assets/src/screens/Media.jsx:104
 #: assets/src/screens/Terms.jsx:159
 msgid "Deleted."
 msgstr ""
 
-#: assets/src/screens/Media.jsx:118
+#: assets/src/screens/Media.jsx:114
 msgid "URL copied."
 msgstr ""
 
-#: assets/src/screens/Media.jsx:119
+#: assets/src/screens/Media.jsx:115
 msgid "Could not copy. Select the URL and copy it manually."
 msgstr ""
 
-#: assets/src/screens/Media.jsx:127
-#: assets/src/screens/Media.jsx:129
+#: assets/src/screens/Media.jsx:123
+#: assets/src/screens/Media.jsx:125
 msgid "Media details"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:144
+#: assets/src/screens/Media.jsx:140
 msgid "File name"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:150
+#: assets/src/screens/Media.jsx:146
 msgid "File size"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:156
+#: assets/src/screens/Media.jsx:152
 msgid "Dimensions"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:162
+#: assets/src/screens/Media.jsx:158
 msgid "Uploaded on"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:168
+#: assets/src/screens/Media.jsx:164
 msgid "Copy URL"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:171
+#: assets/src/screens/Media.jsx:167
 msgid "Media uploaded by other users is view-only."
 msgstr ""
 
-#: assets/src/screens/Media.jsx:177
+#: assets/src/screens/Media.jsx:173
 msgid "Alternative text"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:177
+#: assets/src/screens/Media.jsx:173
 msgid "Text describing the image. It is used by screen readers and when the image cannot be displayed."
 msgstr ""
 
-#: assets/src/screens/Media.jsx:181
+#: assets/src/screens/Media.jsx:177
 msgid "Caption"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:196
+#: assets/src/screens/Media.jsx:192
 msgid "Attachment page"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:232
+#: assets/src/screens/Media.jsx:228
 msgid "Your changes to the media details have not been saved. Discard them?"
 msgstr ""
 
 #. translators: %d: number of files
-#: assets/src/screens/Media.jsx:260
+#: assets/src/screens/Media.jsx:256
 #, js-format
 msgid "%d file uploaded."
 msgid_plural "%d files uploaded."
@@ -3943,24 +4060,24 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of files remaining
-#: assets/src/screens/Media.jsx:296
+#: assets/src/screens/Media.jsx:292
 #, js-format
 msgid "Uploading (%d remaining)"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:297
+#: assets/src/screens/Media.jsx:293
 msgid "Upload files"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:314
+#: assets/src/screens/Media.jsx:310
 msgid "Search media"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:320
+#: assets/src/screens/Media.jsx:316
 msgid "Drop files here to upload (or click to select)"
 msgstr ""
 
-#: assets/src/screens/Media.jsx:331
+#: assets/src/screens/Media.jsx:327
 msgid "No media found."
 msgstr ""
 
@@ -4049,7 +4166,7 @@ msgid "Plugin"
 msgstr ""
 
 #: assets/src/screens/Plugins.jsx:186
-#: assets/src/screens/ResourceList.jsx:290
+#: assets/src/screens/ResourceList.jsx:286
 msgid "Status"
 msgstr ""
 
@@ -4081,456 +4198,460 @@ msgstr ""
 msgid "Activate"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:185
+#: assets/src/screens/ResourceEdit.jsx:187
 msgid "This post type cannot be edited."
 msgstr ""
 
 #. translators: %s: post type name
-#: assets/src/screens/ResourceEdit.jsx:189
-#: assets/src/screens/ResourceEdit.jsx:617
+#: assets/src/screens/ResourceEdit.jsx:191
+#: assets/src/screens/ResourceEdit.jsx:679
 #, js-format
 msgid "New %s"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:220
+#: assets/src/screens/ResourceEdit.jsx:221
 msgid "This content was not found. It may have been deleted."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:295
-#: assets/src/screens/ResourceEdit.jsx:658
-#: assets/src/screens/UserEdit.jsx:241
-msgid "Back to list"
-msgstr ""
-
-#: assets/src/screens/ResourceEdit.jsx:295
+#: assets/src/screens/ResourceEdit.jsx:292
 msgctxt "separator between links"
 msgid "/"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:295
+#: assets/src/screens/ResourceEdit.jsx:292
 #: assets/src/screens/Welcome.jsx:51
 msgid "Go to Home"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:378
+#: assets/src/screens/ResourceEdit.jsx:375
 msgid "The title is empty"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:379
+#: assets/src/screens/ResourceEdit.jsx:376
 msgid "Save without a title? It will be shown as “(no title)” in the tree and lists."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:380
+#: assets/src/screens/ResourceEdit.jsx:377
 msgid "Save anyway"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:409
+#: assets/src/screens/ResourceEdit.jsx:392
 msgid "Saved, but some custom fields could not be saved. Check the messages on the “Custom fields” tab."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:410
-#: assets/src/screens/ResourceEdit.jsx:434
+#: assets/src/screens/ResourceEdit.jsx:393
+#: assets/src/screens/ResourceEdit.jsx:420
 msgid "Saved. Changes made after saving have not been saved yet."
 msgstr ""
 
 #. translators: %s: error message
-#: assets/src/screens/ResourceEdit.jsx:413
+#: assets/src/screens/ResourceEdit.jsx:397
 #, js-format
 msgid "The content was saved, but the custom fields could not be saved: %s"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:425
+#: assets/src/screens/ResourceEdit.jsx:407
 msgid "Saved, but the custom fields could not be reloaded. You can retry on the “Custom fields” tab."
 msgstr ""
 
 #. translators: %s: publish date
-#: assets/src/screens/ResourceEdit.jsx:456
+#: assets/src/screens/ResourceEdit.jsx:442
 #, js-format
 msgid "Scheduled (will be published on %s)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:456
+#: assets/src/screens/ResourceEdit.jsx:442
 msgid "Saved."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:484
+#. translators: %s: user display name
+#: assets/src/screens/ResourceEdit.jsx:471
+#, js-format
+msgid "Not saved: %s is currently editing this content."
+msgstr ""
+
+#: assets/src/screens/ResourceEdit.jsx:472
+msgid "Not saved: take over editing first."
+msgstr ""
+
+#: assets/src/screens/ResourceEdit.jsx:539
 msgid "Unsaved changes will not be included in the copy. Continue?"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:487
+#: assets/src/screens/ResourceEdit.jsx:542
 msgid "Duplicated (as a draft)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:530
+#: assets/src/screens/ResourceEdit.jsx:585
 msgid "Click the page to link to in the tree"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:533
+#: assets/src/screens/ResourceEdit.jsx:588
 msgid "Choose a page to link to."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:550
+#: assets/src/screens/ResourceEdit.jsx:605
 msgid "Click the page to use as the parent in the tree (click the heading to make it top level)"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:553
+#: assets/src/screens/ResourceEdit.jsx:608
 msgid "A page cannot be its own parent."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:562
+#: assets/src/screens/ResourceEdit.jsx:618
 msgid "Select featured image"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:576
+#: assets/src/screens/ResourceEdit.jsx:633
 msgid "Published (scheduled)"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:576
+#: assets/src/screens/ResourceEdit.jsx:633
 msgid "Published"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:577
+#: assets/src/screens/ResourceEdit.jsx:634
 msgid "Private (logged-in users only)"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:580
+#: assets/src/screens/ResourceEdit.jsx:637
 msgid "Trash"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:585
+#: assets/src/screens/ResourceEdit.jsx:642
 msgid "Return to draft"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:586
+#: assets/src/screens/ResourceEdit.jsx:643
 msgid "Make private"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:591
-#: assets/src/screens/ResourceEdit.jsx:789
+#: assets/src/screens/ResourceEdit.jsx:648
+#: assets/src/screens/ResourceEdit.jsx:857
 msgid "Default template"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:594
+#: assets/src/screens/ResourceEdit.jsx:651
 msgid "(auto)"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:595
+#: assets/src/screens/ResourceEdit.jsx:652
 msgid "Has excerpt"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:595
+#: assets/src/screens/ResourceEdit.jsx:652
 msgid "No excerpt"
 msgstr ""
 
 #. translators: %s: parent page title
-#: assets/src/screens/ResourceEdit.jsx:598
+#: assets/src/screens/ResourceEdit.jsx:655
 #, js-format
 msgid "Parent: %s"
 msgstr ""
 
 #. translators: %s: order number
-#: assets/src/screens/ResourceEdit.jsx:600
+#: assets/src/screens/ResourceEdit.jsx:657
 #, js-format
 msgid "Order %s"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:603
+#: assets/src/screens/ResourceEdit.jsx:660
 msgctxt "separator between summary items"
 msgid "·"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:606
+#: assets/src/screens/ResourceEdit.jsx:663
 #: assets/src/screens/Settings.jsx:27
 msgid "General"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:607
+#: assets/src/screens/ResourceEdit.jsx:664
 msgid "Publishing"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:611
+#: assets/src/screens/ResourceEdit.jsx:668
 msgid "Revisions"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:630
+#: assets/src/screens/ResourceEdit.jsx:692
 msgid "Save as draft (Ctrl+S)"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:631
+#: assets/src/screens/ResourceEdit.jsx:693
 msgid "Save as pending review"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:631
+#: assets/src/screens/ResourceEdit.jsx:693
 msgid "Save draft"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:642
+#: assets/src/screens/ResourceEdit.jsx:704
 msgid "Schedule"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:642
+#: assets/src/screens/ResourceEdit.jsx:704
 msgctxt "button"
 msgid "Publish"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:642
+#: assets/src/screens/ResourceEdit.jsx:704
 #: assets/src/screens/Terms.jsx:215
 msgid "Update"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:650
+#: assets/src/screens/ResourceEdit.jsx:712
 msgid "After saving"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:656
+#: assets/src/screens/ResourceEdit.jsx:718
 msgid "Continue editing"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:675
-#: assets/src/screens/ResourceList.jsx:250
+#: assets/src/screens/ResourceEdit.jsx:737
+#: assets/src/screens/ResourceList.jsx:246
 msgid "Restore"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:681
-#: assets/src/screens/ResourceList.jsx:335
+#: assets/src/screens/ResourceEdit.jsx:743
+#: assets/src/screens/ResourceList.jsx:331
 #: assets/src/screens/Terms.jsx:271
 msgid "View"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:681
+#: assets/src/screens/ResourceEdit.jsx:743
 msgid "Preview"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:693
+#: assets/src/screens/ResourceEdit.jsx:755
 msgctxt "badge: this page redirects to another URL"
 msgid "Link"
 msgstr ""
 
 #. translators: %s: last modified date
-#: assets/src/screens/ResourceEdit.jsx:702
+#: assets/src/screens/ResourceEdit.jsx:764
 #, js-format
 msgid "Last modified: %s"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:707
+#: assets/src/screens/ResourceEdit.jsx:769
 msgid "History"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:720
+#: assets/src/screens/ResourceEdit.jsx:788
 msgid "This content is in the trash. Restore it to edit."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:727
+#: assets/src/screens/ResourceEdit.jsx:795
 msgid "Enter title"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:730
+#: assets/src/screens/ResourceEdit.jsx:798
 msgctxt "field label: make this page a link"
 msgid "Link"
 msgstr ""
 
 #. translators: %s: URL of this page
-#: assets/src/screens/ResourceEdit.jsx:730
+#: assets/src/screens/ResourceEdit.jsx:798
 #, js-format
 msgid "Visitors who open %s are sent to the link target, and menus point to the target directly."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:731
+#: assets/src/screens/ResourceEdit.jsx:799
 msgid "This page is a link (visitors are redirected to another URL)"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:737
+#: assets/src/screens/ResourceEdit.jsx:805
 msgid "URL"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:741
+#: assets/src/screens/ResourceEdit.jsx:809
 msgid "A page on this site"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:746
+#: assets/src/screens/ResourceEdit.jsx:814
 msgid "Link URL"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:747
+#: assets/src/screens/ResourceEdit.jsx:815
 msgid "Enter a URL starting with http:// or https://, or a path on this site starting with / (for example /contact/)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:752
+#: assets/src/screens/ResourceEdit.jsx:820
 msgid "(not selected)"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:762
+#: assets/src/screens/ResourceEdit.jsx:830
 msgid "Redirect type"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:768
+#: assets/src/screens/ResourceEdit.jsx:836
 msgid "302 (temporary)"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:769
+#: assets/src/screens/ResourceEdit.jsx:837
 msgid "301 (permanent)"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:778
+#: assets/src/screens/ResourceEdit.jsx:846
 msgid "Page attributes"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:778
+#: assets/src/screens/ResourceEdit.jsx:846
 msgid "Details"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:779
+#: assets/src/screens/ResourceEdit.jsx:847
 #: assets/src/screens/Terms.jsx:202
 #: assets/src/screens/Terms.jsx:239
 msgid "Slug"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:779
+#: assets/src/screens/ResourceEdit.jsx:847
 msgid "The name used in the URL. If left blank, it is generated from the title (the MODX equivalent of the alias)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:783
+#: assets/src/screens/ResourceEdit.jsx:851
 #: assets/src/screens/Settings.jsx:74
 msgid "Excerpt"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:783
+#: assets/src/screens/ResourceEdit.jsx:851
 msgid "A summary used in lists, search results, the meta description, and so on."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:788
+#: assets/src/screens/ResourceEdit.jsx:856
 msgid "Template"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:793
+#: assets/src/screens/ResourceEdit.jsx:861
 msgid "Parent page"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:793
+#: assets/src/screens/ResourceEdit.jsx:861
 msgid "Press “Select from tree”, then click the page to use as the parent in the tree on the left."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:805
+#: assets/src/screens/ResourceEdit.jsx:873
 msgid "Move to root"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:812
+#: assets/src/screens/ResourceEdit.jsx:880
 msgid "The display order in the tree and menus. It can also be changed by drag and drop in the tree (the MODX equivalent of the menu index)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:820
-#: assets/src/screens/ResourceEdit.jsx:826
-#: assets/src/screens/ResourceEdit.jsx:855
+#: assets/src/screens/ResourceEdit.jsx:888
+#: assets/src/screens/ResourceEdit.jsx:894
+#: assets/src/screens/ResourceEdit.jsx:923
 msgctxt "post body"
 msgid "Content"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:821
+#: assets/src/screens/ResourceEdit.jsx:889
 msgid "This page is a link, so its content is not shown on the site. The content is kept as it is and comes back when you turn the link off."
 msgstr ""
 
 #. translators: %s: page builder name (e.g. Elementor)
-#: assets/src/screens/ResourceEdit.jsx:832
+#: assets/src/screens/ResourceEdit.jsx:900
 #, js-format
 msgid "<strong>This page was created with %s.</strong> The public page is rendered from the builder data, so editing the content here has no effect. Edit the content in the builder. The title, slug, parent, order, and publishing settings can be changed on this screen."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:833
+#: assets/src/screens/ResourceEdit.jsx:901
 msgid "a page builder"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:842
+#: assets/src/screens/ResourceEdit.jsx:910
 msgid "Edit with Elementor"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:876
+#: assets/src/screens/ResourceEdit.jsx:944
 msgid "Publish status"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:879
+#: assets/src/screens/ResourceEdit.jsx:947
 msgid "Publish date and time"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:879
+#: assets/src/screens/ResourceEdit.jsx:947
 msgid "If you set a future date and save as “Published”, the content will be scheduled. If left blank, the time of saving is used."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:905
+#: assets/src/screens/ResourceEdit.jsx:973
 msgid "Unpublish on"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:906
+#: assets/src/screens/ResourceEdit.jsx:974
 msgid "At this date and time, the published content is automatically unpublished. Leave blank to keep it published (the MODX equivalent of the unpublish date)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:933
+#: assets/src/screens/ResourceEdit.jsx:1001
 msgid "After unpublishing"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:938
+#: assets/src/screens/ResourceEdit.jsx:1006
 msgid "Password protection"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:938
+#: assets/src/screens/ResourceEdit.jsx:1006
 msgid "When set, only people who know the password can view it."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:942
+#: assets/src/screens/ResourceEdit.jsx:1010
 msgid "Menus"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:942
+#: assets/src/screens/ResourceEdit.jsx:1010
 msgid "Turn this off to leave this item and its children out of menus built from the tree with the [wpem_menu] shortcode (the MODX equivalent of “Show in menu”)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:943
+#: assets/src/screens/ResourceEdit.jsx:1011
 msgid "Show in menus"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:945
+#: assets/src/screens/ResourceEdit.jsx:1013
 msgid "Menu title"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:945
+#: assets/src/screens/ResourceEdit.jsx:1013
 msgid "The name shown in menus. If left blank, the title is used."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:950
+#: assets/src/screens/ResourceEdit.jsx:1018
 msgid "Stick to the top of the blog"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:954
+#: assets/src/screens/ResourceEdit.jsx:1022
 #: assets/src/screens/Settings.jsx:81
 msgid "Discussion"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:955
+#: assets/src/screens/ResourceEdit.jsx:1023
 msgid "Allow comments"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:956
+#: assets/src/screens/ResourceEdit.jsx:1024
 msgid "Allow trackbacks and pingbacks"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:960
+#: assets/src/screens/ResourceEdit.jsx:1028
 msgid "Featured image"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:965
+#: assets/src/screens/ResourceEdit.jsx:1033
 msgid "Information"
 msgstr ""
 
 #. translators: 1: ID, 2: status, 3: publish date, 4: last modified date
-#: assets/src/screens/ResourceEdit.jsx:967
+#: assets/src/screens/ResourceEdit.jsx:1035
 #, js-format
 msgid "ID: %1$s / Status: %2$s / Published: %3$s / Modified: %4$s"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:967
+#: assets/src/screens/ResourceEdit.jsx:1035
 msgid "Not set"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:988
+#: assets/src/screens/ResourceEdit.jsx:1056
 msgid "Custom fields can be edited after you save this content for the first time."
 msgstr ""
 
@@ -4544,12 +4665,12 @@ msgstr ""
 msgid "Root"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:128
+#: assets/src/screens/ResourceList.jsx:124
 msgid "This post type cannot be displayed."
 msgstr ""
 
 #. translators: %d: number of items
-#: assets/src/screens/ResourceList.jsx:152
+#: assets/src/screens/ResourceList.jsx:148
 #, js-format
 msgid "%d item will be permanently deleted. This cannot be undone."
 msgid_plural "%d items will be permanently deleted. This cannot be undone."
@@ -4557,7 +4678,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of items
-#: assets/src/screens/ResourceList.jsx:163
+#: assets/src/screens/ResourceList.jsx:159
 #, js-format
 msgid "%d item processed."
 msgid_plural "%d items processed."
@@ -4565,79 +4686,79 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: parent page title
-#: assets/src/screens/ResourceList.jsx:176
+#: assets/src/screens/ResourceList.jsx:172
 #, js-format
 msgid "Child pages of %s"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:179
+#: assets/src/screens/ResourceList.jsx:175
 msgid "Reset to the default (menu order)"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:179
+#: assets/src/screens/ResourceList.jsx:175
 msgid "Reset to the default (newest first)"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:191
+#: assets/src/screens/ResourceList.jsx:187
 msgid "Edit parent"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:196
+#: assets/src/screens/ResourceList.jsx:192
 msgid "Show all"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:228
+#: assets/src/screens/ResourceList.jsx:224
 msgid "Reset order"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:239
-#: assets/src/screens/ResourceList.jsx:240
+#: assets/src/screens/ResourceList.jsx:235
+#: assets/src/screens/ResourceList.jsx:236
 msgid "Search"
 msgstr ""
 
 #. translators: %s: post type label
-#: assets/src/screens/ResourceList.jsx:279
+#: assets/src/screens/ResourceList.jsx:275
 #, js-format
 msgid "There are no %s yet."
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:286
+#: assets/src/screens/ResourceList.jsx:282
 msgid "Select all"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:292
+#: assets/src/screens/ResourceList.jsx:288
 msgid "Author"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:293
+#: assets/src/screens/ResourceList.jsx:289
 msgid "Terms"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:294
+#: assets/src/screens/ResourceList.jsx:290
 msgid "Date"
 msgstr ""
 
 #. translators: %s: content title
-#: assets/src/screens/ResourceList.jsx:306
+#: assets/src/screens/ResourceList.jsx:302
 #, js-format
 msgid "Select %s"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:325
+#: assets/src/screens/ResourceList.jsx:321
 msgid "You do not have permission to edit this."
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:330
+#: assets/src/screens/ResourceList.jsx:326
 msgctxt "list badge"
 msgid "Sticky"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:333
+#: assets/src/screens/ResourceList.jsx:329
 msgid "Child pages"
 msgstr ""
 
 #. translators: %s: last modified date
-#: assets/src/screens/ResourceList.jsx:348
+#: assets/src/screens/ResourceList.jsx:344
 #, js-format
 msgid "Updated %s"
 msgstr ""

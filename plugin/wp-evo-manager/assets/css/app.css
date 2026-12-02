@@ -36,7 +36,7 @@
  *   18. 画面共通: 読み込み中・空の表示
  *   19. 画面共通: モーダル
  *   20. キーボード操作の一覧（モーダルの中身）
- *   21. 編集画面（リンクだけのページを含む）
+ *   21. 編集画面（リンクだけのページ・編集ロックを含む）
  *   22. ダッシュボード
  *   23. 標準画面（iframe）
  *   24. はじめに・困ったとき
@@ -2329,6 +2329,29 @@ tr:focus-within .wpem-row-actions {
 }
 .wpem-link-note .wpem-notice {
   margin-bottom: 0;
+}
+
+/* 編集画面: 編集ロック（components/EditLock.jsx）。ダイアログの中身と、閲覧だけ・引き継がれたあとの帯 */
+.wpem-edit-lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.wpem-edit-lock p {
+  margin: 0 0 8px;
+}
+.wpem-edit-lock__avatar {
+  flex: none;
+  border-radius: 50%;
+}
+.wpem-edit-lock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.wpem-edit-lock-bar__message {
+  flex: 1 1 240px;
 }
 
 /* ===== ダッシュボード ===== */

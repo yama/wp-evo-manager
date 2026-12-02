@@ -1,0 +1,145 @@
+/**
+ * 編集ロックの表示（lib/edit-lock.js の useEditLock の状態から）。
+ *   - locked: 開いたとき、ほかのユーザーが編集中。「引き継いで編集する」「閲覧だけ」「戻る」を選ぶダイアログ（標準の編集画面の「この投稿は編集中です」にあたる）
+ *   - lost: 編集中に引き継がれた。知らせのダイアログ（標準の「〇〇さんが引き継ぎました」にあたる）
+ *   - viewing・lost（知らせを閉じたあと）: 編集画面の上の帯。保存できないことと、引き継ぐ・読み込み直す操作
+ * onBack は「戻る」（一覧へ、クイック編集ではパネルを閉じる）、onTakenOver は引き継いだあと（最新の内容で画面を開き直す。未保存の確認はしない。
+ * ダイアログを出している間に、前のユーザーが保存しているかもしれないため。開いたときのダイアログからでも、閲覧だけの帯からでも同じ）、
+ * 引き継ぐ順序: (1) 未保存の入力があれば、破棄してよいかを確かめる（やめたら何もしない。閲覧だけのまま）
+ *              (2) ロックを取る (3) 開き直す。開き直した画面が読み込みに成功するまで、保存などの書き込みはできない（lib/edit-lock.js の takeOver）。
+ * onReload は引き継がれたあとの「読み込み直す」。
+ */
+import { Button, Modal, Icon } from './ui';
+import { errorMessage } from '../lib/api';
+import { useApp } from '../lib/app-context';
+import { isQuick } from '../lib/quick';
+
+const { useState } = window.wp.element;
+const { __, sprintf } = window.wp.i18n;
+
+function Avatar({ user }) {
+  if (!user || !user.avatar) return null;
+  return <img className="wpem-edit-lock__avatar" src={user.avatar} alt="" width="64" height="64" />;
+}
+
+export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
+  const app = useApp();
+  const [busy, setBusy] = useState(false);
+  const backLabel = isQuick ? __('Close', 'wp-evo-manager') : __('Back to list', 'wp-evo-manager');
+  const name = lock.user ? lock.user.name : '';
+
+  const takeOver = async (after) => {
+    if (
+      app.isDirty() &&
+      !(await app.confirm({
+        title: __('Discard unsaved changes?', 'wp-evo-manager'),
+        message: __('Your unsaved changes will be discarded, and the latest content will be loaded.', 'wp-evo-manager'),
+        okLabel: __('Discard and take over', 'wp-evo-manager'),
+        danger: true,
+      }))
+    )
+      return;
+    setBusy(true);
+    try {
+      if (await lock.takeOver()) {
+        app.toast(__('You took over editing.', 'wp-evo-manager'), 'success');
+        if (after) after();
+      } else {
+        app.toast(__('You cannot take over editing of this content.', 'wp-evo-manager'), 'error');
+      }
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* translators: %s: user display name */
+  const editingText = sprintf(__('%s is currently editing this content.', 'wp-evo-manager'), name);
+  /* translators: %s: user display name */
+  const tookOverText = sprintf(__('%s has taken over and is currently editing.', 'wp-evo-manager'), name);
+
+  if (lock.status === 'locked') {
+    return (
+      <Modal
+        title={__('This content is being edited', 'wp-evo-manager')}
+        footer={
+          <>
+            <Button onClick={onBack}>{backLabel}</Button>
+            <Button onClick={lock.viewOnly}>{__('View only', 'wp-evo-manager')}</Button>
+            {lock.canTakeOver && (
+              <Button variant="primary" busy={busy} onClick={() => takeOver(onTakenOver)}>
+                {__('Take over', 'wp-evo-manager')}
+              </Button>
+            )}
+          </>
+        }
+      >
+        <div className="wpem-edit-lock">
+          <Avatar user={lock.user} />
+          <div>
+            <p>
+              <strong>{editingText}</strong>
+            </p>
+            <p>{lock.canTakeOver ? __('If you take over, the other user will no longer be able to save their changes. You can also just view it, or go back.', 'wp-evo-manager') : __('You can view it, or go back.', 'wp-evo-manager')}</p>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
+
+  if (lock.status === 'lost' && !lock.acknowledged) {
+    return (
+      <Modal
+        title={__('Someone else has taken over', 'wp-evo-manager')}
+        footer={
+          <>
+            <Button onClick={onBack}>{backLabel}</Button>
+            <Button variant="primary" onClick={lock.keepViewing}>
+              {__('Keep viewing', 'wp-evo-manager')}
+            </Button>
+          </>
+        }
+      >
+        <div className="wpem-edit-lock">
+          <Avatar user={lock.user} />
+          <div>
+            <p>
+              <strong>{tookOverText}</strong>
+            </p>
+            <p>{__('You can no longer save on this screen. Changes you have not saved remain on the screen, so copy anything you need before leaving.', 'wp-evo-manager')}</p>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
+
+  if (lock.status === 'viewing' || lock.status === 'lost') {
+    let message;
+    if (!lock.user) {
+      message = __('No one else is editing this content now. Take over to edit it (the latest content is loaded).', 'wp-evo-manager');
+    } else if (lock.status === 'lost') {
+      /* translators: %s: user display name */
+      message = sprintf(__('%s has taken over editing. Saving is disabled on this screen.', 'wp-evo-manager'), name);
+    } else {
+      /* translators: %s: user display name */
+      message = sprintf(__('%s is currently editing this content. You are only viewing it, and saving is disabled.', 'wp-evo-manager'), name);
+    }
+    return (
+      <div className="wpem-notice wpem-notice--warning wpem-edit-lock-bar" role="status">
+        <Icon name="lock" />
+        <span className="wpem-edit-lock-bar__message">{message}</span>
+        {lock.status === 'lost' && lock.user ? (
+          <Button onClick={onReload}>{__('Reload', 'wp-evo-manager')}</Button>
+        ) : (
+          (lock.canTakeOver || !lock.user) && (
+            <Button busy={busy} onClick={() => takeOver(onTakenOver)}>
+              {__('Take over', 'wp-evo-manager')}
+            </Button>
+          )
+        )}
+      </div>
+    );
+  }
+  return null;
+}

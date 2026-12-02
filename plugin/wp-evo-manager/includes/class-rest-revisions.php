@@ -126,6 +126,12 @@ class Rest_Revisions {
 		$rev_id = (int) $req['id']; // wp_get_post_revision() は参照渡しのため変数で渡す
 		$rev    = wp_get_post_revision( $rev_id );
 		$parent = (int) $rev->post_parent;
+		// ほかのユーザーが編集中（編集ロック）なら戻さない（その人の保存と食い違う。includes/class-edit-lock.php）
+		$locked_by = Edit_Lock::locked_by( $parent );
+		if ( $locked_by ) {
+			/* translators: %s: user display name */
+			return new \WP_Error( 'wpem_locked', sprintf( __( '%s is currently editing it.', 'wp-evo-manager' ), $locked_by['name'] ), array( 'status' => 409 ) );
+		}
 		if ( wp_is_post_autosave( $rev ) ) {
 			// 自動保存は wp_restore_post_revision() の対象外のため、内容を書き戻す
 			$r = wp_update_post( wp_slash( array(
