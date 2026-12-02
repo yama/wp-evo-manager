@@ -177,7 +177,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
   // 編集ロック。新規作成（未保存）とゴミ箱の中は対象外
   const lock = useEditLock(res ? res.id : 0, !!res && res.status !== 'trash');
-  const lockBlocks = ['locked', 'viewing', 'lost'].includes(lock.status);
+  const lockBlocks = ['locked', 'viewing', 'lost', 'idle'].includes(lock.status);
 
   // 読み込み（応答を待つ間に別の画面へ移っていたら、ツリーの選択や画面を変えない）
   useLoad(async (alive) => {
@@ -464,12 +464,13 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   async function lockAllowsWrite() {
     if (await lock.ensure()) return true;
     if (aliveRef.current) {
-      const holder = lock.get().user;
+      const { user: holder, status } = lock.get();
+      let message = __('Not saved: take over editing first.', 'wp-evo-manager');
+      /* translators: %s: user display name */
+      if (holder) message = sprintf(__('Not saved: %s is currently editing this content.', 'wp-evo-manager'), holder.name);
+      else if (status === 'idle') message = __('Not saved: resume editing first.', 'wp-evo-manager');
       app.toast(
-        holder
-          ? /* translators: %s: user display name */
-            sprintf(__('Not saved: %s is currently editing this content.', 'wp-evo-manager'), holder.name)
-          : __('Not saved: take over editing first.', 'wp-evo-manager'),
+        message,
         'error'
       );
     }
@@ -668,7 +669,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: __('Revisions', 'wp-evo-manager'), badge: revisionCount || undefined }] : []),
   ];
 
-  // 引き継いだあと: 最新の内容で開き直す（未保存の入力を破棄する確認は、引き継ぐ前に components/EditLock.jsx で済ませている）
+  // 引き継いだあと・操作がなくて外したロックを取り直したあと: 最新の内容で開き直す
+  // （未保存の入力を破棄する確認は、ロックを取る前に components/EditLock.jsx で済ませている）
   const reopenAfterTakeOver = () => app.navigate(href(`resource/${res.id}`), { force: true });
   // 引き継がれたあとの「読み込み直す」: 未保存の変更があれば確認する
   const reopen = () => app.navigate(href(`resource/${res.id}`));
