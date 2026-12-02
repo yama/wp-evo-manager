@@ -5,7 +5,7 @@
 import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities, STATUS_LABELS, LIST_STATUSES } from '../lib/api';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { trashManyWithUndo, setStatusManyWithUndo, apiUntrash, apiDeletePermanently, runEach, reasons } from '../lib/content-actions';
-import { useHashQuery } from '../lib/hooks';
+import { useHashQuery, useLoad } from '../lib/hooks';
 import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
@@ -91,10 +91,9 @@ export default function ResourceList({ type, parent, query }) {
       .catch(() => setParentTitle(`ID ${parent}`));
   }, [type, parent]);
 
-  useEffect(() => {
-    if (!t) return undefined;
-    // 前の条件の応答が後から届いて上書きしないよう、条件が変わったら古い応答は捨てる
-    let alive = true;
+  // 前の条件の応答が後から届いて上書きしないよう、条件が変わったら古い応答は捨てる（useLoad の alive）
+  useLoad((alive) => {
+    if (!t) return;
     setData(null);
     setError(null);
     // 条件が変わったら、前の条件で選んだ項目はすぐに外す（取得が終わる前に一括操作を押しても、別のタブの項目に効かないように）
@@ -115,14 +114,11 @@ export default function ResourceList({ type, parent, query }) {
     if (parent !== undefined) params.parent = parent;
     apiList(qs(typePath(type), params))
       .then((r) => {
-        if (!alive) return;
+        if (!alive()) return;
         setData(r);
         setSelected([]);
       })
-      .catch((e) => alive && setError(errorMessage(e)));
-    return () => {
-      alive = false;
-    };
+      .catch((e) => alive() && setError(errorMessage(e)));
   }, [type, parent, status, search, page, reload, sort]);
 
   if (!t) return <EmptyState icon="warning">{__('This post type cannot be displayed.', 'wp-evo-manager')}</EmptyState>;

@@ -1,7 +1,7 @@
 // リソース編集画面: 新規作成・保存・HTML/リッチテキスト切替・親の選択・保存後の動作
 import { test, expect } from '@playwright/test';
 import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
-import { pageIdBySlug } from './helpers.mjs';
+import { pageIdBySlug, holdRequests } from './helpers.mjs';
 
 test.describe('リソース編集', () => {
   const created = [];
@@ -133,6 +133,31 @@ test.describe('リソース編集', () => {
     page.once('dialog', (d) => d.dismiss());
     await page.locator('.wpem-brand').click();
     await expect(page.locator('#wpem-title')).toHaveValue('会社案内（未保存）');
+  });
+
+  test('読み込み中に Ctrl+S を押しても、例外にならない（保存はしない）', async ({ page }) => {
+    await openManager(page);
+    const title = unique('読み込み中の保存');
+    const p = await createPage(page, title);
+    created.push(p.id);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const saves = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && /\/wp\/v2\/pages(\/|%2F)/.test(r.url())) saves.push(r.url());
+    });
+    // 編集画面の読み込み（ツリー上の位置の取得）を止めておき、その間に Ctrl+S を押す
+    const held = await holdRequests(page, new RegExp(`tree(/|%2F)path(/|%2F)${p.id}`), { method: 'GET' });
+    await page.evaluate((id) => {
+      window.location.hash = `#/resource/${id}`;
+    }, p.id);
+    await held.posted;
+    await page.locator('body').press('ControlOrMeta+s');
+    held.release();
+    await expect(page.locator('#wpem-title')).toHaveValue(title);
+    await page.unrouteAll({ behavior: 'wait' });
+    expect(errors).toEqual([]);
+    expect(saves).toEqual([]);
   });
 });
 

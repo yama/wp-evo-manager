@@ -17,15 +17,11 @@ const { __ } = window.wp.i18n;
 export function useList(fetcher, deps) {
   const [state, setState] = useState({ data: null, error: null, loading: true });
   const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let alive = true;
+  useLoad((alive) => {
     setState((s) => ({ ...s, error: null, loading: true }));
     fetcher()
-      .then((data) => alive && setState({ data, error: null, loading: false }))
-      .catch((e) => alive && setState((s) => ({ ...s, error: errorMessage(e), loading: false })));
-    return () => {
-      alive = false;
-    };
+      .then((data) => alive() && setState({ data, error: null, loading: false }))
+      .catch((e) => alive() && setState((s) => ({ ...s, error: errorMessage(e), loading: false })));
   }, [...deps, tick]);
   return {
     ...state,
@@ -161,4 +157,36 @@ export function useRequestTracker(scope) {
       return true;
     },
   };
+}
+
+/**
+ * 読み込み（deps が変わるたびに run を呼ぶ）。run(alive) の alive() は、その読み込みの応答をまだ反映してよいか:
+ * 画面を離れた、または deps が変わって次の読み込みを始めたら false になる（後から届いた古い応答で画面を上書きしない）。
+ * run が関数を返したら、次の読み込みの前と画面を離れるときに呼ぶ（async の run は Promise を返すので呼ばない）。
+ * 取得した値・エラーの持ち方は画面ごとに違うため、このフックは持たない（一覧の取得は useList を使う）。
+ */
+export function useLoad(run, deps) {
+  useEffect(() => {
+    let alive = true;
+    const cleanup = run(() => alive);
+    return () => {
+      alive = false;
+      if (typeof cleanup === 'function') cleanup();
+    };
+  }, deps);
+}
+
+/**
+ * この画面がまだ表示されているかを持つ ref（ref.current が false なら、もう画面を離れている）。
+ * 保存・削除の応答が、離れたあとの画面（移った先の画面の未保存の状態や URL）を変えないように確かめる。
+ */
+export function useMountedRef() {
+  const ref = useRef(true);
+  useEffect(
+    () => () => {
+      ref.current = false;
+    },
+    []
+  );
+  return ref;
 }

@@ -11,7 +11,7 @@
  */
 import { api, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
-import { useDirtyForm } from '../lib/hooks';
+import { useDirtyForm, useLoad, useMountedRef } from '../lib/hooks';
 import { useSaveShortcut } from '../lib/keys';
 import { Button, Icon, ScreenHeader, Spinner, Field, TextInput, Select, Checkbox, Collapsible } from '../components/ui';
 import { Location, locationSentence } from './ElementsFields';
@@ -357,27 +357,17 @@ export default function FieldGroupEdit({ groupKey }) {
   const focusField = useRef(null); // 追加・複製した項目（ラベルの入力欄にフォーカスする）
   const saving = useRef(false); // 保存の二重実行を防ぐ（Ctrl+S の連打など）
   // この編集画面がまだ表示されているか（保存・ゴミ箱の応答が、離れたあとの画面の未保存の状態や URL を変えないように）
-  const aliveRef = useRef(true);
-  useEffect(
-    () => () => {
-      aliveRef.current = false;
-    },
-    []
-  );
+  const aliveRef = useMountedRef();
 
-  useEffect(() => {
-    let alive = true;
+  useLoad((alive) => {
     Promise.all([api('/wpem/v1/elements/fields/options'), groupKey === 'new' ? null : api(`/wpem/v1/elements/fields/${encodeURIComponent(groupKey)}`)])
       .then(([o, g]) => {
-        if (!alive) return;
+        if (!alive()) return;
         setOptions(o);
         setGroup(g);
         editForm.load(g ? toForm(g) : emptyForm(o));
       })
-      .catch((e) => alive && setLoadError(e || {}));
-    return () => {
-      alive = false;
-    };
+      .catch((e) => alive() && setLoadError(e || {}));
   }, []);
 
   useEffect(() => {

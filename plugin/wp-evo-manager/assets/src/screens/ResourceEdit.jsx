@@ -18,6 +18,8 @@ import { isQuick, notifyParent } from '../lib/quick';
 import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
 import { useSaveShortcut } from '../lib/keys';
 import { trashWithUndo, restore } from '../lib/content-actions';
+import { useLoad, useMountedRef } from '../lib/hooks';
+import { pickMedia, canPickMedia } from '../lib/media';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
@@ -146,13 +148,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   // 入力の世代（編集のたびに進める）。保存の応答が返ったとき、送信後に入力があったかを判定する
   const editGenRef = useRef(0);
   // この編集画面がまだ表示されているか（保存の応答が、離れたあとの画面の状態を変えないように）
-  const aliveRef = useRef(true);
-  useEffect(
-    () => () => {
-      aliveRef.current = false;
-    },
-    []
-  );
+  const aliveRef = useMountedRef();
   const markDirty = (v) => {
     if (v) editGenRef.current += 1;
     setDirtyState(v);
@@ -175,54 +171,47 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const type = res ? res.type : newType;
   const t = postType(type);
 
-  // 読み込み
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        let r;
-        if (isNew) {
-          if (!postType(newType)) throw new Error(__('This post type cannot be edited.', 'wp-evo-manager'));
-          // 独自の編集画面を持つ投稿タイプ（WooCommerce の商品など）は標準画面で作成する
-          if (postType(newType).classicEditor) {
-            /* translators: %s: post type name */
-            const classicTitle = sprintf(__('New %s', 'wp-evo-manager'), postType(newType).singular || postType(newType).label);
-            app.navigate(classicHref(`${boot.site.admin}post-new.php?post_type=${newType}`, classicTitle), { force: true, replace: true });
-            return;
-          }
-          r = emptyResource(newType, newParent, newLink && postType(newType).link);
-        } else {
-          const info = await api(`/wpem/v1/tree/path/${id}`);
-          // 応答を待つ間に別の画面へ移っていたら、ツリーの選択や画面を変えない
-          if (cancelled) return;
-          if (info.classic) {
-            // 独自の編集画面を持つ投稿タイプは標準画面（右ペインの iframe）で編集する
-            app.setCurrent({ id, type: info.type });
-            app.revealInTree(id, info.type);
-            app.navigate(classicHref(`${boot.site.admin}post.php?post=${id}&action=edit`, postType(info.type) ? postType(info.type).singular : ''), { force: true, replace: true });
-            return;
-          }
-          const raw = await api(qs(`${typePath(info.type)}/${id}`, { context: 'edit' }));
-          if (cancelled) return;
-          r = fromRest(raw, postType(info.type));
-          r.builder = info.builder || '';
-          app.setCurrent({ id: r.id, type: r.type });
-          app.revealInTree(r.id, r.type);
+  // 読み込み（応答を待つ間に別の画面へ移っていたら、ツリーの選択や画面を変えない）
+  useLoad(async (alive) => {
+    try {
+      let r;
+      if (isNew) {
+        if (!postType(newType)) throw new Error(__('This post type cannot be edited.', 'wp-evo-manager'));
+        // 独自の編集画面を持つ投稿タイプ（WooCommerce の商品など）は標準画面で作成する
+        if (postType(newType).classicEditor) {
+          /* translators: %s: post type name */
+          const classicTitle = sprintf(__('New %s', 'wp-evo-manager'), postType(newType).singular || postType(newType).label);
+          app.navigate(classicHref(`${boot.site.admin}post-new.php?post_type=${newType}`, classicTitle), { force: true, replace: true });
+          return;
         }
-        if (cancelled) return;
-        setRes(r);
-        setOrig(r);
-        const saved = editorModeFor(r.id);
-        setEditorMode(/<!--\s*wp:/.test(r.content) ? 'html' : saved);
-      } catch (e) {
-        if (cancelled) return;
-        const notFound = e && (e.code === 'wpem_not_found' || e.code === 'rest_post_invalid_id' || (e.data && e.data.status === 404));
-        setError(notFound ? __('This content was not found. It may have been deleted.', 'wp-evo-manager') : errorMessage(e));
+        r = emptyResource(newType, newParent, newLink && postType(newType).link);
+      } else {
+        const info = await api(`/wpem/v1/tree/path/${id}`);
+        if (!alive()) return;
+        if (info.classic) {
+          // 独自の編集画面を持つ投稿タイプは標準画面（右ペインの iframe）で編集する
+          app.setCurrent({ id, type: info.type });
+          app.revealInTree(id, info.type);
+          app.navigate(classicHref(`${boot.site.admin}post.php?post=${id}&action=edit`, postType(info.type) ? postType(info.type).singular : ''), { force: true, replace: true });
+          return;
+        }
+        const raw = await api(qs(`${typePath(info.type)}/${id}`, { context: 'edit' }));
+        if (!alive()) return;
+        r = fromRest(raw, postType(info.type));
+        r.builder = info.builder || '';
+        app.setCurrent({ id: r.id, type: r.type });
+        app.revealInTree(r.id, r.type);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+      if (!alive()) return;
+      setRes(r);
+      setOrig(r);
+      const saved = editorModeFor(r.id);
+      setEditorMode(/<!--\s*wp:/.test(r.content) ? 'html' : saved);
+    } catch (e) {
+      if (!alive()) return;
+      const notFound = e && (e.code === 'wpem_not_found' || e.code === 'rest_post_invalid_id' || (e.data && e.data.status === 404));
+      setError(notFound ? __('This content was not found. It may have been deleted.', 'wp-evo-manager') : errorMessage(e));
+    }
   }, [id, newType]);
 
   // この画面の外からの操作（ツリーのドラッグ＆ドロップ・右クリックメニュー・一括操作と、その「元に戻す」）が、この画面のコンテンツを変えたとき
@@ -353,16 +342,10 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     return '';
   };
 
-  async function save(overrides = {}) {
-    let cur = resRef.current;
-    if (cur && overrides.status) cur = { ...cur, status: overrides.status };
-    // 保存中の二重実行は無視する（進行中の保存の結果がクイック編集にも届く）
-    if (saving || savingRef.current) return;
-    if (!cur) {
-      // 読み込み前は保存できない。クイック編集の「保存して閉じる」が待ち続けないよう知らせる
-      notifyParent('save-failed');
-      return;
-    }
+  // 保存の前の確かめ（読み込み前とタイトルの確認を除く）。保存してよければ送る内容（エディタの最新の本文を反映したもの）を、やめるなら null を返す。
+  // やめるときは、クイック編集の「保存して閉じる」が待ち続けないよう save-failed を知らせる。
+  // 二重実行の防止（savingRef）が効く前に間が空かないよう、ここでは待たない（タイトルが空のときだけ confirmEmptyTitle で確認を待つ）
+  const checkBeforeSave = (cur) => {
     // エディタの最新の内容を反映
     const latest = editorApi.current ? editorApi.current() : undefined;
     if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
@@ -371,91 +354,83 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       notifyParent('save-failed');
       setTab('settings');
       app.toast(unpublishProblem, 'error');
-      return;
+      return null;
     }
-    if (!cur.title.trim()) {
-      const ok = await app.confirm({
-        title: __('The title is empty', 'wp-evo-manager'),
-        message: __('Save without a title? It will be shown as “(no title)” in the tree and lists.', 'wp-evo-manager'),
-        okLabel: __('Save anyway', 'wp-evo-manager'),
-      });
-      if (!ok) {
-        notifyParent('save-failed');
-        const el = document.getElementById('wpem-title');
-        if (el) el.focus();
-        return;
-      }
+    return cur;
+  };
+
+  // タイトルが空のまま保存してよいか確かめる。やめたら save-failed を知らせ、タイトルの欄に移って false を返す
+  const confirmEmptyTitle = async () => {
+    const ok = await app.confirm({
+      title: __('The title is empty', 'wp-evo-manager'),
+      message: __('Save without a title? It will be shown as “(no title)” in the tree and lists.', 'wp-evo-manager'),
+      okLabel: __('Save anyway', 'wp-evo-manager'),
+    });
+    if (!ok) {
+      notifyParent('save-failed');
+      const el = document.getElementById('wpem-title');
+      if (el) el.focus();
     }
-    setSaving(true);
-    savingRef.current = true;
-    const gen = editGenRef.current;
+    return ok;
+  };
+
+  // カスタムフィールドの変更を保存する（本体の保存が成功したあと）。
+  // 保存できなかった・保存後も未保存の入力が残ったときは、その通知（{ message, type, showTab, dirty: 未保存の入力が残っている }）を返す
+  const saveCustomFields = async () => {
     try {
-      const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
-      const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
-      const next = fromRest(saved, t);
-      next.builder = cur.builder || '';
-      rememberEditorMode(next.id, editorMode);
-      // 応答を待つ間に別の画面へ移っていたら、その画面の未保存の状態や表示は変えない
-      if (!aliveRef.current) {
-        app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
-        return;
-      }
-      // カスタムフィールドに変更があれば、続けて保存する（本体の保存が成功したあと）
-      // 保存できなかった・保存後も未保存の入力が残った場合の通知（{ message, type, dirty: 未保存の入力が残っている }）
-      let fieldsLeft = null;
-      if (cur.id && fieldsApi.current && fieldsApi.current.isDirty()) {
-        try {
-          const fr = await fieldsApi.current.save();
-          if (!fr.ok) fieldsLeft = { message: __('Saved, but some custom fields could not be saved. Check the messages on the “Custom fields” tab.', 'wp-evo-manager'), type: 'error', showTab: true, dirty: fr.dirty };
-          else if (fr.dirty) fieldsLeft = { message: __('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), type: 'info', dirty: true };
-        } catch (e) {
-          /* translators: %s: error message */
-          fieldsLeft = { message: sprintf(__('The content was saved, but the custom fields could not be saved: %s', 'wp-evo-manager'), errorMessage(e)), type: 'error', dirty: true };
-        }
-        if (!aliveRef.current) {
-          app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
-          return;
-        }
-      } else if (cur.id && fieldsApi.current) {
-        // 項目に変更がなくても、本体の変更（ページテンプレート・親・分類など）で当てはまる ACF のフィールドグループが変わるため読み直す
-        // （変更があったときは、保存の応答が保存後の定義を返す）
-        // 読み直せなかったら、本体の保存の成功とは別に知らせる（画面の項目は保存前の条件のままで、編集しても受け付けられないことがある）。
-        // 再試行は「カスタムフィールド」タブのボタンから
-        fieldsApi.current.reload().catch(() => {
-          if (aliveRef.current) app.toast(__('Saved, but the custom fields could not be reloaded. You can retry on the “Custom fields” tab.', 'wp-evo-manager'), 'error');
-        });
-      }
-      // 送信後にさらに入力していたら、その入力は残す（応答の内容で上書きしない。未保存のまま、自動の移動もしない）
-      if (editGenRef.current !== gen) {
-        setRes((prev) => ({ ...prev, id: next.id, status: next.status, link: next.link }));
-        setOrig(next);
-        if (!cur.id) app.replaceHash(href(`resource/${next.id}`));
-        if (fieldsLeft && fieldsLeft.type === 'error') app.toast(fieldsLeft.message, 'error');
-        app.toast(__('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), 'info');
-        app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
-        notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
-        return;
-      }
-      // 本体は保存できたが、カスタムフィールドに未保存の入力が残った: 本体は保存後の内容にし、未保存のまま（自動の移動もしない）。
-      // 保存できなかった入力がもう残っていないとき（当てはまらなくなった項目の入力。タブの通知に移している）は、未保存にはしない
-      if (fieldsLeft) {
-        setRes(next);
-        setOrig(next);
-        setDateTouched(false);
-        if (!fieldsLeft.dirty) markDirty(false);
-        if (fieldsLeft.showTab) setTab('fields');
-        app.toast(fieldsLeft.message, fieldsLeft.type);
-        app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
-        // クイック編集には未保存として知らせる（「保存して閉じる」で、タブの通知を見ないままパネルが閉じないように）
-        notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
-        return;
-      }
+      const fr = await fieldsApi.current.save();
+      if (!fr.ok) return { message: __('Saved, but some custom fields could not be saved. Check the messages on the “Custom fields” tab.', 'wp-evo-manager'), type: 'error', showTab: true, dirty: fr.dirty };
+      if (fr.dirty) return { message: __('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), type: 'info', dirty: true };
+      return null;
+    } catch (e) {
+      /* translators: %s: error message */
+      return { message: sprintf(__('The content was saved, but the custom fields could not be saved: %s', 'wp-evo-manager'), errorMessage(e)), type: 'error', dirty: true };
+    }
+  };
+
+  // 項目に変更がなくても、本体の変更（ページテンプレート・親・分類など）で当てはまる ACF のフィールドグループが変わるため読み直す
+  // （変更があったときは、保存の応答が保存後の定義を返す）
+  // 読み直せなかったら、本体の保存の成功とは別に知らせる（画面の項目は保存前の条件のままで、編集しても受け付けられないことがある）。
+  // 再試行は「カスタムフィールド」タブのボタンから
+  const reloadCustomFields = () => {
+    fieldsApi.current.reload().catch(() => {
+      if (aliveRef.current) app.toast(__('Saved, but the custom fields could not be reloaded. You can retry on the “Custom fields” tab.', 'wp-evo-manager'), 'error');
+    });
+  };
+
+  // 保存の結果を画面に反映する（3 とおり）。cur は送った内容、saved は REST の応答、next はそれを画面の形にしたもの、
+  // refreshTree はツリーの更新（移動前・移動後の親）
+  const result = {
+    // 送信後にさらに入力していた: その入力は残す（応答の内容で上書きしない。未保存のまま、自動の移動もしない）
+    keepLaterInput: ({ cur, next, saved, refreshTree }, fieldsLeft) => {
+      setRes((prev) => ({ ...prev, id: next.id, status: next.status, link: next.link }));
+      setOrig(next);
+      if (!cur.id) app.replaceHash(href(`resource/${next.id}`));
+      if (fieldsLeft && fieldsLeft.type === 'error') app.toast(fieldsLeft.message, 'error');
+      app.toast(__('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), 'info');
+      refreshTree();
+      notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
+    },
+    // 本体は保存できたが、カスタムフィールドに未保存の入力が残った: 本体は保存後の内容にし、未保存のまま（自動の移動もしない）。
+    // 保存できなかった入力がもう残っていないとき（当てはまらなくなった項目の入力。タブの通知に移している）は、未保存にはしない
+    fieldsLeft: ({ next, saved, refreshTree }, fieldsLeft) => {
+      setRes(next);
+      setOrig(next);
+      setDateTouched(false);
+      if (!fieldsLeft.dirty) markDirty(false);
+      if (fieldsLeft.showTab) setTab('fields');
+      app.toast(fieldsLeft.message, fieldsLeft.type);
+      refreshTree();
+      // クイック編集には未保存として知らせる（「保存して閉じる」で、タブの通知を見ないままパネルが閉じないように）
+      notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
+    },
+    // すべて保存できた: 未保存を消し、「保存後の動作」に従う
+    done: ({ cur, next, saved, refreshTree }) => {
       markDirty(false);
       setDateTouched(false);
       /* translators: %s: publish date */
       app.toast(next.status === 'future' ? sprintf(__('Scheduled (will be published on %s).', 'wp-evo-manager'), formatDate(next.date)) : __('Saved.', 'wp-evo-manager'), 'success');
-      // ツリーの更新（移動前・移動後の親）
-      app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+      refreshTree();
       // クイック編集: 公開ページへ保存を知らせる（閉じると再読み込みして反映）
       notifyParent('saved', { id: next.id, status: next.status, link: saved.link });
       // クイック編集では「保存後の動作」は使わず、その場で続けて編集する
@@ -471,6 +446,54 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         setOrig(next);
         app.revealInTree(next.id, next.type);
       }
+    },
+  };
+
+  async function save(overrides = {}) {
+    let cur = resRef.current;
+    if (cur && overrides.status) cur = { ...cur, status: overrides.status };
+    // 保存中の二重実行は無視する（進行中の保存の結果がクイック編集にも届く）
+    if (saving || savingRef.current) return;
+    if (!cur) {
+      // 読み込み前は保存できない。クイック編集の「保存して閉じる」が待ち続けないよう知らせる。
+      // 読み込み中の描画では、上の早期 return より後の関数（checkBeforeSave など）がまだ作られていないため、
+      // ここ（巻き上げられる save の先頭）で、それらに触れる前に抜ける
+      notifyParent('save-failed');
+      return;
+    }
+    cur = checkBeforeSave(cur);
+    if (!cur) return;
+    if (!cur.title.trim() && !(await confirmEmptyTitle())) return;
+    setSaving(true);
+    savingRef.current = true;
+    const gen = editGenRef.current;
+    try {
+      const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
+      const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
+      const next = fromRest(saved, t);
+      next.builder = cur.builder || '';
+      rememberEditorMode(next.id, editorMode);
+      // ツリーの更新（移動前・移動後の親）
+      const refreshTree = () => app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+      // 応答を待つ間に別の画面へ移っていたら、その画面の未保存の状態や表示は変えない
+      if (!aliveRef.current) {
+        refreshTree();
+        return;
+      }
+      let fieldsLeft = null;
+      if (cur.id && fieldsApi.current && fieldsApi.current.isDirty()) {
+        fieldsLeft = await saveCustomFields();
+        if (!aliveRef.current) {
+          refreshTree();
+          return;
+        }
+      } else if (cur.id && fieldsApi.current) {
+        reloadCustomFields();
+      }
+      const outcome = { cur, next, saved, refreshTree };
+      if (editGenRef.current !== gen) result.keepLaterInput(outcome, fieldsLeft);
+      else if (fieldsLeft) result.fieldsLeft(outcome, fieldsLeft);
+      else result.done(outcome);
     } catch (e) {
       notifyParent('save-failed');
       if (aliveRef.current) app.toast(errorMessage(e), 'error');
@@ -558,11 +581,13 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     });
   };
 
-  const pickFeatured = () => {
-    const frame = window.wp.media({ title: __('Select featured image', 'wp-evo-manager'), library: { type: 'image' }, multiple: false, button: { text: _x('Set', 'verb', 'wp-evo-manager') } });
-    frame.on('select', () => set({ featured_media: frame.state().get('selection').first().id }));
-    frame.open();
-  };
+  const pickFeatured = () =>
+    pickMedia({
+      title: __('Select featured image', 'wp-evo-manager'),
+      button: _x('Set', 'verb', 'wp-evo-manager'),
+      image: true,
+      onSelect: (a) => set({ featured_media: a.id }),
+    });
 
   // 下書き・レビュー待ち（新規を含む）なら「公開」が主な操作。公開日時が未来なら「予約公開」
   const unpublished = ['draft', 'pending', 'auto-draft'].includes(res.status);
@@ -1025,7 +1050,7 @@ function FeaturedImage({ id, onPick, onRemove }) {
     <div className="wpem-featured">
       {media && <img src={thumb ? thumb.source_url : media.source_url} alt={media.alt_text || ''} />}
       <div className="wpem-inline">
-        <Button icon="format-image" onClick={onPick} disabled={!window.wp.media}>
+        <Button icon="format-image" onClick={onPick} disabled={!canPickMedia()}>
           {id ? __('Change', 'wp-evo-manager') : __('Select image', 'wp-evo-manager')}
         </Button>
         {id > 0 && (
