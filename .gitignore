@@ -4,3 +4,6 @@ playwright-report/
 .env
 .claude/settings.local.json
 .playwright-mcp/
+playwright-report-visual/
+test-results-visual/
+plugin-check.txt
