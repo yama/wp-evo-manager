@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T02:02:40+00:00\n"
+"POT-Creation-Date: 2026-12-02T02:27:51+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -139,8 +139,8 @@ msgstr ""
 #: includes/class-admin-page.php:160
 #: includes/class-mode.php:338
 #: assets/src/components/ErrorBoundary.jsx:48
-#: assets/src/components/TopMenu.jsx:334
-#: assets/src/screens/Settings.jsx:328
+#: assets/src/components/TopMenu.jsx:347
+#: assets/src/screens/Settings.jsx:390
 msgid "Switch to the standard admin"
 msgstr ""
 
@@ -163,7 +163,7 @@ msgstr ""
 msgid "If you cannot get into the admin screen at all, rename or delete the %s folder using FTP or a file manager. WordPress will automatically treat the plugin as deactivated."
 msgstr ""
 
-#: includes/class-admin-page.php:314
+#: includes/class-admin-page.php:316
 msgid "Blog"
 msgstr ""
 
@@ -184,6 +184,22 @@ msgstr ""
 #: includes/class-custom-shortcodes.php:313
 #, php-format
 msgid "[%s] is already in use. Please choose a different name."
+msgstr ""
+
+#: includes/class-maintenance.php:137
+#: assets/src/screens/Settings.jsx:167
+msgid "The site is under maintenance. Please check back soon."
+msgstr ""
+
+#: includes/class-maintenance.php:269
+#: assets/src/components/TopMenu.jsx:316
+#: assets/src/components/TopMenu.jsx:321
+msgid "Site offline"
+msgstr ""
+
+#: includes/class-maintenance.php:271
+#: assets/src/components/TopMenu.jsx:319
+msgid "Visitors see the maintenance page (HTTP 503)."
 msgstr ""
 
 #: includes/class-mode.php:344
@@ -367,31 +383,35 @@ msgstr ""
 msgid "Could not restore the revision."
 msgstr ""
 
-#: includes/class-rest-system.php:357
+#: includes/class-rest-system.php:390
+msgid "Please choose a published page without a password (the posts page cannot be used)."
+msgstr ""
+
+#: includes/class-rest-system.php:416
 msgid "Invalid timezone."
 msgstr ""
 
-#: includes/class-rest-system.php:361
+#: includes/class-rest-system.php:420
 msgid "Invalid email address."
 msgstr ""
 
-#: includes/class-rest-system.php:366
+#: includes/class-rest-system.php:425
 msgid "Invalid default role for new users."
 msgstr ""
 
-#: includes/class-rest-system.php:370
+#: includes/class-rest-system.php:429
 msgid "Please specify a page."
 msgstr ""
 
-#: includes/class-rest-system.php:374
+#: includes/class-rest-system.php:433
 msgid "Invalid language."
 msgstr ""
 
-#: includes/class-rest-system.php:410
+#: includes/class-rest-system.php:469
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ""
 
-#: includes/class-rest-system.php:429
+#: includes/class-rest-system.php:488
 msgid "Theme not found."
 msgstr ""
 
@@ -662,6 +682,7 @@ msgstr ""
 #: assets/src/components/CustomFields.jsx:339
 #: assets/src/screens/Settings.jsx:63
 #: assets/src/screens/Settings.jsx:64
+#: assets/src/screens/Settings.jsx:177
 msgid "— Select —"
 msgstr ""
 
@@ -1020,8 +1041,8 @@ msgid "Home"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:23
-#: assets/src/components/TopMenu.jsx:311
-#: assets/src/components/TopMenu.jsx:313
+#: assets/src/components/TopMenu.jsx:324
+#: assets/src/components/TopMenu.jsx:326
 #: assets/src/screens/Dashboard.jsx:108
 msgid "View site"
 msgstr ""
@@ -1087,7 +1108,7 @@ msgid "New user"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:80
-#: assets/src/components/TopMenu.jsx:323
+#: assets/src/components/TopMenu.jsx:336
 #: assets/src/screens/UserEdit.jsx:213
 #: assets/src/screens/UserEdit.jsx:326
 msgid "Profile"
@@ -1163,7 +1184,7 @@ msgid "Evo Manager settings"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:262
-#: assets/src/screens/Settings.jsx:314
+#: assets/src/screens/Settings.jsx:376
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr ""
@@ -1173,17 +1194,17 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:264
-#: assets/src/screens/Settings.jsx:314
+#: assets/src/screens/Settings.jsx:376
 msgid "Switch"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:271
-#: assets/src/index.jsx:272
+#: assets/src/index.jsx:278
 msgid "Hide tree"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:271
-#: assets/src/index.jsx:272
+#: assets/src/index.jsx:278
 msgid "Show tree"
 msgstr ""
 
@@ -1199,7 +1220,11 @@ msgstr ""
 msgid "Main menu"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:338
+#: assets/src/components/TopMenu.jsx:314
+msgid "Visitors see the maintenance page (HTTP 503). Click to change the site status."
+msgstr ""
+
+#: assets/src/components/TopMenu.jsx:351
 msgid "Log out"
 msgstr ""
 
@@ -1630,7 +1655,7 @@ msgid "No matches"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:928
-#: assets/src/index.jsx:254
+#: assets/src/index.jsx:260
 msgid "Content tree"
 msgstr ""
 
@@ -1676,15 +1701,15 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: assets/src/index.jsx:92
+#: assets/src/index.jsx:94
 msgid "You have unsaved changes. Discard them and leave?"
 msgstr ""
 
-#: assets/src/index.jsx:264
+#: assets/src/index.jsx:270
 msgid "Resize the tree"
 msgstr ""
 
-#: assets/src/index.jsx:265
+#: assets/src/index.jsx:271
 msgid "Drag to resize, double-click to restore the width, click to collapse"
 msgstr ""
 
@@ -2048,7 +2073,7 @@ msgstr ""
 #: assets/src/screens/Elements.jsx:78
 #: assets/src/screens/Media.jsx:191
 #: assets/src/screens/ResourceEdit.jsx:573
-#: assets/src/screens/Settings.jsx:276
+#: assets/src/screens/Settings.jsx:338
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Save"
 msgstr ""
@@ -3351,64 +3376,116 @@ msgstr ""
 msgid "Records who created, edited, published, trashed, restored, deleted or moved content, and logins. IP addresses are not stored. Entries are kept for up to 90 days and 5,000 entries. When turned off, nothing new is recorded."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:190
+#: assets/src/screens/Settings.jsx:145
+msgid "Site status"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:148
+msgid "Online"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:149
+msgid "Offline (visitors see a maintenance page)"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:151
+msgid "While offline, visitors get an HTTP 503 response instead of the site (feeds, sitemaps and the REST API included). The admin screens and the login screen keep working."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:155
+msgid "Visitors see"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:158
+msgid "A message"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:159
+msgid "This page"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:165
+msgid "Message"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:168
+msgid "Leave blank to use the default message."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:173
+msgid "Page to show"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:178
+msgid "The page is shown with the theme at every address. If no page is selected, or the page is no longer published, the message is shown instead."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:183
+msgid "Who can still see the site"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:185
+msgid "If none is selected, logged-in users who can edit posts (contributors and above) see the site as usual. Administrators can always see it."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:251
 msgid "Custom:"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:207
+#: assets/src/screens/Settings.jsx:268
 msgid "Custom structure:"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:236
+#: assets/src/screens/Settings.jsx:297
 msgid "Settings not found."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:252
+#: assets/src/screens/Settings.jsx:313
 msgid "Settings saved."
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:268
+#: assets/src/screens/Settings.jsx:330
 #, js-format
 msgid "Settings: %s"
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:270
+#: assets/src/screens/Settings.jsx:332
 #, js-format
 msgid "Settings › %s"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:281
+#: assets/src/screens/Settings.jsx:343
 #: assets/src/screens/Themes.jsx:79
 msgid "Open in the standard admin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:303
+#: assets/src/screens/Settings.jsx:365
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:314
+#: assets/src/screens/Settings.jsx:376
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:324
+#: assets/src/screens/Settings.jsx:386
 msgid "Your view"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:325
+#: assets/src/screens/Settings.jsx:387
 msgid "You are currently using Evo Manager."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:331
+#: assets/src/screens/Settings.jsx:393
 msgid "How to switch back if something goes wrong"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:333
+#: assets/src/screens/Settings.jsx:395
 msgid "To stop using this plugin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:334
+#: assets/src/screens/Settings.jsx:396
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr ""
 
