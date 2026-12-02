@@ -354,6 +354,36 @@ test.describe('ツリーからのメニュー・一覧', () => {
     await front.close();
   });
 
+  test('<script>・<style> の中は、名前が長いだけの閉じタグ（</scripture>・</style2>）で抜けたことにしない', async ({ page }) => {
+    const tag = `e2e_${Math.random().toString(36).slice(2, 8)}`;
+    const sc = await rest(page, {
+      path: '/wpem/v1/shortcodes',
+      method: 'POST',
+      data: {
+        tag,
+        template:
+          '<li class="e2e-raw"><script>/* </scripture> */ window.__wpemRaw = [{field:e2e_code}];</script>' +
+          '<style>/* </style2> */ .e2e-raw { color: {field:e2e_code}; }</style>' +
+          '<script>window.__wpemOk = 1;</SCRIPT ><span class="e2e-after">{title}</span></li>',
+      },
+    });
+    shortcodes.push(sc.id);
+    const base = unique('Menu');
+    const root = await make(page, `${base} 親`);
+    const child = await make(page, `${base} 子`, { parent: root.id });
+    await rest(page, { path: `/wpem/v1/fields/${child.id}`, method: 'POST', data: { custom: { add: [{ key: 'e2e_code', value: 'window.__wpemXss=11' }] } } });
+    const host = await make(page, `${base} 表示`, { content: `<div class="e2e-r">[wpem_list parent="${root.id}" tpl="${tag}"]</div>` });
+
+    const front = await view(host.link);
+    await expect(front.locator('.e2e-r li.e2e-raw')).toHaveCount(1);
+    // <script> の中には値が入らない（ひな形のスクリプトだけが動く）
+    expect(await front.evaluate(() => [window.__wpemXss, window.__wpemRaw, window.__wpemOk])).toEqual([undefined, [], 1]);
+    expect(await front.locator('.e2e-r style').first().textContent()).not.toContain('__wpemXss');
+    // 大文字・空白付きの閉じタグ（</SCRIPT >）のあとは本文なので、値が入る
+    await expect(front.locator('.e2e-r .e2e-after')).toHaveText(`${base} 子`);
+    await front.close();
+  });
+
   test('ひな形のイベント属性の中には、引用符の組み合わせによらず値を差し込まない', async ({ page }) => {
     const tag = `e2e_${Math.random().toString(36).slice(2, 8)}`;
     // " で囲んだ中に '…'、' で囲んだ中に "…"、引用符なし。ふつうの属性（引用符あり）と本文には入る

@@ -217,7 +217,7 @@ class Custom_Shortcodes {
 					}
 					break;
 				case 'raw':
-					$end = stripos( $masked, '</' . $raw, $i );
+					$end = self::raw_end( $masked, $raw, $i );
 					if ( false === $end || $end >= $offset ) {
 						return self::context( false, $raw, '', null, '', $dynamic );
 					}
@@ -228,7 +228,7 @@ class Custom_Shortcodes {
 					if ( false !== strpos( $tag, self::MASK ) ) {
 						$dynamic = true;
 					}
-					if ( ctype_space( $c ) || '/' === $c ) {
+					if ( self::is_space( $c ) || '/' === $c ) {
 						$state = 'before_attr';
 					} elseif ( '>' === $c ) {
 						$state = self::after_tag( $tag, $closing, $raw );
@@ -239,13 +239,13 @@ class Custom_Shortcodes {
 				case 'before_attr':
 					if ( '>' === $c ) {
 						$state = self::after_tag( $tag, $closing, $raw );
-					} elseif ( ! ctype_space( $c ) && '/' !== $c ) {
+					} elseif ( ! self::is_space( $c ) && '/' !== $c ) {
 						$attr  = strtolower( $c );
 						$state = 'attr_name';
 					}
 					break;
 				case 'attr_name':
-					if ( ctype_space( $c ) ) {
+					if ( self::is_space( $c ) ) {
 						$state = 'after_attr';
 					} elseif ( '=' === $c ) {
 						$state = 'before_value';
@@ -264,7 +264,7 @@ class Custom_Shortcodes {
 						$state = self::after_tag( $tag, $closing, $raw );
 					} elseif ( '/' === $c ) {
 						$state = 'before_attr';
-					} elseif ( ! ctype_space( $c ) ) {
+					} elseif ( ! self::is_space( $c ) ) {
 						$attr  = strtolower( $c );
 						$state = 'attr_name';
 					}
@@ -276,7 +276,7 @@ class Custom_Shortcodes {
 						$state = 'quoted';
 					} elseif ( '>' === $c ) {
 						$state = self::after_tag( $tag, $closing, $raw );
-					} elseif ( ! ctype_space( $c ) ) {
+					} elseif ( ! self::is_space( $c ) ) {
 						$prefix = $c;
 						$state  = 'unquoted';
 					}
@@ -289,7 +289,7 @@ class Custom_Shortcodes {
 					}
 					break;
 				case 'unquoted':
-					if ( ctype_space( $c ) ) {
+					if ( self::is_space( $c ) ) {
 						$state = 'before_attr';
 					} elseif ( '>' === $c ) {
 						$state = self::after_tag( $tag, $closing, $raw );
@@ -318,6 +318,38 @@ class Custom_Shortcodes {
 				// タグ名・属性名の位置（引用符のない位置）
 				return self::context( true, '', '', '', '', $dynamic );
 		}
+	}
+
+	/**
+	 * 中身が文字列として読まれる要素（<script> など）の閉じタグの位置。
+	 * 「</要素名」の直後が HTML の空白・/・> か文字列の終わりのときだけ閉じタグとみなす
+	 * （</scripture> のように名前が長いものは閉じタグではない。ブラウザと同じ判定）。
+	 *
+	 * @param string $masked ひな形。
+	 * @param string $raw    要素名（小文字）。
+	 * @param int    $from   探し始める位置。
+	 * @return int|false
+	 */
+	private static function raw_end( $masked, $raw, $from ) {
+		$needle = '</' . $raw;
+		$len    = strlen( $masked );
+		while ( false !== ( $end = stripos( $masked, $needle, $from ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+			$after = $end + strlen( $needle );
+			if ( $after >= $len || self::is_space( $masked[ $after ] ) || '/' === $masked[ $after ] || '>' === $masked[ $after ] ) {
+				return $end;
+			}
+			$from = $end + 1;
+		}
+		return false;
+	}
+
+	/**
+	 * HTML の空白（タブ・改行・改ページ・復帰・スペース）か。ctype_space と違い、垂直タブは含めない。
+	 *
+	 * @param string $c 1 文字。
+	 */
+	private static function is_space( $c ) {
+		return false !== strpos( " \t\n\f\r", $c );
 	}
 
 	/**
