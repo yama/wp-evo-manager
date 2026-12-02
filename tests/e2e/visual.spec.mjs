@@ -5,8 +5,7 @@
 // ツリーや表の中身は開発環境のサンプルデータ（./bin/setup.sh）なので比べる。テストを流すたびに変わる部分
 // （日付・件数・リビジョン数・最近の編集など）だけを隠して比べる。
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { MANAGER, pageIdBySlug, openManager } from './helpers.mjs';
+import { MANAGER, pageIdBySlug, openManager, wp } from './helpers.mjs';
 
 const OPTIONS = { maxDiffPixelRatio: 0.002, animations: 'disabled' };
 
@@ -36,7 +35,7 @@ const volatile = (page) => [
 test.describe('見た目の比較', () => {
   test.beforeAll(() => {
     // ほかのテストが途中で失敗して残ったデータを消し、ツリーと一覧の中身をそろえる
-    execFileSync('./bin/wp', ['eval-file', '/dev-scripts/cleanup-e2e.php'], { stdio: 'ignore' });
+    wp('eval-file', '/dev-scripts/cleanup-e2e.php');
   });
 
   test.beforeEach(async ({ page }) => {

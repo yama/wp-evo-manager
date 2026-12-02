@@ -69,12 +69,20 @@ export async function trashWithUndo(app, item, { extraMessage = '', undo = true,
   return true;
 }
 
-/** 複数をゴミ箱へ移し、まとめて「元に戻す」付きで知らせる（一覧の一括操作）。移した件数を返す。 */
-export async function trashManyWithUndo(app, items, { onRestored } = {}) {
+/**
+ * 複数をゴミ箱へ移し、まとめて「元に戻す」付きで知らせる（一覧・ツリーの一括操作）。移した件数を返す。
+ * options.extraMessage: 確認の文に足す文
+ * options.onTrashed(done) / onRestored(done): 移したあと・元に戻したあとの画面ごとの後始末（done は移せたもの）
+ */
+export async function trashManyWithUndo(app, items, { extraMessage = '', onTrashed, onRestored } = {}) {
   const ok = await app.confirm({
     title: __('Move to trash', 'wp-evo-manager'),
-    /* translators: %d: number of items */
-    message: sprintf(_n('Move %d item to the trash?', 'Move %d items to the trash?', items.length, 'wp-evo-manager'), items.length),
+    message: joinSentences(
+      /* translators: %d: number of items */
+      sprintf(_n('Move %d item to the trash?', 'Move %d items to the trash?', items.length, 'wp-evo-manager'), items.length),
+      extraMessage,
+      ...items.map((item) => dirtyNote(app, item))
+    ),
     danger: true,
     okLabel: __('Move to trash', 'wp-evo-manager'),
   });
@@ -108,13 +116,14 @@ export async function trashManyWithUndo(app, items, { onRestored } = {}) {
           refresh(app, done);
           if (failed.length) app.toast(failed.join(' / '), 'error');
           else app.toast(sprintf(/* translators: %d: number of items */ _n('%d item was restored from the trash.', '%d items were restored from the trash.', done.length, 'wp-evo-manager'), done.length), 'info');
-          if (onRestored) onRestored();
+          if (onRestored) onRestored(done);
         },
       },
     });
   }
   if (errors.length) app.toast(errors.join(' / '), 'error');
   refresh(app, done);
+  if (done.length && onTrashed) onTrashed(done);
   return done.length;
 }
 

@@ -1,6 +1,6 @@
 // 操作の流れの改善（段階 2）: 公開ボタン・未保存の表示・元に戻す・一覧のページ保持・リビジョン比較
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, ensurePagesExpanded, treeNode, unique } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, ensurePagesExpanded, treeNode, unique, toast, holdRequests } from './helpers.mjs';
 
 test.describe('操作の流れ', () => {
   const created = [];
@@ -59,17 +59,12 @@ test.describe('操作の流れ', () => {
     await openManager(page, `resource/${p.id}`);
     await expect(page.locator('#wpem-title')).toHaveValue(p.title.raw);
     // 保存の通信を止めておき、その間に入力する
-    let release;
-    const gate = new Promise((r) => (release = r));
-    await page.route(`**/wp/v2/pages/${p.id}**`, async (route) => {
-      if (route.request().method() === 'POST') await gate;
-      await route.continue();
-    });
+    const hold = await holdRequests(page, `**/wp/v2/pages/${p.id}**`);
     await page.locator('#wpem-title').fill(`${p.title.raw} A`);
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
     await page.locator('#wpem-title').fill(`${p.title.raw} B`);
-    release();
-    await expect(page.locator('.wpem-toast', { hasText: 'まだ保存されていません' })).toBeVisible();
+    hold.release();
+    await expect(toast(page, 'まだ保存されていません')).toBeVisible();
     await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} B`);
     await expect(page.locator('.wpem-dirty')).toBeVisible();
     await page.unroute(`**/wp/v2/pages/${p.id}**`);
@@ -141,9 +136,9 @@ test.describe('操作の流れ', () => {
     await page.reload();
     await ensurePagesExpanded(page);
     await treeNode(page, a.title.raw).dragTo(treeNode(page, b.title.raw));
-    const toast = page.locator('.wpem-toast', { hasText: '移動しました' });
+    const moved = toast(page, '移動しました');
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).parent).toBe(b.id);
-    await toast.locator('.wpem-toast__action', { hasText: '元に戻す' }).click();
+    await moved.locator('.wpem-toast__action', { hasText: '元に戻す' }).click();
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).parent).toBe(0);
   });
 
@@ -160,7 +155,7 @@ test.describe('操作の流れ', () => {
     await page.locator('.wpem-selection-dock .wpem-btn', { hasText: 'ゴミ箱へ' }).click();
     await page.locator('.wpem-modal .wpem-btn--danger').click();
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).status).toBe('trash');
-    await page.locator('.wpem-toast', { hasText: '2 件をゴミ箱へ移動しました' }).locator('.wpem-toast__action').click();
+    await toast(page, '2 件をゴミ箱へ移動しました').locator('.wpem-toast__action').click();
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).status).toBe('publish');
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${b.id}?context=edit` })).status).toBe('publish');
   });
@@ -184,7 +179,7 @@ test.describe('操作の流れ', () => {
     await page.locator('.wpem-table thead input[type=checkbox]').check();
     await page.locator('.wpem-selection-dock .wpem-btn', { hasText: 'ゴミ箱へ' }).click();
     await page.locator('.wpem-modal .wpem-btn--danger').click();
-    await expect(page.locator('.wpem-toast', { hasText: '1 件をゴミ箱へ移動しました' })).toBeVisible();
+    await expect(toast(page, '1 件をゴミ箱へ移動しました')).toBeVisible();
     await expect.poll(trashedCount).toBe(before + 1);
   });
 
@@ -198,7 +193,7 @@ test.describe('操作の流れ', () => {
     await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱へ移動' }).click();
     await page.locator('.wpem-modal .wpem-btn--danger').click();
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).status).toBe('trash');
-    await page.locator('.wpem-toast', { hasText: 'ゴミ箱へ移動しました' }).locator('.wpem-toast__action').click();
+    await toast(page, 'ゴミ箱へ移動しました').locator('.wpem-toast__action').click();
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).status).toBe('publish');
     await expect(treeNode(page, p.title.raw)).toBeVisible();
   });
