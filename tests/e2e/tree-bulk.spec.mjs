@@ -1,6 +1,6 @@
 // ツリーの複数選択と一括操作: Ctrl/Shift+クリック・Esc・公開／下書き・ゴミ箱・移動（どれも「元に戻す」付き）・選択モード
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique, toast, failRequests } from './helpers.mjs';
 
 test.describe('ツリーの複数選択と一括操作', () => {
   const created = [];
@@ -13,7 +13,6 @@ test.describe('ツリーの複数選択と一括操作', () => {
   const bar = (page) => page.locator('.wpem-tree-bulk');
   const count = (page) => page.locator('.wpem-tree-bulk__count');
   const bulkButton = (page, text) => bar(page).locator('.wpem-tree-bulk__btn', { hasText: text });
-  const toast = (page, text) => page.locator('.wpem-toast', { hasText: text });
   const statusOf = async (page, id) => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=status` })).status;
   const parentOf = async (page, id) => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=parent` })).parent;
   const orderOf = async (page, parent) =>
@@ -121,10 +120,7 @@ test.describe('ツリーの複数選択と一括操作', () => {
     const { kids } = await setup(page);
     const [a, b, c] = kids;
     // B の更新だけを権限エラーにする
-    await page.route(`**/wp/v2/pages/${b.id}**`, async (route) => {
-      if (route.request().method() !== 'POST') return route.continue();
-      return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'rest_cannot_edit', message: '編集する権限がありません', data: { status: 403 } }) });
-    });
+    await failRequests(page, `**/wp/v2/pages/${b.id}**`, { status: 403, code: 'rest_cannot_edit', message: '編集する権限がありません' });
     await label(page, a.id).click({ modifiers: ['Control'] });
     await label(page, c.id).click({ modifiers: ['Shift'] });
     await bulkButton(page, '下書きへ').click();

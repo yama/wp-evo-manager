@@ -132,11 +132,28 @@ E2E テストは、ツリー（表示・状態・D&D・循環の拒否・右ク�
 
 エラーはありません。残っている警告は、プラグイン名・スラッグの「WP」（公式ディレクトリでは使えないため、公開前に改名が必要）、配布物の CREDITS.md、件数を絞って使っている `post__not_in` / `exclude`、同梱の翻訳を読み込む `load_plugin_textdomain()` です。
 
+### CI
+
+プルリクエストと main への push で、GitHub Actions（`.github/workflows/ci.yml`）が次の 3 つを実行します。同じプルリクエストに新しいコミットを積むと、古い実行は止まります。
+
+| ジョブ | 確かめること |
+|---|---|
+| lint | PHP の構文（`npm run lint:php`）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く） |
+| e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す |
+| plugin-check | Plugin Check。エラーがあれば失敗（警告は Summary に一覧を出すだけ。`scripts/plugin-check-report.mjs`） |
+
+失敗したときは、実行結果のページ（Summary）の下にある成果物（Artifacts）を見ます。
+
+- `e2e-report`: E2E テストが失敗したときだけ残る。`playwright-report/index.html` をブラウザで開くと、失敗したテストの手順・スクリーンショット・トレースを確認できる（トレースは `npx playwright show-trace test-results/…/trace.zip` でも開ける）
+- `visual-report`: 見た目の比較が一致しなかったときだけ残る。`playwright-report-visual/index.html` で、基準・実際・差分の画像を見比べられる
+
+見た目の比較（`tests/e2e/visual.spec.mjs`）は、CI ではほかのテストと分けて実行し、**一致しなくてもジョブを失敗にしません**（Summary と警告に結果を出します）。基準画像は開発環境で作ったもので、フォントの描画やサンプルデータの ID が違うだけでも差が出るためです。見た目を変えた覚えがないのに一致しないときは、手元で `npx playwright test tests/e2e/visual.spec.mjs` を実行して確かめてください。フォントは、基準画像を作った環境と同じ組み合わせ（`npx playwright install --with-deps chromium` が入れるものと DejaVu）にそろえています。CI の環境で基準画像を作り直したいときは、Actions の画面から CI を手動で実行し（`update_snapshots` にチェック）、成果物 `visual-snapshots` を取り出します。
+
 ### ディレクトリ構成
 
 ```
 compose.yml                    WordPress + MySQL + WP-CLI
-bin/                           setup.sh / reset.sh / wp / i18n.sh
+bin/                           setup.sh / reset.sh / wp / i18n.sh / install-plugins.sh
 dev/                           開発用 mu-plugin（サンプル CPT・ACF のサンプル項目）、開発用テーマ、サンプルデータ
 plugin/wp-evo-manager/         プラグイン本体（このディレクトリを wp-content/plugins に配置）
   wp-evo-manager.php           エントリーポイント
@@ -155,6 +172,8 @@ plugin/wp-evo-manager/         プラグイン本体（このディレクトリ�
   assets/js/quick.js           公開ページ側のクイック編集（ビルド不要の JS）
   assets/css/                  スタイル
   languages/                   翻訳（.pot・日本語の .po / .mo / JS 用の .json）
+scripts/                       ビルド（build.mjs）、CI の確認（翻訳の漏れ・Plugin Check の結果の判定）
+.github/workflows/ci.yml       CI（lint・E2E・Plugin Check）
 tests/e2e/                     Playwright による E2E テスト
 tests/compat/                  他プラグインとの互換性チェック（手動実行）
 docs/                          設計・計画
