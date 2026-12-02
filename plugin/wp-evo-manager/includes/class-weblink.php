@@ -50,6 +50,8 @@ class Weblink {
 	public static function init() {
 		add_filter( 'page_link', array( __CLASS__, 'filter_page_link' ), 10, 3 );
 		add_filter( 'post_type_link', array( __CLASS__, 'filter_post_type_link' ), 10, 4 );
+		// 投稿（post）は post_type_link ではなく post_link を通る（wpem_link_post_types で投稿を足した場合）
+		add_filter( 'post_link', array( __CLASS__, 'filter_post_type_link' ), 10, 3 );
 		// redirect_canonical（優先度 10）より先に転送する
 		add_action( 'template_redirect', array( __CLASS__, 'redirect' ), 1 );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_field' ) );

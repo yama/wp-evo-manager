@@ -1,6 +1,10 @@
 // リンクだけのページ（MODX のウェブリンク）: 作成・転送・メニュー向けの URL・ツリーの表示・検証・解除
 import { test, expect } from '@playwright/test';
 import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, pageIdBySlug, unique } from './helpers.mjs';
+import { execFileSync } from 'node:child_process';
+
+/** WP-CLI で PHP を実行し、出力を返す（フィルターで投稿をリンクにできる種類に足した状態を確かめるため） */
+const wpEval = (code) => execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 const BASE = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 8088}`;
 
@@ -253,6 +257,32 @@ test.describe('リンクだけのページ', () => {
       expect(res.location).toBe('https://example.com/blog');
     } finally {
       await rest(page, { path: '/wp/v2/settings', method: 'POST', data: { show_on_front: core.show_on_front, page_on_front: core.page_on_front, page_for_posts: core.page_for_posts } });
+    }
+  });
+
+  test('投稿をリンクにできる種類に足しても、パーマリンクはリンク先になり、互いを指しても転送が終わる', async ({ page }) => {
+    await openManager(page);
+    const a = await rest(page, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('Post'), status: 'publish' } });
+    const b = await rest(page, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('Post'), status: 'publish' } });
+    try {
+      // 投稿のパーマリンクは post_link を通る。A → B → A と互いを指すリンクにして、転送をたどる（5 回で終わらなければ循環）
+      const [hops, linked] = wpEval(
+        `add_filter("wpem_link_post_types", function () { return array("page", "post"); });
+        foreach (array(array(${a.id}, ${b.id}), array(${b.id}, ${a.id})) as $p) { update_post_meta($p[0], "_wpem_link", "1"); update_post_meta($p[0], "_wpem_link_post", $p[1]); }
+        $id = ${a.id}; $hops = 0;
+        while ("" !== ($t = WpEvoManager\\Weblink::target_url($id)) && $hops < 5) { $id = url_to_postid($t); $hops++; }
+        $ok = 1;
+        foreach (array(${a.id}, ${b.id}) as $x) { $t = WpEvoManager\\Weblink::target_url($x); if ("" !== $t && get_permalink($x) !== $t) { $ok = 0; } }
+        echo $hops, "|", $ok;`
+      ).split('|');
+      expect(parseInt(hops, 10)).toBeLessThan(5);
+      // リンクになっている投稿のパーマリンクは、リンク先の URL
+      expect(linked).toBe('1');
+    } finally {
+      for (const id of [a.id, b.id]) {
+        // eslint-disable-next-line no-await-in-loop
+        await rest(page, { path: `/wp/v2/posts/${id}?force=true`, method: 'DELETE' }).catch(() => {});
+      }
     }
   });
 
