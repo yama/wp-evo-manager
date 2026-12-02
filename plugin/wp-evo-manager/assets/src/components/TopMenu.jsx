@@ -474,6 +474,19 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
           {open === 'user' && (
             <ul className="wpem-menu__drop is-right">
               <MenuItem item={{ label: __('Profile', 'wp-evo-manager'), icon: 'id', href: href(`user/${boot.user.id}`) }} onDone={closeAll} />
+              {/* マルチサイト: 参加サイトとネットワーク管理（管理バーの「参加サイト」の代わり。サイトの管理画面へ移る） */}
+              {((boot.sites && boot.sites.items.length > 1) || boot.urls.network) && (
+                <>
+                  <li className="wpem-menu__sep" role="separator" />
+                  <li className="wpem-menu__heading">{__('My Sites', 'wp-evo-manager')}</li>
+                  {boot.urls.network && <MenuItem item={{ label: __('Network Admin', 'wp-evo-manager'), icon: 'networking', url: boot.urls.network }} onDone={closeAll} />}
+                  {(boot.sites ? boot.sites.items : []).map((site) => (
+                    <MenuItem key={site.id} item={{ label: site.current ? sprintf(/* translators: %s: site name */ __('%s (current)', 'wp-evo-manager'), site.name) : site.name, icon: 'admin-multisite', url: site.admin }} onDone={closeAll} />
+                  ))}
+                  {boot.sites && boot.sites.more && <MenuItem item={{ label: __('All my sites', 'wp-evo-manager'), icon: 'list-view', url: `${boot.site.admin}my-sites.php` }} onDone={closeAll} />}
+                  <li className="wpem-menu__sep" role="separator" />
+                </>
+              )}
               <li>
                 <a
                   href={boot.urls.classic}

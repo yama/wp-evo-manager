@@ -40,6 +40,10 @@ function DeleteUserModal({ user, onClose, onDeleted }) {
   useEffect(() => {
     api(qs('/wp/v2/users', { context: 'edit', per_page: 100, exclude: user.id, orderby: 'name' }))
       .then((list) => {
+        // 取得するのは名前順の先頭 100 人まで。ユーザーが多いと自分が入らないことがあるので、自分は必ず候補に入れて既定にする
+        if (boot.user.id !== user.id && !list.some((u) => u.id === boot.user.id)) {
+          list = [{ id: boot.user.id, name: boot.user.name, username: boot.user.login }, ...list];
+        }
         setUsers(list);
         const me = list.find((u) => u.id === boot.user.id);
         setReassign(String(me ? me.id : list[0] ? list[0].id : ''));
@@ -117,7 +121,7 @@ export default function UserEdit({ id }) {
 
   useEffect(() => {
     if (isNew) {
-      api({ path: '/wpem/v1/settings' })
+      api(qs('/wpem/v1/settings', { page_choices: 'none' }))
         .then((s) => s && s.values && s.values.default_role && setForm((f) => ({ ...f, roles: [s.values.default_role] })))
         .catch(() => {});
       return;
@@ -231,7 +235,8 @@ export default function UserEdit({ id }) {
             <span>{__('Standard profile screen', 'wp-evo-manager')}</span>
           </a>
         )}
-        {!isNew && !isSelf && caps.delete_users && (
+        {/* マルチサイトでは、コアの REST でユーザーを削除できない（サイトから外すのは標準画面の「ユーザー」で行う） */}
+        {!isNew && !isSelf && caps.delete_users && !boot.site.multisite && (
           <Button variant="danger" icon="trash" onClick={() => setDeleting(true)}>
             {__('Delete', 'wp-evo-manager')}
           </Button>
