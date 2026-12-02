@@ -169,6 +169,14 @@ test.describe('サイトの停止', () => {
     const feed = await anon(playwright, '/feed/');
     expect(feed.status).toBe(503);
     expect(feed.headers['retry-after']).toBe('3600');
+    // キャッシュの確認付きの要求（WordPress がふだん 304 を返すもの）も 503
+    for (const headers of [{ 'If-Modified-Since': 'Fri, 01 Jan 2100 00:00:00 GMT' }, { 'If-None-Match': '"x"', 'If-Modified-Since': 'Fri, 01 Jan 2100 00:00:00 GMT' }]) {
+      // eslint-disable-next-line no-await-in-loop
+      const cond = await anon(playwright, '/feed/', { headers });
+      expect(cond.status, JSON.stringify(headers)).toBe(503);
+      expect(cond.headers['retry-after']).toBe('3600');
+    }
+    expect((await anon(playwright, '/?feed=rss2', { headers: { 'If-Modified-Since': 'Fri, 01 Jan 2100 00:00:00 GMT' } })).status).toBe(503);
     expect((await anon(playwright, '/wp-sitemap.xml')).status).toBe(503);
 
     // REST: 訪問者には 503（停止中に内容を読めないように）

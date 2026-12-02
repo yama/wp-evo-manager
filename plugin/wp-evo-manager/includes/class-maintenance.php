@@ -49,6 +49,7 @@ class Maintenance {
 			return;
 		}
 		add_filter( 'request', array( __CLASS__, 'filter_request' ), 0 );
+		add_action( 'parse_request', array( __CLASS__, 'block_feed' ), 0 );
 		add_action( 'template_redirect', array( __CLASS__, 'template_redirect' ), 0 );
 		add_filter( 'rest_authentication_errors', array( __CLASS__, 'rest_authentication_errors' ), 200 );
 		add_filter( 'rest_post_dispatch', array( __CLASS__, 'rest_post_dispatch' ), 10, 1 );
@@ -179,9 +180,34 @@ class Maintenance {
 			return;
 		}
 		// メッセージだけの最小の HTML（フィードなどの XML・JSON の要求には、wp_die() がその形式で返す）
-		$name = get_bloginfo( 'name' );
 		// XML・JSON の応答には HTML を入れず、文だけを渡す
-		$plain = is_feed() || wp_is_json_request() || wp_is_xml_request();
+		self::die_offline( is_feed() || wp_is_json_request() || wp_is_xml_request() );
+	}
+
+	/**
+	 * フィードの要求は、ここ（parse_request）で止める。
+	 * WordPress はフィードの要求に If-Modified-Since・If-None-Match が付いていると、template_redirect より前の
+	 * WP::send_headers() で 304 を返して終えるため、そこまで待つと 503 にならない。
+	 *
+	 * @param \WP $wp 要求。
+	 */
+	public static function block_feed( $wp ) {
+		if ( is_admin() || empty( $wp->query_vars['feed'] ) || ! self::is_blocked() ) {
+			return;
+		}
+		if ( ! headers_sent() ) {
+			header( 'Retry-After: ' . self::RETRY_AFTER );
+		}
+		self::die_offline( true );
+	}
+
+	/**
+	 * 停止中のメッセージを 503 で返して終える。
+	 *
+	 * @param bool $plain HTML を入れず、文だけにするか（XML・JSON の応答）。
+	 */
+	private static function die_offline( $plain ) {
+		$name = get_bloginfo( 'name' );
 		wp_die(
 			$plain ? esc_html( self::message() ) : '<h1>' . esc_html( $name ) . '</h1><p>' . nl2br( esc_html( self::message() ) ) . '</p>',
 			esc_html( $name ),
