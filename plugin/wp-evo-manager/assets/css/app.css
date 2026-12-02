@@ -497,6 +497,24 @@ body.wpem-resizing iframe {
 .wpem-topbar__link:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+/* サイトを停止中の表示（上部メニュー） */
+#wpem-root .wpem-offline-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--wpem-danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+#wpem-root a.wpem-offline-badge:is(:hover, :focus, :active) {
+  background: #d92d20;
+  color: #fff;
+}
 .wpem-avatar {
   width: 22px;
   height: 22px;
@@ -831,6 +849,11 @@ body.wpem-resizing iframe {
   width: 14px;
   height: 14px;
   opacity: 0.8;
+}
+/* 公開終了の予定があるノード（砂時計）。状態の色（予約の青など）と区別する */
+#wpem-root .wpem-node__flag--unpublish.dashicons {
+  color: var(--wpem-warning);
+  opacity: 1;
 }
 .wpem-node__count {
   margin-left: auto;
@@ -1815,6 +1838,22 @@ tr:focus-within .wpem-row-actions {
 .wpem-badge--trash {
   background: var(--wpem-danger-bg);
   color: var(--wpem-danger);
+}
+/* 公開終了の予定（編集画面の概要・ホームのサイトスケジュール） */
+.wpem-badge--unpublish {
+  background: var(--wpem-warning-bg);
+  color: var(--wpem-warning);
+}
+#wpem-root .wpem-unpublish-summary .dashicons {
+  font-size: 13px;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+.wpem-field__error {
+  margin: 4px 0 0;
+  color: var(--wpem-danger);
+  font-size: 12px;
 }
 
 /* ===== 画面共通: 通知（お知らせの枠・画面右下の通知） ===== */

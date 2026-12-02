@@ -15,7 +15,7 @@ import CustomFields from '../components/CustomFields';
 import { isQuick, notifyParent } from '../lib/quick';
 import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
 import { useSaveShortcut } from '../lib/keys';
-import { trashWithUndo, restore } from '../lib/resource-actions';
+import { trashWithUndo, restore } from '../lib/content-actions';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
@@ -24,6 +24,12 @@ const AFTER_SAVE_KEY = 'wpem.afterSave';
 
 /** REST の date（サイトのローカル時刻 "YYYY-MM-DDTHH:MM:SS"）を datetime-local 用へ */
 const toLocalInput = (d) => (d ? d.slice(0, 16) : '');
+
+/** サイトの時刻の「いま」（datetime-local と同じ "YYYY-MM-DDTHH:MM"）。ブラウザの時刻帯によらない */
+const siteNow = () => new Date(Date.now() + (boot.site.gmtOffset || 0) * 3600000).toISOString().slice(0, 16);
+
+/** 公開終了を待つ状態か（公開中・予約中） */
+const isLive = (status) => status === 'publish' || status === 'future';
 
 function emptyResource(type, parent) {
   return {
@@ -45,6 +51,8 @@ function emptyResource(type, parent) {
     featured_media: 0,
     terms: {},
     link: '',
+    unpublish_at: '',
+    unpublish_to: 'draft',
   };
 }
 
@@ -77,6 +85,9 @@ function fromRest(r, t) {
     author: r.author,
     terms,
     link: r.link,
+    // 公開終了日時（サイトの時刻）と公開終了後の状態（includes/class-unpublish.php の REST 項目 wpem_unpublish）
+    unpublish_at: r.wpem_unpublish ? toLocalInput(r.wpem_unpublish.at) : '',
+    unpublish_to: (r.wpem_unpublish && r.wpem_unpublish.to) || 'draft',
   };
 }
 
@@ -176,16 +187,26 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     };
   }, [id, newType]);
 
-  // ツリーの一括操作（公開・下書き・移動と、その「元に戻す」）が、未保存の変更があるこの画面のコンテンツを変えたとき:
-  // 入力中の内容は残したまま、その一括操作が変えた項目（ev.fields。公開・下書きなら状態、移動なら親と並び順）だけをサーバーの値に合わせる。
-  // 保存はこれらの項目も送る（buildPayload）ので、合わせないと、保存したときに古い値で一括操作を打ち消してしまう。
-  // 一括操作が変えていない項目は、未保存の変更かもしれないので触らない（状態を変えて未保存のまま移動しても、状態の変更は残る）
-  // （未保存の変更がないときは、ツリーの側が画面ごと読み込み直す。components/Tree.jsx の reloadEditing）
+  // この画面の外からの操作（ツリーのドラッグ＆ドロップ・右クリックメニュー・一括操作と、その「元に戻す」）が、この画面のコンテンツを変えたとき
+  // （lib/content-actions.js の contentChanged が知らせる。操作ごとの追従のしかたは、そこの CHANGES を参照）:
+  //   - もう開けない（完全に削除した）: 一覧へ移る
+  //   - ゴミ箱へ移した・ゴミ箱から戻した、または未保存の変更がない: 画面ごと読み込み直す
+  //   - 未保存の変更がある: 入力中の内容は残したまま、その操作が変えた項目（ev.fields。状態、親と並び順、並び順だけ）だけをサーバーの値に合わせる。
+  //     保存はこれらの項目も送る（buildPayload）ので、合わせないと、保存したときに古い値で操作を打ち消してしまう。
+  //     操作が変えていない項目は、未保存の変更かもしれないので触らない（状態を変えて未保存のまま移動しても、状態の変更は残る）
   useEffect(
     () =>
       app.treeBus.on(async (ev) => {
         const cur = resRef.current;
-        if (ev.kind !== 'sync-editing' || !cur || !cur.id || cur.id !== ev.id) return;
+        if (ev.kind !== 'content-changed' || !cur || !cur.id || !ev.ids.includes(cur.id)) return;
+        if (ev.gone) {
+          app.navigate(href(`list/${cur.type}`), { force: true });
+          return;
+        }
+        if (ev.reload || !app.isDirty()) {
+          app.navigate(href(`resource/${cur.id}`), { force: true });
+          return;
+        }
         const fields = (ev.fields || []).filter((f) => ['status', 'parent', 'menu_order'].includes(f));
         if (!fields.length) return;
         try {
@@ -272,7 +293,19 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       const tx = (boot.taxonomies || []).find((x) => x.name === tax);
       if (tx) d[tx.restBase] = ids;
     });
+    // 公開終了日時は、変えたときだけ送る（空なら予定を消す）
+    if (!orig || res.unpublish_at !== orig.unpublish_at || (res.unpublish_at && res.unpublish_to !== orig.unpublish_to)) {
+      d.wpem_unpublish = { at: res.unpublish_at ? `${res.unpublish_at}:00` : '', to: res.unpublish_to };
+    }
     return d;
+  };
+
+  // 公開終了日時の検証: いまより後（日時を変えたときだけ）で、公開日時より後であること。サーバーでも同じ検証をする
+  const unpublishError = (res) => {
+    if (!res.unpublish_at) return '';
+    if ((!orig || res.unpublish_at !== orig.unpublish_at) && res.unpublish_at <= siteNow()) return __('The unpublish date must be in the future.', 'wp-evo-manager');
+    if ((res.date_gmt || dateTouched) && res.date && res.unpublish_at <= toLocalInput(res.date)) return __('The unpublish date must be later than the publish date.', 'wp-evo-manager');
+    return '';
   };
 
   async function save(overrides = {}) {
@@ -288,6 +321,13 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     // エディタの最新の内容を反映
     const latest = editorApi.current ? editorApi.current() : undefined;
     if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
+    const unpublishProblem = unpublishError(cur);
+    if (unpublishProblem) {
+      notifyParent('save-failed');
+      setTab('settings');
+      app.toast(unpublishProblem, 'error');
+      return;
+    }
     if (!cur.title.trim()) {
       const ok = await app.confirm({
         title: __('The title is empty', 'wp-evo-manager'),
@@ -409,6 +449,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
   const trash = () =>
     trashWithUndo(app, { id: res.id, type: res.type, parent: res.parent, title: res.title }, {
+      // この画面の操作なので、後始末は下の on〜 で行う（外からの操作と同じ通知は受け取らない）
+      notify: false,
       // クイック編集: 表示中のページが無くなるので、公開ページ側でサイトのトップへ移る（通知は見えないので「元に戻す」は付けない）
       undo: !isQuick,
       onTrashed: () => {
@@ -420,6 +462,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
   const untrash = () =>
     restore(app, { id: res.id, type: res.type, parent: res.parent, title: res.title }, {
+      notify: false,
       onRestored: async () => {
         // 戻した状態（元の状態）で読み込み直す
         try {
@@ -469,6 +512,14 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       : []),
     ...(trashed ? [{ value: 'trash', label: __('Trash', 'wp-evo-manager') }] : []),
   ];
+
+  // 公開終了後の状態。非公開・ゴミ箱は、その操作ができるユーザーにだけ出す（いまの値は残す）
+  const unpublishOptions = [
+    { value: 'draft', label: __('Return to draft', 'wp-evo-manager') },
+    ...(t.caps.publish || res.unpublish_to === 'private' ? [{ value: 'private', label: __('Make private', 'wp-evo-manager') }] : []),
+    ...(t.caps.delete || res.unpublish_to === 'trash' ? [{ value: 'trash', label: __('Move to trash', 'wp-evo-manager') }] : []),
+  ];
+  const unpublishProblem = unpublishError(res);
 
   const templateName = res.template ? (t.templates.find((x) => x.file === res.template) || { name: res.template }).name : __('Default template', 'wp-evo-manager');
   const attributesSummary = [
@@ -572,9 +623,20 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           {res.password && <span className="wpem-badge wpem-badge--private">{__('Password protected', 'wp-evo-manager')}</span>}
           {boot.site.frontPage === res.id && <span className="wpem-badge wpem-badge--info">{__('Front page', 'wp-evo-manager')}</span>}
           {boot.site.postsPage === res.id && <span className="wpem-badge wpem-badge--info">{__('Posts page', 'wp-evo-manager')}</span>}
+          {orig && orig.unpublish_at && isLive(res.status) && (
+            <span className="wpem-badge wpem-badge--unpublish wpem-unpublish-summary">
+              <Icon name="hourglass" /> {sprintf(/* translators: %s: date and time */ __('Unpublishes on %s', 'wp-evo-manager'), formatDate(orig.unpublish_at))}
+            </span>
+          )}
           <span className="wpem-muted">
             {sprintf(/* translators: %s: last modified date */ __('Last modified: %s', 'wp-evo-manager'), formatDate(res.modified))}
           </span>
+          {/* 操作の記録（だれがいつ公開・更新したか）。クイック編集のパネルでは出さない */}
+          {!isQuick && (
+            <a href={href('log', { object: res.id })} className="wpem-edit-history">
+              <Icon name="backup" /> {__('History', 'wp-evo-manager')}
+            </a>
+          )}
           {res.link && (
             <a href={res.link} target="_blank" rel="noreferrer" className="wpem-edit-permalink">
               {safeDecode(res.link)}
@@ -714,6 +776,39 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               )}
             </div>
           </Field>
+          <Field
+            label={__('Unpublish on', 'wp-evo-manager')}
+            help={__('At this date and time, the published content is automatically unpublished. Leave blank to keep it published (the MODX equivalent of the unpublish date).', 'wp-evo-manager')}
+            htmlFor="wpem-unpublish-at"
+          >
+            <div className="wpem-inline">
+              <input
+                id="wpem-unpublish-at"
+                type="datetime-local"
+                className="wpem-input wpem-input--date"
+                value={res.unpublish_at}
+                disabled={trashed}
+                aria-invalid={unpublishProblem ? 'true' : undefined}
+                aria-describedby={unpublishProblem ? 'wpem-unpublish-error' : undefined}
+                onChange={(e) => set({ unpublish_at: e.target.value })}
+              />
+              {res.unpublish_at && (
+                <Button variant="ghost" onClick={() => set({ unpublish_at: '' })} disabled={trashed}>
+                  {__('Clear', 'wp-evo-manager')}
+                </Button>
+              )}
+            </div>
+            {unpublishProblem && (
+              <p id="wpem-unpublish-error" className="wpem-field__error" role="alert">
+                {unpublishProblem}
+              </p>
+            )}
+          </Field>
+          {res.unpublish_at && (
+            <Field label={__('After unpublishing', 'wp-evo-manager')} htmlFor="wpem-unpublish-to">
+              <Select id="wpem-unpublish-to" value={res.unpublish_to} onChange={(v) => set({ unpublish_to: v })} options={unpublishOptions} disabled={trashed} />
+            </Field>
+          )}
           {res.status !== 'private' && (
             <Field label={__('Password protection', 'wp-evo-manager')} help={__('When set, only people who know the password can view it.', 'wp-evo-manager')} htmlFor="wpem-password">
               <TextInput id="wpem-password" value={res.password} onChange={(v) => set({ password: v })} autoComplete="off" />

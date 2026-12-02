@@ -36,6 +36,8 @@ function buildMenus() {
         })),
       { sep: true },
       { label: __('Scheduled posts (site schedule)', 'wp-evo-manager'), icon: 'clock', href: href('', { focus: 'schedule' }) },
+      // 操作の記録（Evo 管理画面を使えるユーザーは全員 edit_posts を持つ。見られる範囲はサーバーが決める）
+      { label: __('Activity', 'wp-evo-manager'), icon: 'backup', href: href('log') },
       { sep: true },
       { label: __('Getting started & help', 'wp-evo-manager'), icon: 'sos', href: href('welcome') },
     ],
@@ -178,7 +180,7 @@ function MenuItem({ item, onDone }) {
   );
 }
 
-export default function TopMenu({ onToggleTree, treeShown }) {
+export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
   const app = useApp();
   const [open, setOpen] = useState(null);
   // 狭い画面（スマホ）では、メニューを「メニュー」ボタンで開く縦並びのパネルにする
@@ -331,6 +333,19 @@ export default function TopMenu({ onToggleTree, treeShown }) {
         </ul>
       </nav>
       <div className="wpem-topbar__right">
+        {/* サイトを停止中（設定 → Evo 管理画面 →「サイトの状態」）。設定を変えられる人にはその設定へのリンクにする */}
+        {siteOffline &&
+          (boot.user.caps.manage_options ? (
+            <a className="wpem-offline-badge" href={href('settings/manager')} title={__('Visitors see the maintenance page (HTTP 503). Click to change the site status.', 'wp-evo-manager')}>
+              <Icon name="warning" />
+              <span>{__('Site offline', 'wp-evo-manager')}</span>
+            </a>
+          ) : (
+            <span className="wpem-offline-badge" title={__('Visitors see the maintenance page (HTTP 503).', 'wp-evo-manager')}>
+              <Icon name="warning" />
+              <span>{__('Site offline', 'wp-evo-manager')}</span>
+            </span>
+          ))}
         <a className="wpem-topbar__link" href={boot.site.home} target="_blank" rel="noreferrer" title={__('View site', 'wp-evo-manager')}>
           <Icon name="visibility" />
           <span>{__('View site', 'wp-evo-manager')}</span>

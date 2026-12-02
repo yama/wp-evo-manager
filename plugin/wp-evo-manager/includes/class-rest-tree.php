@@ -371,6 +371,8 @@ class Rest_Tree {
 			// 標準（プラグイン側）の編集画面で編集するもの: 独自の編集画面を持つ投稿タイプ、ページビルダーのページ
 			'builder'     => Mode::page_builder( $p->ID ),
 			'classic'     => Mode::uses_classic_editor( $p->post_type ),
+			// 公開終了の予定（公開中・予約中で、公開終了日時があるとき。サイトの時刻。class-unpublish.php）
+			'unpublish'   => Unpublish::pending_local( $p ),
 		);
 	}
 
@@ -438,7 +440,8 @@ class Rest_Tree {
 		}
 
 		// 「元に戻す」で使う、移動前の位置（画面の並び替えやページ分割に左右されないよう、保存されている順序で求める）
-		$undo = self::position_of( $post );
+		$undo       = self::position_of( $post );
+		$old_parent = (int) $post->post_parent;
 
 		$ids = self::sibling_ids( $post->post_type, $parent, $post->ID );
 		if ( 'inside' === $position ) {
@@ -504,7 +507,8 @@ class Rest_Tree {
 		if ( $changed ) {
 			// clean_post_cache() が clean_post_cache アクションを発火するため、キャッシュ系プラグインはそれで追随できる。
 			// save_post は投稿フォームの送信を前提にする処理があるため発火しない。代わりに専用のアクションを出す。
-			do_action( 'wpem_tree_moved', get_post( $post->ID ), $parent, array_keys( $changed ) );
+			// 4 つめは移動前の親（操作の記録で使う。class-activity-log.php）
+			do_action( 'wpem_tree_moved', get_post( $post->ID ), $parent, array_keys( $changed ), $old_parent );
 		}
 		return rest_ensure_response( array(
 			'moved'   => $post->ID,
@@ -647,7 +651,8 @@ class Rest_Tree {
 		if ( is_wp_error( $new ) ) {
 			return $new;
 		}
-		$skip = array( '_edit_lock', '_edit_last', '_wp_old_slug', '_wp_old_date', '_wp_trash_meta_status', '_wp_trash_meta_time', '_wp_desired_post_slug' );
+		// 公開終了日時（class-unpublish.php）は引き継がない（公開日時と同じく、複製は予定を持たない下書きにする）
+		$skip = array( '_edit_lock', '_edit_last', '_wp_old_slug', '_wp_old_date', '_wp_trash_meta_status', '_wp_trash_meta_time', '_wp_desired_post_slug', Unpublish::META_AT, Unpublish::META_TO );
 		foreach ( get_post_meta( $src->ID ) as $key => $values ) {
 			if ( in_array( $key, $skip, true ) ) {
 				continue;
