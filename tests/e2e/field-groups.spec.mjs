@@ -534,6 +534,46 @@ test.describe('フィールドグループの作成・編集', () => {
     expect(stale.data.status).toBe(409);
   });
 
+  test('グループに分かれた選択肢（optgroup）は、ほかの設定を変えて保存しても消えない', async ({ page }) => {
+    const key = 'group_wpeme2e_optgroup';
+    const groupTitle = title();
+    const grouped = { 暖色: { red: '赤', orange: '橙' }, blue: '青' };
+    wpEval(
+      `acf_import_field_group( array( 'key' => '${key}', 'title' => '${groupTitle}', 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ) ), 'fields' => array( ` +
+        `array( 'key' => 'field_wpeme2e_og', 'label' => '色', 'name' => 'wpeme2e_og', 'type' => 'select', 'choices' => array( '暖色' => array( 'red' => '赤', 'orange' => '橙' ), 'blue' => '青' ), 'default_value' => 'red' ), ` +
+        `array( 'key' => 'field_wpeme2e_og_only', 'label' => 'グループだけ', 'name' => 'wpeme2e_og_only', 'type' => 'select', 'choices' => array( 'A' => array( 'a1' => 'A1' ) ) ) ) ) );`
+    );
+    const data = await getGroup(page, key);
+    expect(data.fields.map((f) => f.grouped_choices)).toEqual([true, true]);
+    // 一覧の入力欄には、グループの中の選択肢も出す（読み取り専用）
+    expect(data.fields[0].settings.choices).toBe('red : 赤\norange : 橙\nblue : 青');
+
+    await openManager(page, `elements/fields/${key}`);
+    const color = cardByName(page, 'wpeme2e_og');
+    await color.locator('.wpem-fg-field__title').click();
+    await expect(input(color, 'choices')).toHaveAttribute('readonly', '');
+    await expect(color).toContainText('グループに分かれているため');
+    await input(color, 'label').fill('色（改）');
+    await saveButton(page).click();
+    await expect(toast(page, 'を保存しました。')).toBeVisible();
+
+    const after = snapshot(key);
+    expect(after.fields.field_wpeme2e_og).toMatchObject({ label: '色（改）' });
+    expect(after.fields.field_wpeme2e_og.settings.choices).toEqual(grouped);
+    expect([].concat(after.fields.field_wpeme2e_og.settings.default_value)).toEqual(['red']);
+    expect(after.fields.field_wpeme2e_og_only.settings.choices).toEqual({ A: { a1: 'A1' } });
+
+    // サーバー: 平らな選択肢を送っても、グループのある選択肢は書き換えない
+    const current = await getGroup(page, key);
+    await saveGroup(page, key, {
+      title: current.title,
+      location: current.location,
+      modified: current.modified,
+      fields: current.fields.map((f) => ({ key: f.key, label: f.label, name: f.name, type: f.type, instructions: f.instructions, required: f.required, settings: { ...f.settings, choices: 'x : X' } })),
+    });
+    expect(snapshot(key).fields.field_wpeme2e_og.settings.choices).toEqual(grouped);
+  });
+
   test('一覧から複製でき、ゴミ箱へ移動したグループは「元に戻す」で戻せる', async ({ page }) => {
     const name = fname('dup');
     const created = await saveGroup(page, '', { title: title(), active: false, location: PAGE_RULE, fields: [{ ref: 'a', label: '複製する項目', name, type: 'text' }] });

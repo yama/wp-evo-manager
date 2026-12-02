@@ -223,13 +223,46 @@ class Rest_Field_Groups {
 	 */
 	private static function encode_choices( $choices ) {
 		$lines = array();
-		foreach ( (array) $choices as $value => $label ) {
-			if ( ! is_scalar( $label ) ) {
-				continue;
-			}
+		foreach ( self::flat_choices( $choices ) as $value => $label ) {
 			$lines[] = (string) $value === (string) $label ? (string) $value : $value . ' : ' . $label;
 		}
 		return implode( "\n", $lines );
+	}
+
+	/**
+	 * 選択肢を、グループ（ACF のセレクトの optgroup。グループ名 => 選択肢）をほどいて、値 => ラベルにする。
+	 *
+	 * @param mixed $choices ACF の choices。
+	 * @return array 値 => ラベル。
+	 */
+	private static function flat_choices( $choices ) {
+		$out = array();
+		foreach ( (array) $choices as $value => $label ) {
+			if ( is_array( $label ) ) {
+				foreach ( $label as $sub_value => $sub_label ) {
+					if ( is_scalar( $sub_label ) ) {
+						$out[ $sub_value ] = (string) $sub_label;
+					}
+				}
+			} elseif ( is_scalar( $label ) ) {
+				$out[ $value ] = (string) $label;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * 選択肢にグループ（optgroup）があるか。当画面の「1 行に 1 つ」の形では書けないので、選択肢は変えずに残す。
+	 *
+	 * @param mixed $choices ACF の choices。
+	 */
+	private static function has_grouped_choices( $choices ) {
+		foreach ( (array) $choices as $label ) {
+			if ( is_array( $label ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -306,6 +339,8 @@ class Rest_Field_Groups {
 			'settings'     => $supported ? (object) self::export_settings( $field ) : new \stdClass(),
 			'value_count'  => $db && ! $layout ? self::value_count( $name, $key ) : 0,
 			'sub_count'    => $sub_count,
+			// 選択肢にグループがある（当画面では選択肢を変えられない。種類を変えない限り、保存されている選択肢を残す）
+			'grouped_choices' => $supported && isset( $field['choices'] ) && self::has_grouped_choices( $field['choices'] ),
 			// 保存されているままの設定（種類ごとの既定値を埋めたもの）。入れ子の項目は含めない
 			'raw'          => array_diff_key( $field, array( 'sub_fields' => 1, 'layouts' => 1, 'value' => 1, '_valid' => 1, 'prefix' => 1, 'id' => 1, 'class' => 1, '_name' => 1 ) ),
 		);
@@ -692,7 +727,7 @@ class Rest_Field_Groups {
 	 * @return mixed 既定値。
 	 */
 	private static function sanitize_default_choice( $field, &$errors ) {
-		$choices = isset( $field['choices'] ) && is_array( $field['choices'] ) ? $field['choices'] : array();
+		$choices = isset( $field['choices'] ) && is_array( $field['choices'] ) ? self::flat_choices( $field['choices'] ) : array();
 		$value   = isset( $field['default_value'] ) ? $field['default_value'] : '';
 		$values  = is_array( $value ) ? $value : explode( "\n", (string) $value );
 		$values  = array_values( array_unique( array_filter( array_map( 'trim', array_map( 'strval', array_filter( $values, 'is_scalar' ) ) ), 'strlen' ) ) );
@@ -877,7 +912,12 @@ class Rest_Field_Groups {
 				$type        = '';
 			}
 			$layout   = self::is_layout( $type );
-			$settings = self::sanitize_settings( $type, isset( $entry['settings'] ) && is_array( $entry['settings'] ) ? $entry['settings'] : array(), $err );
+			$input_settings = isset( $entry['settings'] ) && is_array( $entry['settings'] ) ? $entry['settings'] : array();
+			// グループのある選択肢は、当画面の形では書けないので、送られてきた選択肢を使わずに保存されているものを残す
+			if ( $old && (string) $old['type'] === $type && isset( $old['choices'] ) && self::has_grouped_choices( $old['choices'] ) ) {
+				unset( $input_settings['choices'] );
+			}
+			$settings = self::sanitize_settings( $type, $input_settings, $err );
 
 			$label = self::text( isset( $entry['label'] ) ? $entry['label'] : '' );
 			// 区切りを閉じるだけの項目（終点のタブ・アコーディオン）と説明だけの項目は、ラベルが無くてもよい

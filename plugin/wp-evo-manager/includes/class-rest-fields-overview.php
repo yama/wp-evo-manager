@@ -243,8 +243,9 @@ class Rest_Fields_Overview {
 	 * @param int    $depth    入れ子の深さ。
 	 * @param string $parent   親の項目のキー（グループ直下は空）。
 	 * @param array  $out      追記先。
+	 * @param string $flex     柔軟コンテンツ（ACF PRO の flexible_content）のレイアウトの名前（レイアウトの中の項目だけ）。
 	 */
-	private static function describe_fields( $fields, $settings = false, $depth = 0, $parent = '', &$out = array() ) {
+	private static function describe_fields( $fields, $settings = false, $depth = 0, $parent = '', &$out = array(), $flex = '' ) {
 		foreach ( $fields as $field ) {
 			if ( ! is_array( $field ) || ! isset( $field['type'] ) || count( $out ) >= self::FIELD_LIMIT ) {
 				continue;
@@ -267,11 +268,23 @@ class Rest_Fields_Overview {
 				'required'   => ! empty( $field['required'] ),
 				'depth'      => $depth,
 				'parent'     => $parent,
+				'flex'       => $flex,
 				// 保存されているままの設定。入れ子の項目は平らにして別の行で返すので、ここからは外す
 				'settings'   => $settings ? array_diff_key( $field, array( 'sub_fields' => 1, 'layouts' => 1, 'value' => 1, '_valid' => 1 ) ) : null,
 			);
+			$key = isset( $field['key'] ) ? (string) $field['key'] : '';
 			if ( ! empty( $field['sub_fields'] ) && is_array( $field['sub_fields'] ) ) {
-				self::describe_fields( $field['sub_fields'], $settings, $depth + 1, isset( $field['key'] ) ? (string) $field['key'] : '', $out );
+				self::describe_fields( $field['sub_fields'], $settings, $depth + 1, $key, $out );
+			}
+			// 柔軟コンテンツの項目は、レイアウトごとに項目を持つ（layouts[*].sub_fields）
+			if ( ! empty( $field['layouts'] ) && is_array( $field['layouts'] ) ) {
+				foreach ( $field['layouts'] as $flex_layout ) {
+					if ( ! is_array( $flex_layout ) || empty( $flex_layout['sub_fields'] ) || ! is_array( $flex_layout['sub_fields'] ) ) {
+						continue;
+					}
+					$name = isset( $flex_layout['label'] ) && '' !== (string) $flex_layout['label'] ? (string) $flex_layout['label'] : ( isset( $flex_layout['name'] ) ? (string) $flex_layout['name'] : '' );
+					self::describe_fields( $flex_layout['sub_fields'], $settings, $depth + 1, $key, $out, $name );
+				}
 			}
 		}
 		return $out;

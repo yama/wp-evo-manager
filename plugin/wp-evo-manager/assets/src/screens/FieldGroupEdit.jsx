@@ -144,6 +144,14 @@ function TypeSettings({ field, onChange, errors }) {
         </Field>
       );
     }
+    // グループのある選択肢は、ここでは変えられない（保存されているままにする）
+    if (def.name === 'choices' && field.groupedChoices && field.type === field.originalType) {
+      return (
+        <Field key={def.name} label={def.label} htmlFor={id} help={__('These choices are divided into groups, which cannot be edited here. They are kept as they are; change them on ACF’s screen.', 'wp-evo-manager')}>
+          <textarea id={id} className="wpem-input" rows={def.rows || 3} value={value ?? ''} readOnly data-input={def.name} />
+        </Field>
+      );
+    }
     let control;
     if (def.control === 'select') control = <Select id={id} value={value} onChange={set(def.name)} options={def.options} data-input={def.name} />;
     else if (def.control === 'textarea') control = <textarea id={id} className="wpem-input" rows={def.rows || 3} value={value ?? ''} onChange={(e) => set(def.name)(e.target.value)} data-input={def.name} />;
@@ -536,6 +544,7 @@ export default function FieldGroupEdit({ groupKey }) {
       settings: { ...field.settings },
       originalName: '',
       valueCount: 0,
+      groupedChoices: false, // 写しは新しい項目なので、選択肢をグループなしで作る
     };
     setFields((list) => {
       const i = list.findIndex((f) => f.uid === field.uid);

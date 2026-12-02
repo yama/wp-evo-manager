@@ -317,6 +317,9 @@ export function toForm(group) {
       originalName: f.layout ? '' : f.name,
       valueCount: f.value_count,
       subCount: f.sub_count,
+      // 選択肢にグループ（optgroup）がある。種類を変えない限り、選択肢は保存されているままにする（当画面では書けない）
+      groupedChoices: !!f.grouped_choices,
+      originalType: f.type,
     })),
     deleted: [],
   };
