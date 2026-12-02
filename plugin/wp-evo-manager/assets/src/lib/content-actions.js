@@ -8,6 +8,10 @@
  *     1 件ずつ API を呼び、できなかったものは理由を付けて知らせる（できたものはそのまま残す）。骨組みは runWithUndo
  *
  * item: { id, type, parent, title, status }
+ *
+ * 編集ロック（includes/class-edit-lock.php）: ほかのユーザーが編集中のものは、ゴミ箱へ移さず、状態も変えない
+ * （標準の一覧のゴミ箱・一括編集が、編集中のものを飛ばすのと同じ）。移動はサーバー（/tree/move）が断る。
+ * 確かめるのは操作の直前の 1 回だけ（標準も同じ）。確かめられなかったときは操作を止めない
  */
 import { api, qs, typePath, errorMessage } from './api';
 
@@ -35,6 +39,23 @@ export const apiUntrash = (item) => api({ path: '/wpem/v1/tree/untrash', method:
 export const apiDeletePermanently = (item) => api({ path: qs(`${typePath(item.type)}/${item.id}`, { force: true }), method: 'DELETE' });
 const apiSetStatus = (item, status) => api({ path: `${typePath(item.type)}/${item.id}`, method: 'POST', data: { status } });
 const apiMove = (data) => api({ path: '/wpem/v1/tree/move', method: 'POST', data });
+
+/** ほかのユーザーが編集中のもの: Map（ID → 編集中のユーザーの表示名）。確かめられなければ空 */
+async function lockedBy(items) {
+  try {
+    const r = await api(qs('/wpem/v1/locks', { ids: items.map((i) => i.id).join(',') }));
+    return new Map(Object.entries(r.locks || {}).map(([id, user]) => [Number(id), user.name]));
+  } catch (e) {
+    return new Map();
+  }
+}
+
+/** 編集中のものなら、理由（「○○さんが編集中」）を付けた例外にする（一括操作では、できなかったものの理由になる） */
+function assertNotLocked(locks, item) {
+  if (!locks.has(item.id)) return;
+  /* translators: %s: user display name */
+  throw new Error(sprintf(__('%s is currently editing it.', 'wp-evo-manager'), locks.get(item.id)));
+}
 
 /**
  * ツリーを読み込み直す。親の枝だけでなく、その投稿タイプの読み込み済みの枝をすべて読み直す
@@ -160,6 +181,12 @@ export async function runWithUndo(app, items, { run, undo, reverse = false, mess
  * options.notify: false なら、開いている編集画面へ知らせない（編集画面が自分で行う操作。後始末は on〜 で行う）
  */
 export async function trashWithUndo(app, item, { extraMessage = '', undo = true, onTrashed, onRestored, notify = true } = {}) {
+  const locks = await lockedBy([item]);
+  if (locks.has(item.id)) {
+    /* translators: 1: content title, 2: user display name */
+    app.toast(sprintf(__('“%1$s” cannot be moved to the trash. %2$s is currently editing it.', 'wp-evo-manager'), titleOf(item), locks.get(item.id)), 'error');
+    return false;
+  }
   const ok = await app.confirm({
     title: __('Move to trash', 'wp-evo-manager'),
     message: joinSentences(
@@ -208,8 +235,12 @@ export async function trashManyWithUndo(app, items, { extraMessage = '', onTrash
     okLabel: __('Move to trash', 'wp-evo-manager'),
   });
   if (!ok) return 0;
+  const locks = await lockedBy(items);
   return runWithUndo(app, items, {
-    run: apiTrash,
+    run: (item) => {
+      assertNotLocked(locks, item);
+      return apiTrash(item);
+    },
     undo: apiUntrash,
     messages: {
       done: (n) =>
@@ -278,6 +309,11 @@ export async function deletePermanently(app, item, { onDeleted } = {}) {
 
 /** 1 件の状態を変える（publish / draft。ツリーの右クリックメニュー）。通知とツリーの読み直しは呼び出し側。失敗は例外 */
 export async function setStatus(app, item, status) {
+  const locks = await lockedBy([item]);
+  if (locks.has(item.id)) {
+    /* translators: 1: content title, 2: user display name */
+    throw new Error(sprintf(__('“%1$s” cannot be changed. %2$s is currently editing it.', 'wp-evo-manager'), titleOf(item), locks.get(item.id)));
+  }
   await apiSetStatus(item, status);
   contentChanged(app, 'status', [item.id]);
 }
@@ -297,8 +333,12 @@ export async function setStatusManyWithUndo(app, items, status, { onChanged } = 
     contentChanged(app, 'status', idsOf(done));
     if (onChanged) onChanged(done);
   };
+  const locks = await lockedBy(targets);
   return runWithUndo(app, targets, {
-    run: (item) => apiSetStatus(item, status),
+    run: (item) => {
+      assertNotLocked(locks, item);
+      return apiSetStatus(item, status);
+    },
     undo: (item) => apiSetStatus(item, item.status),
     messages: {
       done: (n) =>
@@ -335,7 +375,14 @@ export async function moveWithUndo(app, item, { target, position }, { onMoved } 
   try {
     moved = await move({ id: item.id, target, position });
   } catch (e) {
-    app.toast(errorMessage(e), 'error');
+    // ほかのユーザーが編集中（サーバーの理由は「○○さんが編集中」だけなので、何ができなかったかを足す）
+    app.toast(
+      e && e.code === 'wpem_locked'
+        ? /* translators: 1: content title, 2: reason (e.g. "Taro is currently editing it.") */
+          sprintf(__('“%1$s” cannot be moved. %2$s', 'wp-evo-manager'), titleOf(item), e.message)
+        : errorMessage(e),
+      'error'
+    );
     return false;
   }
   /* translators: %s: content title */

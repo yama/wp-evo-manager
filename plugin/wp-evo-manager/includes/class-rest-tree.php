@@ -415,6 +415,13 @@ class Rest_Tree {
 		if ( ! $post ) {
 			return Rest_Util::content_not_found();
 		}
+		// ほかのユーザーが編集中（編集ロック）なら移さない（標準のクイック編集・一括編集が、ロック中の親の変更を断るのと同じ）。
+		// 移動で並び順が振り直されるだけの兄弟は、ロック中でも振り直す（編集画面の保存は、変えていない並び順を送らない）
+		$locked_by = Edit_Lock::locked_by( $post->ID );
+		if ( $locked_by ) {
+			/* translators: %s: user display name */
+			return new \WP_Error( 'wpem_locked', sprintf( __( '%s is currently editing it.', 'wp-evo-manager' ), $locked_by['name'] ), array( 'status' => 409 ) );
+		}
 		$target_post = $target ? get_post( $target ) : null;
 		if ( $target && ( ! $target_post || $target_post->post_type !== $post->post_type ) ) {
 			return new \WP_Error( 'wpem_bad_target', __( 'Invalid destination.', 'wp-evo-manager' ), array( 'status' => 400 ) );

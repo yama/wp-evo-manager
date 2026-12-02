@@ -6,6 +6,8 @@
  * 保存は WordPress コアの REST API（/wp/v2/{rest_base}）で行うため、権限・フックは標準と同じ。
  * リンクだけのページ（MODX のウェブリンク。includes/class-weblink.php）: 一般タブの「リンク」で、このページを別の URL への
  * 転送にする。その間は本文の欄を隠す（本文は保存されたまま）。REST の項目 wpem_link で本体と一緒に保存する。
+ * 編集ロック（lib/edit-lock.js・components/EditLock.jsx）: 既存のコンテンツを開くとロックを取り、ほかのユーザーが編集中なら
+ * 引き継ぐ・閲覧だけ・戻るを選んでもらう。ロックを持っていない間（閲覧だけ・引き継がれた）は保存しない。
  */
 import { api, boot, postType, typePath, qs, errorMessage, rendered, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
@@ -14,12 +16,14 @@ import ContentEditor from '../components/ContentEditor';
 import TermsField from '../components/TermsField';
 import RevisionsPanel from '../components/RevisionsPanel';
 import CustomFields from '../components/CustomFields';
+import EditLock from '../components/EditLock';
 import { isQuick, notifyParent } from '../lib/quick';
 import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
 import { useSaveShortcut } from '../lib/keys';
 import { trashWithUndo, restore } from '../lib/content-actions';
 import { useLoad, useMountedRef } from '../lib/hooks';
 import { pickMedia, canPickMedia } from '../lib/media';
+import { useEditLock } from '../lib/edit-lock';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
@@ -171,6 +175,10 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const type = res ? res.type : newType;
   const t = postType(type);
 
+  // 編集ロック。新規作成（未保存）とゴミ箱の中は対象外
+  const lock = useEditLock(res ? res.id : 0, !!res && res.status !== 'trash');
+  const lockBlocks = ['locked', 'viewing', 'lost'].includes(lock.status);
+
   // 読み込み（応答を待つ間に別の画面へ移っていたら、ツリーの選択や画面を変えない）
   useLoad(async (alive) => {
     try {
@@ -219,7 +227,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   //   - もう開けない（完全に削除した）: 一覧へ移る
   //   - ゴミ箱へ移した・ゴミ箱から戻した、または未保存の変更がない: 画面ごと読み込み直す
   //   - 未保存の変更がある: 入力中の内容は残したまま、その操作が変えた項目（ev.fields。状態、親と並び順、並び順だけ）だけをサーバーの値に合わせる。
-  //     保存はこれらの項目も送る（buildPayload）ので、合わせないと、保存したときに古い値で操作を打ち消してしまう。
+  //     保存はこれらの項目も送る（buildPayload。親と並び順は、この画面で変えたとき）ので、合わせないと、保存したときに古い値で操作を打ち消してしまう。
   //     操作が変えていない項目は、未保存の変更かもしれないので触らない（状態を変えて未保存のまま移動しても、状態の変更は残る）
   useEffect(
     () =>
@@ -308,8 +316,10 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     // ページビルダーのページは本文を送らない（ビルダーの管理に任せる）
     if (supports('editor') && !res.builder) d.content = res.content;
     if (supports('excerpt')) d.excerpt = res.excerpt;
-    if (t.hierarchical) d.parent = res.parent;
-    if (t.hierarchical || supports('page-attributes')) d.menu_order = parseInt(res.menu_order, 10) || 0;
+    // 親と並び順は、この画面で変えたときだけ送る（ほかのユーザーがツリーで並べ替えた結果を、開いたときの値で打ち消さないように）
+    const changed = (k) => !res.id || !orig || String(res[k]) !== String(orig[k]);
+    if (t.hierarchical && changed('parent')) d.parent = res.parent;
+    if ((t.hierarchical || supports('page-attributes')) && changed('menu_order')) d.menu_order = parseInt(res.menu_order, 10) || 0;
     if (t.templates.length) d.template = res.template;
     if (supports('comments')) d.comment_status = res.comment_status;
     if (supports('trackbacks')) d.ping_status = res.ping_status;
@@ -468,6 +478,21 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     savingRef.current = true;
     const gen = editGenRef.current;
     try {
+      // 編集ロックを持っていなければ保存しない（閲覧だけ・ほかのユーザーに引き継がれた）。持っていても、その場で更新して確かめる
+      if (cur.id && !(await lock.ensure())) {
+        notifyParent('save-failed');
+        if (aliveRef.current) {
+          const holder = lock.get().user;
+          app.toast(
+            holder
+              ? /* translators: %s: user display name */
+                sprintf(__('Not saved: %s is currently editing this content.', 'wp-evo-manager'), holder.name)
+              : __('Not saved: take over editing first.', 'wp-evo-manager'),
+            'error'
+          );
+        }
+        return;
+      }
       const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
       const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
       const next = fromRest(saved, t);
@@ -636,6 +661,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: __('Revisions', 'wp-evo-manager'), badge: revisionCount || undefined }] : []),
   ];
 
+  // 閲覧だけから引き継いだ・引き継がれたあと: 最新の内容で開き直す（未保存の変更があれば確認する）
+  const reopen = () => app.navigate(href(`resource/${res.id}`));
+
   // リンクだけのページにしている間は、本文の欄を隠す（入力した本文は残る）
   const linkOn = !!(t.link && res.link_enabled);
   /* translators: %s: post type name */
@@ -652,7 +680,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         )}
         <div className="wpem-save-group">
           {unpublished && t.caps.publish && (
-            <Button icon="edit" onClick={() => save()} busy={saving} disabled={trashed} title={__('Save as draft (Ctrl+S)', 'wp-evo-manager')}>
+            <Button icon="edit" onClick={() => save()} busy={saving} disabled={trashed || lockBlocks} title={__('Save as draft (Ctrl+S)', 'wp-evo-manager')}>
               {res.status === 'pending' ? __('Save as pending review', 'wp-evo-manager') : __('Save draft', 'wp-evo-manager')}
             </Button>
           )}
@@ -661,7 +689,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
             icon={unpublished && t.caps.publish ? (scheduled ? 'clock' : 'visibility') : 'saved'}
             onClick={() => (unpublished && t.caps.publish ? save({ status: 'publish' }) : save())}
             busy={saving}
-            disabled={trashed}
+            disabled={trashed || lockBlocks}
             title={unpublished && t.caps.publish ? __('Publish', 'wp-evo-manager') : __('Save (Ctrl+S)', 'wp-evo-manager')}
           >
             {unpublished && t.caps.publish ? (scheduled ? __('Schedule', 'wp-evo-manager') : _x('Publish', 'button', 'wp-evo-manager')) : isNew ? __('Save', 'wp-evo-manager') : __('Update', 'wp-evo-manager')}
@@ -691,7 +719,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           </Button>
         )}
         {!isNew && !trashed && (
-          <Button icon="trash" variant="danger-ghost" onClick={trash}>
+          <Button icon="trash" variant="danger-ghost" onClick={trash} disabled={lockBlocks}>
             {__('Delete', 'wp-evo-manager')}
           </Button>
         )}
@@ -742,6 +770,12 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           </a>
         </div>
       )}
+      <EditLock
+        lock={lock}
+        onBack={() => (isQuick ? notifyParent('close') : app.navigate(href(`list/${type}`)))}
+        onTakenOver={reopen}
+        onReload={reopen}
+      />
       {trashed && <div className="wpem-notice wpem-notice--warning">{__('This content is in the trash. Restore it to edit.', 'wp-evo-manager')}</div>}
 
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
@@ -1021,6 +1055,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         <div className={`wpem-tab-panel ${tab === 'revisions' ? '' : 'is-hidden'}`}>
           <RevisionsPanel
             resource={res}
+            readOnly={lockBlocks}
             onCount={setRevisionCount}
             onRestored={() => {
               // 戻した内容で編集画面を読み込み直す（同じ URL でも画面を作り直す）
