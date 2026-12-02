@@ -342,15 +342,10 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     return '';
   };
 
-  // 保存の前の確かめ（タイトルの確認を除く）。保存してよければ送る内容（エディタの最新の本文を反映したもの）を、やめるなら null を返す。
+  // 保存の前の確かめ（読み込み前とタイトルの確認を除く）。保存してよければ送る内容（エディタの最新の本文を反映したもの）を、やめるなら null を返す。
   // やめるときは、クイック編集の「保存して閉じる」が待ち続けないよう save-failed を知らせる。
   // 二重実行の防止（savingRef）が効く前に間が空かないよう、ここでは待たない（タイトルが空のときだけ confirmEmptyTitle で確認を待つ）
   const checkBeforeSave = (cur) => {
-    if (!cur) {
-      // 読み込み前は保存できない
-      notifyParent('save-failed');
-      return null;
-    }
     // エディタの最新の内容を反映
     const latest = editorApi.current ? editorApi.current() : undefined;
     if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
@@ -459,6 +454,13 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     if (cur && overrides.status) cur = { ...cur, status: overrides.status };
     // 保存中の二重実行は無視する（進行中の保存の結果がクイック編集にも届く）
     if (saving || savingRef.current) return;
+    if (!cur) {
+      // 読み込み前は保存できない。クイック編集の「保存して閉じる」が待ち続けないよう知らせる。
+      // 読み込み中の描画では、上の早期 return より後の関数（checkBeforeSave など）がまだ作られていないため、
+      // ここ（巻き上げられる save の先頭）で、それらに触れる前に抜ける
+      notifyParent('save-failed');
+      return;
+    }
     cur = checkBeforeSave(cur);
     if (!cur) return;
     if (!cur.title.trim() && !(await confirmEmptyTitle())) return;
