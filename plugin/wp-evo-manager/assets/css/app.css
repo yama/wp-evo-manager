@@ -172,10 +172,7 @@ body.wpem-resizing .wpem-shell {
 .wpem-shell.is-tree-hidden {
   grid-template-columns: 0 14px minmax(0, 1fr);
 }
-/* 中身は縮み終わってから隠す（先に消えると、空の枠だけが縮んで見える） */
-.wpem-tree-pane {
-  transition: visibility 0s linear 0s;
-}
+/* 中身は縮み終わってから隠す（先に消えると、空の枠だけが縮んで見える。.wpem-tree-pane の transition を参照） */
 .wpem-shell.is-tree-hidden .wpem-tree-pane {
   visibility: hidden;
   transition: visibility 0s linear 0.25s;
@@ -194,6 +191,7 @@ body.wpem-resizing .wpem-shell {
   overflow: hidden;
   background: var(--wpem-tree-bg);
   border-right: 1px solid var(--wpem-border);
+  transition: visibility 0s linear 0s;
 }
 .wpem-resizer {
   grid-area: resizer;
@@ -520,11 +518,6 @@ body.wpem-resizing iframe {
 #wpem-root a.wpem-offline-badge:is(:hover, :focus, :active) {
   background: #d92d20;
   color: #fff;
-}
-.wpem-avatar {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
 }
 @media (max-width: 960px) {
   .wpem-topbar__link span,
@@ -873,40 +866,23 @@ body.wpem-resizing iframe {
 .wpem-node--root .wpem-node__icon {
   color: var(--wpem-accent);
 }
-/* 一覧のタイトルの基本の色（状態ごとの色はこの後ろで上書きする） */
-.wpem-title-link,
-.wpem-title-link:is(:hover, :focus, :active) {
-  color: var(--wpem-heading);
-}
-/* 状態（MODX: publishedNode / unpublishedNode / deletedNode / protectedNode） */
-.wpem-node.is-draft,
-.wpem-title-link.is-draft,
-.wpem-title-link.is-draft:is(:hover, :focus, :active) {
+/* 状態（MODX: publishedNode / unpublishedNode / deletedNode / protectedNode）。一覧のタイトル（.wpem-title-link）も同じ色を使う */
+.wpem-node.is-draft {
   color: var(--wpem-tree-unpublished);
 }
-.wpem-node.is-pending,
-.wpem-title-link.is-pending,
-.wpem-title-link.is-pending:is(:hover, :focus, :active) {
+.wpem-node.is-pending {
   color: var(--wpem-tree-pending);
 }
-.wpem-node.is-future,
-.wpem-title-link.is-future,
-.wpem-title-link.is-future:is(:hover, :focus, :active) {
+.wpem-node.is-future {
   color: var(--wpem-tree-future);
 }
-.wpem-node.is-private,
-.wpem-title-link.is-private,
-.wpem-title-link.is-private:is(:hover, :focus, :active) {
+.wpem-node.is-private {
   color: var(--wpem-tree-private);
 }
-.wpem-node.is-trash,
-.wpem-title-link.is-trash,
-.wpem-title-link.is-trash:is(:hover, :focus, :active) {
+.wpem-node.is-trash {
   color: var(--wpem-tree-deleted);
 }
-.wpem-node.is-trash .wpem-node__title,
-.wpem-title-link.is-trash,
-.wpem-title-link.is-trash:is(:hover, :focus, :active) {
+.wpem-node.is-trash .wpem-node__title {
   text-decoration: line-through;
 }
 .wpem-node.is-draft .wpem-node__title,
@@ -1190,6 +1166,13 @@ body.wpem-resizing iframe {
 }
 .wpem-spacer {
   flex: 1;
+}
+/* 利用者の画像（上部メニュー・ユーザーの一覧・操作の記録） */
+.wpem-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  vertical-align: middle;
 }
 .wpem-inline {
   display: flex;
@@ -1700,12 +1683,38 @@ fieldset.wpem-form:not(.wpem-panel) {
   text-align: right;
   white-space: nowrap;
 }
+/* 一覧のタイトル（ダッシュボード・部品・操作の記録でも使う）。状態ごとの色はツリーと同じ（--wpem-tree-*） */
 .wpem-title-link {
   font-weight: 600;
   text-decoration: none;
 }
+.wpem-title-link,
+.wpem-title-link:is(:hover, :focus, :active) {
+  color: var(--wpem-heading);
+}
 .wpem-title-link:hover {
   text-decoration: underline;
+}
+.wpem-title-link.is-draft,
+.wpem-title-link.is-draft:is(:hover, :focus, :active) {
+  color: var(--wpem-tree-unpublished);
+}
+.wpem-title-link.is-pending,
+.wpem-title-link.is-pending:is(:hover, :focus, :active) {
+  color: var(--wpem-tree-pending);
+}
+.wpem-title-link.is-future,
+.wpem-title-link.is-future:is(:hover, :focus, :active) {
+  color: var(--wpem-tree-future);
+}
+.wpem-title-link.is-private,
+.wpem-title-link.is-private:is(:hover, :focus, :active) {
+  color: var(--wpem-tree-private);
+}
+.wpem-title-link.is-trash,
+.wpem-title-link.is-trash:is(:hover, :focus, :active) {
+  color: var(--wpem-tree-deleted);
+  text-decoration: line-through;
 }
 .wpem-row-actions {
   display: flex;
@@ -1902,11 +1911,6 @@ tr:focus-within .wpem-row-actions {
   background: var(--wpem-warning-bg);
   color: var(--wpem-warning);
 }
-.wpem-field__error {
-  margin: 4px 0 0;
-  color: var(--wpem-danger);
-  font-size: 12px;
-}
 
 /* ===== 画面共通: 通知（お知らせの枠・画面右下の通知） ===== */
 .wpem-notice {
@@ -1938,14 +1942,14 @@ tr:focus-within .wpem-row-actions {
 }
 .wpem-toast {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   padding: 10px 14px;
   border-radius: var(--wpem-radius-lg);
   background: #24313d;
   color: #fff;
   box-shadow: var(--wpem-shadow-lg);
-  cursor: pointer;
+  cursor: default;
   animation: wpem-in 0.18s ease-out;
 }
 .wpem-toast--success .dashicons {
@@ -1956,10 +1960,6 @@ tr:focus-within .wpem-row-actions {
 }
 
 /* 通知の操作ボタン（元に戻す）と閉じるボタン */
-.wpem-toast {
-  align-items: center;
-  cursor: default;
-}
 .wpem-toast__message {
   flex: 1;
 }
@@ -2590,10 +2590,6 @@ tr:focus-within .wpem-row-actions {
 .wpem-shortcode-editor__tag .wpem-input {
   font-family: inherit;
 }
-.wpem-shortcode-editor .wpem-field__help code {
-  padding: 0 3px;
-  font-size: 12px;
-}
 @media (max-width: 960px) {
   .wpem-shortcode-editor .wpem-field {
     grid-template-columns: 1fr;
@@ -2694,9 +2690,6 @@ tr:focus-within .wpem-row-actions {
 }
 #wpem-root .wpem-fields__preview li {
   margin: 0;
-}
-.wpem-fieldgroup-edit .wpem-fields__rules {
-  margin-bottom: 12px;
 }
 #wpem-root .wpem-fields__desc {
   margin: 8px 12px;

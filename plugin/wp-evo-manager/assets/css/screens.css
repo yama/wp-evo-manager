@@ -5,21 +5,7 @@
  * 目次: ユーザー / メディア / 分類（タクソノミー） / プラグイン / テーマ / 編集画面: カスタムフィールド / 操作の記録
  */
 
-/* ---- 共通の小物 ---- */
-.wpem-field__error {
-  margin: 4px 0 0;
-  color: var(--wpem-danger, #b42318);
-  font-size: 12px;
-}
-.wpem-row-link {
-  cursor: pointer;
-}
-.wpem-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  vertical-align: middle;
-}
+/* ===== ユーザー ===== */
 .wpem-user-cell {
   display: flex;
   gap: 8px;
@@ -29,20 +15,28 @@
   width: 32px;
   height: 32px;
 }
-.wpem-password,
-.wpem-media-url {
+.wpem-password {
   display: flex;
   gap: 6px;
   align-items: center;
 }
-.wpem-password .wpem-input,
-.wpem-media-url .wpem-input {
+.wpem-password .wpem-input {
   flex: 1;
   min-width: 0;
   font-family: Consolas, Monaco, monospace;
 }
 
-/* ---- メディア ---- */
+/* ===== メディア ===== */
+.wpem-media-url {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.wpem-media-url .wpem-input {
+  flex: 1;
+  min-width: 0;
+  font-family: Consolas, Monaco, monospace;
+}
 .wpem-media.is-dragover .wpem-dropzone {
   border-color: var(--wpem-accent, #1d6fa5);
   background: var(--wpem-accent-soft, rgba(29, 111, 165, 0.08));
@@ -192,12 +186,12 @@
   }
 }
 
-/* ---- タクソノミー ---- */
+/* ===== 分類（タクソノミー） ===== */
 .wpem-term-name {
   display: inline-block;
 }
 
-/* ---- プラグイン ---- */
+/* ===== プラグイン ===== */
 .wpem-plugin-install {
   flex-wrap: wrap;
 }
@@ -227,15 +221,8 @@
 .wpem-plugin-actions .wpem-muted {
   white-space: normal;
 }
-.wpem-badge--before {
-  display: inline-block;
-  margin-top: 4px;
-  border-color: #c9b458;
-  background: #fff8db;
-  color: #6b5800;
-}
 
-/* ---- テーマ ---- */
+/* ===== テーマ ===== */
 .wpem-theme-grid {
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
@@ -302,7 +289,7 @@
   padding: 10px 12px 12px;
 }
 
-/* ---- 編集画面: カスタムフィールド（components/CustomFields.jsx） ---- */
+/* ===== 編集画面: カスタムフィールド（components/CustomFields.jsx） ===== */
 .wpem-cf {
   min-width: 0;
   margin: 0;
@@ -500,8 +487,6 @@
   #wpem-root .wpem-log-user-sm {
     display: block;
   }
-}
-@media (max-width: 782px) {
   #wpem-root .wpem-log .wpem-toolbar .wpem-input {
     flex: 1 1 140px;
   }
