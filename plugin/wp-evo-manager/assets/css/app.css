@@ -638,13 +638,16 @@ body.wpem-resizing iframe {
   font-size: 12px;
   background: var(--wpem-surface);
 }
-/* 検索結果の件数（読み上げる）と、本文にだけ一致するものの見出し */
+/* 検索結果の件数（読み上げる）と、本文にだけ一致するものの見出し。
+   件数の領域は検索していないときも空で残す（読み上げのため）。空のときは場所を取らない */
 .wpem-tree-search__status {
-  margin: -2px 8px 4px;
   color: var(--wpem-muted);
   font-size: 12px;
 }
-.wpem-tree__group {
+.wpem-tree-search__status:not(:empty) {
+  margin: -2px 8px 4px;
+}
+.wpem-tree__match-heading {
   margin: 6px 8px 2px;
   padding-top: 4px;
   border-top: 1px solid var(--wpem-border);

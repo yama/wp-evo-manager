@@ -107,10 +107,15 @@ function searchListTypes(r, types) {
   const names = [...new Set(r.nodes.map((n) => n.type))];
   return names.map((name) => types.find((t) => t.name === name)).filter(Boolean);
 }
-/** 件数と、本文を探している間の知らせ（読み上げる） */
+/**
+ * 件数と、本文を探している間の知らせ（読み上げる）。読み上げの領域は先に置いておく必要があるので、
+ * 検索していないときも空のまま残す（空なら場所を取らない。CSS の :empty）
+ */
 function SearchStatus({ results: r }) {
-  let text;
-  if (r.mode === 'id') {
+  let text = '';
+  if (!r) {
+    text = '';
+  } else if (r.mode === 'id') {
     text = r.nodes.length ? __('Found by ID.', 'wp-evo-manager') : __('No matches.', 'wp-evo-manager');
   } else if (r.total > 0) {
     /* translators: %d: number of items whose title matches the search */
@@ -121,7 +126,7 @@ function SearchStatus({ results: r }) {
   return (
     <div className="wpem-tree-search__status" role="status">
       {text}
-      {r.loading && r.titleDone && ` ${__('Searching the body text…', 'wp-evo-manager')}`}
+      {r && r.loading && r.titleDone && ` ${__('Searching the body text…', 'wp-evo-manager')}`}
     </div>
   );
 }
@@ -1326,7 +1331,7 @@ export default function Tree() {
           </button>
         </div>
       )}
-      {results && <SearchStatus results={results} />}
+      <SearchStatus results={results} />
       {results ? (
         <ul {...treeProps} className="wpem-tree wpem-tree--results" role="tree" aria-label={__('Search results', 'wp-evo-manager')} aria-busy={results.loading || undefined}>
           {results.nodes.length === 0 && !results.loading && <li role="none" className="wpem-tree__empty">{__('No matches', 'wp-evo-manager')}</li>}
@@ -1335,7 +1340,7 @@ export default function Tree() {
             return (
               <Fragment key={keyOf(node.type, node.id)}>
                 {node.match === 'body' && (i === 0 || results.nodes[i - 1].match !== 'body') && (
-                  <li role="none" className="wpem-tree__group">
+                  <li role="none" className="wpem-tree__match-heading">
                     {__('Matches in the body text', 'wp-evo-manager')}
                   </li>
                 )}

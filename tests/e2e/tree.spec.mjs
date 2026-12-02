@@ -153,7 +153,7 @@ test.describe('リソースツリー', () => {
     await expect(items.first().locator('.wpem-node__title')).toHaveText(tok);
     // 続きの件数が分からない間は aria-setsize="-1"
     await expect(items.first()).toHaveAttribute('aria-setsize', '-1');
-    await expect(results.locator('.wpem-tree__group')).toHaveCount(0);
+    await expect(results.locator('.wpem-tree__match-heading')).toHaveCount(0);
     const more = results.locator('.wpem-tree__more');
     await expect(more).toHaveText('さらに表示（タイトルの一致 残り 2 件）');
     const listLink = results.locator('.wpem-tree__list-link');
@@ -162,7 +162,7 @@ test.describe('リソースツリー', () => {
     // 続き: タイトルの残り 2 件のあとに、本文にだけ一致するものを見出しの下に続ける
     await more.click();
     await expect(items).toHaveCount(33);
-    await expect(results.locator('.wpem-tree__group')).toHaveText('本文に一致');
+    await expect(results.locator('.wpem-tree__match-heading')).toHaveText('本文に一致');
     await expect(items.last().locator('.wpem-node__title')).toHaveText(body.title.raw);
     await expect(more).toHaveCount(0);
     await expect(items.first()).toHaveAttribute('aria-setsize', '33');
@@ -196,7 +196,7 @@ test.describe('リソースツリー', () => {
     const status = page.locator('.wpem-tree-search__status');
     await input.fill(tok);
     await expect(results.locator('li[role=treeitem] .wpem-node__title')).toHaveText([p.title.raw]);
-    await expect(results.locator('.wpem-tree__group')).toHaveText('本文に一致');
+    await expect(results.locator('.wpem-tree__match-heading')).toHaveText('本文に一致');
     await expect(status).toHaveText('タイトルが一致するものはありません。');
     await expect(results.locator('.wpem-tree__more')).toHaveCount(0);
 
@@ -209,6 +209,44 @@ test.describe('リソースツリー', () => {
     await input.fill(String(p.id));
     await expect(results.locator('li[role=treeitem] .wpem-node__title')).toHaveText([p.title.raw]);
     await expect(status).toHaveText('ID が一致しました。');
+
+    // 検索をやめると、件数の領域は空になり（読み上げのために残す）、場所を取らない
+    await input.fill('');
+    await expect(results).toHaveCount(0);
+    await expect(status).toHaveText('');
+    expect((await status.boundingBox()).height).toBe(0);
+  });
+
+  test('検索の「-語」は、標準の検索と同じくタイトル・本文のどこにあっても除く', async ({ page }) => {
+    await openManager(page);
+    const tok = unique('Excl');
+    const ng = unique('Ng').toLowerCase();
+    // タイトルに語があり、本文に除外語がある → 標準の検索では除かれる
+    const bodyNg = await createPage(page, `${tok} body-ng`, { content: `<p>${ng}</p>` });
+    // タイトルに除外語がある → 除く
+    const titleNg = await createPage(page, `${tok} ${ng}`);
+    // タイトルに語があり、除外語はない → タイトルの一致
+    const ok = await createPage(page, `${tok} ok`);
+    // 本文にだけ語があり、除外語はない → 本文の一致
+    const bodyOk = await createPage(page, unique('Plain'), { content: `<p>${tok}</p>` });
+    created.push(bodyNg.id, titleNg.id, ok.id, bodyOk.id);
+
+    const q = `${tok} -${ng}`;
+    // REST: タイトルの一致の件数にも、本文の一致にも、除外したものは入らない
+    const title = await rest(page, { path: `/wpem/v1/tree/search?q=${encodeURIComponent(q)}&scope=title` });
+    expect(title.total).toBe(1);
+    expect(title.nodes.map((n) => n.id)).toEqual([ok.id]);
+    const body = await rest(page, { path: `/wpem/v1/tree/search?q=${encodeURIComponent(q)}&scope=body` });
+    expect(body.nodes.map((n) => n.id)).toEqual([bodyOk.id]);
+    // 標準の検索（コアの REST）と同じ集合
+    const core = await rest(page, { path: `/wp/v2/pages?search=${encodeURIComponent(q)}&status=publish&per_page=20&_fields=id` });
+    expect(core.map((x) => x.id).sort()).toEqual([ok.id, bodyOk.id].sort());
+
+    // 画面
+    await page.locator('.wpem-tree-search input').fill(q);
+    const results = page.locator('.wpem-tree--results');
+    await expect(results.locator('li[role=treeitem] .wpem-node__title')).toHaveText([ok.title.raw, bodyOk.title.raw]);
+    await expect(page.locator('.wpem-tree-search__status')).toHaveText('タイトルが一致: 1 件。');
   });
 });
 

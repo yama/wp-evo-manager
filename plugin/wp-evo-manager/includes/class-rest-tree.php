@@ -858,8 +858,9 @@ class Rest_Tree {
 	 * - scope=body: 本文（と抜粋）にだけ一致するもの（タイトルの一致を除く）を新しい順に SEARCH_PAGE 件ずつ。
 	 *   本文の LIKE は件数と本文の長さに比例して重いので、件数は数えず、次の 1 件があるかだけを見る。
 	 *   画面は、タイトルの一致を出し切ってから求める（タイトルの一致を先に出す）。
-	 * 探す条件（語の分け方・「-語」の除外・引用符）は WordPress の検索（WP_Query の s）と同じ。タイトルの一致と
-	 * 本文の一致を合わせると標準の検索と同じ集合になり、並び順だけが違う。
+	 * 探す条件（語の分け方・「-語」の除外・引用符）は WordPress の検索（WP_Query の s）と同じ。「タイトルの一致」は
+	 * 標準の検索に当たり、かつ除外でない語がすべてタイトルにあるもの（「-語」は標準どおりタイトル・抜粋・本文のどこに
+	 * あっても除く）。タイトルの一致と本文の一致を合わせると標準の検索と同じ集合になり、並び順だけが違う。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
@@ -910,22 +911,23 @@ class Rest_Tree {
 			}
 		}
 		$state = array(
-			'q'            => $q,
-			'own'          => $own,
-			'title_search' => '',
+			'q'   => $q,
+			'own' => $own,
 		);
 		$hooks = array(
-			'posts_search'    => function ( $search, $query ) use ( &$state ) {
+			// どちらも標準の検索の条件（タイトル・抜粋・本文。「-語」の除外もすべての列）に、
+			// 「除外でない語がすべてタイトルにある」（WP_Query が並べ替えのために組み立てる search_orderby_title）を
+			// title は足し、body は否定して足す。title は本文を読まずに絞れるよう、タイトルの条件を先に置く
+			'posts_search'  => function ( $search, $query ) {
 				$phase = $query->get( 'wpem_search' );
-				if ( 'title' === $phase || 'title_sql' === $phase ) {
-					$state['title_search'] = $search;
-				} elseif ( 'body' === $phase && '' !== trim( $state['title_search'] ) ) {
-					// タイトルに一致するもの（scope=title で出したもの）を除く。条件は WP_Query がタイトルの検索で組み立てたもの
-					$search .= ' AND NOT (' . preg_replace( '/^\s*AND\s+/i', '', $state['title_search'] ) . ')';
+				if ( ( 'title' !== $phase && 'body' !== $phase ) || '' === trim( $search ) ) {
+					return $search;
 				}
-				return $search;
+				$titles = (array) $query->get( 'search_orderby_title' );
+				$in     = $titles ? '(' . implode( ' AND ', $titles ) . ')' : '1=0';
+				return 'title' === $phase ? " AND {$in}{$search}" : "{$search} AND NOT {$in}";
 			},
-			'posts_where'     => function ( $where, $query ) use ( &$state ) {
+			'posts_where'   => function ( $where, $query ) use ( &$state ) {
 				global $wpdb;
 				if ( $query->get( 'wpem_search' ) && $state['own'] ) {
 					$ph = implode( ',', array_fill( 0, count( $state['own'] ), '%s' ) );
@@ -935,17 +937,13 @@ class Rest_Tree {
 				}
 				return $where;
 			},
-			'posts_clauses'   => function ( $clauses, $query ) use ( &$state ) {
+			'posts_clauses' => function ( $clauses, $query ) use ( &$state ) {
 				global $wpdb;
 				if ( 'title' === $query->get( 'wpem_search' ) ) {
 					// 完全一致 → 前方一致 → 新しい順
 					$clauses['orderby'] = $wpdb->prepare( "({$wpdb->posts}.post_title = %s) DESC, ({$wpdb->posts}.post_title LIKE %s) DESC, ", $state['q'], $wpdb->esc_like( $state['q'] ) . '%' ) . $clauses['orderby'];
 				}
 				return $clauses;
-			},
-			// タイトルの検索の条件だけを組み立て、データベースには問い合わせない
-			'posts_pre_query' => function ( $posts, $query ) {
-				return 'title_sql' === $query->get( 'wpem_search' ) ? array() : $posts;
 			},
 		);
 		foreach ( $hooks as $hook => $fn ) {
@@ -960,10 +958,9 @@ class Rest_Tree {
 			'offset'         => $offset,
 			'posts_per_page' => self::SEARCH_PAGE,
 		) );
-		$title_args = array( 'search_columns' => array( 'post_title' ) );
 		try {
 			if ( 'title' === $scope ) {
-				$wq           = new \WP_Query( array_merge( $args, $title_args, array(
+				$wq           = new \WP_Query( array_merge( $args, array(
 					'no_found_rows' => false,
 					'wpem_search'   => 'title',
 				) ) );
@@ -971,7 +968,6 @@ class Rest_Tree {
 				$out['total'] = (int) $wq->found_posts;
 				$out['more']  = $offset + count( $posts ) < $out['total'];
 			} else {
-				new \WP_Query( array_merge( $args, $title_args, array( 'wpem_search' => 'title_sql' ) ) );
 				$posts       = ( new \WP_Query( array_merge( $args, array(
 					'posts_per_page' => self::SEARCH_PAGE + 1,
 					'wpem_search'    => 'body',
