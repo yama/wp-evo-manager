@@ -76,6 +76,8 @@ class Rest_System {
 			'tag_base'               => array( 'section' => 'permalink', 'type' => 'string' ),
 			// 当プラグイン。
 			Mode::OPTION             => array( 'section' => 'manager', 'type' => 'string' ),
+			// 操作の記録（class-activity-log.php）。
+			Activity_Log::OPTION     => array( 'section' => 'manager', 'type' => 'bool' ),
 			// サイトの停止（class-maintenance.php）。
 			Maintenance::OPTION_STATUS  => array( 'section' => 'manager', 'type' => 'string' ),
 			Maintenance::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
@@ -241,6 +243,10 @@ class Rest_System {
 			} elseif ( Maintenance::OPTION_ROLES === $key ) {
 				$v = Maintenance::allowed_roles();
 			}
+			if ( Activity_Log::OPTION === $key ) {
+				// 未保存なら既定（記録する）
+				$v = Activity_Log::is_enabled();
+			}
 			$values[ $key ] = self::cast( $v, $f['type'] );
 		}
 		if ( ! $values['timezone_string'] ) {
@@ -360,6 +366,11 @@ class Rest_System {
 
 			if ( Mode::OPTION === $key ) {
 				update_option( Mode::OPTION, 'classic' === $value ? 'classic' : 'evo' );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Activity_Log::OPTION === $key ) {
+				update_option( Activity_Log::OPTION, $value ? 1 : 0 );
 				$updated[] = $key;
 				continue;
 			}
