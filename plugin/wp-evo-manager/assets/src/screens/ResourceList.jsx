@@ -1,11 +1,13 @@
 /**
  * コンテンツの一覧（投稿タイプ別。parent 指定時は子ページの一覧＝MODX の「子リソースの一覧」）。
  * 状態での絞り込み・検索・ページ送り・一括操作（公開／下書き／ゴミ箱／復元）。
+ * ほかのユーザーが編集中の行には、タイトルの横に鍵の印（標準の一覧の印にあたる。lib/edit-lock.js の useLockMarks）。
  */
 import { api, apiList, boot, postType, typePath, qs, errorMessage, rendered, formatDate, decodeEntities, STATUS_LABELS, LIST_STATUSES } from '../lib/api';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { trashManyWithUndo, setStatusManyWithUndo, apiUntrash, apiDeletePermanently, runEach, reasons } from '../lib/content-actions';
 import { useHashQuery, useLoad } from '../lib/hooks';
+import { useLockMarks } from '../lib/edit-lock';
 import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
@@ -120,6 +122,9 @@ export default function ResourceList({ type, parent, query }) {
       })
       .catch((e) => alive() && setError(errorMessage(e)));
   }, [type, parent, status, search, page, reload, sort]);
+
+  // 表示中の行のうち、ほかのユーザーが編集中のもの（ゴミ箱の中はだれも編集できないので確かめない）
+  const locks = useLockMarks(data && status !== 'trash' ? data.items.map((p) => p.id) : []);
 
   if (!t) return <EmptyState icon="warning">{__('This post type cannot be displayed.', 'wp-evo-manager')}</EmptyState>;
 
@@ -302,6 +307,9 @@ export default function ResourceList({ type, parent, query }) {
                 const selectLabel = sprintf(__('Select %s', 'wp-evo-manager'), name);
                 /* translators: used between list items, there is a space after the comma */
                 const termSeparator = __(', ', 'wp-evo-manager');
+                const lockedBy = locks[p.id];
+                /* translators: %s: user display name */
+                const lockedText = lockedBy ? sprintf(__('%s is currently editing it.', 'wp-evo-manager'), lockedBy.name) : '';
                 // 行のどこをクリック（タップ）しても編集画面を開く（チェックボックスの列は選択の切り替え）
                 const row = canEdit ? rowLinkProps(app, href(`resource/${p.id}`), { onCheckCell: toggleSelect }) : { className: '' };
                 return (
@@ -322,6 +330,7 @@ export default function ResourceList({ type, parent, query }) {
                           {name}
                         </span>
                       )}
+                      {lockedBy && <span className="dashicons dashicons-lock wpem-icon wpem-lock-mark" role="img" aria-label={lockedText} title={lockedText} />}
                       {boot.site.frontPage === p.id && <span className="wpem-badge wpem-badge--info">{__('Front page', 'wp-evo-manager')}</span>}
                       {p.sticky && <span className="wpem-badge wpem-badge--info">{_x('Sticky', 'list badge', 'wp-evo-manager')}</span>}
                       <div className="wpem-row-actions">
