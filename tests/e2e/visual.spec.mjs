@@ -1,7 +1,9 @@
 // 見た目の比較（スクリーンショット）。CSS の整理などで見た目が変わっていないことを確かめる。
-// 基準の画像は tests/e2e/visual.spec.mjs-snapshots/ にある。意図して見た目を変えたときは
-//   npx playwright test tests/e2e/visual.spec.mjs --update-snapshots
-// で更新し、差分を目で確かめてからコミットする。
+// 基準の画像は tests/e2e/visual.spec.mjs-snapshots/ にあり、CI の環境（互換性検証用のプラグインを入れた状態）で作る。
+// 意図して見た目を変えたときは、CI を update_snapshots 付きで手動実行し、成果物 visual-snapshots を取り込む:
+//   gh workflow run ci.yml --ref <ブランチ> -f update_snapshots=true
+//   gh run download <実行の ID> -n visual-snapshots -D tests/e2e/visual.spec.mjs-snapshots
+// 差分を目で確かめてからコミットする。CI では一致しなければジョブを失敗にする。
 // ツリーや表の中身は開発環境のサンプルデータ（./bin/setup.sh）なので比べる。テストを流すたびに変わる部分
 // （日付・件数・リビジョン数・最近の編集など）だけを隠して比べる。
 import { test, expect } from '@playwright/test';
@@ -30,6 +32,11 @@ const volatile = (page) => [
   page.locator('.wpem-media-grid'), // アップロードされたファイル
   page.locator('.wpem-tab .wpem-badge, .wpem-tab__badge'), // リビジョン数
   page.locator('.wpem-edit-meta'), // 最終更新日時
+  page.locator('.wpem-elements .wpem-table td > strong + .wpem-muted'), // 部品のパターンの ID（サンプルを入れ直すたびに変わる）
+  page.locator('.wpem-elements .wpem-table td.wpem-nowrap'), // 部品のパターンの更新日時
+  // 本文の HTML のうち、画像の行（アップロード先の年月 /uploads/YYYY/MM/ と添付ファイルの ID を含む）。
+  // サンプルを入れた月で変わるため。行の長さは変わらないので、折り返しの位置はそろう
+  page.locator('.wpem-content-editor .CodeMirror-line', { hasText: '/wp-content/uploads/' }),
 ];
 
 test.describe('見た目の比較', () => {
