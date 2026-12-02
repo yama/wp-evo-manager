@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T05:55:18+00:00\n"
+"POT-Creation-Date: 2026-12-02T06:23:15+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -289,6 +289,177 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
+#: includes/class-rest-field-groups.php:129
+msgid "Advanced Custom Fields (ACF) is not active."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:562
+msgid "Field group not found."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:577
+msgid "This field group is defined in code or a JSON file, so it cannot be changed here."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:622
+msgid "A choice needs a value before “ : ”."
+msgstr ""
+
+#. translators: %s: value of a choice
+#: includes/class-rest-field-groups.php:626
+#, php-format
+msgid "The choice value “%s” is used more than once."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:631
+#: includes/class-rest-field-groups.php:982
+msgid "Enter at least one choice."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:659
+#: includes/class-rest-field-groups.php:666
+#: includes/class-rest-field-groups.php:773
+#: includes/class-rest-field-groups.php:785
+#: includes/class-rest-field-groups.php:936
+#: includes/class-rest-field-groups.php:956
+msgid "This value is not valid."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:677
+#: includes/class-rest-field-groups.php:792
+msgid "Enter a whole number of 0 or more."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:686
+#: includes/class-rest-fields.php:476
+msgid "Enter a number."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:691
+msgid "Enter a format."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:714
+msgid "The maximum must not be less than the minimum."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:717
+msgid "Enter a number greater than 0."
+msgstr ""
+
+#. translators: %s: value
+#: includes/class-rest-field-groups.php:737
+#, php-format
+msgid "The default “%s” is not one of the choices."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:745
+msgid "Only one default can be set."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:763
+msgid "Enter a title."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:765
+msgid "The title is too long."
+msgstr ""
+
+#. translators: %s: name of a condition (location rule parameter)
+#: includes/class-rest-field-groups.php:817
+#, php-format
+msgid "The condition “%s” cannot be set here."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:821
+msgid "A condition uses a comparison that cannot be set here."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:826
+msgid "Choose a value for every condition."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:839
+msgid "Add at least one condition, so that the group is shown somewhere."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:841
+msgid "There are too many conditions."
+msgstr ""
+
+#. translators: %s: field label
+#: includes/class-rest-field-groups.php:868
+#, php-format
+msgid "The field “%s” is of a type that cannot be edited here, so it cannot be deleted here. Delete it on ACF’s screen."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:874
+msgid "There are too many fields."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:898
+msgid "A field no longer exists. It may have been deleted on another screen. Reload and try again."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:920
+msgid "This field type cannot be used here."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:938
+msgid "Enter a label."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:944
+msgid "Enter a name."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:946
+#: assets/src/screens/FieldGroupEdit.jsx:282
+msgid "Use only lowercase letters, digits, and underscores."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:948
+msgid "The name is too long."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:950
+msgid "The name cannot start with “field_”."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:990
+#: includes/class-rest-field-groups.php:1017
+msgid "This name is already used by another field in this group."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:1106
+msgid "This field group was changed on another screen after you opened it. Reload it and make your changes again."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:1126
+msgid "Some values are not valid. Check the marked fields."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:1137
+msgid "Renaming a field that already has saved values needs confirmation."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:1150
+#: includes/class-rest-field-groups.php:1184
+msgid "Could not save the field group."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:1206
+msgid "Could not move the field group to the trash."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:1225
+msgid "Could not restore the field group."
+msgstr ""
+
+#: includes/class-rest-field-groups.php:1244
+msgid "Could not duplicate the field group."
+msgstr ""
+
 #: includes/class-rest-fields.php:74
 #: includes/class-rest-revisions.php:69
 #: includes/class-rest-tree.php:392
@@ -306,10 +477,6 @@ msgstr ""
 
 #: includes/class-rest-fields.php:474
 msgid "The value is not one of the available choices."
-msgstr ""
-
-#: includes/class-rest-fields.php:476
-msgid "Enter a number."
 msgstr ""
 
 #: includes/class-rest-fields.php:478
@@ -482,8 +649,10 @@ msgid "Could not save the order. The changes were rolled back."
 msgstr ""
 
 #. translators: %s: title of the original post
+#. translators: %s: field label
 #: includes/class-rest-tree.php:577
-#, php-format
+#: assets/src/screens/FieldGroupEdit.jsx:556
+#, php-format,js-format
 msgid "%s (copy)"
 msgstr ""
 
@@ -512,8 +681,8 @@ msgstr ""
 #: assets/src/screens/Dashboard.jsx:59
 #: assets/src/screens/Elements.jsx:161
 #: assets/src/screens/Elements.jsx:430
-#: assets/src/screens/ElementsFields.jsx:160
-#: assets/src/screens/ElementsFields.jsx:226
+#: assets/src/screens/ElementsFields.jsx:162
+#: assets/src/screens/ElementsFields.jsx:243
 #: assets/src/screens/Log.jsx:93
 #: assets/src/screens/Log.jsx:176
 #: assets/src/screens/Log.jsx:179
@@ -823,7 +992,8 @@ msgstr ""
 #: assets/src/components/CustomFields.jsx:36
 #: assets/src/components/CustomFields.jsx:467
 #: assets/src/screens/Elements.jsx:87
-#: assets/src/screens/ElementsFields.jsx:182
+#: assets/src/screens/ElementsFields.jsx:184
+#: assets/src/screens/FieldGroupEdit.jsx:277
 #: assets/src/screens/Terms.jsx:199
 #: assets/src/screens/Terms.jsx:238
 #: assets/src/screens/UserEdit.jsx:312
@@ -833,6 +1003,7 @@ msgstr ""
 
 #: assets/src/components/CustomFields.jsx:38
 #: assets/src/components/CustomFields.jsx:468
+#: assets/src/screens/FieldGroupEdit.jsx:106
 msgid "Value"
 msgstr ""
 
@@ -917,7 +1088,8 @@ msgid "Remove"
 msgstr ""
 
 #: assets/src/components/CustomFields.jsx:352
-#: assets/src/screens/ElementsFields.jsx:202
+#: assets/src/screens/ElementsFields.jsx:204
+#: assets/src/screens/FieldGroupEdit.jsx:218
 msgid "Required"
 msgstr ""
 
@@ -953,6 +1125,7 @@ msgstr ""
 #: assets/src/components/CustomFields.jsx:462
 #: assets/src/components/TopMenu.jsx:74
 #: assets/src/screens/Elements.jsx:138
+#: assets/src/screens/FieldGroupEdit.jsx:654
 #: assets/src/screens/ResourceEdit.jsx:610
 msgid "Custom fields"
 msgstr ""
@@ -965,6 +1138,7 @@ msgstr ""
 #: assets/src/lib/content-actions.js:123
 #: assets/src/lib/content-actions.js:184
 #: assets/src/lib/content-actions.js:344
+#: assets/src/screens/FieldGroupEdit.jsx:491
 msgid "Undo"
 msgstr ""
 
@@ -972,6 +1146,8 @@ msgstr ""
 #: assets/src/components/CustomFields.jsx:510
 #: assets/src/screens/Elements.jsx:263
 #: assets/src/screens/Elements.jsx:371
+#: assets/src/screens/FieldGroupEdit.jsx:258
+#: assets/src/screens/FieldGroupEdit.jsx:593
 #: assets/src/screens/Media.jsx:200
 #: assets/src/screens/Plugins.jsx:93
 #: assets/src/screens/Plugins.jsx:228
@@ -988,6 +1164,7 @@ msgid "This field will be deleted when you save."
 msgstr ""
 
 #: assets/src/components/CustomFields.jsx:519
+#: assets/src/screens/FieldGroupEdit.jsx:736
 msgid "Add field"
 msgstr ""
 
@@ -1012,8 +1189,9 @@ msgstr ""
 #: assets/src/components/ElementPicker.jsx:45
 #: assets/src/components/RevisionsPanel.jsx:117
 #: assets/src/screens/Elements.jsx:418
-#: assets/src/screens/ElementsFields.jsx:184
-#: assets/src/screens/ElementsFields.jsx:344
+#: assets/src/screens/ElementsFields.jsx:186
+#: assets/src/screens/ElementsFields.jsx:373
+#: assets/src/screens/FieldGroupEdit.jsx:301
 #: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:146
 msgid "Type"
@@ -1457,6 +1635,7 @@ msgstr ""
 
 #: assets/src/components/TopMenu.jsx:68
 #: assets/src/screens/Elements.jsx:289
+#: assets/src/screens/FieldGroupEdit.jsx:652
 msgid "Elements"
 msgstr ""
 
@@ -1773,7 +1952,7 @@ msgstr[1] ""
 #: assets/src/screens/Elements.jsx:368
 #: assets/src/screens/Elements.jsx:443
 #: assets/src/screens/Elements.jsx:484
-#: assets/src/screens/ElementsFields.jsx:234
+#: assets/src/screens/ElementsFields.jsx:252
 #: assets/src/screens/ResourceList.jsx:332
 #: assets/src/screens/Terms.jsx:261
 #: assets/src/screens/Users.jsx:99
@@ -1799,6 +1978,8 @@ msgid "Create a link here"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:628
+#: assets/src/screens/ElementsFields.jsx:255
+#: assets/src/screens/FieldGroupEdit.jsx:257
 #: assets/src/screens/ResourceEdit.jsx:665
 msgid "Duplicate"
 msgstr ""
@@ -1821,6 +2002,8 @@ msgstr ""
 #: assets/src/lib/content-actions.js:171
 #: assets/src/lib/content-actions.js:200
 #: assets/src/lib/content-actions.js:208
+#: assets/src/screens/FieldGroupEdit.jsx:479
+#: assets/src/screens/FieldGroupEdit.jsx:640
 #: assets/src/screens/ResourceEdit.jsx:587
 msgid "Move to trash"
 msgstr ""
@@ -1983,12 +2166,14 @@ msgstr ""
 
 #: assets/src/components/Tree.jsx:1180
 #: assets/src/components/Tree.jsx:1181
+#: assets/src/screens/FieldGroupEdit.jsx:761
 #: assets/src/screens/ResourceEdit.jsx:812
 #: assets/src/screens/ResourceList.jsx:291
 msgid "Order"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:1182
+#: assets/src/screens/FieldGroupEdit.jsx:675
 #: assets/src/screens/Log.jsx:145
 #: assets/src/screens/Media.jsx:173
 #: assets/src/screens/ResourceEdit.jsx:726
@@ -2081,7 +2266,7 @@ msgstr ""
 #. translators: %d: number of posts
 #: assets/src/components/ui.jsx:183
 #: assets/src/screens/Dashboard.jsx:200
-#: assets/src/screens/ElementsFields.jsx:134
+#: assets/src/screens/ElementsFields.jsx:136
 #: assets/src/screens/Media.jsx:274
 #: assets/src/screens/Terms.jsx:181
 #: assets/src/screens/Themes.jsx:78
@@ -2111,6 +2296,7 @@ msgstr ""
 
 #: assets/src/components/ui.jsx:313
 #: assets/src/screens/Elements.jsx:78
+#: assets/src/screens/FieldGroupEdit.jsx:647
 #: assets/src/screens/ResourceEdit.jsx:685
 #: assets/src/screens/Terms.jsx:217
 #: assets/src/screens/UserEdit.jsx:78
@@ -2295,12 +2481,15 @@ msgid "Move “%s” to the trash?"
 msgstr ""
 
 #. translators: %s: content title
+#. translators: %s: field group title
 #: assets/src/lib/content-actions.js:183
+#: assets/src/screens/FieldGroupEdit.jsx:489
 #, js-format
 msgid "“%s” was moved to the trash."
 msgstr ""
 
 #: assets/src/lib/content-actions.js:184
+#: assets/src/screens/FieldGroupEdit.jsx:495
 msgid "Restored from the trash."
 msgstr ""
 
@@ -2413,7 +2602,194 @@ msgid_plural "%1$d of %2$d items could not be moved: %3$s"
 msgstr[0] ""
 msgstr[1] ""
 
+#: assets/src/lib/field-group.js:68
+#: assets/src/lib/field-group.js:78
+msgid "Default value"
+msgstr ""
+
+#: assets/src/lib/field-group.js:68
+msgid "Used while nothing has been entered yet."
+msgstr ""
+
+#: assets/src/lib/field-group.js:69
+msgid "Placeholder"
+msgstr ""
+
+#: assets/src/lib/field-group.js:69
+msgid "Grey hint text shown inside the input while it is empty."
+msgstr ""
+
+#: assets/src/lib/field-group.js:70
+msgid "Character limit"
+msgstr ""
+
+#: assets/src/lib/field-group.js:70
+msgid "Leave blank for no limit."
+msgstr ""
+
+#: assets/src/lib/field-group.js:75
+msgid "Choices"
+msgstr ""
+
+#: assets/src/lib/field-group.js:76
+msgid "One per line. To save a value that differs from what is shown, write “value : label”, for example “red : Red”."
+msgstr ""
+
+#: assets/src/lib/field-group.js:78
+msgid "Enter the value of one of the choices. Leave blank for none."
+msgstr ""
+
+#: assets/src/lib/field-group.js:79
+msgid "Default values"
+msgstr ""
+
+#: assets/src/lib/field-group.js:79
+msgid "Enter the values of the choices that start selected, one per line. Leave blank for none."
+msgstr ""
+
+#: assets/src/lib/field-group.js:80
+msgid "What the theme receives from get_field()."
+msgstr ""
+
+#: assets/src/lib/field-group.js:89
+msgid "Rows"
+msgstr ""
+
+#: assets/src/lib/field-group.js:89
+msgid "Height of the input, in lines. Leave blank for the standard height."
+msgstr ""
+
+#: assets/src/lib/field-group.js:95
+msgid "Minimum"
+msgstr ""
+
+#: assets/src/lib/field-group.js:96
+msgid "Maximum"
+msgstr ""
+
+#: assets/src/lib/field-group.js:97
+msgid "Step"
+msgstr ""
+
+#: assets/src/lib/field-group.js:97
+msgid "How much the value goes up or down at a time, such as 1 or 0.1. Leave blank for 1."
+msgstr ""
+
+#: assets/src/lib/field-group.js:103
+msgid "Allow choosing more than one"
+msgstr ""
+
+#: assets/src/lib/field-group.js:111
+msgid "Text beside the checkbox"
+msgstr ""
+
+#: assets/src/lib/field-group.js:111
+msgid "For example “Show on the top page”."
+msgstr ""
+
+#: assets/src/lib/field-group.js:112
+msgid "Checked by default"
+msgstr ""
+
+#: assets/src/lib/field-group.js:113
+msgid "Show as an on/off switch (on WordPress’s standard edit screen)"
+msgstr ""
+
+#: assets/src/lib/field-group.js:123
+msgid "Display format"
+msgstr ""
+
+#: assets/src/lib/field-group.js:124
+msgid "How the value looks on WordPress’s standard edit screen. In this admin screen, the browser’s own date and time input is used."
+msgstr ""
+
+#: assets/src/lib/field-group.js:126
+#: assets/src/lib/field-group.js:146
+msgid "Return format"
+msgstr ""
+
+#: assets/src/lib/field-group.js:130
+msgid "A color code such as #1d6fa5."
+msgstr ""
+
+#: assets/src/lib/field-group.js:131
+msgid "Allow transparent colors"
+msgstr ""
+
+#: assets/src/lib/field-group.js:142
+msgid "Details of the file (array)"
+msgstr ""
+
+#: assets/src/lib/field-group.js:143
+msgid "URL of the file"
+msgstr ""
+
+#: assets/src/lib/field-group.js:144
+msgid "ID of the file"
+msgstr ""
+
+#: assets/src/lib/field-group.js:153
+msgid "All files in the media library"
+msgstr ""
+
+#: assets/src/lib/field-group.js:154
+msgid "Only files uploaded to that content"
+msgstr ""
+
+#: assets/src/lib/field-group.js:156
+msgid "Files to choose from"
+msgstr ""
+
+#: assets/src/lib/field-group.js:158
+msgid "Allowed file types"
+msgstr ""
+
+#: assets/src/lib/field-group.js:158
+msgid "Extensions separated by commas, such as “jpg, png”. Leave blank to allow every type."
+msgstr ""
+
+#: assets/src/lib/field-group.js:166
+msgid "Above the fields"
+msgstr ""
+
+#: assets/src/lib/field-group.js:167
+msgid "To the left of the fields"
+msgstr ""
+
+#: assets/src/lib/field-group.js:169
+msgid "Where the tabs go"
+msgstr ""
+
+#: assets/src/lib/field-group.js:170
+msgid "Used on WordPress’s standard edit screen. In this admin screen, a tab becomes a heading."
+msgstr ""
+
+#: assets/src/lib/field-group.js:172
+msgid "Start a new row of tabs here"
+msgstr ""
+
+#: assets/src/lib/field-group.js:176
+msgid "Open when the edit screen is opened"
+msgstr ""
+
+#: assets/src/lib/field-group.js:177
+msgid "Let other sections stay open while this one is open"
+msgstr ""
+
+#: assets/src/lib/field-group.js:178
+msgid "Only end the previous section here (no heading of its own)"
+msgstr ""
+
+#: assets/src/lib/field-group.js:181
+msgid "Text"
+msgstr ""
+
+#: assets/src/lib/field-group.js:181
+msgid "Shown on the edit screen as an explanation. It does not save any value."
+msgstr ""
+
 #: assets/src/lib/hooks.js:106
+#: assets/src/screens/FieldGroupEdit.jsx:630
 #: assets/src/screens/Media.jsx:232
 #: assets/src/screens/ResourceEdit.jsx:625
 msgid "You have unsaved changes"
@@ -2535,6 +2911,7 @@ msgid "Create shortcode"
 msgstr ""
 
 #: assets/src/screens/Elements.jsx:80
+#: assets/src/screens/FieldGroupEdit.jsx:635
 #: assets/src/screens/Media.jsx:191
 #: assets/src/screens/ResourceEdit.jsx:642
 #: assets/src/screens/Settings.jsx:392
@@ -2548,7 +2925,8 @@ msgstr ""
 
 #: assets/src/screens/Elements.jsx:94
 #: assets/src/screens/Elements.jsx:180
-#: assets/src/screens/ElementsFields.jsx:347
+#: assets/src/screens/ElementsFields.jsx:376
+#: assets/src/screens/FieldGroupEdit.jsx:749
 #: assets/src/screens/Media.jsx:184
 #: assets/src/screens/Plugins.jsx:185
 #: assets/src/screens/Terms.jsx:210
@@ -2612,7 +2990,7 @@ msgid "Attribute"
 msgstr ""
 
 #: assets/src/screens/Elements.jsx:179
-#: assets/src/screens/ElementsFields.jsx:346
+#: assets/src/screens/ElementsFields.jsx:375
 msgid "Default"
 msgstr ""
 
@@ -2650,7 +3028,8 @@ msgid "Manage patterns (standard admin)"
 msgstr ""
 
 #: assets/src/screens/Elements.jsx:311
-#: assets/src/screens/FieldGroupEdit.jsx:28
+#: assets/src/screens/FieldGroupEdit.jsx:516
+#: assets/src/screens/FieldGroupEdit.jsx:656
 msgid "Create field group"
 msgstr ""
 
@@ -2696,322 +3075,647 @@ msgstr ""
 msgid "There are no forms (Contact Form 7 forms are listed here)."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:35
+#: assets/src/screens/ElementsFields.jsx:37
 msgid "Field group: a set of input fields that are added to the edit screen together."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:36
+#: assets/src/screens/ElementsFields.jsx:38
 msgid "Called “location rules” in ACF: the conditions that decide which content gets this group, for example “pages only”."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:37
+#: assets/src/screens/ElementsFields.jsx:39
 msgid "Field type: the kind of input, such as one line of text, an image, or a date."
 msgstr ""
 
 #. translators: %s: post type name (e.g. Page). Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:48
+#: assets/src/screens/ElementsFields.jsx:50
 #, js-format
 msgid "the post type is %s"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:48
+#: assets/src/screens/ElementsFields.jsx:50
 #, js-format
 msgid "the post type is not %s"
 msgstr ""
 
 #. translators: %s: post status (e.g. Draft). Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:51
+#: assets/src/screens/ElementsFields.jsx:53
 #, js-format
 msgid "the status is %s"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:51
+#: assets/src/screens/ElementsFields.jsx:53
 #, js-format
 msgid "the status is not %s"
 msgstr ""
 
 #. translators: %s: template name. Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:55
+#: assets/src/screens/ElementsFields.jsx:57
 #, js-format
 msgid "the template is %s"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:55
+#: assets/src/screens/ElementsFields.jsx:57
 #, js-format
 msgid "the template is not %s"
 msgstr ""
 
 #. translators: %s: title of the parent page. Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:58
+#: assets/src/screens/ElementsFields.jsx:60
 #, js-format
 msgid "the parent page is “%s”"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:58
+#: assets/src/screens/ElementsFields.jsx:60
 #, js-format
 msgid "the parent page is not “%s”"
 msgstr ""
 
 #. translators: %s: term name (category, tag…). Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:62
+#: assets/src/screens/ElementsFields.jsx:64
 #, js-format
 msgid "it has the term “%s”"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:62
+#: assets/src/screens/ElementsFields.jsx:64
 #, js-format
 msgid "it does not have the term “%s”"
 msgstr ""
 
 #. translators: 1: name of the condition (e.g. Page Type), 2: value. Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:65
+#: assets/src/screens/ElementsFields.jsx:67
 #, js-format
 msgid "%1$s is %2$s"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:65
+#: assets/src/screens/ElementsFields.jsx:67
 #, js-format
 msgid "%1$s is not %2$s"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:79
+#: assets/src/screens/ElementsFields.jsx:81
 msgctxt "between two conditions of a sentence"
 msgid ", and "
 msgstr ""
 
 #. translators: %s: post type name (e.g. Page)
-#: assets/src/screens/ElementsFields.jsx:82
+#: assets/src/screens/ElementsFields.jsx:84
 #, js-format
 msgid "On every “%s”"
 msgstr ""
 
 #. translators: 1: post type name (e.g. Page), 2: conditions (e.g. "the status is Draft")
-#: assets/src/screens/ElementsFields.jsx:86
+#: assets/src/screens/ElementsFields.jsx:88
 #, js-format
 msgid "On “%1$s”, when %2$s"
 msgstr ""
 
 #. translators: %s: conditions (e.g. "the status is Draft")
-#: assets/src/screens/ElementsFields.jsx:89
+#: assets/src/screens/ElementsFields.jsx:91
 #, js-format
 msgid "When %s"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:94
+#: assets/src/screens/ElementsFields.jsx:96
 msgid "No conditions are set, so it is not shown anywhere."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:99
+#: assets/src/screens/ElementsFields.jsx:101
+#: assets/src/screens/FieldGroupEdit.jsx:72
 msgctxt "between two sets of conditions"
 msgid "or"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:110
+#: assets/src/screens/ElementsFields.jsx:112
 msgid "Registered with PHP code by a plugin or the theme. It cannot be edited from the admin screen."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:111
+#: assets/src/screens/ElementsFields.jsx:113
 msgid "Defined in code"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:117
+#: assets/src/screens/ElementsFields.jsx:119
 msgid "Loaded from a JSON file (acf-json) in the theme. It can be edited after syncing it in ACF."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:118
+#: assets/src/screens/ElementsFields.jsx:120
 msgid "Defined in JSON (sync available)"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:127
+#: assets/src/screens/ElementsFields.jsx:129
 msgid "Inactive, so it is not shown on any content now."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:129
+#: assets/src/screens/ElementsFields.jsx:131
 msgid "Decided by more complex conditions, so the matching content is not listed here."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:135
+#: assets/src/screens/ElementsFields.jsx:137
 msgid "No content matches now."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:139
+#: assets/src/screens/ElementsFields.jsx:141
 msgid "Number of items that match the conditions, among the content you can edit here (trash excluded)."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:147
+#: assets/src/screens/ElementsFields.jsx:149
 msgid "Not counted: some of this content belongs to other users or is otherwise not editable by you."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:148
+#: assets/src/screens/ElementsFields.jsx:150
 msgid "Not counted: there are several sets of conditions that may overlap."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:156
+#: assets/src/screens/ElementsFields.jsx:158
 msgctxt "before a list of example posts"
 msgid "e.g."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:181
+#: assets/src/screens/ElementsFields.jsx:183
+#: assets/src/screens/FieldGroupEdit.jsx:266
 msgid "Label"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:200
+#: assets/src/screens/ElementsFields.jsx:202
+#: assets/src/screens/FieldGroupEdit.jsx:216
+#: assets/src/screens/FieldGroupEdit.jsx:226
+#: assets/src/screens/FieldGroupEdit.jsx:396
 msgid "(no label)"
 msgstr ""
 
 #. translators: %d: number of fields
-#: assets/src/screens/ElementsFields.jsx:221
+#: assets/src/screens/ElementsFields.jsx:225
+#: assets/src/screens/FieldGroupEdit.jsx:704
 #, js-format
 msgid "%d field"
 msgid_plural "%d fields"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/screens/ElementsFields.jsx:227
+#. translators: %s: title of the new field group
+#: assets/src/screens/ElementsFields.jsx:231
+#, js-format
+msgid "Duplicated as “%s”."
+msgstr ""
+
+#: assets/src/screens/ElementsFields.jsx:244
 #: assets/src/screens/Plugins.jsx:166
 #: assets/src/screens/Themes.jsx:104
 msgid "Active"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:227
+#: assets/src/screens/ElementsFields.jsx:244
 #: assets/src/screens/Plugins.jsx:167
 msgid "Inactive"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:241
+#: assets/src/screens/ElementsFields.jsx:254
+msgid "Make a copy of this field group, with all its fields"
+msgstr ""
+
+#: assets/src/screens/ElementsFields.jsx:263
+msgid "View definition"
+msgstr ""
+
+#: assets/src/screens/ElementsFields.jsx:270
 msgid "Shown when"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:246
+#: assets/src/screens/ElementsFields.jsx:275
 msgid "Appears on"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:252
+#: assets/src/screens/ElementsFields.jsx:281
+#: assets/src/screens/FieldGroupEdit.jsx:709
 msgid "This group has no fields."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:268
+#: assets/src/screens/ElementsFields.jsx:297
 msgid "Field groups are defined with the Advanced Custom Fields (ACF) plugin, or in code with register_post_meta(). ACF is not active on this site."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:272
+#: assets/src/screens/ElementsFields.jsx:301
 msgid "Activate ACF on the Plugins screen"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:278
+#: assets/src/screens/ElementsFields.jsx:307
 msgid "Install ACF on the Plugins screen"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:289
+#: assets/src/screens/ElementsFields.jsx:318
 msgid "(empty)"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:302
+#: assets/src/screens/ElementsFields.jsx:331
 msgid "What is a field group?"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:303
+#: assets/src/screens/ElementsFields.jsx:332
 msgid "A set of extra input fields, such as a subtitle, a price, or an image, that is added to the edit screen."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:306
+#: assets/src/screens/ElementsFields.jsx:335
 msgid "Where do the fields appear?"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:307
+#: assets/src/screens/ElementsFields.jsx:336
 msgid "Each group has conditions (“pages only”, “only while a draft”, and so on). On content that matches, the fields appear on the “Custom fields” tab of the edit screen."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:310
+#: assets/src/screens/ElementsFields.jsx:339
 msgid "Coming from MODX?"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:311
+#: assets/src/screens/ElementsFields.jsx:340
 msgid "A field is a template variable. A field group does what assigning template variables to a template does: it decides which content gets them."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:317
-#: assets/src/screens/ElementsFields.jsx:319
+#: assets/src/screens/ElementsFields.jsx:346
+#: assets/src/screens/ElementsFields.jsx:348
 msgid "Field groups"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:320
-#: assets/src/screens/FieldGroupEdit.jsx:61
+#: assets/src/screens/ElementsFields.jsx:349
 msgid "Open in ACF’s screen"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:327
+#: assets/src/screens/ElementsFields.jsx:356
 msgid "No field groups match."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:327
+#: assets/src/screens/ElementsFields.jsx:356
 msgid "There are no field groups yet."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:333
+#: assets/src/screens/ElementsFields.jsx:362
 msgid "Registered meta"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:335
+#: assets/src/screens/ElementsFields.jsx:364
 msgid "Meta keys registered in code with register_post_meta() and exposed to the REST API. They are defined by a plugin or the theme and cannot be changed here."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:337
+#: assets/src/screens/ElementsFields.jsx:366
 msgid "No registered meta matches."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:337
+#: assets/src/screens/ElementsFields.jsx:366
 msgid "There is no registered meta."
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:342
+#: assets/src/screens/ElementsFields.jsx:371
 msgid "Key"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:343
+#: assets/src/screens/ElementsFields.jsx:372
 msgid "Post type"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:345
+#: assets/src/screens/ElementsFields.jsx:374
 msgid "Values"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:356
+#: assets/src/screens/ElementsFields.jsx:385
 msgid "All post types"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:358
+#: assets/src/screens/ElementsFields.jsx:387
 msgctxt "meta value"
 msgid "Single"
 msgstr ""
 
-#: assets/src/screens/ElementsFields.jsx:358
+#: assets/src/screens/ElementsFields.jsx:387
 msgctxt "meta value"
 msgid "Multiple"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:28
-msgid "Edit field group"
+#: assets/src/screens/FieldGroupEdit.jsx:78
+msgctxt "between two conditions"
+msgid "and"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:32
+#: assets/src/screens/FieldGroupEdit.jsx:81
+msgid "This condition cannot be changed here. It is kept as it is when you save."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:89
+msgid "What to look at"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:102
+msgid "How to compare"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:103
+msgctxt "condition: equals"
+msgid "is"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:104
+msgctxt "condition: does not equal"
+msgid "is not"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:110
+msgid "Remove this condition"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:118
+msgid "Add a condition (and)"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:125
+msgid "Add another set of conditions (or)"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:150
+msgid "These choices are divided into groups, which cannot be edited here. They are kept as they are; change them on ACF’s screen."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:178
+msgid "Inputs"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:179
+msgid "Headings and explanations (no value is saved)"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:201
+msgid "Drag to reorder"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:216
+msgid "(end of section)"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:233
+msgid "This type of field cannot be edited in this screen. It is kept exactly as it is when you save."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:234
+msgid "Kept as it is"
+msgstr ""
+
+#. translators: %d: number of fields inside a field (sub fields)
+#: assets/src/screens/FieldGroupEdit.jsx:240
+#, js-format
+msgid "%d field inside"
+msgid_plural "%d fields inside"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:246
+msgid "Edit on ACF’s screen"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:253
+msgid "Move up"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:254
+msgid "Move down"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:266
+msgid "The name of the input, shown to the people who edit the content."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:279
+msgid "The key the value is saved under; the theme reads the value with it, as in get_field( 'name' ). Lowercase letters, digits, and underscores."
+msgstr ""
+
+#. translators: 1: number of saved values, 2: old field name
+#: assets/src/screens/FieldGroupEdit.jsx:287
+#, js-format
+msgid "%1$d value is already saved under the old name “%2$s”. It does not move to the new name, so it will no longer appear in this field."
+msgid_plural "%1$d values are already saved under the old name “%2$s”. They do not move to the new name, so they will no longer appear in this field."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:301
+msgid "The kind of input. Called “field type” in ACF."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:326
+msgid "Help text"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:326
+msgid "A note for the people who edit the content, shown with the input. Called “instructions” in ACF."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:331
+msgid "Required (the content cannot be saved while this is empty)"
+msgstr ""
+
+#. translators: %s: field group title
+#: assets/src/screens/FieldGroupEdit.jsx:413
+#, js-format
+msgid "Field group “%s” was created."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:413
+#, js-format
+msgid "Field group “%s” was saved."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:432
+msgid "Rename fields that have saved values?"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:435
+msgid "The values are saved under the old name. They are not moved to the new name: they stay in the database, but no longer appear in the field, and the theme no longer gets them with the new name."
+msgstr ""
+
+#. translators: %d: number of saved values
+#: assets/src/screens/FieldGroupEdit.jsx:443
+#, js-format
+msgid "(%d saved value)"
+msgid_plural "(%d saved values)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:451
+msgid "Rename and save"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:473
+msgid "Move field group to trash"
+msgstr ""
+
+#. translators: %s: field group title
+#: assets/src/screens/FieldGroupEdit.jsx:476
+#, js-format
+msgid "Move “%s” to the trash? Its fields disappear from the edit screens. The values already saved stay in the database, and appear again if you restore the group."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:513
 msgid "Back to the list"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:39
+#: assets/src/screens/FieldGroupEdit.jsx:516
+msgid "Field group (read-only)"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:516
+msgid "Edit field group"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:522
 msgid "You do not have permission to manage field groups."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:40
-msgid "Field group not found."
+#: assets/src/screens/FieldGroupEdit.jsx:578
+msgid "Delete field"
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:56
-msgid "The field group editor is coming in the next update."
+#. translators: %s: field label
+#: assets/src/screens/FieldGroupEdit.jsx:582
+#, js-format
+msgid "Delete the field “%s”? It disappears from the edit screens when you save this group."
 msgstr ""
 
-#: assets/src/screens/FieldGroupEdit.jsx:57
-msgid "This group is defined in code or a JSON file, so it is changed where it is defined."
+#. translators: %d: number of saved values
+#: assets/src/screens/FieldGroupEdit.jsx:589
+#, js-format
+msgid "%d value already saved for it stays in the database (it is not deleted), but can no longer be seen or edited here."
+msgid_plural "%d values already saved for it stay in the database (they are not deleted), but can no longer be seen or edited here."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:592
+msgid "Values already saved for it stay in the database (they are not deleted)."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:619
+msgid "Below the content (standard)"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:620
+msgid "Right below the title"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:621
+msgid "In the side column"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:634
+#: assets/src/screens/ResourceEdit.jsx:640
+msgid "Save (Ctrl+S)"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:635
+#: assets/src/screens/UserEdit.jsx:226
+msgid "Create"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:651
+msgid "Breadcrumb"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:662
+msgid "This field group is defined in a JSON file (acf-json) of the theme, so it cannot be changed here. This is its definition. To change it, edit the file, or sync it on ACF’s screen first."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:663
+msgid "This field group is defined in PHP code by a plugin or the theme, so it cannot be changed here. This is its definition. To change it, edit the code that registers it."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:674
+msgid "Field group"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:675
+msgid "The heading shown above these fields on the edit screen, for example “Product details”."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:680
+msgid "Active (show these fields on the edit screens)"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:681
+msgid "Turn this off to hide the fields without deleting anything. The saved values stay."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:686
+msgid "Where to show"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:688
+msgid "Choose which content gets these fields. Conditions joined by “and” must all match; if there are several sets, matching any one set is enough. ACF calls these “location rules”."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:693
+msgid "Shown:"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:700
+msgid "Fields"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:709
+msgid "There are no fields yet. Add the inputs you want on the edit screen."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:741
+msgid "Fields marked “Kept as it is” are of a type this screen cannot edit (such as a repeater or a link to other content). They stay exactly as they are when you save; only their position can be changed here."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:747
+msgid "Advanced settings"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:747
+msgid "Description, position, order, and label placement"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:749
+msgid "A note for yourself, shown in the list of field groups."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:754
+msgid "Position"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:756
+msgid "Where the fields go on WordPress’s standard edit screen. In this admin screen they are always on the “Custom fields” tab."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:761
+msgid "When several field groups are shown on the same content, the group with the smaller number comes first."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:765
+msgid "Label placement"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:765
+#: assets/src/screens/FieldGroupEdit.jsx:777
+msgid "Used on WordPress’s standard edit screen."
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:771
+msgid "Above the input"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:772
+msgid "To the left of the input"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:777
+msgid "Help text placement"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:783
+msgid "Below the label"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:784
+msgid "Below the input"
+msgstr ""
+
+#: assets/src/screens/FieldGroupEdit.jsx:790
+msgid "Other settings of ACF (hiding parts of the standard edit screen, conditional display of a field, the width of a field, and so on) cannot be changed here. They are kept as they are when you save."
 msgstr ""
 
 #: assets/src/screens/Log.jsx:22
@@ -3555,10 +4259,6 @@ msgstr ""
 
 #: assets/src/screens/ResourceEdit.jsx:631
 msgid "Save draft"
-msgstr ""
-
-#: assets/src/screens/ResourceEdit.jsx:640
-msgid "Save (Ctrl+S)"
 msgstr ""
 
 #: assets/src/screens/ResourceEdit.jsx:642
@@ -4599,10 +5299,6 @@ msgstr ""
 #: assets/src/screens/UserEdit.jsx:220
 #, js-format
 msgid "%s (standard admin)"
-msgstr ""
-
-#: assets/src/screens/UserEdit.jsx:226
-msgid "Create"
 msgstr ""
 
 #: assets/src/screens/UserEdit.jsx:231

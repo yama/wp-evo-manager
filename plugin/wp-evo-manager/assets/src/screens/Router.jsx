@@ -74,7 +74,7 @@ export default function Router({ route }) {
     case 'welcome':
       return <Welcome />;
     case 'elements':
-      // #/elements/fields/new・#/elements/fields/:key は、フィールドグループの編集（いまは案内だけ）
+      // #/elements/fields/new・#/elements/fields/:key は、フィールドグループの作成・編集
       if (parts[0] === 'fields' && parts[1]) return <FieldGroupEdit key={parts[1]} groupKey={parts[1]} />;
       return <Elements key={parts[0] || 'shortcodes'} tab={parts[0] || 'shortcodes'} />;
     case 'log':
