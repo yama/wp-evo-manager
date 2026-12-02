@@ -27,9 +27,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -51,71 +51,59 @@ jobs:
       - name: 翻訳に漏れがないか
         run: node scripts/check-translations.mjs
 
-  e2e:
-    name: e2e（Playwright）
+  # E2E テストは 4 つに分けて並行して流す（それぞれが自分の WordPress を用意する）。
+  # Playwright の --shard は、ファイル単位でテストの件数がほぼ等しくなるよう、ファイル名の順に区切る。
+  # 結果はまとめのジョブ（e2e（Playwright））で 1 つにする
+  e2e-shard:
+    name: e2e（${{ matrix.shard }}/4）
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      - name: E2E の環境を用意する
+        uses: ./.github/actions/setup-e2e
 
-      - run: npm ci
-
-      # --with-deps が入れるフォント（WenQuanYi Zen Hei・IPA ゴシックなど）と DejaVu は、基準画像を作った開発環境と同じ組み合わせ。
-      # ほかの日本語フォント（Noto Sans CJK など）を足すと、文字の描画が基準画像と変わる
-      - name: Chromium とフォントを入れる
-        run: |
-          npx playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends fonts-dejavu-core
-          fc-cache -f
-          echo "sans-serif    : $(fc-match sans-serif)"
-          echo "sans-serif(ja): $(fc-match sans-serif:lang=ja)"
-          echo "monospace     : $(fc-match monospace)"
-
-      - name: WordPress を用意する（./bin/setup.sh）
-        run: ./bin/setup.sh
-
-      # ツリーの表示・見た目の比較・共存のテストは、プラグインを導入した状態を前提にしている。
-      # WordPress.org からの取得が一時的に失敗することがあるため、3 回までやり直す（何度実行しても安全）
-      - name: 互換性検証用のプラグインを入れる（./bin/install-plugins.sh）
-        id: plugins
-        run: |
-          for attempt in 1 2 3; do
-            if ./bin/install-plugins.sh; then
-              exit 0
-            fi
-            echo "::warning::プラグインの導入に失敗しました（${attempt} 回目）"
-            sleep 15
-          done
-          exit 1
-
+      # 見た目の比較は、別のジョブ（visual）で流す。
+      # blob のレポートは、まとめのジョブで 1 つの HTML のレポートにする
       - name: E2E テスト（見た目の比較を除く）
-        id: e2e
         env:
           E2E_SKIP_VISUAL: '1'
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=list,github,blob
 
-      - name: 失敗したときのレポートを残す
-        if: ${{ failure() && steps.e2e.outcome == 'failure' }}
-        uses: actions/upload-artifact@v4
+      - name: レポートの素（blob）を残す
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-report
-          path: |
-            playwright-report/
-            test-results/
-            !test-results/.auth/**
-          retention-days: 14
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 3
 
-      # 基準画像（tests/e2e/visual.spec.mjs-snapshots）は、この CI の環境（互換性検証用のプラグインを入れた状態）で作ったもの。
-      # 一致しなければジョブを失敗にする。作り直すときは、CI を手動で実行し（update_snapshots）、成果物 visual-snapshots を取り込む。
-      # ほかの E2E が失敗しても結果が分かるよう、プラグインが入っていれば実行する
+      - name: 失敗したときの WordPress のログ
+        if: ${{ failure() }}
+        run: |
+          docker compose ps || true
+          docker compose logs --no-color --tail=200 wordpress || true
+          docker compose exec -T wordpress sh -c 'tail -n 200 /var/www/html/wp-content/debug.log' || true
+
+  # 基準画像（tests/e2e/visual.spec.mjs-snapshots）は、この CI の環境（互換性検証用のプラグインを入れた状態）で作ったもの。
+  # 一致しなければ失敗にする。作り直すときは、CI を手動で実行し（update_snapshots）、成果物 visual-snapshots を取り込む
+  visual:
+    name: 見た目の比較
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: E2E の環境を用意する
+        uses: ./.github/actions/setup-e2e
+
       - name: 見た目の比較
         id: visual
-        if: ${{ !cancelled() && steps.plugins.outcome == 'success' }}
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-visual
           PLAYWRIGHT_HTML_OPEN: never
@@ -146,7 +134,7 @@ jobs:
 
       - name: 見た目の比較のレポートを残す
         if: ${{ !cancelled() && steps.visual.outcome == 'failure' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: visual-report
           path: |
@@ -156,7 +144,7 @@ jobs:
 
       - name: 作り直した基準画像を残す
         if: ${{ !cancelled() && inputs.update_snapshots && steps.visual.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: visual-snapshots
           path: tests/e2e/visual.spec.mjs-snapshots/
@@ -169,14 +157,65 @@ jobs:
           docker compose logs --no-color --tail=200 wordpress || true
           docker compose exec -T wordpress sh -c 'tail -n 200 /var/www/html/wp-content/debug.log' || true
 
+  # 分けて流した E2E と見た目の比較の結果を 1 つにする（チェックはこのジョブを見ればよい）。
+  # E2E が失敗していれば、各ジョブの blob を 1 つの HTML のレポート（成果物 e2e-report）にまとめる
+  e2e:
+    name: e2e（Playwright）
+    needs: [e2e-shard, visual]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: ${{ needs.e2e-shard.result == 'failure' }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: ${{ needs.e2e-shard.result == 'failure' }}
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - if: ${{ needs.e2e-shard.result == 'failure' }}
+        run: npm ci
+
+      - name: 各ジョブのレポートの素（blob）を集める
+        if: ${{ needs.e2e-shard.result == 'failure' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: 1 つの HTML のレポートにまとめる
+        if: ${{ needs.e2e-shard.result == 'failure' }}
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+
+      - name: 失敗したときのレポートを残す
+        if: ${{ needs.e2e-shard.result == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: 結果
+        env:
+          SHARDS: ${{ needs.e2e-shard.result }}
+          VISUAL: ${{ needs.visual.result }}
+        run: |
+          echo "E2E テスト: $SHARDS / 見た目の比較: $VISUAL"
+          if [ "$SHARDS" != "success" ] || [ "$VISUAL" != "success" ]; then
+            exit 1
+          fi
+
   plugin-check:
     name: Plugin Check
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
 

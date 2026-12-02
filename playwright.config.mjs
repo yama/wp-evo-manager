@@ -7,7 +7,7 @@ const ci = !!process.env.CI;
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  // 見た目の比較は、CI では別のステップで流す（基準画像と環境が違って一致しないことがあるため、失敗の扱いを分ける）
+  // 見た目の比較は、CI では別のジョブで流す（E2E は 4 つに分けて流すため、見た目の比較は 1 か所だけにする）
   testIgnore: process.env.E2E_SKIP_VISUAL ? ['**/visual.spec.mjs'] : [],
   timeout: 90_000,
   expect: { timeout: 10_000 },
