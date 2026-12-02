@@ -120,11 +120,6 @@ class Rest_System {
 				'methods'             => 'GET',
 				'callback'            => array( __CLASS__, 'get_settings' ),
 				'permission_callback' => $admin,
-				'args'                => array(
-					// 返すページの選択肢（カンマ区切り: pages・publishedPages。none で返さない）。
-					// ページが数千件あると選択肢だけで大きくなるため、使う画面だけが求める
-					'page_choices' => array( 'type' => 'string', 'default' => 'pages,publishedPages' ),
-				),
 			),
 			array(
 				'methods'             => 'POST',
@@ -251,9 +246,10 @@ class Rest_System {
 	/**
 	 * 設定の取得（選択肢も含む）。
 	 *
-	 * @param \WP_REST_Request|null $req リクエスト（page_choices）。null ならページの選択肢を返さない（保存の応答）。
+	 * ページを選ぶ項目（フロントページ・投稿ページ・停止中に表示するページ）は、画面がツリーから選ぶので選択肢を返さず、
+	 * いま選ばれているページのタイトルだけを返す（page_titles。ページが数千件あっても大きくならないように）。
 	 */
-	public static function get_settings( $req = null ) {
+	public static function get_settings() {
 		$values = array();
 		foreach ( self::setting_fields() as $key => $f ) {
 			$v = get_option( $key );
@@ -285,10 +281,14 @@ class Rest_System {
 		foreach ( get_available_languages() as $lang ) {
 			$languages[] = array( 'value' => $lang, 'label' => $lang );
 		}
-		$want = $req ? array_map( 'trim', explode( ',', (string) $req['page_choices'] ) ) : array();
-		// フロントページ・投稿ページの候補（公開・非公開・下書き）と、サイトの停止中に出せるページ（公開中・パスワードなし。投稿ページを除く）
-		$pages     = in_array( 'pages', $want, true ) ? self::page_choices( array( 'publish', 'private', 'draft' ) ) : array();
-		$published = in_array( 'publishedPages', $want, true ) ? self::page_choices( array( 'publish' ), true ) : array();
+		// ページを選ぶ項目の、いまの値のタイトル（ゴミ箱へ移した・消したページは、画面で ID と「見つからない」を出す）
+		$titles = array();
+		foreach ( array( 'page_on_front', 'page_for_posts', Maintenance::OPTION_PAGE ) as $key ) {
+			$post = $values[ $key ] ? get_post( $values[ $key ] ) : null;
+			if ( $post && 'page' === $post->post_type && 'trash' !== $post->post_status ) {
+				$titles[ $values[ $key ] ] = $post->post_title;
+			}
+		}
 		$cats = array();
 		foreach ( get_categories( array( 'hide_empty' => false ) ) as $c ) {
 			$cats[] = array( 'value' => $c->term_id, 'label' => $c->name );
@@ -303,55 +303,14 @@ class Rest_System {
 			'choices' => array(
 				'timezones'  => self::timezones(),
 				'languages'  => $languages,
-				'pages'      => $pages,
-				'publishedPages' => $published,
 				'categories' => $cats,
 				'formats'    => $formats,
 				'roles'      => array_map( function ( $k, $v ) {
 					return array( 'value' => $k, 'label' => translate_user_role( $v ) );
 				}, array_keys( wp_roles()->get_names() ), wp_roles()->get_names() ),
 			),
+			'page_titles' => (object) $titles,
 		) );
-	}
-
-	/**
-	 * 固定ページの選択肢（親子の順に並べ、階層の深さだけ「— 」を付ける。get_pages() と同じ並び）。
-	 *
-	 * get_pages() は投稿の全体（本文を含む）を読み込み、深さを求めるのに祖先を 1 件ずつたどるため、
-	 * ページが数千件あると遅い。ここでは ID・親・タイトルだけを 1 回のクエリで読む。
-	 * 親が選択肢の状態でないページ（ゴミ箱の親の子など）は、get_pages() と同じく出さない。
-	 *
-	 * @param string[] $statuses     状態。
-	 * @param bool     $offline_page サイトの停止中に出せるページだけにするか（パスワードなし・投稿ページを除く。Maintenance::is_valid_page()）。
-	 * @return array<int,array{value:int,label:string}>
-	 */
-	private static function page_choices( $statuses, $offline_page = false ) {
-		global $wpdb;
-		$ph = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
-		// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_parent, post_title, post_password FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status IN ($ph) ORDER BY post_title ASC, ID ASC", $statuses ) );
-		$posts_page = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0;
-		$children   = array();
-		foreach ( $rows as $r ) {
-			$children[ (int) $r->post_parent ][] = $r;
-		}
-		$out = array();
-		// 深さ優先で、親の直後に子を並べる
-		$walk = function ( $parent, $depth ) use ( &$walk, &$out, $children, $offline_page, $posts_page ) {
-			if ( empty( $children[ $parent ] ) ) {
-				return;
-			}
-			foreach ( $children[ $parent ] as $r ) {
-				$id = (int) $r->ID;
-				if ( ! $offline_page || ( '' === $r->post_password && $id !== $posts_page ) ) {
-					$out[] = array( 'value' => $id, 'label' => str_repeat( '— ', $depth ) . $r->post_title );
-				}
-				$walk( $id, $depth + 1 );
-			}
-		};
-		$walk( 0, 0 );
-		return $out;
 	}
 
 	/**

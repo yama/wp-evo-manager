@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T20:31:08+00:00\n"
+"POT-Creation-Date: 2026-12-02T20:45:25+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -140,7 +140,7 @@ msgstr ""
 #: includes/class-mode.php:357
 #: assets/src/components/ErrorBoundary.jsx:48
 #: assets/src/components/TopMenu.jsx:500
-#: assets/src/screens/Settings.jsx:452
+#: assets/src/screens/Settings.jsx:512
 msgid "Switch to the standard admin"
 msgstr ""
 
@@ -579,39 +579,39 @@ msgstr ""
 msgid "Could not restore the revision."
 msgstr ""
 
-#: includes/class-rest-system.php:433
+#: includes/class-rest-system.php:392
 msgid "Invalid value."
 msgstr ""
 
-#: includes/class-rest-system.php:468
+#: includes/class-rest-system.php:427
 msgid "Please choose a published page without a password (the posts page cannot be used)."
 msgstr ""
 
-#: includes/class-rest-system.php:494
+#: includes/class-rest-system.php:453
 msgid "Invalid timezone."
 msgstr ""
 
-#: includes/class-rest-system.php:498
+#: includes/class-rest-system.php:457
 msgid "Invalid email address."
 msgstr ""
 
-#: includes/class-rest-system.php:503
+#: includes/class-rest-system.php:462
 msgid "Invalid default role for new users."
 msgstr ""
 
-#: includes/class-rest-system.php:507
+#: includes/class-rest-system.php:466
 msgid "Please specify a page."
 msgstr ""
 
-#: includes/class-rest-system.php:511
+#: includes/class-rest-system.php:470
 msgid "Invalid language."
 msgstr ""
 
-#: includes/class-rest-system.php:547
+#: includes/class-rest-system.php:506
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ""
 
-#: includes/class-rest-system.php:568
+#: includes/class-rest-system.php:527
 msgid "Theme not found."
 msgstr ""
 
@@ -710,6 +710,8 @@ msgstr ""
 #: assets/src/screens/ResourceEdit.jsx:825
 #: assets/src/screens/ResourceList.jsx:90
 #: assets/src/screens/ResourceList.jsx:297
+#: assets/src/screens/Settings.jsx:244
+#: assets/src/screens/Settings.jsx:260
 msgid "(no title)"
 msgstr ""
 
@@ -1079,9 +1081,6 @@ msgstr ""
 
 #: assets/src/components/CustomFields.jsx:267
 #: assets/src/components/CustomFields.jsx:337
-#: assets/src/screens/Settings.jsx:63
-#: assets/src/screens/Settings.jsx:64
-#: assets/src/screens/Settings.jsx:206
 msgid "— Select —"
 msgstr ""
 
@@ -1315,6 +1314,7 @@ msgstr ""
 #: assets/src/components/ElementPicker.jsx:60
 #: assets/src/screens/ResourceEdit.jsx:829
 #: assets/src/screens/ResourceEdit.jsx:873
+#: assets/src/screens/Settings.jsx:269
 msgid "Select from tree"
 msgstr ""
 
@@ -1847,7 +1847,7 @@ msgid "Custom fields (ACF)"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:402
-#: assets/src/screens/Settings.jsx:438
+#: assets/src/screens/Settings.jsx:498
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr ""
@@ -1857,7 +1857,7 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:404
-#: assets/src/screens/Settings.jsx:438
+#: assets/src/screens/Settings.jsx:498
 msgid "Switch"
 msgstr ""
 
@@ -3054,7 +3054,7 @@ msgstr ""
 #: assets/src/screens/FieldGroupEdit.jsx:629
 #: assets/src/screens/Media.jsx:187
 #: assets/src/screens/ResourceEdit.jsx:709
-#: assets/src/screens/Settings.jsx:395
+#: assets/src/screens/Settings.jsx:456
 #: assets/src/screens/UserEdit.jsx:230
 msgid "Save"
 msgstr ""
@@ -4504,6 +4504,7 @@ msgid "Enter a URL starting with http:// or https://, or a path on this site sta
 msgstr ""
 
 #: assets/src/screens/ResourceEdit.jsx:825
+#: assets/src/screens/Settings.jsx:259
 msgid "(not selected)"
 msgstr ""
 
@@ -5182,76 +5183,110 @@ msgstr ""
 msgid "Page to show"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:207
+#: assets/src/screens/Settings.jsx:205
 msgid "The page is shown with the theme at every address. If no page is selected, or the page is no longer published, the message is shown instead."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:212
+#: assets/src/screens/Settings.jsx:210
 msgid "Who can still see the site"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:214
+#: assets/src/screens/Settings.jsx:212
 msgid "If none is selected, logged-in users who can edit posts (contributors and above) see the site as usual. Administrators can always see it."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:291
+#: assets/src/screens/Settings.jsx:231
+msgid "Click the page to use in the tree"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:234
+msgid "Choose a page."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:235
+msgid "Choose a published page."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:236
+msgid "Choose a page that is not password protected."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:237
+msgid "The posts page cannot be used."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:238
+msgid "Choose a published, private or draft page."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:262
+#, js-format
+msgid "Page not found (ID %d)"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:273
+msgctxt "page selection"
+msgid "Clear"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:350
 msgid "Custom:"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:308
+#: assets/src/screens/Settings.jsx:367
 msgid "Custom structure:"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:340
+#: assets/src/screens/Settings.jsx:401
 msgid "Settings not found."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:367
+#: assets/src/screens/Settings.jsx:428
 msgid "Settings saved."
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:387
+#: assets/src/screens/Settings.jsx:448
 #, js-format
 msgid "Settings: %s"
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:389
+#: assets/src/screens/Settings.jsx:450
 #, js-format
 msgid "Settings › %s"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:400
+#: assets/src/screens/Settings.jsx:461
 #: assets/src/screens/Themes.jsx:85
 msgid "Open in the standard admin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:427
+#: assets/src/screens/Settings.jsx:487
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:438
+#: assets/src/screens/Settings.jsx:498
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:448
+#: assets/src/screens/Settings.jsx:508
 msgid "Your view"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:449
+#: assets/src/screens/Settings.jsx:509
 msgid "You are currently using Evo Manager."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:455
+#: assets/src/screens/Settings.jsx:515
 msgid "How to switch back if something goes wrong"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:457
+#: assets/src/screens/Settings.jsx:517
 msgid "To stop using this plugin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:458
+#: assets/src/screens/Settings.jsx:518
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr ""
 

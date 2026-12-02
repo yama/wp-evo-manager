@@ -1,7 +1,7 @@
-// 大量データ: 兄弟が多いときの移動（間隔のある並び順と、隙間がないときの振り直し）、大きな枝の複製の上限、設定のページの選択肢
+// 大量データ: 兄弟が多いときの移動（間隔のある並び順と、隙間がないときの振り直し）、大きな枝の複製の上限、設定のページの選び方
 // （1 万件規模での計測は docs/PLAN.md の 19 章。ここでは件数に依存する処理の正しさだけを確かめる）
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, treeNode, ensurePagesExpanded, unique, wpPhp } from './helpers.mjs';
+import { openManager, rest, restError, treeNode, ensurePagesExpanded, unique, wpPhp, saveSettings } from './helpers.mjs';
 
 // 並び順の更新は 500 行ずつまとめて書くので、それを超える数にする。複製の上限（500）も超える
 const COUNT = 520;
@@ -126,23 +126,20 @@ test.describe('大量データ', () => {
     expect(copies()).toBe(1);
   });
 
-  test('設定のページの選択肢は、求めたものだけを親子の順で返す', async ({ page }) => {
+  test('設定はページの選択肢を返さず、選ばれているページのタイトルだけを返す', async ({ page }) => {
     await openManager(page);
-    const none = await rest(page, { path: '/wpem/v1/settings?page_choices=none' });
-    expect(none.choices.pages).toEqual([]);
-    expect(none.choices.publishedPages).toEqual([]);
-    expect(none.values.blogname).toBeTruthy();
-
-    const pages = await rest(page, { path: '/wpem/v1/settings?page_choices=pages' });
-    expect(pages.choices.publishedPages).toEqual([]);
-    const at = pages.choices.pages.findIndex((c) => c.value === parent);
-    expect(at).toBeGreaterThanOrEqual(0);
-    // 親の直後に、子が「— 」付きでタイトル順に並ぶ
-    expect(pages.choices.pages[at + 1]).toEqual({ value: children[0], label: `— ${base} 000` });
-
-    // 既定（ページの選択肢を指定しない）は、従来どおり両方を返す
-    const all = await rest(page, { path: '/wpem/v1/settings' });
-    expect(all.choices.pages.length).toBe(pages.choices.pages.length);
-    expect(all.choices.publishedPages.map((c) => c.value)).toContain(children[0]);
+    const before = await rest(page, { path: '/wpem/v1/settings' });
+    expect(before.choices.pages).toBeUndefined();
+    expect(before.choices.publishedPages).toBeUndefined();
+    try {
+      await saveSettings(page, { wpem_offline_page: children[0] });
+      const s = await rest(page, { path: '/wpem/v1/settings' });
+      expect(s.values.wpem_offline_page).toBe(children[0]);
+      expect(s.page_titles[children[0]]).toBe(`${base} 000`);
+      // 大きさはページ数によらない（以前は全ページを並べていた）
+      expect(JSON.stringify(s).length).toBeLessThan(JSON.stringify(before).length + 200);
+    } finally {
+      await saveSettings(page, { wpem_offline_page: before.values.wpem_offline_page });
+    }
   });
 });
