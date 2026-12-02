@@ -12,7 +12,7 @@ const overview = (page) => rest(page, { path: '/wpem/v1/elements/fields' });
 const group = (page, key) => page.locator(`.wpem-fields__group[data-group="${key}"]`);
 const rules = (page, key) => group(page, key).locator('.wpem-fields__rules');
 /** テストが DB に作るフィールドグループのキー（後始末もこのキーで行う） */
-const DB_KEYS = ['group_wpeme2e_db', 'group_wpeme2e_tpl', 'group_wpeme2e_role'];
+const DB_KEYS = ['group_wpeme2e_db', 'group_wpeme2e_tpl', 'group_wpeme2e_role', 'group_wpeme2e_flex'];
 const fieldsApi = /wpem(\/|%2F)v1(\/|%2F)elements(\/|%2F)fields/;
 
 function deleteDbGroups() {
@@ -94,6 +94,30 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     for (const key of ['group_wpemdev_page', 'group_wpemdev_draft', 'group_wpemdev_post']) {
       await expect(group(page, key).locator('.wpem-badge', { hasText: 'コードで定義' })).toBeVisible();
       await expect(group(page, key).locator('a.wpem-btn', { hasText: '編集' })).toHaveCount(0);
+    }
+  });
+
+  test('柔軟コンテンツの項目は、レイアウトの中の項目もレイアウトの名前を付けて出す', async ({ page }) => {
+    test.skip(!hasAcf, 'ACF が有効ではない');
+    deleteDbGroups();
+    try {
+      // 柔軟コンテンツは ACF PRO の種類。無料版では種類が登録されていないので、レイアウトは設定の中に入ったまま保存される
+      wpEval(
+        `acf_import_field_group( array( 'key' => '${DB_KEYS[3]}', 'title' => 'E2E 柔軟コンテンツ', 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) ), 'fields' => array( array( 'key' => 'field_wpeme2e_fc', 'label' => 'ブロック', 'name' => 'wpeme2e_fc', 'type' => 'flexible_content', 'layouts' => array( 'layout_wpeme2e_hero' => array( 'key' => 'layout_wpeme2e_hero', 'name' => 'hero', 'label' => 'ヒーロー', 'sub_fields' => array( array( 'key' => 'field_wpeme2e_fc_heading', 'label' => '大見出し', 'name' => 'heading', 'type' => 'text' ) ) ) ) ) ) ) );`
+      );
+      const data = await overview(page);
+      const fields = data.acf.groups.find((g) => g.key === DB_KEYS[3]).fields;
+      expect(fields.map((f) => [f.key, f.depth, f.parent, f.flex])).toEqual([
+        ['field_wpeme2e_fc', 0, '', ''],
+        ['field_wpeme2e_fc_heading', 1, 'field_wpeme2e_fc', 'ヒーロー'],
+      ]);
+
+      await openManager(page, 'elements/fields');
+      const row = group(page, DB_KEYS[3]).locator('tr[data-field="field_wpeme2e_fc_heading"]');
+      await expect(row).toContainText('ヒーロー › 大見出し');
+      await expect(row.locator('code')).toHaveText('heading');
+    } finally {
+      deleteDbGroups();
     }
   });
 
