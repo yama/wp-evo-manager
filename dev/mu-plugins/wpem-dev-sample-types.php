@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: WP Evo Manager - 開発用サンプル投稿タイプ
- * Description: 開発環境専用。階層型（マニュアル）と非階層型（製品）のカスタム投稿タイプ、カスタムタクソノミーを登録します。
+ * Description: 開発環境専用。階層型（マニュアル）と非階層型（製品）のカスタム投稿タイプ、カスタムタクソノミー、固定ページの登録済みのメタを登録します。
  */
 
 add_action( 'init', function () {
@@ -48,5 +48,20 @@ add_action( 'init', function () {
 		'label'        => '製品カテゴリー',
 		'hierarchical' => true,
 		'show_in_rest' => true,
+	) );
+
+	// 登録済みのメタ（編集画面の「カスタムフィールド」タブの「登録済みの項目」。スキーマの enum・範囲の確認用。tests/e2e/fields.spec.mjs が使う）
+	register_post_meta( 'page', 'wpemdev_layout', array(
+		'type'         => 'string',
+		'single'       => true,
+		'default'      => 'normal',
+		'description'  => 'レイアウト（normal・wide・narrow のどれか）',
+		'show_in_rest' => array( 'schema' => array( 'enum' => array( 'normal', 'wide', 'narrow' ) ) ),
+	) );
+	register_post_meta( 'page', 'wpemdev_priority', array(
+		'type'         => 'integer',
+		'single'       => true,
+		'description'  => '優先度（0〜10）',
+		'show_in_rest' => array( 'schema' => array( 'minimum' => 0, 'maximum' => 10 ) ),
 	) );
 } );

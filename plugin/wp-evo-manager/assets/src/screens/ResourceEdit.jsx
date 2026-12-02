@@ -1,7 +1,7 @@
 /**
  * コンテンツの編集画面（MODX のリソース編集画面 mutate_content にならう）。内部のルート名は resource。
  *
- * タブ: 一般（タイトル・スラッグ・抜粋・テンプレート・親・並び順・本文）/ 公開設定 / 分類
+ * タブ: 一般（タイトル・スラッグ・抜粋・テンプレート・親・並び順・本文）/ 公開設定 / 分類 / カスタムフィールド / リビジョン
  * 上部の操作帯: 保存 ＋ 保存後の動作（続けて編集・新規作成・一覧へ）、複製、ゴミ箱、表示、標準画面
  * 保存は WordPress コアの REST API（/wp/v2/{rest_base}）で行うため、権限・フックは標準と同じ。
  */
@@ -11,19 +11,25 @@ import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, S
 import ContentEditor from '../components/ContentEditor';
 import TermsField from '../components/TermsField';
 import RevisionsPanel from '../components/RevisionsPanel';
+import CustomFields from '../components/CustomFields';
 import { isQuick, notifyParent } from '../lib/quick';
 import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
 import { useSaveShortcut } from '../lib/keys';
-import { trashWithUndo, restore } from '../lib/resource-actions';
+import { trashWithUndo, restore } from '../lib/content-actions';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
 
 const AFTER_SAVE_KEY = 'wpem.afterSave';
 
-
 /** REST の date（サイトのローカル時刻 "YYYY-MM-DDTHH:MM:SS"）を datetime-local 用へ */
 const toLocalInput = (d) => (d ? d.slice(0, 16) : '');
+
+/** サイトの時刻の「いま」（datetime-local と同じ "YYYY-MM-DDTHH:MM"）。ブラウザの時刻帯によらない */
+const siteNow = () => new Date(Date.now() + (boot.site.gmtOffset || 0) * 3600000).toISOString().slice(0, 16);
+
+/** 公開終了を待つ状態か（公開中・予約中） */
+const isLive = (status) => status === 'publish' || status === 'future';
 
 function emptyResource(type, parent) {
   return {
@@ -45,6 +51,8 @@ function emptyResource(type, parent) {
     featured_media: 0,
     terms: {},
     link: '',
+    unpublish_at: '',
+    unpublish_to: 'draft',
   };
 }
 
@@ -77,6 +85,9 @@ function fromRest(r, t) {
     author: r.author,
     terms,
     link: r.link,
+    // 公開終了日時（サイトの時刻）と公開終了後の状態（includes/class-unpublish.php の REST 項目 wpem_unpublish）
+    unpublish_at: r.wpem_unpublish ? toLocalInput(r.wpem_unpublish.at) : '',
+    unpublish_to: (r.wpem_unpublish && r.wpem_unpublish.to) || 'draft',
   };
 }
 
@@ -108,6 +119,14 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     if (v) editGenRef.current += 1;
     setDirtyState(v);
     app.setDirty(v);
+  };
+  // カスタムフィールド（components/CustomFields.jsx）。変更した項目は部品の側で持ち、保存はこの画面の保存に含める。
+  // 項目の入力は editGenRef を進めない（保存の応答を待つ間の入力は、部品の側で残す）
+  const fieldsApi = useRef(null);
+  const [fieldsAvailable, setFieldsAvailable] = useState(false);
+  const markFieldsDirty = () => {
+    setDirtyState(true);
+    app.setDirty(true);
   };
   const resRef = useRef(res);
   resRef.current = res;
@@ -167,6 +186,44 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       cancelled = true;
     };
   }, [id, newType]);
+
+  // この画面の外からの操作（ツリーのドラッグ＆ドロップ・右クリックメニュー・一括操作と、その「元に戻す」）が、この画面のコンテンツを変えたとき
+  // （lib/content-actions.js の contentChanged が知らせる。操作ごとの追従のしかたは、そこの CHANGES を参照）:
+  //   - もう開けない（完全に削除した）: 一覧へ移る
+  //   - ゴミ箱へ移した・ゴミ箱から戻した、または未保存の変更がない: 画面ごと読み込み直す
+  //   - 未保存の変更がある: 入力中の内容は残したまま、その操作が変えた項目（ev.fields。状態、親と並び順、並び順だけ）だけをサーバーの値に合わせる。
+  //     保存はこれらの項目も送る（buildPayload）ので、合わせないと、保存したときに古い値で操作を打ち消してしまう。
+  //     操作が変えていない項目は、未保存の変更かもしれないので触らない（状態を変えて未保存のまま移動しても、状態の変更は残る）
+  useEffect(
+    () =>
+      app.treeBus.on(async (ev) => {
+        const cur = resRef.current;
+        if (ev.kind !== 'content-changed' || !cur || !cur.id || !ev.ids.includes(cur.id)) return;
+        if (ev.gone) {
+          app.navigate(href(`list/${cur.type}`), { force: true });
+          return;
+        }
+        if (ev.reload || !app.isDirty()) {
+          app.navigate(href(`resource/${cur.id}`), { force: true });
+          return;
+        }
+        const fields = (ev.fields || []).filter((f) => ['status', 'parent', 'menu_order'].includes(f));
+        if (!fields.length) return;
+        try {
+          const r = await api(qs(`${typePath(cur.type)}/${cur.id}`, { context: 'edit', _fields: 'id,status,parent,menu_order,link' }));
+          if (!aliveRef.current || !resRef.current || resRef.current.id !== r.id) return;
+          const server = { status: r.status, parent: r.parent || 0, menu_order: r.menu_order || 0 };
+          // link は入力する項目ではない（状態や親で変わる表示用の URL）ので、いつも合わせる
+          const patch = { link: r.link };
+          fields.forEach((f) => (patch[f] = server[f]));
+          setRes((prev) => (prev ? { ...prev, ...patch } : prev));
+          setOrig((prev) => (prev ? { ...prev, ...patch } : prev));
+        } catch (e) {
+          /* 取り込めなくても、入力中の内容はそのまま残す */
+        }
+      }),
+    []
+  );
 
   // 親ページの表示名
   useEffect(() => {
@@ -236,7 +293,19 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       const tx = (boot.taxonomies || []).find((x) => x.name === tax);
       if (tx) d[tx.restBase] = ids;
     });
+    // 公開終了日時は、変えたときだけ送る（空なら予定を消す）
+    if (!orig || res.unpublish_at !== orig.unpublish_at || (res.unpublish_at && res.unpublish_to !== orig.unpublish_to)) {
+      d.wpem_unpublish = { at: res.unpublish_at ? `${res.unpublish_at}:00` : '', to: res.unpublish_to };
+    }
     return d;
+  };
+
+  // 公開終了日時の検証: いまより後（日時を変えたときだけ）で、公開日時より後であること。サーバーでも同じ検証をする
+  const unpublishError = (res) => {
+    if (!res.unpublish_at) return '';
+    if ((!orig || res.unpublish_at !== orig.unpublish_at) && res.unpublish_at <= siteNow()) return __('The unpublish date must be in the future.', 'wp-evo-manager');
+    if ((res.date_gmt || dateTouched) && res.date && res.unpublish_at <= toLocalInput(res.date)) return __('The unpublish date must be later than the publish date.', 'wp-evo-manager');
+    return '';
   };
 
   async function save(overrides = {}) {
@@ -252,6 +321,13 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     // エディタの最新の内容を反映
     const latest = editorApi.current ? editorApi.current() : undefined;
     if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
+    const unpublishProblem = unpublishError(cur);
+    if (unpublishProblem) {
+      notifyParent('save-failed');
+      setTab('settings');
+      app.toast(unpublishProblem, 'error');
+      return;
+    }
     if (!cur.title.trim()) {
       const ok = await app.confirm({
         title: __('The title is empty', 'wp-evo-manager'),
@@ -279,13 +355,53 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
         return;
       }
+      // カスタムフィールドに変更があれば、続けて保存する（本体の保存が成功したあと）
+      // 保存できなかった・保存後も未保存の入力が残った場合の通知（{ message, type, dirty: 未保存の入力が残っている }）
+      let fieldsLeft = null;
+      if (cur.id && fieldsApi.current && fieldsApi.current.isDirty()) {
+        try {
+          const fr = await fieldsApi.current.save();
+          if (!fr.ok) fieldsLeft = { message: __('Saved, but some custom fields could not be saved. Check the messages on the “Custom fields” tab.', 'wp-evo-manager'), type: 'error', showTab: true, dirty: fr.dirty };
+          else if (fr.dirty) fieldsLeft = { message: __('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), type: 'info', dirty: true };
+        } catch (e) {
+          /* translators: %s: error message */
+          fieldsLeft = { message: sprintf(__('The content was saved, but the custom fields could not be saved: %s', 'wp-evo-manager'), errorMessage(e)), type: 'error', dirty: true };
+        }
+        if (!aliveRef.current) {
+          app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+          return;
+        }
+      } else if (cur.id && fieldsApi.current) {
+        // 項目に変更がなくても、本体の変更（ページテンプレート・親・分類など）で当てはまる ACF のフィールドグループが変わるため読み直す
+        // （変更があったときは、保存の応答が保存後の定義を返す）
+        // 読み直せなかったら、本体の保存の成功とは別に知らせる（画面の項目は保存前の条件のままで、編集しても受け付けられないことがある）。
+        // 再試行は「カスタムフィールド」タブのボタンから
+        fieldsApi.current.reload().catch(() => {
+          if (aliveRef.current) app.toast(__('Saved, but the custom fields could not be reloaded. You can retry on the “Custom fields” tab.', 'wp-evo-manager'), 'error');
+        });
+      }
       // 送信後にさらに入力していたら、その入力は残す（応答の内容で上書きしない。未保存のまま、自動の移動もしない）
       if (editGenRef.current !== gen) {
         setRes((prev) => ({ ...prev, id: next.id, status: next.status, link: next.link }));
         setOrig(next);
         if (!cur.id) app.replaceHash(href(`resource/${next.id}`));
+        if (fieldsLeft && fieldsLeft.type === 'error') app.toast(fieldsLeft.message, 'error');
         app.toast(__('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), 'info');
         app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+        notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
+        return;
+      }
+      // 本体は保存できたが、カスタムフィールドに未保存の入力が残った: 本体は保存後の内容にし、未保存のまま（自動の移動もしない）。
+      // 保存できなかった入力がもう残っていないとき（当てはまらなくなった項目の入力。タブの通知に移している）は、未保存にはしない
+      if (fieldsLeft) {
+        setRes(next);
+        setOrig(next);
+        setDateTouched(false);
+        if (!fieldsLeft.dirty) markDirty(false);
+        if (fieldsLeft.showTab) setTab('fields');
+        app.toast(fieldsLeft.message, fieldsLeft.type);
+        app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
+        // クイック編集には未保存として知らせる（「保存して閉じる」で、タブの通知を見ないままパネルが閉じないように）
         notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
         return;
       }
@@ -333,6 +449,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
   const trash = () =>
     trashWithUndo(app, { id: res.id, type: res.type, parent: res.parent, title: res.title }, {
+      // この画面の操作なので、後始末は下の on〜 で行う（外からの操作と同じ通知は受け取らない）
+      notify: false,
       // クイック編集: 表示中のページが無くなるので、公開ページ側でサイトのトップへ移る（通知は見えないので「元に戻す」は付けない）
       undo: !isQuick,
       onTrashed: () => {
@@ -344,6 +462,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
   const untrash = () =>
     restore(app, { id: res.id, type: res.type, parent: res.parent, title: res.title }, {
+      notify: false,
       onRestored: async () => {
         // 戻した状態（元の状態）で読み込み直す
         try {
@@ -394,6 +513,14 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     ...(trashed ? [{ value: 'trash', label: __('Trash', 'wp-evo-manager') }] : []),
   ];
 
+  // 公開終了後の状態。非公開・ゴミ箱は、その操作ができるユーザーにだけ出す（いまの値は残す）
+  const unpublishOptions = [
+    { value: 'draft', label: __('Return to draft', 'wp-evo-manager') },
+    ...(t.caps.publish || res.unpublish_to === 'private' ? [{ value: 'private', label: __('Make private', 'wp-evo-manager') }] : []),
+    ...(t.caps.delete || res.unpublish_to === 'trash' ? [{ value: 'trash', label: __('Move to trash', 'wp-evo-manager') }] : []),
+  ];
+  const unpublishProblem = unpublishError(res);
+
   const templateName = res.template ? (t.templates.find((x) => x.file === res.template) || { name: res.template }).name : __('Default template', 'wp-evo-manager');
   const attributesSummary = [
     /* translators: %s: slug */
@@ -412,6 +539,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     { id: 'general', label: __('General', 'wp-evo-manager') },
     { id: 'settings', label: __('Publishing', 'wp-evo-manager') },
     ...(t.taxonomies.length ? [{ id: 'terms', label: __('Taxonomies', 'wp-evo-manager') }] : []),
+    // 新規作成では起動データ（投稿タイプに項目がありそうか）で、既存の項目では読み込んだ結果も合わせて出す
+    ...(t.customFields || fieldsAvailable ? [{ id: 'fields', label: __('Custom fields', 'wp-evo-manager') }] : []),
     ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: __('Revisions', 'wp-evo-manager'), badge: revisionCount || undefined }] : []),
   ];
 
@@ -494,6 +623,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           {res.password && <span className="wpem-badge wpem-badge--private">{__('Password protected', 'wp-evo-manager')}</span>}
           {boot.site.frontPage === res.id && <span className="wpem-badge wpem-badge--info">{__('Front page', 'wp-evo-manager')}</span>}
           {boot.site.postsPage === res.id && <span className="wpem-badge wpem-badge--info">{__('Posts page', 'wp-evo-manager')}</span>}
+          {orig && orig.unpublish_at && isLive(res.status) && (
+            <span className="wpem-badge wpem-badge--unpublish wpem-unpublish-summary">
+              <Icon name="hourglass" /> {sprintf(/* translators: %s: date and time */ __('Unpublishes on %s', 'wp-evo-manager'), formatDate(orig.unpublish_at))}
+            </span>
+          )}
           <span className="wpem-muted">
             {sprintf(/* translators: %s: last modified date */ __('Last modified: %s', 'wp-evo-manager'), formatDate(res.modified))}
           </span>
@@ -637,6 +771,39 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               )}
             </div>
           </Field>
+          <Field
+            label={__('Unpublish on', 'wp-evo-manager')}
+            help={__('At this date and time, the published content is automatically unpublished. Leave blank to keep it published (the MODX equivalent of the unpublish date).', 'wp-evo-manager')}
+            htmlFor="wpem-unpublish-at"
+          >
+            <div className="wpem-inline">
+              <input
+                id="wpem-unpublish-at"
+                type="datetime-local"
+                className="wpem-input wpem-input--date"
+                value={res.unpublish_at}
+                disabled={trashed}
+                aria-invalid={unpublishProblem ? 'true' : undefined}
+                aria-describedby={unpublishProblem ? 'wpem-unpublish-error' : undefined}
+                onChange={(e) => set({ unpublish_at: e.target.value })}
+              />
+              {res.unpublish_at && (
+                <Button variant="ghost" onClick={() => set({ unpublish_at: '' })} disabled={trashed}>
+                  {__('Clear', 'wp-evo-manager')}
+                </Button>
+              )}
+            </div>
+            {unpublishProblem && (
+              <p id="wpem-unpublish-error" className="wpem-field__error" role="alert">
+                {unpublishProblem}
+              </p>
+            )}
+          </Field>
+          {res.unpublish_at && (
+            <Field label={__('After unpublishing', 'wp-evo-manager')} htmlFor="wpem-unpublish-to">
+              <Select id="wpem-unpublish-to" value={res.unpublish_to} onChange={(v) => set({ unpublish_to: v })} options={unpublishOptions} disabled={trashed} />
+            </Field>
+          )}
           {res.status !== 'private' && (
             <Field label={__('Password protection', 'wp-evo-manager')} help={__('When set, only people who know the password can view it.', 'wp-evo-manager')} htmlFor="wpem-password">
               <TextInput id="wpem-password" value={res.password} onChange={(v) => set({ password: v })} autoComplete="off" />
@@ -675,6 +842,17 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               <TermsField key={tax} taxonomy={tax} value={res.terms[tax] || []} onChange={(ids) => set({ terms: { ...res.terms, [tax]: ids } })} />
             ))}
           </div>
+        </div>
+      )}
+
+      {/* 既存の項目では、タブを出すかどうかを決めるため常に読み込む */}
+      {(!isNew || t.customFields) && (
+        <div className={`wpem-tab-panel ${tab === 'fields' ? '' : 'is-hidden'}`}>
+          {isNew ? (
+            <EmptyState icon="editor-table">{__('Custom fields can be edited after you save this content for the first time.', 'wp-evo-manager')}</EmptyState>
+          ) : (
+            <CustomFields postId={res.id} title={res.title} disabled={trashed} apiRef={fieldsApi} onDirty={markFieldsDirty} onLoaded={setFieldsAvailable} />
+          )}
         </div>
       )}
 

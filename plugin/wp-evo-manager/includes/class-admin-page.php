@@ -239,6 +239,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'postsPage'  => 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0,
 				'dateFormat' => get_option( 'date_format' ),
 				'timeFormat' => get_option( 'time_format' ),
+				// サイトの時刻と UTC の差（時間）。公開終了日時が「いまより後」かを、ブラウザの時刻帯によらず確かめるため
+				'gmtOffset'  => (float) get_option( 'gmt_offset' ),
 			),
 			'user'       => array(
 				'id'          => $user->ID,
@@ -322,6 +324,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'icon'          => is_string( $obj->menu_icon ) && 0 === strpos( $obj->menu_icon, 'dashicons-' ) ? $obj->menu_icon : ( 'page' === $type ? 'dashicons-admin-page' : 'dashicons-admin-post' ),
 				'public'        => (bool) $obj->public,
 				'classicEditor' => Mode::uses_classic_editor( $type ),
+				// 編集画面に「カスタムフィールド」タブを出すか（ACF・登録済みのメタ・カスタムフィールド欄のどれかがある）
+				'customFields'  => Rest_Fields::type_has_fields( $type ),
 				'caps'          => array(
 					'create'      => current_user_can( $obj->cap->create_posts ),
 					'publish'     => current_user_can( $obj->cap->publish_posts ),
