@@ -326,6 +326,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'classicEditor' => Mode::uses_classic_editor( $type ),
 				// 編集画面に「カスタムフィールド」タブを出すか（ACF・登録済みのメタ・カスタムフィールド欄のどれかがある）
 				'customFields'  => Rest_Fields::type_has_fields( $type ),
+				// リンクだけのページ（MODX のウェブリンク）にできるか（class-weblink.php）
+				'link'          => in_array( $type, Weblink::post_types(), true ),
 				'caps'          => array(
 					'create'      => current_user_can( $obj->cap->create_posts ),
 					'publish'     => current_user_can( $obj->cap->publish_posts ),
