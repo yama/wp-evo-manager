@@ -38,9 +38,11 @@ require_once WPEM_DIR . 'includes/class-rest-elements.php';
 require_once WPEM_DIR . 'includes/class-rest-fields.php';
 require_once WPEM_DIR . 'includes/class-quick-edit.php';
 require_once WPEM_DIR . 'includes/class-custom-shortcodes.php';
+require_once WPEM_DIR . 'includes/class-unpublish.php';
 require_once WPEM_DIR . 'includes/class-activity-log.php';
 
 register_activation_hook( __FILE__, array( 'WpEvoManager\\Welcome', 'on_activate' ) );
+register_deactivation_hook( __FILE__, array( 'WpEvoManager\\Unpublish', 'on_deactivate' ) );
 // 操作の記録: テーブルの作成と、古い記録を消すイベントの予約・解除
 register_activation_hook( __FILE__, array( 'WpEvoManager\\Activity_Log', 'on_activate' ) );
 register_deactivation_hook( __FILE__, array( 'WpEvoManager\\Activity_Log', 'on_deactivate' ) );
@@ -56,6 +58,7 @@ add_action( 'plugins_loaded', function () {
 	WpEvoManager\Admin_Page::init();
 	WpEvoManager\Quick_Edit::init();
 	WpEvoManager\Custom_Shortcodes::init();
+	WpEvoManager\Unpublish::init();
 	WpEvoManager\Activity_Log::init();
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Tree', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_System', 'register_routes' ) );
