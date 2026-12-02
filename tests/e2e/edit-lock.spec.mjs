@@ -400,4 +400,30 @@ test.describe('編集ロック', () => {
     await expect(lockBar(page)).toContainText('editor さんが編集中です。');
     await expect(updateButton(page)).toBeDisabled();
   });
+  test('入力のないまま再開してほかのユーザーが編集中だったとき、閲覧だけにしてから入力して引き継ぐと、未保存の確認を出す', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Lock'));
+    created.push(p.id);
+    await page.clock.install();
+    await openManager(page, `resource/${p.id}`);
+    await expect.poll(() => lockOwner(p.id)).toBe('admin');
+    await page.clock.fastForward('01:01:00');
+    await expect(idleDialog(page)).toBeVisible();
+    await expect.poll(() => lockOwner(p.id)).toBe('');
+
+    // 入力がないので、再開では確認を出さない（破棄の承諾も持たない）
+    lockAs(p.id, 'editor');
+    await idleDialog(page).locator('.wpem-btn--primary', { hasText: '編集を再開する' }).click();
+    await lockDialog(page).locator('.wpem-btn', { hasText: '閲覧だけ' }).click();
+    await page.locator('#wpem-title').fill(`${p.title.raw} 閲覧中の入力`);
+
+    // 引き継ぐ: そのあとの入力があるので、改めて確認する。キャンセルすれば入力は残り、ロックも取らない
+    const discard = page.locator('.wpem-modal', { hasText: '保存していない変更を破棄しますか' });
+    await lockBar(page).locator('.wpem-btn', { hasText: '引き継いで編集する' }).click();
+    await expect(discard).toBeVisible();
+    await discard.locator('.wpem-btn', { hasText: 'キャンセル' }).click();
+    await expect(discard).toBeHidden();
+    await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} 閲覧中の入力`);
+    expect(lockOwner(p.id)).toBe('editor');
+  });
 });

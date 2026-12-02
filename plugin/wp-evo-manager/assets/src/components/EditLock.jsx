@@ -17,7 +17,7 @@ import { errorMessage } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { isQuick } from '../lib/quick';
 
-const { useState } = window.wp.element;
+const { useState, useRef } = window.wp.element;
 const { __, sprintf } = window.wp.i18n;
 
 function Avatar({ user }) {
@@ -28,24 +28,31 @@ function Avatar({ user }) {
 export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
   const app = useApp();
   const [busy, setBusy] = useState(false);
-  // 再開のときに未保存の入力の破棄を確かめ済み（続けて引き継ぐときに、もう一度は聞かない）
-  const [discardOk, setDiscardOk] = useState(false);
+  // 再開のときに、実際に確認を出して未保存の入力の破棄を承諾したか。「再開 → ほかのユーザーが編集中のダイアログ → 引き継ぐ」の
+  // 一続きの操作の中だけで使う（もう一度は聞かない）。引き継ぎで 1 回使ったら捨てる。ダイアログで「閲覧だけ」「戻る」を選んだとき・
+  // 再開の要求が失敗したときも捨てる（そのあとに入力したものを、確認なしに読み込み直しで消さないように）。
+  // 確認を出していない（未保存の入力がなかった）ときは持たない（次の引き継ぎで、改めて未保存の有無を確かめる）
+  const discardOkRef = useRef(false);
   const backLabel = isQuick ? __('Close', 'wp-evo-manager') : __('Back to list', 'wp-evo-manager');
   const name = lock.user ? lock.user.name : '';
 
-  /** 未保存の入力があれば、破棄してよいかを確かめる。続けてよければ true */
-  const confirmDiscard = async (okLabel) =>
-    discardOk ||
-    !app.isDirty() ||
-    app.confirm({
+  /** 未保存の入力があれば、破棄してよいかを確かめる。確認を出して承諾されたら 'confirmed'、確認が要らなければ 'clean'、やめたら '' */
+  const confirmDiscard = async (okLabel) => {
+    if (!app.isDirty()) return 'clean';
+    const ok = await app.confirm({
       title: __('Discard unsaved changes?', 'wp-evo-manager'),
       message: __('Your unsaved changes will be discarded, and the latest content will be loaded.', 'wp-evo-manager'),
       okLabel,
       danger: true,
     });
+    return ok ? 'confirmed' : '';
+  };
 
   const takeOver = async (after) => {
-    if (!(await confirmDiscard(__('Discard and take over', 'wp-evo-manager')))) return;
+    // 直前の再開で承諾済みなら、それを 1 回だけ使う
+    const approved = discardOkRef.current;
+    discardOkRef.current = false;
+    if (!approved && !(await confirmDiscard(__('Discard and take over', 'wp-evo-manager')))) return;
     setBusy(true);
     try {
       if (await lock.takeOver()) {
@@ -62,13 +69,16 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
   };
 
   const resume = async () => {
-    if (!(await confirmDiscard(__('Discard and resume', 'wp-evo-manager')))) return;
-    setDiscardOk(true);
+    discardOkRef.current = false;
+    const answer = await confirmDiscard(__('Discard and resume', 'wp-evo-manager'));
+    if (!answer) return;
     setBusy(true);
     try {
       const r = await lock.resume();
-      // ほかのユーザーが編集中なら、開いたときと同じダイアログ（locked）に変わる
-      if (r !== 'locked') {
+      // ほかのユーザーが編集中なら、開いたときと同じダイアログ（locked）に変わる。そこで続けて引き継ぐときだけ承諾を使う
+      if (r === 'locked') {
+        discardOkRef.current = answer === 'confirmed';
+      } else {
         app.toast(__('You resumed editing.', 'wp-evo-manager'), 'success');
         onTakenOver();
       }
@@ -77,6 +87,16 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
     } finally {
       setBusy(false);
     }
+  };
+
+  /** 開いたときのダイアログの「閲覧だけ」「戻る」: 再開で承諾した破棄は捨てる */
+  const viewOnly = () => {
+    discardOkRef.current = false;
+    lock.viewOnly();
+  };
+  const back = () => {
+    discardOkRef.current = false;
+    onBack();
   };
 
   /* translators: %s: user display name */
@@ -90,8 +110,8 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
         title={__('This content is being edited', 'wp-evo-manager')}
         footer={
           <>
-            <Button onClick={onBack}>{backLabel}</Button>
-            <Button onClick={lock.viewOnly}>{__('View only', 'wp-evo-manager')}</Button>
+            <Button onClick={back}>{backLabel}</Button>
+            <Button onClick={viewOnly}>{__('View only', 'wp-evo-manager')}</Button>
             {lock.canTakeOver && (
               <Button variant="primary" busy={busy} onClick={() => takeOver(onTakenOver)}>
                 {__('Take over', 'wp-evo-manager')}

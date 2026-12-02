@@ -149,7 +149,7 @@ msgid "Open in the standard admin just this once"
 msgstr "今回だけ標準画面で開く"
 
 #: includes/class-admin-page.php:164
-#: assets/src/components/EditLock.jsx:199
+#: assets/src/components/EditLock.jsx:219
 #: assets/src/components/ErrorBoundary.jsx:42
 #: assets/src/components/Tree.jsx:674
 #: assets/src/screens/Classic.jsx:193
@@ -917,7 +917,7 @@ msgid "Save and close"
 msgstr "保存して閉じる"
 
 #: assets/js/quick.js:55
-#: assets/src/components/EditLock.jsx:33
+#: assets/src/components/EditLock.jsx:36
 #: assets/src/components/KeyboardHelp.jsx:88
 #: assets/src/components/ui.jsx:266
 #: assets/src/components/ui.jsx:295
@@ -4064,7 +4064,7 @@ msgstr "%sの新規作成"
 msgid "This content was not found. It may have been deleted."
 msgstr "このコンテンツは見つかりません。削除された可能性があります。"
 
-#: assets/src/components/EditLock.jsx:33
+#: assets/src/components/EditLock.jsx:36
 #: assets/src/screens/ResourceEdit.jsx:292
 #: assets/src/screens/ResourceEdit.jsx:722
 #: assets/src/screens/UserEdit.jsx:246
@@ -5507,72 +5507,72 @@ msgstr "編集のためのロックを取得できませんでした。"
 msgid "%s is currently editing it."
 msgstr "%s さんが編集中です。"
 
-#: assets/src/components/EditLock.jsx:52
+#: assets/src/components/EditLock.jsx:59
 msgid "You took over editing."
 msgstr "編集を引き継ぎました。"
 
-#: assets/src/components/EditLock.jsx:55
+#: assets/src/components/EditLock.jsx:62
 msgid "You cannot take over editing of this content."
 msgstr "このコンテンツの編集は引き継げません。"
 
 #. translators: %s: user display name
-#: assets/src/components/EditLock.jsx:83
+#: assets/src/components/EditLock.jsx:103
 #, js-format
 msgid "%s is currently editing this content."
 msgstr "%s さんが編集中です。"
 
 #. translators: %s: user display name
-#: assets/src/components/EditLock.jsx:85
+#: assets/src/components/EditLock.jsx:105
 #, js-format
 msgid "%s has taken over and is currently editing."
 msgstr "%s さんが引き継いで編集中です。"
 
-#: assets/src/components/EditLock.jsx:90
+#: assets/src/components/EditLock.jsx:110
 msgid "This content is being edited"
 msgstr "このコンテンツは編集中です"
 
-#: assets/src/components/EditLock.jsx:94
+#: assets/src/components/EditLock.jsx:114
 msgid "View only"
 msgstr "閲覧だけ"
 
-#: assets/src/components/EditLock.jsx:97
-#: assets/src/components/EditLock.jsx:203
+#: assets/src/components/EditLock.jsx:117
+#: assets/src/components/EditLock.jsx:223
 msgid "Take over"
 msgstr "引き継いで編集する"
 
-#: assets/src/components/EditLock.jsx:109
+#: assets/src/components/EditLock.jsx:129
 msgid "If you take over, the other user will no longer be able to save their changes. You can also just view it, or go back."
 msgstr "引き継ぐと、編集中のユーザーは変更を保存できなくなります。閲覧だけにすることも、戻ることもできます。"
 
-#: assets/src/components/EditLock.jsx:109
+#: assets/src/components/EditLock.jsx:129
 msgid "You can view it, or go back."
 msgstr "閲覧だけにするか、戻ってください。"
 
-#: assets/src/components/EditLock.jsx:119
+#: assets/src/components/EditLock.jsx:139
 msgid "Someone else has taken over"
 msgstr "ほかのユーザーが編集を引き継ぎました"
 
-#: assets/src/components/EditLock.jsx:124
-#: assets/src/components/EditLock.jsx:149
+#: assets/src/components/EditLock.jsx:144
+#: assets/src/components/EditLock.jsx:169
 msgid "Keep viewing"
 msgstr "閲覧を続ける"
 
-#: assets/src/components/EditLock.jsx:135
+#: assets/src/components/EditLock.jsx:155
 msgid "You can no longer save on this screen. Changes you have not saved remain on the screen, so copy anything you need before leaving."
 msgstr "この画面では保存できなくなりました。保存していない変更は画面に残っているので、必要なものは離れる前に控えてください。"
 
-#: assets/src/components/EditLock.jsx:186
+#: assets/src/components/EditLock.jsx:206
 msgid "No one else is editing this content now. Take over to edit it (the latest content is loaded)."
 msgstr "いまはほかのだれも編集していません。引き継ぐと編集できます（最新の内容を読み込みます）。"
 
 #. translators: %s: user display name
-#: assets/src/components/EditLock.jsx:189
+#: assets/src/components/EditLock.jsx:209
 #, js-format
 msgid "%s has taken over editing. Saving is disabled on this screen."
 msgstr "%s さんが編集を引き継ぎました。この画面では保存できません。"
 
 #. translators: %s: user display name
-#: assets/src/components/EditLock.jsx:192
+#: assets/src/components/EditLock.jsx:212
 #, js-format
 msgid "%s is currently editing this content. You are only viewing it, and saving is disabled."
 msgstr "%s さんが編集中です。閲覧だけのため、保存できません。"
@@ -5605,15 +5605,15 @@ msgstr "保存していません: %s さんが編集中です。"
 msgid "Not saved: take over editing first."
 msgstr "保存していません: 先に編集を引き継いでください。"
 
-#: assets/src/components/EditLock.jsx:41
+#: assets/src/components/EditLock.jsx:43
 msgid "Discard unsaved changes?"
 msgstr "保存していない変更を破棄しますか？"
 
-#: assets/src/components/EditLock.jsx:42
+#: assets/src/components/EditLock.jsx:44
 msgid "Your unsaved changes will be discarded, and the latest content will be loaded."
 msgstr "保存していない変更を破棄し、最新の内容を読み込みます。"
 
-#: assets/src/components/EditLock.jsx:48
+#: assets/src/components/EditLock.jsx:55
 msgid "Discard and take over"
 msgstr "破棄して引き継ぐ"
 
@@ -5654,36 +5654,36 @@ msgstr "マルチサイトでは、ここには編集できるユーザーだけ
 msgid "Open the standard Users screen"
 msgstr "標準の「ユーザー」画面を開く"
 
-#: assets/src/components/EditLock.jsx:65
+#: assets/src/components/EditLock.jsx:73
 msgid "Discard and resume"
 msgstr "破棄して再開する"
 
-#: assets/src/components/EditLock.jsx:72
+#: assets/src/components/EditLock.jsx:82
 msgid "You resumed editing."
 msgstr "編集を再開しました。"
 
-#: assets/src/components/EditLock.jsx:142
+#: assets/src/components/EditLock.jsx:162
 msgid "The editing lock was released because there was no activity for a while."
 msgstr "しばらく操作がなかったため編集のロックを解除しました。"
 
-#: assets/src/components/EditLock.jsx:146
+#: assets/src/components/EditLock.jsx:166
 msgid "Editing paused"
 msgstr "編集を一時停止しました"
 
-#: assets/src/components/EditLock.jsx:151
-#: assets/src/components/EditLock.jsx:177
+#: assets/src/components/EditLock.jsx:171
+#: assets/src/components/EditLock.jsx:197
 msgid "Resume editing"
 msgstr "編集を再開する"
 
-#: assets/src/components/EditLock.jsx:163
+#: assets/src/components/EditLock.jsx:183
 msgid "Other users can now edit it. Your unsaved changes remain on the screen, but they cannot be saved here. Resuming loads the latest content, so copy anything you need first."
 msgstr "ほかのユーザーが編集できる状態です。保存していない変更は画面に残っていますが、この画面では保存できません。再開すると最新の内容を読み込むので、必要なものは先に控えてください。"
 
-#: assets/src/components/EditLock.jsx:164
+#: assets/src/components/EditLock.jsx:184
 msgid "Other users can now edit it. Resume editing to continue (the latest content is loaded)."
 msgstr "ほかのユーザーが編集できる状態です。続けるには、編集を再開してください（最新の内容を読み込みます）。"
 
-#: assets/src/components/EditLock.jsx:175
+#: assets/src/components/EditLock.jsx:195
 msgid "The editing lock was released because there was no activity for a while. You are only viewing it, and saving is disabled."
 msgstr "しばらく操作がなかったため編集のロックを解除しました。閲覧だけのため、保存できません。"
 
