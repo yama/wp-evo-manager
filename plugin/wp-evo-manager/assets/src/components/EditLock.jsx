@@ -3,7 +3,8 @@
  *   - locked: 開いたとき、ほかのユーザーが編集中。「引き継いで編集する」「閲覧だけ」「戻る」を選ぶダイアログ（標準の編集画面の「この投稿は編集中です」にあたる）
  *   - lost: 編集中に引き継がれた。知らせのダイアログ（標準の「〇〇さんが引き継ぎました」にあたる）
  *   - viewing・lost（知らせを閉じたあと）: 編集画面の上の帯。保存できないことと、引き継ぐ・読み込み直す操作
- * onBack は「戻る」（一覧へ、クイック編集ではパネルを閉じる）、onTakenOver は閲覧だけから引き継いだあと（最新の内容を読み込み直す）、
+ * onBack は「戻る」（一覧へ、クイック編集ではパネルを閉じる）、onTakenOver は引き継いだあと（最新の内容を読み込み直す。
+ * ダイアログを出している間に、前のユーザーが保存しているかもしれないため。開いたときのダイアログからでも、閲覧だけの帯からでも同じ）、
  * onReload は引き継がれたあとの「読み込み直す」。
  */
 import { Button, Modal, Icon } from './ui';
@@ -55,7 +56,7 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
             <Button onClick={onBack}>{backLabel}</Button>
             <Button onClick={lock.viewOnly}>{__('View only', 'wp-evo-manager')}</Button>
             {lock.canTakeOver && (
-              <Button variant="primary" busy={busy} onClick={() => takeOver()}>
+              <Button variant="primary" busy={busy} onClick={() => takeOver(onTakenOver)}>
                 {__('Take over', 'wp-evo-manager')}
               </Button>
             )}

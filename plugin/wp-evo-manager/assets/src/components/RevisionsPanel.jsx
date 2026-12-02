@@ -11,8 +11,11 @@ import { Button, Icon, Modal, Spinner, EmptyState } from './ui';
 const { useState, useEffect, createInterpolateElement } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
-/** readOnly: 戻す操作を出さない（編集ロックを持っていない間。閲覧だけ・ほかのユーザーに引き継がれた） */
-export default function RevisionsPanel({ resource, onRestored, onCount, readOnly = false }) {
+/**
+ * readOnly: 戻す操作を出さない（編集ロックを持っていない間。閲覧だけ・ほかのユーザーに引き継がれた）。
+ * beforeWrite: 戻す直前の確認（編集ロックをまだ持っているか。false なら送らない。知らせるのは呼び出し側）
+ */
+export default function RevisionsPanel({ resource, onRestored, onCount, readOnly = false, beforeWrite }) {
   const app = useApp();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -51,6 +54,7 @@ export default function RevisionsPanel({ resource, onRestored, onCount, readOnly
     if (!ok) return;
     setBusy(rev.id);
     try {
+      if (beforeWrite && !(await beforeWrite())) return;
       await api({ path: '/wpem/v1/revisions/restore', method: 'POST', data: { id: rev.id } });
       app.toast(__('Reverted to the revision.', 'wp-evo-manager'), 'success');
       onRestored();

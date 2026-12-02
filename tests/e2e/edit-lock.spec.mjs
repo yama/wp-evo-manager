@@ -78,18 +78,28 @@ test.describe('編集ロック', () => {
     expect((await getPage(page, p.id)).title.raw).toBe(`${p.title.raw} 引き継ぎ`);
   });
 
-  test('開いたときのダイアログから引き継げる', async ({ page }) => {
+  test('開いたときのダイアログから引き継ぐと、最新の内容で編集できる', async ({ page }) => {
     await openManager(page);
     const p = await createPage(page, unique('Lock'));
     created.push(p.id);
     lockAs(p.id, 'editor');
 
     await openManager(page, `resource/${p.id}`);
+    await expect(lockDialog(page)).toBeVisible();
+    await expect(page.locator('#wpem-title')).toHaveValue(p.title.raw);
+    // ダイアログを出している間に、editor が保存した
+    await asRole(page.context().browser(), 'editor', (ep) => rest(ep, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { title: `${p.title.raw} editor` } }));
+
     await lockDialog(page).locator('.wpem-btn--primary', { hasText: '引き継いで編集する' }).click();
     await expect(lockDialog(page)).toBeHidden();
     await expect(toast(page, '編集を引き継ぎました。')).toBeVisible();
+    // 引き継いだら読み込み直すので、editor の保存を古い内容で上書きしない
+    await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} editor`);
     expect(lockOwner(p.id)).toBe('admin');
     await expect(updateButton(page)).toBeEnabled();
+    await updateButton(page).click();
+    await expect(toast(page, '保存しました')).toBeVisible();
+    expect((await getPage(page, p.id)).title.raw).toBe(`${p.title.raw} editor`);
     // 引き継がれた側（editor）の更新は、ロックを取れずに admin が編集中と分かる（標準の画面の heartbeat と同じ判定）
     const r = await asRole(page.context().browser(), 'editor', (ep) => rest(ep, { path: `/wpem/v1/lock/${p.id}`, method: 'POST', data: {} }));
     expect(r.held).toBe(false);
@@ -121,6 +131,35 @@ test.describe('編集ロック', () => {
     await expect(lockBar(page)).toContainText('editor さんが編集を引き継ぎました。');
     await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} 上書き`);
     await expect(updateButton(page)).toBeDisabled();
+  });
+
+  test('編集中に引き継がれたら、リビジョンの復元もしない（画面でもサーバーでも）', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Lock'), { content: '<p>最初の本文</p>' });
+    created.push(p.id);
+    // 更新のたびにリビジョンが残る（最初の本文 → 2 回目）
+    await rest(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { content: '<p>最初の本文</p>' } });
+    await rest(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { content: '<p>2 回目の本文</p>' } });
+    await openManager(page, `resource/${p.id}`);
+    await expect.poll(() => lockOwner(p.id)).toBe('admin');
+    await page.locator('.wpem-tab', { hasText: 'リビジョン' }).click();
+    const rows = page.locator('.wpem-revisions tbody tr');
+    await expect(rows).toHaveCount(2);
+
+    // editor が引き継いだ（admin の画面は、次の定期的な更新の前で、まだ気づいていない）
+    await asRole(page.context().browser(), 'editor', (ep) => rest(ep, { path: `/wpem/v1/lock/${p.id}`, method: 'POST', data: { take: true } }));
+    await rows.nth(1).locator('.wpem-btn', { hasText: 'このリビジョンに戻す' }).click();
+    await page.locator('.wpem-modal .wpem-btn--primary', { hasText: '戻す' }).click();
+    await expect(toast(page, '保存していません: editor さんが編集中です。')).toBeVisible();
+    await expect(takenDialog(page)).toBeVisible();
+    expect((await getPage(page, p.id)).content.raw).toBe('<p>2 回目の本文</p>');
+
+    // 画面を通さずに API を呼んでも、サーバーが断る
+    const revs = await rest(page, { path: `/wpem/v1/revisions?post=${p.id}` });
+    const older = revs.revisions.find((x) => !x.current && !x.autosave);
+    const e = await restError(page, { path: '/wpem/v1/revisions/restore', method: 'POST', data: { id: older.id } });
+    expect(e.code).toBe('wpem_locked');
+    expect((await getPage(page, p.id)).content.raw).toBe('<p>2 回目の本文</p>');
   });
 
   test('画面に戻ったときの更新で、引き継がれたことに気づく', async ({ page }) => {

@@ -459,6 +459,23 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     },
   };
 
+  // この画面からの書き込み（保存・リビジョンの復元）の直前の確認: 編集ロックをまだ持っているか。持っていなければ知らせて false。
+  // 定期的な更新（最大 60 秒）の前に引き継がれていても、黙って上書きしないよう、その場で更新して確かめる（lib/edit-lock.js の ensure）
+  async function lockAllowsWrite() {
+    if (await lock.ensure()) return true;
+    if (aliveRef.current) {
+      const holder = lock.get().user;
+      app.toast(
+        holder
+          ? /* translators: %s: user display name */
+            sprintf(__('Not saved: %s is currently editing this content.', 'wp-evo-manager'), holder.name)
+          : __('Not saved: take over editing first.', 'wp-evo-manager'),
+        'error'
+      );
+    }
+    return false;
+  }
+
   async function save(overrides = {}) {
     let cur = resRef.current;
     if (cur && overrides.status) cur = { ...cur, status: overrides.status };
@@ -479,18 +496,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     const gen = editGenRef.current;
     try {
       // 編集ロックを持っていなければ保存しない（閲覧だけ・ほかのユーザーに引き継がれた）。持っていても、その場で更新して確かめる
-      if (cur.id && !(await lock.ensure())) {
+      if (cur.id && !(await lockAllowsWrite())) {
         notifyParent('save-failed');
-        if (aliveRef.current) {
-          const holder = lock.get().user;
-          app.toast(
-            holder
-              ? /* translators: %s: user display name */
-                sprintf(__('Not saved: %s is currently editing this content.', 'wp-evo-manager'), holder.name)
-              : __('Not saved: take over editing first.', 'wp-evo-manager'),
-            'error'
-          );
-        }
         return;
       }
       const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
@@ -1056,6 +1063,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           <RevisionsPanel
             resource={res}
             readOnly={lockBlocks}
+            beforeWrite={lockAllowsWrite}
             onCount={setRevisionCount}
             onRestored={() => {
               // 戻した内容で編集画面を読み込み直す（同じ URL でも画面を作り直す）
