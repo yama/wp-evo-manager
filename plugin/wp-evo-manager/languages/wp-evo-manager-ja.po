@@ -135,8 +135,8 @@ msgstr "他のプラグインの JavaScript との競合や、通信の問題が
 #: includes/class-admin-page.php:160
 #: includes/class-mode.php:338
 #: assets/src/components/ErrorBoundary.jsx:48
-#: assets/src/components/TopMenu.jsx:449
-#: assets/src/screens/Settings.jsx:328
+#: assets/src/components/TopMenu.jsx:462
+#: assets/src/screens/Settings.jsx:390
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替える"
 
@@ -159,7 +159,7 @@ msgstr "再読み込み"
 msgid "If you cannot get into the admin screen at all, rename or delete the %s folder using FTP or a file manager. WordPress will automatically treat the plugin as deactivated."
 msgstr "管理画面にまったく入れない場合は、FTP やファイルマネージャーで %s のフォルダー名を変更するか削除してください。WordPress が自動でプラグインを無効として扱います。"
 
-#: includes/class-admin-page.php:314
+#: includes/class-admin-page.php:316
 msgid "Blog"
 msgstr "ブログ"
 
@@ -181,6 +181,22 @@ msgstr "名前は半角の英小文字・数字・ハイフン・アンダース
 #, php-format
 msgid "[%s] is already in use. Please choose a different name."
 msgstr "[%s] は既に使われています。別の名前にしてください。"
+
+#: includes/class-maintenance.php:137
+#: assets/src/screens/Settings.jsx:167
+msgid "The site is under maintenance. Please check back soon."
+msgstr "ただいまメンテナンス中です。しばらくお待ちください。"
+
+#: includes/class-maintenance.php:269
+#: assets/src/components/TopMenu.jsx:431
+#: assets/src/components/TopMenu.jsx:436
+msgid "Site offline"
+msgstr "サイト停止中"
+
+#: includes/class-maintenance.php:271
+#: assets/src/components/TopMenu.jsx:434
+msgid "Visitors see the maintenance page (HTTP 503)."
+msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。"
 
 #: includes/class-mode.php:344
 msgid "Switch to Evo Manager"
@@ -363,31 +379,35 @@ msgstr "この投稿タイプはカスタムフィールドに対応していま
 msgid "Could not restore the revision."
 msgstr "リビジョンに戻せませんでした。"
 
-#: includes/class-rest-system.php:357
+#: includes/class-rest-system.php:390
+msgid "Please choose a published page without a password (the posts page cannot be used)."
+msgstr "公開中でパスワードのない固定ページを選んでください（投稿ページは使えません）。"
+
+#: includes/class-rest-system.php:416
 msgid "Invalid timezone."
 msgstr "タイムゾーンが不正です。"
 
-#: includes/class-rest-system.php:361
+#: includes/class-rest-system.php:420
 msgid "Invalid email address."
 msgstr "メールアドレスが不正です。"
 
-#: includes/class-rest-system.php:366
+#: includes/class-rest-system.php:425
 msgid "Invalid default role for new users."
 msgstr "新規ユーザーのデフォルト権限グループが不正です。"
 
-#: includes/class-rest-system.php:370
+#: includes/class-rest-system.php:429
 msgid "Please specify a page."
 msgstr "固定ページを指定してください。"
 
-#: includes/class-rest-system.php:374
+#: includes/class-rest-system.php:433
 msgid "Invalid language."
 msgstr "言語が不正です。"
 
-#: includes/class-rest-system.php:410
+#: includes/class-rest-system.php:469
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ".htaccess に書き込めませんでした。標準のパーマリンク設定画面に表示される内容で、.htaccess を手動で更新してください。"
 
-#: includes/class-rest-system.php:429
+#: includes/class-rest-system.php:488
 msgid "Theme not found."
 msgstr "テーマが見つかりません。"
 
@@ -659,6 +679,7 @@ msgstr "設定"
 #: assets/src/components/CustomFields.jsx:339
 #: assets/src/screens/Settings.jsx:63
 #: assets/src/screens/Settings.jsx:64
+#: assets/src/screens/Settings.jsx:177
 msgid "— Select —"
 msgstr "— 選択 —"
 
@@ -1134,8 +1155,8 @@ msgid "Home"
 msgstr "ホーム"
 
 #: assets/src/components/TopMenu.jsx:27
-#: assets/src/components/TopMenu.jsx:426
-#: assets/src/components/TopMenu.jsx:428
+#: assets/src/components/TopMenu.jsx:439
+#: assets/src/components/TopMenu.jsx:441
 #: assets/src/screens/Dashboard.jsx:108
 msgid "View site"
 msgstr "サイトを表示"
@@ -1201,7 +1222,7 @@ msgid "New user"
 msgstr "新規ユーザー"
 
 #: assets/src/components/TopMenu.jsx:85
-#: assets/src/components/TopMenu.jsx:438
+#: assets/src/components/TopMenu.jsx:451
 #: assets/src/screens/UserEdit.jsx:213
 #: assets/src/screens/UserEdit.jsx:326
 msgid "Profile"
@@ -1277,7 +1298,7 @@ msgid "Evo Manager settings"
 msgstr "Evo 管理画面の設定"
 
 #: assets/src/components/TopMenu.jsx:377
-#: assets/src/screens/Settings.jsx:314
+#: assets/src/screens/Settings.jsx:376
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替え"
@@ -1287,17 +1308,17 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr "WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。"
 
 #: assets/src/components/TopMenu.jsx:379
-#: assets/src/screens/Settings.jsx:314
+#: assets/src/screens/Settings.jsx:376
 msgid "Switch"
 msgstr "切り替える"
 
 #: assets/src/components/TopMenu.jsx:386
-#: assets/src/index.jsx:314
+#: assets/src/index.jsx:320
 msgid "Hide tree"
 msgstr "ツリーを隠す"
 
 #: assets/src/components/TopMenu.jsx:386
-#: assets/src/index.jsx:314
+#: assets/src/index.jsx:320
 msgid "Show tree"
 msgstr "ツリーを表示"
 
@@ -1313,7 +1334,11 @@ msgstr "メニュー"
 msgid "Main menu"
 msgstr "メインメニュー"
 
-#: assets/src/components/TopMenu.jsx:453
+#: assets/src/components/TopMenu.jsx:429
+msgid "Visitors see the maintenance page (HTTP 503). Click to change the site status."
+msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。クリックでサイトの状態の設定を開きます。"
+
+#: assets/src/components/TopMenu.jsx:466
 msgid "Log out"
 msgstr "ログアウト"
 
@@ -1750,7 +1775,7 @@ msgid "No matches"
 msgstr "該当なし"
 
 #: assets/src/components/Tree.jsx:1250
-#: assets/src/index.jsx:296
+#: assets/src/index.jsx:302
 msgid "Content tree"
 msgstr "コンテンツツリー"
 
@@ -1795,15 +1820,15 @@ msgstr "確認"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: assets/src/index.jsx:94
+#: assets/src/index.jsx:96
 msgid "You have unsaved changes. Discard them and leave?"
 msgstr "保存されていない変更があります。破棄して移動しますか？"
 
-#: assets/src/index.jsx:306
+#: assets/src/index.jsx:312
 msgid "Resize the tree"
 msgstr "ツリーの幅を変更"
 
-#: assets/src/index.jsx:307
+#: assets/src/index.jsx:313
 msgid "Drag to resize, double-click to restore the width, click to collapse"
 msgstr "ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
 
@@ -2152,7 +2177,7 @@ msgstr "ショートコードを作成"
 #: assets/src/screens/Elements.jsx:78
 #: assets/src/screens/Media.jsx:191
 #: assets/src/screens/ResourceEdit.jsx:573
-#: assets/src/screens/Settings.jsx:276
+#: assets/src/screens/Settings.jsx:338
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Save"
 msgstr "保存"
@@ -3450,64 +3475,116 @@ msgstr "操作を記録する"
 msgid "Records who created, edited, published, trashed, restored, deleted or moved content, and logins. IP addresses are not stored. Entries are kept for up to 90 days and 5,000 entries. When turned off, nothing new is recorded."
 msgstr "だれがコンテンツを作成・編集・公開・ゴミ箱へ移動・復元・削除・移動したかと、ログインを記録します。IP アドレスは保存しません。記録は最長 90 日・最大 5,000 件まで残します。オフにすると、新しい操作は記録されません。"
 
-#: assets/src/screens/Settings.jsx:190
+#: assets/src/screens/Settings.jsx:145
+msgid "Site status"
+msgstr "サイトの状態"
+
+#: assets/src/screens/Settings.jsx:148
+msgid "Online"
+msgstr "公開中"
+
+#: assets/src/screens/Settings.jsx:149
+msgid "Offline (visitors see a maintenance page)"
+msgstr "停止中（訪問者にはメンテナンス中のページを表示）"
+
+#: assets/src/screens/Settings.jsx:151
+msgid "While offline, visitors get an HTTP 503 response instead of the site (feeds, sitemaps and the REST API included). The admin screens and the login screen keep working."
+msgstr "停止中は、訪問者にサイトの代わりに HTTP 503 を返します（フィード・サイトマップ・REST API も含む）。管理画面とログイン画面はそのまま使えます。"
+
+#: assets/src/screens/Settings.jsx:155
+msgid "Visitors see"
+msgstr "訪問者に表示するもの"
+
+#: assets/src/screens/Settings.jsx:158
+msgid "A message"
+msgstr "メッセージ"
+
+#: assets/src/screens/Settings.jsx:159
+msgid "This page"
+msgstr "固定ページ"
+
+#: assets/src/screens/Settings.jsx:165
+msgid "Message"
+msgstr "メッセージ"
+
+#: assets/src/screens/Settings.jsx:168
+msgid "Leave blank to use the default message."
+msgstr "空欄なら既定のメッセージを表示します。"
+
+#: assets/src/screens/Settings.jsx:173
+msgid "Page to show"
+msgstr "表示するページ"
+
+#: assets/src/screens/Settings.jsx:178
+msgid "The page is shown with the theme at every address. If no page is selected, or the page is no longer published, the message is shown instead."
+msgstr "どの URL でも、このページをテーマのデザインで表示します。ページを選んでいない、またはページが公開されなくなった場合は、メッセージを表示します。"
+
+#: assets/src/screens/Settings.jsx:183
+msgid "Who can still see the site"
+msgstr "停止中もサイトを見られる人"
+
+#: assets/src/screens/Settings.jsx:185
+msgid "If none is selected, logged-in users who can edit posts (contributors and above) see the site as usual. Administrators can always see it."
+msgstr "どれも選ばなければ、投稿を編集できるログイン中のユーザー（寄稿者以上）はふだんどおりサイトを見られます。管理者は常に見られます。"
+
+#: assets/src/screens/Settings.jsx:251
 msgid "Custom:"
 msgstr "カスタム:"
 
-#: assets/src/screens/Settings.jsx:207
+#: assets/src/screens/Settings.jsx:268
 msgid "Custom structure:"
 msgstr "カスタム構造:"
 
-#: assets/src/screens/Settings.jsx:236
+#: assets/src/screens/Settings.jsx:297
 msgid "Settings not found."
 msgstr "設定が見つかりません。"
 
-#: assets/src/screens/Settings.jsx:252
+#: assets/src/screens/Settings.jsx:313
 msgid "Settings saved."
 msgstr "設定を保存しました。"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:268
+#: assets/src/screens/Settings.jsx:330
 #, js-format
 msgid "Settings: %s"
 msgstr "設定: %s"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:270
+#: assets/src/screens/Settings.jsx:332
 #, js-format
 msgid "Settings › %s"
 msgstr "設定 › %s"
 
-#: assets/src/screens/Settings.jsx:281
+#: assets/src/screens/Settings.jsx:343
 #: assets/src/screens/Themes.jsx:79
 msgid "Open in the standard admin"
 msgstr "標準画面で開く"
 
-#: assets/src/screens/Settings.jsx:303
+#: assets/src/screens/Settings.jsx:365
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr "プラグインが追加した設定項目は「標準画面で開く」から編集できます。"
 
-#: assets/src/screens/Settings.jsx:314
+#: assets/src/screens/Settings.jsx:376
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr "あなたの表示を WordPress 標準の管理画面に切り替えます。管理バーからいつでも戻せます。"
 
-#: assets/src/screens/Settings.jsx:324
+#: assets/src/screens/Settings.jsx:386
 msgid "Your view"
 msgstr "あなたの表示"
 
-#: assets/src/screens/Settings.jsx:325
+#: assets/src/screens/Settings.jsx:387
 msgid "You are currently using Evo Manager."
 msgstr "現在、Evo 管理画面を使用しています。"
 
-#: assets/src/screens/Settings.jsx:331
+#: assets/src/screens/Settings.jsx:393
 msgid "How to switch back if something goes wrong"
 msgstr "困ったときの戻し方"
 
-#: assets/src/screens/Settings.jsx:333
+#: assets/src/screens/Settings.jsx:395
 msgid "To stop using this plugin"
 msgstr "利用をやめるとき"
 
-#: assets/src/screens/Settings.jsx:334
+#: assets/src/screens/Settings.jsx:396
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr "プラグイン画面で WP Evo Manager を無効化・削除してください。作成・編集したコンテンツはそのまま残ります。削除すると、当プラグインの設定（各ユーザーの表示切替など）も消去されます。"
 

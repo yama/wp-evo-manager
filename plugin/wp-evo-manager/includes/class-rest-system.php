@@ -78,6 +78,12 @@ class Rest_System {
 			Mode::OPTION             => array( 'section' => 'manager', 'type' => 'string' ),
 			// 操作の記録（class-activity-log.php）。
 			Activity_Log::OPTION     => array( 'section' => 'manager', 'type' => 'bool' ),
+			// サイトの停止（class-maintenance.php）。
+			Maintenance::OPTION_STATUS  => array( 'section' => 'manager', 'type' => 'string' ),
+			Maintenance::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
+			Maintenance::OPTION_PAGE    => array( 'section' => 'manager', 'type' => 'int' ),
+			Maintenance::OPTION_MESSAGE => array( 'section' => 'manager', 'type' => 'string' ),
+			Maintenance::OPTION_ROLES   => array( 'section' => 'manager', 'type' => 'list' ),
 		);
 	}
 
@@ -230,6 +236,12 @@ class Rest_System {
 			$v = get_option( $key );
 			if ( Mode::OPTION === $key ) {
 				$v = Mode::get_default_mode();
+			} elseif ( Maintenance::OPTION_STATUS === $key ) {
+				$v = Maintenance::is_offline() ? 'offline' : 'online';
+			} elseif ( Maintenance::OPTION_MODE === $key ) {
+				$v = 'page' === $v ? 'page' : 'message';
+			} elseif ( Maintenance::OPTION_ROLES === $key ) {
+				$v = Maintenance::allowed_roles();
 			}
 			if ( Activity_Log::OPTION === $key ) {
 				// 未保存なら既定（記録する）
@@ -252,6 +264,13 @@ class Rest_System {
 		foreach ( get_pages( array( 'post_status' => 'publish,private,draft' ) ) as $p ) {
 			$pages[] = array( 'value' => $p->ID, 'label' => str_repeat( '— ', count( get_post_ancestors( $p ) ) ) . $p->post_title );
 		}
+		// サイトの停止中に出せるページ（公開中・パスワードなし。投稿ページを除く）
+		$published = array();
+		foreach ( get_pages( array( 'post_status' => 'publish' ) ) as $p ) {
+			if ( Maintenance::is_valid_page( $p->ID ) ) {
+				$published[] = array( 'value' => $p->ID, 'label' => str_repeat( '— ', count( get_post_ancestors( $p ) ) ) . $p->post_title );
+			}
+		}
 		$cats = array();
 		foreach ( get_categories( array( 'hide_empty' => false ) ) as $c ) {
 			$cats[] = array( 'value' => $c->term_id, 'label' => $c->name );
@@ -267,6 +286,7 @@ class Rest_System {
 				'timezones'  => self::timezones(),
 				'languages'  => $languages,
 				'pages'      => $pages,
+				'publishedPages' => $published,
 				'categories' => $cats,
 				'formats'    => $formats,
 				'roles'      => array_map( function ( $k, $v ) {
@@ -305,6 +325,8 @@ class Rest_System {
 				return (int) $v;
 			case 'open':
 				return 'open' === $v;
+			case 'list':
+				return array_values( (array) $v );
 		}
 		return (string) $v;
 	}
@@ -322,11 +344,17 @@ class Rest_System {
 		$rewrite = false;
 
 		foreach ( $input as $key => $value ) {
-			if ( ! isset( $fields[ $key ] ) || ! is_scalar( $value ) ) {
+			if ( ! isset( $fields[ $key ] ) ) {
 				continue;
 			}
 			$type = $fields[ $key ]['type'];
-			if ( 'bool' === $type ) {
+			// 一覧（権限グループなど）だけは配列で受け取る
+			if ( 'list' === $type ? ! is_array( $value ) : ! is_scalar( $value ) ) {
+				continue;
+			}
+			if ( 'list' === $type ) {
+				$value = array_values( array_filter( $value, 'is_string' ) );
+			} elseif ( 'bool' === $type ) {
 				$value = $value ? 1 : 0;
 			} elseif ( 'int' === $type ) {
 				$value = (int) $value;
@@ -343,6 +371,37 @@ class Rest_System {
 			}
 			if ( Activity_Log::OPTION === $key ) {
 				update_option( Activity_Log::OPTION, $value ? 1 : 0 );
+				$updated[] = $key;
+				continue;
+			}
+			// サイトの停止。
+			if ( Maintenance::OPTION_STATUS === $key ) {
+				update_option( $key, 'offline' === $value ? 'offline' : 'online' );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Maintenance::OPTION_MODE === $key ) {
+				update_option( $key, 'page' === $value ? 'page' : 'message' );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Maintenance::OPTION_PAGE === $key ) {
+				if ( $value && ! Maintenance::is_valid_page( $value ) ) {
+					$errors[ $key ] = __( 'Please choose a published page without a password (the posts page cannot be used).', 'wp-evo-manager' );
+					continue;
+				}
+				update_option( $key, $value );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Maintenance::OPTION_MESSAGE === $key ) {
+				update_option( $key, sanitize_textarea_field( $value ) );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Maintenance::OPTION_ROLES === $key ) {
+				$roles = array_values( array_filter( array_map( 'sanitize_key', $value ), 'get_role' ) );
+				update_option( $key, implode( ',', $roles ) );
 				$updated[] = $key;
 				continue;
 			}
