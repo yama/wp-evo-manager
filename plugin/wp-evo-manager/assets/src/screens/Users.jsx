@@ -3,7 +3,7 @@
  */
 import { apiList, qs, boot, formatDate } from '../lib/api';
 import { useList, useSearchPaging, useHashQuery } from '../lib/hooks';
-import { useApp, href, rowLinkProps } from '../lib/app-context';
+import { useApp, href, rowLinkProps, classicHref } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
@@ -60,6 +60,15 @@ export default function Users({ query = {} }) {
           </Button>
         )}
       </ScreenHeader>
+
+      {boot.site.multisite && (
+        <div className="wpem-notice">
+          {caps.manage_network_users
+            ? __('On a multisite network, users cannot be deleted here. To remove a user from this site, use the standard Users screen.', 'wp-evo-manager')
+            : __('On a multisite network, only users you can edit are listed here. To change the role of this site’s users or remove them from the site, use the standard Users screen.', 'wp-evo-manager')}{' '}
+          <a href={classicHref(`${boot.site.admin}users.php`, __('Users', 'wp-evo-manager'))}>{__('Open the standard Users screen', 'wp-evo-manager')}</a>
+        </div>
+      )}
 
       <div className="wpem-toolbar">
         <Select value={role} onChange={(v) => { setRole(v); setPage(1); }} options={roleOptions} aria-label={__('Filter by role', 'wp-evo-manager')} />

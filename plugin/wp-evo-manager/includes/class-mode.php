@@ -170,7 +170,9 @@ class Mode {
 	 */
 	public static function maybe_redirect() {
 		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-		if ( wp_doing_ajax() || 'get' !== $method ) {
+		// マルチサイトのネットワーク管理（network/）・ユーザー管理（user/）は、サイトの画面ではないので振り替えない
+		// （同じ名前の画面 index.php・plugins.php・users.php・themes.php が、サイトの Evo 管理画面に飛ばないように）
+		if ( wp_doing_ajax() || 'get' !== $method || is_network_admin() || is_user_admin() ) {
 			return;
 		}
 		if ( 'evo' !== self::get_mode() || self::is_iframe_request() ) {

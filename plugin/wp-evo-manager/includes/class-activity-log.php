@@ -197,7 +197,9 @@ class Activity_Log {
 	 * @param array  $data    object_type / object_id / object_subtype / title / details / user_id。
 	 */
 	private static function add( $action, $data ) {
-		if ( ! self::is_enabled() ) {
+		// マルチサイトで別のサイトに切り替えている（switch_to_blog()）ときは、そのサイトにテーブルがある（当プラグインが
+		// 用意済みの）ときだけ記録する。当プラグインが有効でないサイトの新規作成（既定の投稿の作成）などで、ないテーブルに書かない
+		if ( ! self::is_enabled() || ( is_multisite() && self::DB_VERSION !== get_option( self::DB_OPTION ) ) ) {
 			return;
 		}
 		global $wpdb;

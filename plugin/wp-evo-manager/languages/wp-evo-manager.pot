@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T19:43:38+00:00\n"
+"POT-Creation-Date: 2026-12-02T20:01:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -34,72 +34,72 @@ msgstr ""
 msgid "WP Evo Manager contributors"
 msgstr ""
 
-#: includes/class-activity-log.php:437
+#: includes/class-activity-log.php:439
 msgctxt "activity"
 msgid "Created"
 msgstr ""
 
-#: includes/class-activity-log.php:438
+#: includes/class-activity-log.php:440
 msgctxt "activity"
 msgid "Updated"
 msgstr ""
 
-#: includes/class-activity-log.php:439
+#: includes/class-activity-log.php:441
 msgctxt "activity"
 msgid "Published"
 msgstr ""
 
-#: includes/class-activity-log.php:440
+#: includes/class-activity-log.php:442
 msgctxt "activity"
 msgid "Unpublished"
 msgstr ""
 
-#: includes/class-activity-log.php:441
+#: includes/class-activity-log.php:443
 msgctxt "activity"
 msgid "Scheduled"
 msgstr ""
 
-#: includes/class-activity-log.php:442
+#: includes/class-activity-log.php:444
 msgctxt "activity"
 msgid "Made private"
 msgstr ""
 
-#: includes/class-activity-log.php:443
+#: includes/class-activity-log.php:445
 msgctxt "activity"
 msgid "Moved to trash"
 msgstr ""
 
-#: includes/class-activity-log.php:444
+#: includes/class-activity-log.php:446
 msgctxt "activity"
 msgid "Restored"
 msgstr ""
 
-#: includes/class-activity-log.php:445
+#: includes/class-activity-log.php:447
 msgctxt "activity"
 msgid "Deleted permanently"
 msgstr ""
 
-#: includes/class-activity-log.php:446
+#: includes/class-activity-log.php:448
 msgctxt "activity"
 msgid "Moved"
 msgstr ""
 
-#: includes/class-activity-log.php:447
+#: includes/class-activity-log.php:449
 msgctxt "activity"
 msgid "Logged in"
 msgstr ""
 
-#: includes/class-activity-log.php:657
+#: includes/class-activity-log.php:659
 msgid "System"
 msgstr ""
 
-#: includes/class-activity-log.php:659
+#: includes/class-activity-log.php:661
 msgid "(deleted user)"
 msgstr ""
 
 #: includes/class-admin-page.php:40
 #: includes/class-admin-page.php:41
-#: includes/class-mode.php:349
+#: includes/class-mode.php:351
 #: assets/src/screens/Settings.jsx:123
 msgid "Evo Manager"
 msgstr ""
@@ -137,10 +137,10 @@ msgid "This may be caused by a conflict with another plugin's JavaScript or by a
 msgstr ""
 
 #: includes/class-admin-page.php:162
-#: includes/class-mode.php:355
+#: includes/class-mode.php:357
 #: assets/src/components/ErrorBoundary.jsx:48
-#: assets/src/components/TopMenu.jsx:487
-#: assets/src/screens/Settings.jsx:449
+#: assets/src/components/TopMenu.jsx:500
+#: assets/src/screens/Settings.jsx:452
 msgid "Switch to the standard admin"
 msgstr ""
 
@@ -164,7 +164,7 @@ msgstr ""
 msgid "If you cannot get into the admin screen at all, rename or delete the %s folder using FTP or a file manager. WordPress will automatically treat the plugin as deactivated."
 msgstr ""
 
-#: includes/class-admin-page.php:318
+#: includes/class-admin-page.php:326
 msgid "Blog"
 msgstr ""
 
@@ -226,12 +226,12 @@ msgstr ""
 msgid "Visitors see the maintenance page (HTTP 503)."
 msgstr ""
 
-#: includes/class-mode.php:361
+#: includes/class-mode.php:363
 msgid "Switch to Evo Manager"
 msgstr ""
 
 #. translators: %s: name of the PHP constant (WPEM_DISABLE)
-#: includes/class-mode.php:419
+#: includes/class-mode.php:421
 #, php-format
 msgid "WP Evo Manager is disabled by the %s constant. The standard admin is in use."
 msgstr ""
@@ -569,7 +569,7 @@ msgstr ""
 
 #. translators: %s: user display name
 #: includes/class-rest-revisions.php:133
-#: includes/class-rest-tree.php:423
+#: includes/class-rest-tree.php:429
 #: assets/src/lib/content-actions.js:72
 #, php-format,js-format
 msgid "%s is currently editing it."
@@ -579,93 +579,101 @@ msgstr ""
 msgid "Could not restore the revision."
 msgstr ""
 
-#: includes/class-rest-system.php:393
+#: includes/class-rest-system.php:433
 msgid "Invalid value."
 msgstr ""
 
-#: includes/class-rest-system.php:428
+#: includes/class-rest-system.php:468
 msgid "Please choose a published page without a password (the posts page cannot be used)."
 msgstr ""
 
-#: includes/class-rest-system.php:454
+#: includes/class-rest-system.php:494
 msgid "Invalid timezone."
 msgstr ""
 
-#: includes/class-rest-system.php:458
+#: includes/class-rest-system.php:498
 msgid "Invalid email address."
 msgstr ""
 
-#: includes/class-rest-system.php:463
+#: includes/class-rest-system.php:503
 msgid "Invalid default role for new users."
 msgstr ""
 
-#: includes/class-rest-system.php:467
+#: includes/class-rest-system.php:507
 msgid "Please specify a page."
 msgstr ""
 
-#: includes/class-rest-system.php:471
+#: includes/class-rest-system.php:511
 msgid "Invalid language."
 msgstr ""
 
-#: includes/class-rest-system.php:507
+#: includes/class-rest-system.php:547
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ""
 
-#: includes/class-rest-system.php:528
+#: includes/class-rest-system.php:568
 msgid "Theme not found."
 msgstr ""
 
-#: includes/class-rest-tree.php:427
-#: includes/class-rest-tree.php:430
-#: includes/class-rest-tree.php:447
+#: includes/class-rest-tree.php:433
+#: includes/class-rest-tree.php:436
+#: includes/class-rest-tree.php:453
 #: assets/src/components/Tree.jsx:479
 msgid "Invalid destination."
 msgstr ""
 
-#: includes/class-rest-tree.php:433
+#: includes/class-rest-tree.php:439
 msgid "An item cannot be moved to its own position."
 msgstr ""
 
-#: includes/class-rest-tree.php:438
+#: includes/class-rest-tree.php:444
 msgid "This cannot be undone because the original location was changed by a later operation."
 msgstr ""
 
-#: includes/class-rest-tree.php:442
+#: includes/class-rest-tree.php:448
 msgid "This post type is not hierarchical."
 msgstr ""
 
-#: includes/class-rest-tree.php:450
+#: includes/class-rest-tree.php:456
 #: assets/src/components/Tree.jsx:484
 msgid "An item cannot be moved under itself or its descendants."
 msgstr ""
 
 #. translators: %s: post title
-#: includes/class-rest-tree.php:476
+#: includes/class-rest-tree.php:497
 #, php-format
 msgid "Cannot reorder because you do not have permission to edit “%s”."
 msgstr ""
 
-#: includes/class-rest-tree.php:495
+#: includes/class-rest-tree.php:509
 msgid "Could not save the order (the database transaction could not be started)."
 msgstr ""
 
-#: includes/class-rest-tree.php:504
 #: includes/class-rest-tree.php:513
+#: includes/class-rest-tree.php:521
 msgid "Could not save the order. The changes were rolled back."
 msgstr ""
 
+#. translators: %d: maximum number of child pages
+#: includes/class-rest-tree.php:660
+#, php-format
+msgid "Cannot duplicate including child pages because there are more than %d child page. Duplicate a smaller branch instead."
+msgid_plural "Cannot duplicate including child pages because there are more than %d child pages. Duplicate a smaller branch instead."
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %s: name of the original item (post title, field label…)
-#: includes/class-rest-tree.php:584
+#: includes/class-rest-tree.php:666
 #: assets/src/screens/FieldGroupEdit.jsx:550
 #, php-format,js-format
 msgid "%s (copy)"
 msgstr ""
 
-#: includes/class-rest-tree.php:700
+#: includes/class-rest-tree.php:805
 msgid "This item is not in the trash."
 msgstr ""
 
-#: includes/class-rest-tree.php:710
+#: includes/class-rest-tree.php:815
 msgid "Failed to restore."
 msgstr ""
 
@@ -1006,8 +1014,8 @@ msgstr ""
 #: assets/src/screens/FieldGroupEdit.jsx:277
 #: assets/src/screens/Terms.jsx:199
 #: assets/src/screens/Terms.jsx:238
-#: assets/src/screens/UserEdit.jsx:312
-#: assets/src/screens/Users.jsx:81
+#: assets/src/screens/UserEdit.jsx:317
+#: assets/src/screens/Users.jsx:90
 msgid "Name"
 msgstr ""
 
@@ -1165,7 +1173,7 @@ msgstr ""
 #: assets/src/screens/ResourceList.jsx:150
 #: assets/src/screens/Terms.jsx:153
 #: assets/src/screens/Terms.jsx:266
-#: assets/src/screens/UserEdit.jsx:236
+#: assets/src/screens/UserEdit.jsx:241
 msgid "Delete"
 msgstr ""
 
@@ -1181,7 +1189,7 @@ msgstr ""
 #: assets/src/components/EditLock.jsx:28
 #: assets/src/screens/ResourceEdit.jsx:292
 #: assets/src/screens/ResourceEdit.jsx:720
-#: assets/src/screens/UserEdit.jsx:241
+#: assets/src/screens/UserEdit.jsx:246
 msgid "Back to list"
 msgstr ""
 
@@ -1751,16 +1759,16 @@ msgid "All users"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:94
-#: assets/src/screens/UserEdit.jsx:203
-#: assets/src/screens/UserEdit.jsx:211
+#: assets/src/screens/UserEdit.jsx:207
+#: assets/src/screens/UserEdit.jsx:215
 #: assets/src/screens/Users.jsx:59
 msgid "New user"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:95
 #: assets/src/components/TopMenu.jsx:476
-#: assets/src/screens/UserEdit.jsx:213
-#: assets/src/screens/UserEdit.jsx:326
+#: assets/src/screens/UserEdit.jsx:217
+#: assets/src/screens/UserEdit.jsx:331
 msgid "Profile"
 msgstr ""
 
@@ -1768,6 +1776,7 @@ msgstr ""
 #: assets/src/screens/Dashboard.jsx:104
 #: assets/src/screens/Users.jsx:41
 #: assets/src/screens/Users.jsx:56
+#: assets/src/screens/Users.jsx:69
 msgid "Users"
 msgstr ""
 
@@ -1838,7 +1847,7 @@ msgid "Custom fields (ACF)"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:402
-#: assets/src/screens/Settings.jsx:435
+#: assets/src/screens/Settings.jsx:438
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr ""
@@ -1848,7 +1857,7 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:404
-#: assets/src/screens/Settings.jsx:435
+#: assets/src/screens/Settings.jsx:438
 msgid "Switch"
 msgstr ""
 
@@ -1878,7 +1887,25 @@ msgstr ""
 msgid "Visitors see the maintenance page (HTTP 503). Click to change the site status."
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:491
+#: assets/src/components/TopMenu.jsx:481
+msgid "My Sites"
+msgstr ""
+
+#: assets/src/components/TopMenu.jsx:482
+msgid "Network Admin"
+msgstr ""
+
+#. translators: %s: site name
+#: assets/src/components/TopMenu.jsx:484
+#, js-format
+msgid "%s (current)"
+msgstr ""
+
+#: assets/src/components/TopMenu.jsx:486
+msgid "All my sites"
+msgstr ""
+
+#: assets/src/components/TopMenu.jsx:504
 msgid "Log out"
 msgstr ""
 
@@ -1941,7 +1968,7 @@ msgstr ""
 
 #. translators: 1: name, 2: detail shown in parentheses (status, username…)
 #: assets/src/components/Tree.jsx:76
-#: assets/src/screens/UserEdit.jsx:69
+#: assets/src/screens/UserEdit.jsx:73
 #, js-format
 msgid "%1$s (%2$s)"
 msgstr ""
@@ -2052,7 +2079,7 @@ msgstr[1] ""
 #: assets/src/screens/ElementsFields.jsx:258
 #: assets/src/screens/ResourceList.jsx:328
 #: assets/src/screens/Terms.jsx:261
-#: assets/src/screens/Users.jsx:99
+#: assets/src/screens/Users.jsx:108
 msgid "Edit"
 msgstr ""
 
@@ -2395,7 +2422,7 @@ msgstr ""
 #: assets/src/screens/FieldGroupEdit.jsx:641
 #: assets/src/screens/ResourceEdit.jsx:747
 #: assets/src/screens/Terms.jsx:217
-#: assets/src/screens/UserEdit.jsx:78
+#: assets/src/screens/UserEdit.jsx:82
 msgid "Cancel"
 msgstr ""
 
@@ -3027,8 +3054,8 @@ msgstr ""
 #: assets/src/screens/FieldGroupEdit.jsx:629
 #: assets/src/screens/Media.jsx:187
 #: assets/src/screens/ResourceEdit.jsx:704
-#: assets/src/screens/Settings.jsx:392
-#: assets/src/screens/UserEdit.jsx:226
+#: assets/src/screens/Settings.jsx:395
+#: assets/src/screens/UserEdit.jsx:230
 msgid "Save"
 msgstr ""
 
@@ -3725,7 +3752,7 @@ msgid "Save (Ctrl+S)"
 msgstr ""
 
 #: assets/src/screens/FieldGroupEdit.jsx:629
-#: assets/src/screens/UserEdit.jsx:226
+#: assets/src/screens/UserEdit.jsx:230
 msgid "Create"
 msgstr ""
 
@@ -3931,7 +3958,7 @@ msgid "When"
 msgstr ""
 
 #: assets/src/screens/Log.jsx:143
-#: assets/src/screens/UserEdit.jsx:195
+#: assets/src/screens/UserEdit.jsx:199
 msgid "User"
 msgstr ""
 
@@ -5175,56 +5202,56 @@ msgstr ""
 msgid "Custom structure:"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:338
+#: assets/src/screens/Settings.jsx:340
 msgid "Settings not found."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:364
+#: assets/src/screens/Settings.jsx:367
 msgid "Settings saved."
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:384
+#: assets/src/screens/Settings.jsx:387
 #, js-format
 msgid "Settings: %s"
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:386
+#: assets/src/screens/Settings.jsx:389
 #, js-format
 msgid "Settings › %s"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:397
+#: assets/src/screens/Settings.jsx:400
 #: assets/src/screens/Themes.jsx:85
 msgid "Open in the standard admin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:424
+#: assets/src/screens/Settings.jsx:427
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:435
+#: assets/src/screens/Settings.jsx:438
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:445
+#: assets/src/screens/Settings.jsx:448
 msgid "Your view"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:446
+#: assets/src/screens/Settings.jsx:449
 msgid "You are currently using Evo Manager."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:452
+#: assets/src/screens/Settings.jsx:455
 msgid "How to switch back if something goes wrong"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:454
+#: assets/src/screens/Settings.jsx:457
 msgid "To stop using this plugin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:455
+#: assets/src/screens/Settings.jsx:458
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr ""
 
@@ -5353,177 +5380,177 @@ msgid "Site Editor"
 msgstr ""
 
 #. translators: %s: username
-#: assets/src/screens/UserEdit.jsx:58
+#: assets/src/screens/UserEdit.jsx:62
 #, js-format
 msgid "User “%s” was deleted."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:74
+#: assets/src/screens/UserEdit.jsx:78
 msgid "Delete user"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:80
+#: assets/src/screens/UserEdit.jsx:84
 msgctxt "confirm button"
 msgid "Delete"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:86
+#: assets/src/screens/UserEdit.jsx:90
 msgid "User “<name />” will be deleted. This action cannot be undone."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:88
+#: assets/src/screens/UserEdit.jsx:92
 msgid "Content created by this user will be reassigned to the following user."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:92
+#: assets/src/screens/UserEdit.jsx:96
 msgid "This user cannot be deleted because there is no other user to reassign content to."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:94
+#: assets/src/screens/UserEdit.jsx:98
 msgid "Reassign to"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:152
+#: assets/src/screens/UserEdit.jsx:156
 msgid "Please enter a username."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:153
+#: assets/src/screens/UserEdit.jsx:157
 msgid "Please enter an email address."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:154
+#: assets/src/screens/UserEdit.jsx:158
 msgid "Please enter a password."
 msgstr ""
 
 #. translators: %s: username
-#: assets/src/screens/UserEdit.jsx:176
+#: assets/src/screens/UserEdit.jsx:180
 #, js-format
 msgid "User “%s” was created."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:176
+#: assets/src/screens/UserEdit.jsx:180
 msgid "User details saved."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:196
+#: assets/src/screens/UserEdit.jsx:200
 msgid "Could not load the user."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:204
+#: assets/src/screens/UserEdit.jsx:208
 msgid "You do not have permission to create users."
 msgstr ""
 
 #. translators: %s: username
-#: assets/src/screens/UserEdit.jsx:216
+#: assets/src/screens/UserEdit.jsx:220
 #, js-format
 msgid "Edit user: %s"
 msgstr ""
 
 #. translators: %s: screen title
-#: assets/src/screens/UserEdit.jsx:220
+#: assets/src/screens/UserEdit.jsx:224
 #, js-format
 msgid "%s (standard admin)"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:231
+#: assets/src/screens/UserEdit.jsx:235
 msgid "Standard profile screen"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:249
+#: assets/src/screens/UserEdit.jsx:254
 msgid "Account"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:250
-#: assets/src/screens/Users.jsx:80
+#: assets/src/screens/UserEdit.jsx:255
+#: assets/src/screens/Users.jsx:89
 msgid "Username"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:250
+#: assets/src/screens/UserEdit.jsx:255
 msgid "Cannot be changed later."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:250
+#: assets/src/screens/UserEdit.jsx:255
 msgid "Usernames cannot be changed."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:254
-#: assets/src/screens/Users.jsx:82
+#: assets/src/screens/UserEdit.jsx:259
+#: assets/src/screens/Users.jsx:91
 msgid "Email address"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:259
 #: assets/src/screens/UserEdit.jsx:264
-#: assets/src/screens/Users.jsx:83
+#: assets/src/screens/UserEdit.jsx:269
+#: assets/src/screens/Users.jsx:92
 msgid "Role"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:260
+#: assets/src/screens/UserEdit.jsx:265
 msgid "— No role for this site —"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:265
-#: assets/src/screens/Users.jsx:111
+#: assets/src/screens/UserEdit.jsx:270
+#: assets/src/screens/Users.jsx:120
 msgid "None"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:268
+#: assets/src/screens/UserEdit.jsx:273
 msgid "Password"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:268
+#: assets/src/screens/UserEdit.jsx:273
 msgid "New password"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:268
+#: assets/src/screens/UserEdit.jsx:273
 msgid "Enter only if you want to change it."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:282
+#: assets/src/screens/UserEdit.jsx:287
 msgid "Generate password"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:283
+#: assets/src/screens/UserEdit.jsx:288
 msgid "Generate"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:293
+#: assets/src/screens/UserEdit.jsx:298
 msgctxt "password change"
 msgid "Cancel"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:306
+#: assets/src/screens/UserEdit.jsx:311
 msgid "Set new password"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:313
+#: assets/src/screens/UserEdit.jsx:318
 msgid "Last name"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:316
+#: assets/src/screens/UserEdit.jsx:321
 msgid "First name"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:319
+#: assets/src/screens/UserEdit.jsx:324
 msgid "Nickname"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:319
+#: assets/src/screens/UserEdit.jsx:324
 msgid "If left blank, the username is used."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:322
+#: assets/src/screens/UserEdit.jsx:327
 msgid "Display name"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:322
+#: assets/src/screens/UserEdit.jsx:327
 msgid "The name shown on the site."
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:327
+#: assets/src/screens/UserEdit.jsx:332
 msgid "Website"
 msgstr ""
 
-#: assets/src/screens/UserEdit.jsx:330
+#: assets/src/screens/UserEdit.jsx:335
 msgid "Biographical info"
 msgstr ""
 
@@ -5547,35 +5574,47 @@ msgid_plural "%d users"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/screens/Users.jsx:65
+#: assets/src/screens/Users.jsx:67
+msgid "On a multisite network, users cannot be deleted here. To remove a user from this site, use the standard Users screen."
+msgstr ""
+
+#: assets/src/screens/Users.jsx:68
+msgid "On a multisite network, only users you can edit are listed here. To change the role of this site’s users or remove them from the site, use the standard Users screen."
+msgstr ""
+
+#: assets/src/screens/Users.jsx:69
+msgid "Open the standard Users screen"
+msgstr ""
+
+#: assets/src/screens/Users.jsx:74
 msgid "Filter by role"
 msgstr ""
 
-#: assets/src/screens/Users.jsx:66
+#: assets/src/screens/Users.jsx:75
 msgid "Search by username or email"
 msgstr ""
 
-#: assets/src/screens/Users.jsx:66
+#: assets/src/screens/Users.jsx:75
 msgid "Search users"
 msgstr ""
 
-#: assets/src/screens/Users.jsx:75
+#: assets/src/screens/Users.jsx:84
 msgid "No users found."
 msgstr ""
 
-#: assets/src/screens/Users.jsx:84
+#: assets/src/screens/Users.jsx:93
 msgid "Registered"
 msgstr ""
 
-#: assets/src/screens/Users.jsx:97
+#: assets/src/screens/Users.jsx:106
 msgid "(you)"
 msgstr ""
 
-#: assets/src/screens/Users.jsx:101
+#: assets/src/screens/Users.jsx:110
 msgid "Author page"
 msgstr ""
 
-#: assets/src/screens/Users.jsx:122
+#: assets/src/screens/Users.jsx:131
 msgid "Updating…"
 msgstr ""
 
