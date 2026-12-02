@@ -43,6 +43,7 @@ require_once WPEM_DIR . 'includes/class-unpublish.php';
 require_once WPEM_DIR . 'includes/class-activity-log.php';
 require_once WPEM_DIR . 'includes/class-maintenance.php';
 require_once WPEM_DIR . 'includes/class-weblink.php';
+require_once WPEM_DIR . 'includes/class-editor-styles.php';
 require_once WPEM_DIR . 'includes/class-tree-menus.php';
 
 register_activation_hook( __FILE__, array( 'WpEvoManager\\Welcome', 'on_activate' ) );

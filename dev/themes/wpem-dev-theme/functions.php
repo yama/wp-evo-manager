@@ -15,6 +15,15 @@ add_action( 'wp_enqueue_scripts', function () {
 } );
 
 /**
+ * エディタ用のスタイル（リッチテキストエディタの本文に当たる）。
+ * 当プラグインの「テーマのエディタ用スタイル」の確認用。tests/e2e/editor-css.spec.mjs が使う。
+ * editor-extra.css は登録しない（設定 → Evo 管理画面 →「エディタのスタイルシート」で足す確認用）。
+ */
+add_action( 'after_setup_theme', function () {
+	add_editor_style( 'editor-style.css' );
+} );
+
+/**
  * マニュアル（階層型カスタム投稿タイプ）の目次。表示中のページを強調する。
  * templates/single-manual.html から使う。
  */
