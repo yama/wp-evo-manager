@@ -364,7 +364,9 @@ test.describe('ツリーからのメニュー・一覧', () => {
         template:
           '<li class="e2e-raw"><script>/* </scripture> */ window.__wpemRaw = [{field:e2e_code}];</script>' +
           '<style>/* </style2> */ .e2e-raw { color: {field:e2e_code}; }</style>' +
-          '<script>window.__wpemOk = 1;</SCRIPT ><span class="e2e-after">{title}</span></li>',
+          '<script>window.__wpemOk = 1;</SCRIPT ><span class="e2e-after">{title}</span>' +
+          // <!-- のあとの <script></script> は要素の終わりではない（ブラウザの「エスケープされたスクリプト」）。ここから後ろには何も差し込まない
+          '<script><!--<script></script>\nwindow.__wpemDe = [{field:e2e_code}];\n--></script><span class="e2e-de">{title}</span></li>',
       },
     });
     shortcodes.push(sc.id);
@@ -377,7 +379,9 @@ test.describe('ツリーからのメニュー・一覧', () => {
     const front = await view(host.link);
     await expect(front.locator('.e2e-r li.e2e-raw')).toHaveCount(1);
     // <script> の中には値が入らない（ひな形のスクリプトだけが動く）
-    expect(await front.evaluate(() => [window.__wpemXss, window.__wpemRaw, window.__wpemOk])).toEqual([undefined, [], 1]);
+    expect(await front.evaluate(() => [window.__wpemXss, window.__wpemRaw, window.__wpemOk, window.__wpemDe])).toEqual([undefined, [], 1, []]);
+    // <!-- を含むスクリプトの後ろは、構造が分からないので本文にも値を入れない
+    await expect(front.locator('.e2e-r .e2e-de')).toHaveText('');
     expect(await front.locator('.e2e-r style').first().textContent()).not.toContain('__wpemXss');
     // 大文字・空白付きの閉じタグ（</SCRIPT >）のあとは本文なので、値が入る
     await expect(front.locator('.e2e-r .e2e-after')).toHaveText(`${base} 子`);

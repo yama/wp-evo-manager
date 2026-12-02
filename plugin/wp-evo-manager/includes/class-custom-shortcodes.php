@@ -218,6 +218,16 @@ class Custom_Shortcodes {
 					break;
 				case 'raw':
 					$end = self::raw_end( $masked, $raw, $i );
+					// <script> の中に <!-- があると、ブラウザは「エスケープされたスクリプト」の状態に入り、
+					// 中の <script>…</script> の組で、どの </script> が要素の終わりかが変わる。
+					// この状態までは再現せず、そこから後ろは構造が分からないものとして扱う（fill() では何も差し込まない）。
+					// <style>・<textarea>・<title> などにはこの状態がなく、最初の閉じタグで必ず終わるので対象外。
+					if ( 'script' === $raw ) {
+						$comment = strpos( $masked, '<!--', $i );
+						if ( false !== $comment && $comment < $offset && ( false === $end || $comment < $end ) ) {
+							return self::context( false, $raw, '', null, '', true );
+						}
+					}
 					if ( false === $end || $end >= $offset ) {
 						return self::context( false, $raw, '', null, '', $dynamic );
 					}
