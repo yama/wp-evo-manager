@@ -1,5 +1,5 @@
 # CI: PHP の構文・ビルド済みファイル・翻訳の確認、E2E テスト（Playwright）、Plugin Check。
-# 何を確かめているか・失敗したときの見方は README の「CI」を参照。
+# 何を確かめているか・失敗したときの見方は docs/development.md の「CI」を参照。
 name: CI
 
 on:
@@ -50,6 +50,10 @@ jobs:
 
       - name: 翻訳に漏れがないか
         run: node scripts/check-translations.mjs
+
+      # リリースのときに初めて壊れているとわかることがないよう、配布用 ZIP を毎回作って中身を確かめる
+      - name: 配布用 ZIP を作れるか（./bin/zip.sh）
+        run: ./bin/zip.sh
 
   # E2E テストは 4 つに分けて並行して流す（それぞれが自分の WordPress を用意する）。
   # Playwright の --shard は、ファイル単位でテストの件数がほぼ等しくなるよう、ファイル名の順に区切る。

@@ -1,0 +1,78 @@
+# リリース: v* のタグを push すると、配布用の ZIP（wp-evo-manager.zip）を作って GitHub Releases に置く。
+# 手順は docs/development.md の「リリース」を参照。
+# 手動実行（dry_run）では、リリースを作らずに ZIP の作成と確認だけを行い、ZIP を成果物に残す。
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: リリースを作らず、ZIP の作成と確認だけを行う
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: 配布用 ZIP を作ってリリースする
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: ビルド済みファイル（assets/build）がソースと合っているか
+        run: |
+          npm run build
+          if [ -n "$(git status --porcelain -- plugin/wp-evo-manager/assets/build)" ]; then
+            git --no-pager diff --stat -- plugin/wp-evo-manager/assets/build
+            echo "::error::plugin/wp-evo-manager/assets/build がソースと合っていません。npm run build を実行してコミットしてから、タグを付け直してください。"
+            exit 1
+          fi
+
+      # タグ（v0.1.0）と、プラグインのヘッダーの Version・readme.txt の Stable tag がそろっているか。
+      # 手動実行のときはタグがないので、ヘッダーと Stable tag がそろっていることだけを確かめる
+      - name: バージョンがそろっているか
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          header=$(sed -n 's/^ \* Version:[[:space:]]*//p' plugin/wp-evo-manager/wp-evo-manager.php | tr -d '[:space:]')
+          stable=$(sed -n 's/^Stable tag:[[:space:]]*//p' plugin/wp-evo-manager/readme.txt | tr -d '[:space:]')
+          echo "ヘッダーの Version: $header / readme.txt の Stable tag: $stable / ref: $REF_TYPE $REF_NAME"
+          if [ -z "$header" ] || [ "$header" != "$stable" ]; then
+            echo "::error::プラグインのヘッダーの Version（$header）と readme.txt の Stable tag（$stable）が一致しません。"
+            exit 1
+          fi
+          if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "v$header" ]; then
+            echo "::error::タグ（$REF_NAME）がプラグインのバージョン（v$header）と一致しません。"
+            exit 1
+          fi
+
+      - name: 配布用 ZIP を作る（./bin/zip.sh）
+        run: ./bin/zip.sh
+
+      - name: ZIP を成果物に残す
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wp-evo-manager-zip
+          path: dist/wp-evo-manager.zip
+          retention-days: 14
+
+      - name: リリースを作り、ZIP を添付する
+        if: ${{ github.ref_type == 'tag' && !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/wp-evo-manager.zip --title "$TAG" --generate-notes --verify-tag

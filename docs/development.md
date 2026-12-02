@@ -1,0 +1,165 @@
+# 開発
+
+開発環境の起動（Docker）は [サンプル環境で試す](demo.md) を参照してください。
+
+## コマンド
+
+
+```sh
+npm install
+npm run build      # JSX をビルド（plugin/wp-evo-manager/assets/build/app.js。ビルド済みファイルもコミットする）
+npm run watch      # 変更を監視してビルド
+npm run lint:php   # PHP 構文チェック（Docker）
+npx playwright install chromium   # 初回のみ
+npm run test:e2e   # E2E テスト（./bin/setup.sh 済みの環境に対して実行）
+./bin/wp eval-file /dev-scripts/cleanup-e2e.php   # テストが途中で失敗して残った一時データを削除
+./bin/i18n.sh      # 翻訳ファイルを作り直す（下記）
+```
+
+## 翻訳
+
+画面の文字列は英語で書き、日本語は翻訳（`plugin/wp-evo-manager/languages/wp-evo-manager-ja.po`）として持ちます。WordPress の言語（サイトまたはユーザーの言語）が日本語なら、これまでどおり日本語で表示されます。
+
+- PHP は `__( 'Text', 'wp-evo-manager' )`、画面の JS は `const { __, _n, _x, sprintf } = window.wp.i18n;` を使い、どの呼び出しにもテキストドメイン `'wp-evo-manager'` を書きます（文字列の抽出が読み取るため）。
+- 文の一部だけを訳して組み立てない。差し込む値は `sprintf` と `%s`（複数なら `%1$s`）、文中のタグは `createInterpolateElement` を使います。
+- 値を差し込む文字列には、直前に `/* translators: %s: 投稿のタイトル */` のような説明を書きます（JSX の `{/* */}` の形は抽出に拾われないため、呼び出しの直前に書く）。
+
+英語の用語は次のように揃えます。
+
+| 日本語 | 英語 |
+|---|---|
+| Evo 管理画面 | Evo Manager |
+| 標準の管理画面・標準画面 | the standard admin（括弧書きは `(standard admin)`）|
+| 部品 | Elements（「部品を挿入」は Insert element）|
+| ゴミ箱へ移動 | Move to trash |
+| ホーム | Home |
+| 種類 | Type |
+
+文字列を足したり変えたりしたら:
+
+```sh
+npm run build
+./bin/i18n.sh      # .pot を作り直し、.po を更新し、.mo と JS 用の .json を作る
+```
+
+`.po` に未翻訳（`msgstr ""`）で追加された項目に日本語を書き、もう一度 `./bin/i18n.sh` を実行します。画面の JS は 1 つのファイルにビルドするため、JS 用の翻訳はビルド後の `assets/build/app.js` 向けに出力します。
+
+## E2E テストが確かめること
+
+E2E テストは、ツリー（表示・状態・D&D・循環の拒否・右クリック操作・検索・自動の折りたたみ・複数選択と一括操作）、編集（HTML の無加工保存・エディタ切替・親の選択・公開設定と分類・保存後の動作・未保存の確認）、本文エディタのスタイル（テーマのスタイル・追加のスタイルシート・外部 URL の拒否・スタイルの選択肢）、操作の流れ（公開ボタン・元に戻す・一覧の並べ替えとページ送り）、標準画面との共存（振り替え・切替と復帰・iframe・入れ子防止）、権限（編集者・投稿者・寄稿者）、部品と自作のショートコード（展開とエスケープ）、ツリーからのメニュー・一覧（並び順と入れ子・メニューの設定・表示中のページのクラス・キャッシュの作り直し・ページ送り・ひな形とエスケープ）、カスタムフィールドの定義の一覧と ACF のメニューの振り分け、フィールドグループの作成・編集（項目の種類ごとの設定・並べ替え・名前の変更の確認・編集できない種類の項目の保持・読み取り専用・権限）、リビジョン、公開終了日時（設定・検証・解除・実行・取りこぼしへの備え）、サイトの停止（訪問者への 503・見られる人・止めない経路）、リンクだけのページ（作成・転送・リンク先の検証・解除）、クイック編集、デザイン（固定見出し・フォーカス・スマホ幅）、キーボード操作（ツリーの移動と開閉・選択・右クリックメニュー・ゴミ箱、画面全体のショートカット、上部メニュー、ツリーから選ぶモード）、はじめに画面と起動の見張り、操作の記録（記録・まとめ・絞り込み・権限・設定での停止）、各管理画面の表示と代表操作を確認します。
+
+## WordPress.org 向けの確認
+
+公式の [Plugin Check](https://wordpress.org/plugins/plugin-check/) で確認しています。
+
+```sh
+./bin/wp plugin install plugin-check --activate
+./bin/wp plugin check wp-evo-manager
+```
+
+エラーはありません。残っている警告は、プラグイン名・スラッグの「WP」（公式ディレクトリでは使えないため、公開前に改名が必要）、配布物の CREDITS.md、件数を絞って使っている `post__not_in` / `exclude`、同梱の翻訳を読み込む `load_plugin_textdomain()` です。操作の記録は専用のテーブルを直接読み書きするため、該当の行に理由を書いて検査の対象から外しています（値はすべて `$wpdb->prepare()` で渡し、テーブル名は `%i`）。
+
+## CI
+
+プルリクエストと main への push で、GitHub Actions（`.github/workflows/ci.yml`）が次の 3 つを実行します。同じプルリクエストに新しいコミットを積むと、古い実行は止まります。
+
+| ジョブ | 確かめること |
+|---|---|
+| lint | PHP の構文（`npm run lint:php`）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く） |
+| e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す。4 つのジョブ（`e2e（1/4）`〜`e2e（4/4）`。Playwright の `--shard`）と見た目の比較（`見た目の比較`）に分けて並行して流し、結果をまとめのジョブ `e2e（Playwright）` で 1 つにする。各ジョブは自分の WordPress を用意する（共通の手順は `.github/actions/setup-e2e`。Chromium と apt で入れるフォントなどはキャッシュから戻す。プラグインは毎回 WordPress.org から最新版を取得する） |
+| plugin-check | Plugin Check。エラーがあれば失敗（警告は Summary に一覧を出すだけ。`scripts/plugin-check-report.mjs`） |
+
+失敗したときは、実行結果のページ（Summary）の下にある成果物（Artifacts）を見ます。
+
+- `e2e-report`: E2E テストが失敗したときだけ残る（4 つのジョブの結果をまとめたもの）。`playwright-report/index.html` をブラウザで開くと、失敗したテストの手順・スクリーンショット・トレースを確認できる
+- `blob-report-1`〜`blob-report-4`: 各ジョブのレポートの素（3 日で消える）。`e2e-report` を作るためのもので、ふだんは見なくてよい
+- `visual-report`: 見た目の比較が一致しなかったときだけ残る。`playwright-report-visual/index.html` で、基準・実際・差分の画像を見比べられる
+- `visual-snapshots`: CI を `update_snapshots` 付きで手動実行したときだけ残る。CI の環境で作り直した基準画像
+
+見た目の比較（`tests/e2e/visual.spec.mjs`）は、CI ではほかのテストと別のジョブで実行し、**一致しなければ失敗にします**（Summary とエラーの注釈にも結果を出します）。基準画像は、CI の環境（`./bin/setup.sh` と `./bin/install-plugins.sh` で作った環境）で作ったものです。手元の環境では入っているプラグインやフォントの描画が違うと一致しないので、基準画像は手元では作り直しません。フォントは `npx playwright install --with-deps chromium` が入れるものと DejaVu にそろえています。
+
+意図して見た目を変えたときは、次の手順で基準画像を作り直します。
+
+1. 変更をブランチに push する
+2. CI を手動で実行する（Actions の画面で `update_snapshots` にチェック、または `gh workflow run ci.yml --ref <ブランチ> -f update_snapshots=true`）
+3. 成果物 `visual-snapshots` を取り込む（`gh run download <実行の ID> -n visual-snapshots -D tests/e2e/visual.spec.mjs-snapshots`）
+4. 差分の画像を目で確かめてからコミットし、push する（この push の CI で一致することを確かめる）
+
+## 動作を確認しているプラグイン
+
+CI の E2E テストは、`./bin/install-plugins.sh` で次の 13 個を入れた環境で実行しています（互換性の確認のため。どれも当プラグインの動作に必須ではありません）。
+
+| プラグイン | 用途 |
+| --- | --- |
+| [Contact Form 7](https://wordpress.org/plugins/contact-form-7/) | フォーム（「部品」のフォームに並ぶ） |
+| [Yoast SEO](https://wordpress.org/plugins/wordpress-seo/) | SEO |
+| [Advanced Custom Fields](https://wordpress.org/plugins/advanced-custom-fields/) | カスタムフィールド（編集画面・フィールドグループの作成・編集） |
+| [Custom Post Type UI](https://wordpress.org/plugins/custom-post-type-ui/) | カスタム投稿タイプ |
+| [WP Multibyte Patch](https://wordpress.org/plugins/wp-multibyte-patch/) | 日本語環境の定番 |
+| [SiteGuard WP Plugin](https://wordpress.org/plugins/siteguard/) | セキュリティ（ログイン URL の変更） |
+| [All-in-One WP Migration](https://wordpress.org/plugins/all-in-one-wp-migration/) | 移行 |
+| [UpdraftPlus](https://wordpress.org/plugins/updraftplus/) | バックアップ |
+| [Yoast Duplicate Post](https://wordpress.org/plugins/duplicate-post/) | 複製 |
+| [Redirection](https://wordpress.org/plugins/redirection/) | リダイレクト管理 |
+| [Classic Editor](https://wordpress.org/plugins/classic-editor/) | クラシックエディター |
+| [WooCommerce](https://wordpress.org/plugins/woocommerce/) | EC |
+| [Elementor](https://wordpress.org/plugins/elementor/) | ページビルダー |
+
+## ディレクトリ構成
+
+```
+compose.yml                    WordPress + MySQL + WP-CLI
+bin/                           setup.sh / reset.sh / wp / i18n.sh / install-plugins.sh / zip.sh（配布用 ZIP）
+dev/                           開発用 mu-plugin（サンプル CPT・ACF のサンプル項目）、開発用テーマ、サンプルデータ（seed-*.php）、サンプルの画像（sample-media/）
+plugin/wp-evo-manager/         プラグイン本体（このディレクトリを wp-content/plugins に配置）
+  wp-evo-manager.php           エントリーポイント
+  includes/class-mode.php      表示モード（Evo/標準）、標準画面からの振り替え、復帰手段
+  includes/class-rest-util.php REST API の共通処理（名前空間・エラーの応答）
+  includes/class-acf.php       ACF を扱う共通処理（使えるかの確認・管理の権限・種類の表示名・区切りの項目）
+  includes/class-admin-page.php 管理画面ページ、アセット、起動データ
+  includes/class-rest-tree.php ツリー API（子の取得・移動・複製・復元・検索）
+  includes/class-rest-system.php ダッシュボード・設定・テーマ・はじめに API
+  includes/class-rest-revisions.php リビジョンの一覧・復元 API
+  includes/class-rest-elements.php 部品（ショートコード・パターン・フォーム）の一覧と使用箇所 API
+  includes/class-rest-fields.php カスタムフィールド（ACF・登録済みのメタ・名前と値の行）の取得・保存 API
+  includes/class-rest-fields-overview.php カスタムフィールドの定義の一覧 API（部品 → カスタムフィールド）
+  includes/class-rest-field-groups.php フィールドグループの作成・編集・複製・ゴミ箱 API（ACF の PHP API で保存）
+  includes/class-custom-shortcodes.php 自作のショートコード（HTML の断片）の登録・展開・API
+  includes/class-unpublish.php 公開終了日時（投稿メタ・REST の項目・WP-Cron の予定と実行）
+  includes/class-editor-styles.php 本文エディタ（TinyMCE）に当てるスタイルシートと、スタイルの選択肢
+  includes/class-tree-menus.php ツリーからのメニュー・一覧（[wpem_menu]・[wpem_list]）、項目ごとのメニューの設定（投稿メタ）、キャッシュ
+  includes/class-quick-edit.php 公開ページからのクイック編集（管理バーの項目・パネル）
+  includes/class-maintenance.php サイトの停止（訪問者への 503・停止中のページ・管理バーの表示）
+  includes/class-weblink.php   リンクだけのページ（リンク先への転送・パーマリンクの差し替え・REST の項目）
+  includes/class-welcome.php   有効化直後の通知、初回の「はじめに」
+  includes/class-activity-log.php 操作の記録（専用テーブル・フックでの記録・古い記録の整理・一覧 API）
+  assets/src/                  画面（React / wp.element、JSX）。lib/ に共通処理（API・画面幅・クイック編集の連携など）
+  assets/js/quick.js           公開ページ側のクイック編集（ビルド不要の JS）
+  assets/css/                  スタイル
+  languages/                   翻訳（.pot・日本語の .po / .mo / JS 用の .json）
+scripts/                       ビルド（build.mjs）、CI の確認（翻訳の漏れ・Plugin Check の結果の判定）
+.github/workflows/ci.yml       CI（lint・E2E・Plugin Check）
+.github/workflows/release.yml  リリース（v* のタグで配布用 ZIP を作り、GitHub Releases に置く）
+.github/actions/setup-e2e/     CI の E2E の環境の用意（分けて流す各ジョブと見た目の比較で共通）
+tests/e2e/                     Playwright による E2E テスト
+tests/compat/                  他プラグインとの互換性チェック（手動実行）
+docs/                          機能・キーボード操作・ショートコードの説明、サンプル環境、開発、設計・計画（PLAN.md）、README の画像（images/）
+dist/                          配布用 ZIP の出力先（./bin/zip.sh。コミットしない）
+```
+
+## リリース
+
+配布用の ZIP（`wp-evo-manager.zip`）は、タグを push すると GitHub Actions（`.github/workflows/release.yml`）が作り、GitHub Releases に置きます。WordPress.org には未登録のため、利用者はこの ZIP を管理画面からアップロードして導入します（[README](../README.md#インストール)）。
+
+1. バージョンを 2 か所で上げる: `plugin/wp-evo-manager/wp-evo-manager.php` のヘッダーの `Version` と、`plugin/wp-evo-manager/readme.txt` の `Stable tag`
+2. main にマージしたあと、`v` を付けたタグを push する（例: `git tag v0.1.0 && git push origin v0.1.0`）
+3. ワークフローが次を行い、リリースを作る
+   - ビルド済みの `assets/build/app.js` がソースと合っていること、タグとヘッダー・`Stable tag` のバージョンが一致することを確かめる
+   - `./bin/zip.sh` で ZIP を作り、中身（`wp-evo-manager/wp-evo-manager.php`・`assets/build/app.js`・翻訳の `.mo`）を確かめる
+   - リリースを作り、ZIP を添付する（リリースノートはマージされたプルリクエストから自動で作る）
+
+手元で ZIP を作るには `npm run zip`（出力は `dist/wp-evo-manager.zip`）。リリースを作らずにワークフローを試すときは、Actions の画面か `gh workflow run release.yml --ref <ブランチ> -f dry_run=true` で手動実行します（ZIP は成果物として残ります）。
+
+プラグイン名・スラッグの「WP」は WordPress.org では使えないため、公式ディレクトリに登録する前に改名が必要です（[WordPress.org 向けの確認](#wordpressorg-向けの確認)）。
+
+設計と判断の記録は [PLAN.md](PLAN.md) を参照してください。
