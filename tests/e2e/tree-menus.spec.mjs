@@ -314,42 +314,53 @@ test.describe('ツリーからのメニュー・一覧', () => {
     await front.close();
   });
 
-  test('ひな形の引用符のない属性に差し込んだ値は、空白や = で別の属性を作れない', async ({ page }) => {
+  test('ひな形の引用符のない属性値・タグ名・属性名には、値を差し込まない', async ({ page }) => {
     const tag = `e2e_${Math.random().toString(36).slice(2, 8)}`;
     const sc = await rest(page, {
       path: '/wpem/v1/shortcodes',
       method: 'POST',
-      data: { tag, template: '<li class=e2e-uq data-title={title} {title}><a href={url} title={no_such_value}>{title}</a></li>' },
+      data: {
+        tag,
+        template:
+          '<li class=e2e-uq data-title={title} {title} {field:e2e_attr}="{title}" data-{field:e2e_attr}="{title}">' +
+          '<a class=e2e-a href={url} title={no_such_value}>{title}</a><a class="e2e-q" href="{url}">q</a>' +
+          '<{field:e2e_tag} class="e2e-dyn">{title}</{field:e2e_tag}></li>',
+      },
     });
     shortcodes.push(sc.id);
     const base = unique('Menu');
     const root = await make(page, `${base} 親`);
     const evil = `${base} x onclick=window.__wpemXss=9 data-bad=1`;
-    await make(page, evil, { parent: root.id });
+    const child = await make(page, evil, { parent: root.id });
+    // 属性名・タグ名をカスタムフィールドから差し込もうとする
+    await rest(page, { path: `/wpem/v1/fields/${child.id}`, method: 'POST', data: { custom: { add: [{ key: 'e2e_attr', value: 'onclick' }, { key: 'e2e_tag', value: 'img src=x onerror=window.__wpemXss=10' }] } } });
     const host = await make(page, `${base} 表示`, { content: `<div class="e2e-u">[wpem_list parent="${root.id}" tpl="${tag}"]</div>` });
 
     const front = await view(host.link);
     const item = front.locator('.e2e-u li.e2e-uq');
     await expect(item).toHaveCount(1);
-    // 値は 1 つの属性値に収まり、onclick・data-bad の属性はできない
-    await expect(item).toHaveAttribute('data-title', evil);
-    await expect(front.locator('.e2e-u [onclick], .e2e-u [data-bad]')).toHaveCount(0);
-    // URL の属性も壊れず、空の値は空の属性値になる
-    const link = item.locator('a');
+    // 引用符のない属性値は空。属性名・タグ名の位置にも何も入らず、onclick・onerror・data-bad の属性や img 要素はできない
+    await expect(item).toHaveAttribute('data-title', '');
+    await expect(front.locator('.e2e-u [onclick], .e2e-u [onerror], .e2e-u [data-bad], .e2e-u img')).toHaveCount(0);
+    // 本文と、引用符で囲んだ URL の属性には入る（引用符のない URL の属性は空）
+    const link = item.locator('a.e2e-a');
     await expect(link).toHaveText(evil);
-    expect(await link.getAttribute('href')).toMatch(/^http/);
+    await expect(link).toHaveAttribute('href', '');
     await expect(link).toHaveAttribute('title', '');
+    expect(await item.locator('a.e2e-q').getAttribute('href')).toMatch(/^http/);
+    // 名前が差し込みで決まるタグの後ろは、構造を判定できないので値を入れない
+    expect((await item.textContent()).split(evil)).toHaveLength(2);
     expect(await front.evaluate(() => window.__wpemXss)).toBeUndefined();
     await front.close();
   });
 
   test('ひな形のイベント属性の中には、引用符の組み合わせによらず値を差し込まない', async ({ page }) => {
     const tag = `e2e_${Math.random().toString(36).slice(2, 8)}`;
-    // " で囲んだ中に '…'、' で囲んだ中に "…"、引用符なし、ふつうの本文
+    // " で囲んだ中に '…'、' で囲んだ中に "…"、引用符なし。ふつうの属性（引用符あり）と本文には入る
     const sc = await rest(page, {
       path: '/wpem/v1/shortcodes',
       method: 'POST',
-      data: { tag, template: `<li class="e2e-js" onclick="window.__wpemT=('{title}')" onmouseover='window.__wpemT=("{title}")' onfocus={title} tabindex="0" data-u={title}><span class="e2e-txt">{title}</span></li>` },
+      data: { tag, template: `<li class="e2e-js" onclick="window.__wpemT=('{title}')" onmouseover='window.__wpemT=("{title}")' onfocus={title} tabindex="0" data-u="{title}"><span class="e2e-txt">{title}</span></li>` },
     });
     shortcodes.push(sc.id);
     const base = unique('Menu');
