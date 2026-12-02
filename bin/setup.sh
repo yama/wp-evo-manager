@@ -62,6 +62,8 @@ if [ "${SKIP_SEED:-0}" != "1" ]; then
   $WP eval-file /dev-scripts/seed-shortcodes.php
   # 一覧のページ送りなどを確かめるための過去のお知らせ（約 150 件）
   $WP eval-file /dev-scripts/seed-posts.php
+  # サンプルサイトの肉付け（本文・追加のページ・画像・読みもの・マニュアル・製品）。dev/sample-media/ の画像を取り込む
+  $WP eval-file /dev-scripts/seed-content.php
 fi
 
 echo

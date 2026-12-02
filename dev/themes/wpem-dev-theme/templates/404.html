@@ -1,0 +1,27 @@
+<!-- wp:template-part {"slug":"header"} /-->
+
+<!-- wp:group {"tagName":"main","className":"dev-main","layout":{"type":"default"}} -->
+<main class="wp-block-group dev-main">
+	<!-- wp:html -->
+	<div class="dev-container dev-container--narrow dev-notfound">
+		<p class="dev-notfound__code" aria-hidden="true">404</p>
+		<h1>ページが見つかりません</h1>
+		<p>お探しのページは、移動または削除された可能性があります。お手数ですが、下のリンクまたは検索からお探しください。</p>
+		<ul class="dev-notfound__links">
+			<li><a href="/">ホーム</a></li>
+			<li><a href="/service/">サービス</a></li>
+			<li><a href="/works/">制作実績</a></li>
+			<li><a href="/news/">お知らせ</a></li>
+			<li><a href="/contact/">お問い合わせ</a></li>
+		</ul>
+	</div>
+	<!-- /wp:html -->
+	<!-- wp:group {"className":"dev-container dev-container--narrow dev-notfound__search","layout":{"type":"default"}} -->
+	<div class="wp-block-group dev-container dev-container--narrow dev-notfound__search">
+		<!-- wp:search {"label":"サイト内検索","showLabel":false,"placeholder":"キーワードで探す","buttonText":"検索"} /-->
+	</div>
+	<!-- /wp:group -->
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer"} /-->

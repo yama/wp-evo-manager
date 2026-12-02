@@ -1,0 +1,45 @@
+<!-- wp:template-part {"slug":"header"} /-->
+
+<!-- wp:group {"tagName":"main","className":"dev-main","layout":{"type":"default"}} -->
+<main class="wp-block-group dev-main">
+	<!-- wp:group {"align":"full","className":"dev-pagehead dev-pagehead--post","layout":{"type":"default"}} -->
+	<div class="wp-block-group alignfull dev-pagehead dev-pagehead--post">
+		<!-- wp:group {"className":"dev-container dev-container--narrow","layout":{"type":"default"}} -->
+		<div class="wp-block-group dev-container dev-container--narrow">
+			<!-- wp:shortcode -->
+			[wpem_dev_breadcrumb]
+			<!-- /wp:shortcode -->
+			<!-- wp:group {"className":"dev-postmeta","layout":{"type":"flex","flexWrap":"wrap"}} -->
+			<div class="wp-block-group dev-postmeta">
+				<!-- wp:post-date {"format":"Y年n月j日"} /-->
+				<!-- wp:post-terms {"term":"category","className":"dev-badge"} /-->
+			</div>
+			<!-- /wp:group -->
+			<!-- wp:post-title {"level":1} /-->
+		</div>
+		<!-- /wp:group -->
+	</div>
+	<!-- /wp:group -->
+
+	<!-- wp:group {"className":"dev-container dev-container--narrow dev-article","layout":{"type":"default"}} -->
+	<div class="wp-block-group dev-container dev-container--narrow dev-article">
+		<!-- wp:post-featured-image {"className":"dev-eyecatch"} /-->
+		<!-- wp:post-content {"layout":{"type":"default"}} /-->
+		<!-- wp:post-terms {"term":"post_tag","className":"dev-tags","separator":" "} /-->
+		<!-- wp:group {"tagName":"nav","className":"dev-postnav","layout":{"type":"flex","flexWrap":"wrap","justifyContent":"space-between"}} -->
+		<nav class="wp-block-group dev-postnav" aria-label="前後の記事">
+			<!-- wp:post-navigation-link {"type":"previous","showTitle":true,"label":"前の記事"} /-->
+			<!-- wp:post-navigation-link {"showTitle":true,"label":"次の記事"} /-->
+		</nav>
+		<!-- /wp:group -->
+		<!-- wp:paragraph {"className":"dev-back"} -->
+		<p class="dev-back"><a class="dev-more" href="/news/">お知らせ一覧へ</a></p>
+		<!-- /wp:paragraph -->
+	</div>
+	<!-- /wp:group -->
+
+	<!-- wp:template-part {"slug":"cta"} /-->
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer"} /-->
