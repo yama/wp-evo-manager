@@ -13,6 +13,7 @@
  *   Enter: 開く（クリックと同じ）/ Space: 選択の切り替え / Shift+↑↓: 範囲選択 / Shift+F10・メニューキー: 右クリックメニュー /
  *   Delete: ゴミ箱へ（確認と「元に戻す」付き）
  * - 状態の色分けは MODX の tree.css（unpublishedNode / deletedNode など）にならう
+ * - ほかのユーザーが編集中の項目には鍵の印（標準の一覧の印にあたる）。表示中の項目のロックを定期的に確かめる（lib/edit-lock.js の useLockMarks）
  */
 import { api, boot, qs, errorMessage, STATUS_LABELS, formatDate } from '../lib/api';
 import { storageGetJSON, storageSetJSON } from '../lib/storage';
@@ -22,6 +23,7 @@ import ContextMenu from './ContextMenu';
 import { trashWithUndo, trashManyWithUndo, restore, deletePermanently, setStatus, setStatusManyWithUndo, moveWithUndo, moveManyWithUndo } from '../lib/content-actions';
 import { keyOf, nodesOfType, parentOf, ancestorsOf, isUnder, orderedNodes } from '../lib/tree-cache';
 import { useEscapeLayer, useShortcut } from '../lib/keys';
+import { useLockMarks } from '../lib/edit-lock';
 
 const { useState, useEffect, useLayoutEffect, useRef, useCallback } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
@@ -46,7 +48,13 @@ function nodeIcon(node, expanded) {
   return 'media-default';
 }
 
-function nodeTooltip(node) {
+/** ほかのユーザーが編集中なら「〇〇さんが編集中です。」（lockedBy は /locks の値） */
+function lockedText(lockedBy) {
+  /* translators: %s: user display name */
+  return lockedBy ? sprintf(__('%s is currently editing it.', 'wp-evo-manager'), lockedBy.name) : '';
+}
+
+function nodeTooltip(node, lockedBy) {
   return [
     `ID: ${node.id}`,
     /* translators: %s: slug */
@@ -63,17 +71,26 @@ function nodeTooltip(node) {
     node.is_posts ? __('Posts page', 'wp-evo-manager') : '',
     /* translators: %s: URL the page redirects to */
     node.link_url ? sprintf(__('Link to: %s', 'wp-evo-manager'), node.link_url) : '',
+    lockedText(lockedBy),
   ]
     .filter(Boolean)
     .join('\n');
 }
 
-/** 項目の読み上げ名（タイトルと、公開以外なら状態） */
-function nodeLabel(node) {
-  const title = node.title || __('(no title)', 'wp-evo-manager');
-  if (!node.status || node.status === 'publish' || !STATUS_LABELS[node.status]) return title;
-  /* translators: 1: name, 2: detail shown in parentheses (status, username…) */
-  return sprintf(__('%1$s (%2$s)', 'wp-evo-manager'), title, STATUS_LABELS[node.status]);
+/** 項目の読み上げ名（タイトルと、公開以外なら状態。ほかのユーザーが編集中ならそのことも） */
+function nodeLabel(node, lockedBy) {
+  let label = node.title || __('(no title)', 'wp-evo-manager');
+  if (node.status && node.status !== 'publish' && STATUS_LABELS[node.status]) {
+    /* translators: 1: name, 2: detail shown in parentheses (status, username…) */
+    label = sprintf(__('%1$s (%2$s)', 'wp-evo-manager'), label, STATUS_LABELS[node.status]);
+  }
+  return lockedBy ? `${label} ${lockedText(lockedBy)}` : label;
+}
+
+/** 編集中の印（鍵）。読み上げは項目の名前（nodeLabel）に含める */
+function LockFlag({ lockedBy }) {
+  if (!lockedBy) return null;
+  return <Icon name="lock" className="wpem-node__flag wpem-node__flag--locked" title={lockedText(lockedBy)} />;
 }
 
 /** 文字の入力で項目を探すとき、続けて打った文字をひとまとまりとして扱う時間 */
@@ -744,6 +761,8 @@ export default function Tree() {
     });
   }
   const visibleKeys = visible.map((v) => v.key);
+  // 表示中の項目のうち、ほかのユーザーが編集中のもの（id → ユーザー）
+  const locks = useLockMarks(visible.filter((v) => v.node).map((v) => v.node.id));
   // Tab で入る項目。覚えている項目が見えなくなっていたら代わりを決める:
   //   閉じた枝の中にある → 見えているいちばん近い祖先 / なくなった（ゴミ箱へ移したなど）→ 同じ位置に来た項目 /
   //   どちらでもない（最初など）→ 右ペインで開いているもの、なければ先頭
@@ -1017,7 +1036,7 @@ export default function Tree() {
         key={node.id}
         role="treeitem"
         {...itemProps(key)}
-        aria-label={nodeLabel(node)}
+        aria-label={nodeLabel(node, locks[node.id])}
         aria-level={depth + 1}
         aria-posinset={pos}
         aria-setsize={size}
@@ -1029,7 +1048,7 @@ export default function Tree() {
           className={`wpem-node is-${node.status} ${selectedId === node.id ? 'is-selected' : ''} ${checked ? 'is-checked' : ''} ${dropCls} ${dragRef.current && dragRef.current.id === node.id ? 'is-dragging' : ''}`}
           style={{ '--depth': depth }}
           data-node-id={node.id}
-          title={nodeTooltip(node)}
+          title={nodeTooltip(node, locks[node.id])}
           draggable={draggable}
           onDragStart={(e) => onDragStart(e, node)}
           onDragEnd={onDragEnd}
@@ -1060,6 +1079,7 @@ export default function Tree() {
             <Icon name={nodeIcon(node, isOpen)} className="wpem-node__icon" />
             <span className="wpem-node__title">{node.title || __('(no title)', 'wp-evo-manager')}</span>
             <span className="wpem-node__id">({node.id})</span>
+            <LockFlag lockedBy={locks[node.id]} />
             {node.status === 'draft' && <Icon name="edit" className="wpem-node__flag" title={__('Draft', 'wp-evo-manager')} />}
             {node.status === 'pending' && <Icon name="flag" className="wpem-node__flag" title={__('Pending review', 'wp-evo-manager')} />}
             {node.status === 'future' && <Icon name="clock" className="wpem-node__flag" title={__('Scheduled', 'wp-evo-manager')} />}
@@ -1248,18 +1268,19 @@ export default function Tree() {
                 key={node.id}
                 role="treeitem"
                 {...itemProps(keyOf(node.type, node.id))}
-                aria-label={nodeLabel(node)}
+                aria-label={nodeLabel(node, locks[node.id])}
                 aria-level={1}
                 aria-posinset={i + 1}
                 aria-setsize={results.length}
                 aria-current={selectedId === node.id ? 'page' : undefined}
               >
-                <div className={`wpem-node is-${node.status} ${selectedId === node.id ? 'is-selected' : ''}`} style={{ '--depth': 0 }} title={nodeTooltip(node)}>
+                <div className={`wpem-node is-${node.status} ${selectedId === node.id ? 'is-selected' : ''}`} style={{ '--depth': 0 }} title={nodeTooltip(node, locks[node.id])}>
                   <span className="wpem-node__toggle is-leaf" />
                   <button type="button" tabIndex={-1} className="wpem-node__label" onClick={() => open(node)}>
                     <Icon name={t ? t.icon : 'media-default'} className="wpem-node__icon" />
                     <span className="wpem-node__title">{node.title || __('(no title)', 'wp-evo-manager')}</span>
                     <span className="wpem-node__id">({node.id})</span>
+                    <LockFlag lockedBy={locks[node.id]} />
                   </button>
                 </div>
               </li>
