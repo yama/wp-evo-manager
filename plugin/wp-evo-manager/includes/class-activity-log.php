@@ -248,7 +248,8 @@ class Activity_Log {
 	 */
 	private static function snapshot( $title ) {
 		$title = wp_strip_all_tags( (string) $title, true );
-		return function_exists( 'mb_substr' ) ? mb_substr( $title, 0, 255 ) : substr( $title, 0, 255 );
+		// mb_substr() は mbstring がなくても WordPress 本体（wp-includes/compat.php）が用意する。文字の途中で切らない
+		return mb_substr( $title, 0, 255 );
 	}
 
 	/**
