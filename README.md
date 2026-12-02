@@ -308,7 +308,7 @@ E2E テストは、ツリー（表示・状態・D&D・循環の拒否・右ク�
 | ジョブ | 確かめること |
 |---|---|
 | lint | PHP の構文（`npm run lint:php`）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く） |
-| e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す。4 つのジョブ（`e2e（1/4）`〜`e2e（4/4）`。Playwright の `--shard`）と見た目の比較（`見た目の比較`）に分けて並行して流し、結果をまとめのジョブ `e2e（Playwright）` で 1 つにする。各ジョブは自分の WordPress を用意する（共通の手順は `.github/actions/setup-e2e`） |
+| e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す。4 つのジョブ（`e2e（1/4）`〜`e2e（4/4）`。Playwright の `--shard`）と見た目の比較（`見た目の比較`）に分けて並行して流し、結果をまとめのジョブ `e2e（Playwright）` で 1 つにする。各ジョブは自分の WordPress を用意する（共通の手順は `.github/actions/setup-e2e`。Chromium と apt で入れるフォントなどはキャッシュから戻す。プラグインは毎回 WordPress.org から最新版を取得する） |
 | plugin-check | Plugin Check。エラーがあれば失敗（警告は Summary に一覧を出すだけ。`scripts/plugin-check-report.mjs`） |
 
 失敗したときは、実行結果のページ（Summary）の下にある成果物（Artifacts）を見ます。

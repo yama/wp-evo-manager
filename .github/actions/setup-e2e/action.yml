@@ -15,13 +15,53 @@ runs:
     - run: npm ci
       shell: bash
 
+    # Playwright が取得する Chromium（~/.cache/ms-playwright）。Playwright の版（package-lock.json）が同じあいだは同じもの
+    - name: Chromium のキャッシュを戻す
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+    # --with-deps が apt で入れるフォントなどの .deb。Ubuntu のミラーからの取得は、ジョブによって 0 秒から 6 分近くまでばらつく
+    # （21.5 MB が 61.6 kB/s になったことがある）。取得した .deb をキャッシュに残し、次からはミラーに取りに行かずに済ませる。
+    # apt は /var/cache/apt/archives に同じ版の .deb があればそれを使い、版が上がっていれば新しいものを取得するので、
+    # キャッシュが古くても入るパッケージの版は今までと同じ（キャッシュがなければ今までと同じ動き）
+    # ランナーのイメージ（ImageOS・ImageVersion はマシンの環境変数で、env コンテキストからは読めない）
+    - name: ランナーのイメージを調べる
+      id: image
+      shell: bash
+      run: |
+        echo "os=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+        echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+    - name: apt のパッケージのキャッシュを戻す
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/apt-archives
+        key: apt-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}-${{ steps.image.outputs.version }}
+        restore-keys: |
+          apt-${{ steps.image.outputs.os }}-${{ hashFiles('package-lock.json') }}-
+          apt-${{ steps.image.outputs.os }}-
+
     # --with-deps が入れるフォント（WenQuanYi Zen Hei・IPA ゴシックなど）と DejaVu は、基準画像を作った CI の環境と同じ組み合わせ。
     # ほかの日本語フォント（Noto Sans CJK など）を足すと、文字の描画が基準画像と変わる
     - name: Chromium とフォントを入れる
       shell: bash
       run: |
+        # 取得した .deb を消さずに残す（次のジョブのためにキャッシュへ写す）
+        echo 'APT::Keep-Downloaded-Packages "true"; Binary::apt::APT::Keep-Downloaded-Packages "true";' \
+          | sudo tee /etc/apt/apt.conf.d/99wpem-keep-debs >/dev/null
+        mkdir -p ~/apt-archives
+        cached=$(find ~/apt-archives -maxdepth 1 -name '*.deb' | wc -l)
+        echo "キャッシュから戻した .deb: ${cached} 件"
+        if [ "$cached" -gt 0 ]; then
+          sudo cp ~/apt-archives/*.deb /var/cache/apt/archives/
+        fi
         npx playwright install --with-deps chromium
         sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+        # 次のジョブのために、今回使った .deb をキャッシュの場所へ写す（キャッシュの保存はジョブの最後）
+        find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t ~/apt-archives/ {} +
+        echo "キャッシュへ写した .deb: $(find ~/apt-archives -maxdepth 1 -name '*.deb' | wc -l) 件"
         fc-cache -f
         echo "sans-serif    : $(fc-match sans-serif)"
         echo "sans-serif(ja): $(fc-match sans-serif:lang=ja)"
@@ -32,7 +72,9 @@ runs:
       run: ./bin/setup.sh
 
     # ツリーの表示・見た目の比較・共存のテストは、プラグインを導入した状態を前提にしている。
-    # WordPress.org からの取得が一時的に失敗することがあるため、3 回までやり直す（何度実行しても安全）
+    # WordPress.org からの取得が一時的に失敗することがあるため、3 回までやり直す（何度実行しても安全）。
+    # プラグインはキャッシュしない: 取得は 1 件 1〜2 秒と速く安定していて、キャッシュすると「最新版で確かめる」が崩れるため
+    # （版が上がって画面が変われば、見た目の比較が失敗して気づける今の動きを保つ）
     - name: 互換性検証用のプラグインを入れる（./bin/install-plugins.sh）
       shell: bash
       run: |
