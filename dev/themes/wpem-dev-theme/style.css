@@ -32,20 +32,59 @@ body {
 	font-weight: 700;
 	color: var(--dev-ink);
 }
-.dev-header .wp-block-navigation {
+/* メインメニュー: [wpem_menu]（WP Evo Manager。固定ページのツリーの親子と並び順のとおりに出る） */
+.dev-nav {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 1.6rem;
 	font-size: 0.95rem;
 }
-.dev-header .wp-block-navigation a {
+.dev-nav ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 1.6rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.dev-nav li {
+	position: relative;
+}
+.dev-nav a {
+	color: var(--dev-ink);
 	text-decoration: none;
 }
-.dev-header .wp-block-navigation .wp-block-navigation-item__content:hover {
+.dev-nav a:hover,
+.dev-nav .is-current > a,
+.dev-nav .is-ancestor > a {
 	color: var(--dev-accent);
 }
-.dev-nav-contact > a {
-	padding: 0.35em 1.1em;
-	border-radius: 999px;
-	background: var(--dev-accent);
-	color: #fff !important;
+.dev-nav .is-current > a {
+	font-weight: 700;
+}
+.dev-nav .wpem-menu__sub {
+	display: none;
+	position: absolute;
+	top: 100%;
+	left: -0.9rem;
+	z-index: 10;
+	flex-direction: column;
+	gap: 0;
+	min-width: 11rem;
+	padding: 0.4rem 0;
+	border: 1px solid var(--dev-line);
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+.dev-nav li:hover > .wpem-menu__sub,
+.dev-nav li:focus-within > .wpem-menu__sub {
+	display: flex;
+}
+.dev-nav .wpem-menu__sub a {
+	display: block;
+	padding: 0.35rem 0.9rem;
 }
 
 /* トップのメインビジュアル */
@@ -142,22 +181,23 @@ body {
 }
 
 /* お知らせ一覧（トップ） */
-.dev-news .wp-block-post {
+.dev-news {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.dev-news li {
 	display: flex;
 	gap: 1.5rem;
 	padding: 0.9rem 0;
 	border-bottom: 1px solid var(--dev-line);
 }
-.dev-news .wp-block-post-date {
+.dev-news time {
 	flex: 0 0 8rem;
 	color: var(--dev-muted);
 }
-.dev-news .wp-block-post-title {
-	margin: 0;
-	font-size: 1rem;
+.dev-news a {
 	font-weight: 500;
-}
-.dev-news .wp-block-post-title a {
 	text-decoration: none;
 }
 

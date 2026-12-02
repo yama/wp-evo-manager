@@ -45,6 +45,7 @@ require_once WPEM_DIR . 'includes/class-activity-log.php';
 require_once WPEM_DIR . 'includes/class-maintenance.php';
 require_once WPEM_DIR . 'includes/class-weblink.php';
 require_once WPEM_DIR . 'includes/class-editor-styles.php';
+require_once WPEM_DIR . 'includes/class-tree-menus.php';
 
 register_activation_hook( __FILE__, array( 'WpEvoManager\\Welcome', 'on_activate' ) );
 register_deactivation_hook( __FILE__, array( 'WpEvoManager\\Unpublish', 'on_deactivate' ) );
@@ -67,6 +68,7 @@ add_action( 'plugins_loaded', function () {
 	WpEvoManager\Activity_Log::init();
 	WpEvoManager\Maintenance::init();
 	WpEvoManager\Weblink::init();
+	WpEvoManager\Tree_Menus::init();
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Tree', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_System', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Revisions', 'register_routes' ) );

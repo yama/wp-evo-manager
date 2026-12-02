@@ -68,10 +68,27 @@ function emptyResource(type, parent, link) {
     ping_status: 'closed',
     sticky: false,
     featured_media: 0,
+    hide_in_menu: false,
+    menu_title: '',
     terms: {},
     link: '',
     unpublish_at: '',
     unpublish_to: 'draft',
+  };
+}
+
+/**
+ * メニューの設定（[wpem_menu] に表示するか・メニューでの表示名）の読み書き。
+ * 投稿メタ（_wpem_hide_in_menu・_wpem_menu_title）として、コアの REST API の meta で本体と一緒に保存する。
+ * コアは custom-fields に対応する投稿タイプにだけ meta を出すので、対応しない投稿タイプでは同じ値を wpem_menu の項目で送る
+ * （includes/class-tree-menus.php）。
+ */
+function menuSettingsFromRest(r) {
+  const meta = r.meta && !Array.isArray(r.meta) ? r.meta : {};
+  const field = r.wpem_menu || {};
+  return {
+    hide_in_menu: !!(meta._wpem_hide_in_menu ?? field.hide),
+    menu_title: meta._wpem_menu_title ?? field.title ?? '',
   };
 }
 
@@ -101,6 +118,7 @@ function fromRest(r, t) {
     ping_status: r.ping_status || 'closed',
     sticky: !!r.sticky,
     featured_media: r.featured_media || 0,
+    ...menuSettingsFromRest(r),
     author: r.author,
     terms,
     link: r.link,
@@ -308,6 +326,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     if (supports('trackbacks')) d.ping_status = res.ping_status;
     if (supports('thumbnail')) d.featured_media = res.featured_media || 0;
     if (type === 'post') d.sticky = !!res.sticky;
+    // メニューの設定は、設定があるか、変えたときだけ送る（既定のままのページに空のメタを作らない）
+    if (res.hide_in_menu || res.menu_title || (orig && (orig.hide_in_menu || orig.menu_title))) {
+      if (supports('custom-fields')) d.meta = { _wpem_hide_in_menu: !!res.hide_in_menu, _wpem_menu_title: res.menu_title || '' };
+      else d.wpem_menu = { hide: !!res.hide_in_menu, title: res.menu_title || '' };
+    }
     if (dateTouched) d.date = res.date ? `${res.date.slice(0, 16)}:00` : null;
     // リンクだけのページ。リンク先は、選んでいる指定のしかた（URL / サイト内のページ）のものだけを送る
     if (t.link) d.wpem_link = { enabled: !!res.link_enabled, url: res.link_url, post_id: res.link_mode === 'post' ? res.link_post : 0, status: res.link_status };
@@ -916,6 +939,12 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               <TextInput id="wpem-password" value={res.password} onChange={(v) => set({ password: v })} autoComplete="off" />
             </Field>
           )}
+          <Field label={__('Menus', 'wp-evo-manager')} help={__('Turn this off to leave this item and its children out of menus built from the tree with the [wpem_menu] shortcode (the MODX equivalent of “Show in menu”).', 'wp-evo-manager')}>
+            <Checkbox id="wpem-show-in-menu" checked={!res.hide_in_menu} onChange={(v) => set({ hide_in_menu: !v })} label={__('Show in menus', 'wp-evo-manager')} />
+          </Field>
+          <Field label={__('Menu title', 'wp-evo-manager')} help={__('The name shown in menus. If left blank, the title is used.', 'wp-evo-manager')} htmlFor="wpem-menu-title">
+            <TextInput id="wpem-menu-title" value={res.menu_title} onChange={(v) => set({ menu_title: v })} placeholder={res.title} />
+          </Field>
           {type === 'post' && (
             <Field label={__('Sticky', 'wp-evo-manager')}>
               <Checkbox checked={res.sticky} onChange={(v) => set({ sticky: v })} label={__('Stick to the top of the blog', 'wp-evo-manager')} />

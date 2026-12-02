@@ -72,11 +72,22 @@ class Rest_Elements {
 		foreach ( Custom_Shortcodes::definitions() as $def ) {
 			$custom[ $def->post_title ] = Custom_Shortcodes::to_array( $def );
 		}
+		// ツリーからのメニュー・一覧（class-tree-menus.php）は、属性の説明と使用例を付けて、自作のショートコードの次に出す
+		$builtin = Tree_Menus::docs();
 		foreach ( (array) $shortcode_tags as $tag => $callback ) {
+			if ( isset( $builtin[ $tag ] ) && is_array( $callback ) && 'WpEvoManager\\Tree_Menus' === $callback[0] ) {
+				$out[] = array_merge( $builtin[ $tag ], array(
+					'tag'      => $tag,
+					'provider' => array( 'type' => 'builtin', 'slug' => 'wpem-tree', 'name' => __( 'Menus and lists from the tree (WP Evo Manager)', 'wp-evo-manager' ), 'order' => -1 ),
+					'code'     => '[' . $tag . ']',
+					'builtin'  => true,
+				) );
+				continue;
+			}
 			if ( isset( $custom[ $tag ] ) && $custom[ $tag ]['active'] ) {
 				$out[] = array(
 					'tag'         => $tag,
-					'provider'    => array( 'type' => 'custom', 'slug' => 'wpem', 'name' => __( 'Created in this admin screen', 'wp-evo-manager' ), 'order' => -1 ),
+					'provider'    => array( 'type' => 'custom', 'slug' => 'wpem', 'name' => __( 'Created in this admin screen', 'wp-evo-manager' ), 'order' => -2 ),
 					'code'        => $custom[ $tag ]['code'],
 					'description' => $custom[ $tag ]['description'],
 					'custom'      => $custom[ $tag ]['id'],

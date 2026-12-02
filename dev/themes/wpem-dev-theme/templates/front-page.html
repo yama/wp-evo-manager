@@ -42,14 +42,9 @@
 		<!-- wp:heading -->
 		<h2 class="wp-block-heading">お知らせ</h2>
 		<!-- /wp:heading -->
-		<!-- wp:query {"queryId":1,"query":{"perPage":5,"postType":"post","order":"desc","orderBy":"date","inherit":false},"className":"dev-news"} -->
-		<div class="wp-block-query dev-news">
-			<!-- wp:post-template -->
-				<!-- wp:post-date /-->
-				<!-- wp:post-title {"isLink":true} /-->
-			<!-- /wp:post-template -->
-		</div>
-		<!-- /wp:query -->
+		<!-- wp:shortcode -->
+		[wpem_list type="post" limit="5" tpl="news_item" class="dev-news"]
+		<!-- /wp:shortcode -->
 		<!-- wp:paragraph -->
 		<p><a href="/news/">お知らせ一覧へ →</a></p>
 		<!-- /wp:paragraph -->
