@@ -1,6 +1,6 @@
 // リンクだけのページ（MODX のウェブリンク）: 作成・転送・メニュー向けの URL・ツリーの表示・検証・解除
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, pageIdBySlug, unique, wpPhp, anonGet, getPage, resourceIdFromUrl } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, pageIdBySlug, unique, wpPhp, anonGet, getPage, resourceIdFromUrl, BASE_URL } from './helpers.mjs';
 
 const setLink = (page, id, link) => rest(page, { path: `/wp/v2/pages/${id}`, method: 'POST', data: { wpem_link: link } });
 const saved = (page) => expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
@@ -38,7 +38,7 @@ test.describe('リンクだけのページ', () => {
     expect(p.link).toBe(target);
     expect(p.wpem_link.target).toBe(target);
     // ページ自身の URL は別に分かる
-    expect(p.wpem_link.permalink).toContain(BASE);
+    expect(p.wpem_link.permalink).toContain(BASE_URL);
     expect(p.wpem_link.permalink).not.toBe(target);
 
     // ページ自身の URL への要求は 302 でリンク先へ
@@ -108,10 +108,10 @@ test.describe('リンクだけのページ', () => {
     const p = await createPage(page, unique('パスのリンク'));
     created.push(p.id);
     const r = await setLink(page, p.id, { enabled: true, url: '/contact/?ref=link', post_id: 0, status: 302 });
-    expect(r.link).toBe(`${BASE}/contact/?ref=link`);
+    expect(r.link).toBe(`${BASE_URL}/contact/?ref=link`);
     const res = await anonGet(playwright, r.wpem_link.permalink);
     expect(res.status).toBe(302);
-    expect(res.location).toBe(`${BASE}/contact/?ref=link`);
+    expect(res.location).toBe(`${BASE_URL}/contact/?ref=link`);
   });
 
   test('不正な URL は保存できない（javascript: など）', async ({ page, playwright }) => {
