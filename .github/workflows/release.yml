@@ -46,18 +46,21 @@ jobs:
             exit 1
           fi
 
-      # タグ（v0.1.0）と、プラグインのヘッダーの Version・readme.txt の Stable tag がそろっているか。
-      # 手動実行のときはタグがないので、ヘッダーと Stable tag がそろっていることだけを確かめる
+      # タグ（v0.1.0）と、プラグインのヘッダーの Version・定数 WPEM_VERSION・readme.txt の Stable tag がそろっているか。
+      # WPEM_VERSION はアセット（画面の JS・CSS、クイック編集の quick.js・quick.css）の ver に使うため、上げ忘れるとブラウザーが古いファイルを使う。
+      # 手動実行・プルリクエストのときはタグがないので、3 つがそろっていることだけを確かめる
       - name: バージョンがそろっているか
         env:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          header=$(sed -n 's/^ \* Version:[[:space:]]*//p' plugin/wp-evo-manager/wp-evo-manager.php | tr -d '[:space:]')
+          main=plugin/wp-evo-manager/wp-evo-manager.php
+          header=$(sed -n 's/^ \* Version:[[:space:]]*//p' "$main" | tr -d '[:space:]')
+          constant=$(sed -n "s/^define( 'WPEM_VERSION', '\([^']*\)' );.*/\1/p" "$main")
           stable=$(sed -n 's/^Stable tag:[[:space:]]*//p' plugin/wp-evo-manager/readme.txt | tr -d '[:space:]')
-          echo "ヘッダーの Version: $header / readme.txt の Stable tag: $stable / ref: $REF_TYPE $REF_NAME"
-          if [ -z "$header" ] || [ "$header" != "$stable" ]; then
-            echo "::error::プラグインのヘッダーの Version（$header）と readme.txt の Stable tag（$stable）が一致しません。"
+          echo "ヘッダーの Version: $header / WPEM_VERSION: $constant / readme.txt の Stable tag: $stable / ref: $REF_TYPE $REF_NAME"
+          if [ -z "$header" ] || [ "$header" != "$constant" ] || [ "$header" != "$stable" ]; then
+            echo "::error::バージョンがそろっていません（ヘッダーの Version: $header、WPEM_VERSION: $constant、readme.txt の Stable tag: $stable）。"
             exit 1
           fi
           if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "v$header" ]; then

@@ -151,10 +151,15 @@ dist/                          配布用 ZIP の出力先（./bin/zip.sh。コ�
 
 配布用の ZIP（`wp-evo-manager.zip`）は、タグを push すると GitHub Actions（`.github/workflows/release.yml`）が作り、GitHub Releases に置きます。WordPress.org には未登録のため、利用者はこの ZIP を管理画面からアップロードして導入します（[README](../README.md#インストール)）。
 
-1. バージョンを 2 か所で上げる: `plugin/wp-evo-manager/wp-evo-manager.php` のヘッダーの `Version` と、`plugin/wp-evo-manager/readme.txt` の `Stable tag`
+1. バージョンを 3 か所で上げる（3 つがそろっていないとリリースは失敗する）
+   - `plugin/wp-evo-manager/wp-evo-manager.php` のヘッダーの `Version`
+   - 同じファイルの定数 `WPEM_VERSION`（画面の JS・CSS とクイック編集の `quick.js`・`quick.css` の `ver` に使う。上げないと、更新後もブラウザーが古いファイルを使い続けることがある）
+   - `plugin/wp-evo-manager/readme.txt` の `Stable tag`
+
+   あわせて、`readme.txt` の `== Changelog ==` に新しい版の項目を足す
 2. main にマージしたあと、`v` を付けたタグを push する（例: `git tag v0.1.0 && git push origin v0.1.0`）
 3. ワークフローが次を行い、リリースを作る
-   - ビルド済みの `assets/build/app.js` がソースと合っていること、タグとヘッダー・`Stable tag` のバージョンが一致することを確かめる
+   - ビルド済みの `assets/build/app.js` がソースと合っていること、タグとヘッダーの `Version`・`WPEM_VERSION`・`Stable tag` が一致することを確かめる
    - `./bin/zip.sh` で ZIP を作り、中身（`wp-evo-manager/wp-evo-manager.php`・`assets/build/app.js`・翻訳の `.mo`）を確かめる
    - リリースを作り、ZIP を添付する（リリースノートはマージされたプルリクエストから自動で作る）
 
