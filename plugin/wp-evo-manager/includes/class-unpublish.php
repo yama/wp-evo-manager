@@ -282,7 +282,12 @@ class Unpublish {
 		} elseif ( is_array( $meta ) && array_key_exists( self::META_AT, $meta ) ) {
 			// コアの REST API の meta から書く場合（custom-fields に対応する投稿タイプ）も同じ検証をする
 			$sent = true;
-			$at   = self::sanitize_at( $meta[ self::META_AT ] );
+			$raw  = $meta[ self::META_AT ];
+			$at   = self::sanitize_at( $raw );
+			// 空でない値が日時として読めないときは、予定の取り消しとは扱わずにエラーにする（2 月 30 日など）
+			if ( '' === $at && ! ( is_string( $raw ) && '' === trim( $raw ) ) && null !== $raw ) {
+				return new \WP_Error( 'wpem_unpublish_invalid', __( 'The unpublish date is not a valid date and time.', 'wp-evo-manager' ), array( 'status' => 400 ) );
+			}
 		}
 		if ( null === $to && is_array( $meta ) && isset( $meta[ self::META_TO ] ) ) {
 			$to = $meta[ self::META_TO ];
@@ -458,6 +463,13 @@ class Unpublish {
 		}
 		if ( $kses ) {
 			kses_init_filters();
+		}
+		if ( ! $done ) {
+			// 状態を変えられなかった（データベースの一時的なエラーなど）: 予定を戻して、次の確認でやり直せるようにする
+			update_post_meta( $post_id, self::META_AT, $at );
+			update_post_meta( $post_id, self::META_TO, $to );
+			self::sync( $post_id );
+			return false;
 		}
 		if ( $done ) {
 			/**

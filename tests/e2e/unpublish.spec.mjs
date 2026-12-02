@@ -166,6 +166,28 @@ test.describe('公開終了日時', () => {
     expect((await post({ date: `${await siteTime(page, 5 * DAY)}:00` })).code).toBe('wpem_unpublish_before_publish');
     // コアの REST API の meta（GMT）から書く場合も同じ
     expect((await post({ meta: { _wpem_unpublish_at: '2020-01-01 00:00:00' } })).code).toBe('wpem_unpublish_past');
+    // 日時として読めない値は、予定の取り消しとは扱わずにエラーにする（予定もほかの項目も変わらない）
+    const before = state(p.id);
+    expect((await post({ title: `${title} 改`, meta: { _wpem_unpublish_at: '2099-02-30 10:00:00' } })).code).toBe('wpem_unpublish_invalid');
+    expect(state(p.id)).toEqual(before);
+    expect((await getPage(page, p.id)).title.raw).toBe(title);
+  });
+
+  test('状態の変更に失敗したときは、公開終了日時と予定を残す（次の確認でやり直せる）', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Unpub'));
+    created.push(p.id);
+    await setUnpublish(page, p.id, await siteTime(page, DAY));
+    makeOverdue(p.id);
+    const at = state(p.id).at;
+    // 投稿の更新を失敗させて実行し、同じ処理の中で結果を確かめる（戻した予定は期限を過ぎているため、WP-Cron がすぐに実行することがある）
+    const [status, keptAt, keptTo, next] = wpEval(
+      `add_filter("wp_insert_post_empty_content", "__return_true"); do_action("wpem_unpublish", ${p.id}); echo get_post_status(${p.id}), "|", get_post_meta(${p.id}, "_wpem_unpublish_at", true), "|", get_post_meta(${p.id}, "_wpem_unpublish_to", true), "|", (int) wp_next_scheduled("wpem_unpublish", array(${p.id}));`
+    ).split('|');
+    expect(status).toBe('publish');
+    expect(keptAt).toBe(at);
+    expect(keptTo).toBe('draft');
+    expect(parseInt(next, 10)).toBeGreaterThan(0);
   });
 
   test('「クリア」して保存すると、メタ・予定・ツリーの印が消える', async ({ page }) => {
