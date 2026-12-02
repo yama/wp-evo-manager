@@ -68,13 +68,14 @@ const CHANGES = {
 
 /**
  * 編集画面の外からコンテンツを変えたことを、開いている編集画面へ知らせる（古い内容のまま保存されないように）。
- * このファイルの操作はどれもここを通る。
+ * このファイルの操作はどれもここを通る。受け取るのは screens/ResourceEdit.jsx と、標準の編集画面を表示している screens/Classic.jsx。
  * @param {string} op CHANGES のキー
  * @param {number[]} ids 変えたコンテンツの ID
+ * @param {string} [type] 投稿タイプ（完全に削除したとき、移る先の一覧。標準の編集画面は投稿タイプを知らないため）
  */
-export function contentChanged(app, op, ids) {
+export function contentChanged(app, op, ids, type) {
   if (!ids.length) return;
-  app.treeBus.emit({ kind: 'content-changed', op, ids: ids.map(Number), ...CHANGES[op] });
+  app.treeBus.emit({ kind: 'content-changed', op, ids: ids.map(Number), type, ...CHANGES[op] });
 }
 
 const idsOf = (items) => items.map((i) => i.id);
@@ -270,7 +271,7 @@ export async function deletePermanently(app, item, { onDeleted } = {}) {
   }
   app.toast(__('Permanently deleted.', 'wp-evo-manager'), 'success');
   refresh(app, [item]);
-  contentChanged(app, 'delete', [item.id]);
+  contentChanged(app, 'delete', [item.id], item.type);
   if (onDeleted) onDeleted();
   return true;
 }
