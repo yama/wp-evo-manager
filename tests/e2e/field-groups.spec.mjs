@@ -4,7 +4,7 @@
 // コードで定義したグループは、開発用のもの（dev/mu-plugins/wpem-dev-acf-fields.php）を使う。
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { MANAGER, openManager, rest, restError, createPage, deletePages, unique } from './helpers.mjs';
+import { MANAGER, openManager, rest, restError, createPage, deletePages, unique, holdRequests } from './helpers.mjs';
 
 const wpEval = (code) => execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 const groupsPath = '/wpem/v1/elements/fields';
@@ -622,6 +622,35 @@ test.describe('フィールドグループの作成・編集', () => {
     // 元の項目は変わらない
     expect(after.fields.field_wpeme2e_d_text.settings.prepend).toBe('¥');
     expect(after.fields.field_wpeme2e_d_text.settings.placeholder || '').toBe('');
+  });
+
+  test('保存の応答を待つ間に別の画面へ移ったら、応答は移った先の未保存の状態と URL を変えない', async ({ page }) => {
+    const groupTitle = title();
+    const p = await createPage(page, unique('Rich'));
+    pages.push(p.id);
+    await openManager(page, 'elements/fields/new');
+    await page.locator('#wpem-fg-title').fill(groupTitle);
+    await addField(page, { label: '見出し', name: fname('late') });
+    // 作成の要求を止めておき、その間に編集画面へ移る（未保存の確認には「移動する」と答える）
+    const held = await holdRequests(page, /wpem(\/|%2F)v1(\/|%2F)elements(\/|%2F)fields(&|$|\?)/);
+    await saveButton(page).click();
+    await held.posted;
+    page.once('dialog', (d) => d.accept());
+    await page.evaluate((id) => {
+      window.location.hash = `#/resource/${id}`;
+    }, p.id);
+    await expect(page.locator('#wpem-title')).toBeVisible();
+    await page.locator('#wpem-title').fill(`${p.title.raw} 改`);
+    await expect(page.locator('.wpem-dirty')).toContainText('未保存の変更があります');
+
+    held.release();
+    // 保存できたことは知らせる
+    await expect(toast(page, 'を作成しました')).toBeVisible();
+    // 移った先の未保存の表示・入力・URL はそのまま
+    await expect(page.locator('.wpem-dirty')).toContainText('未保存の変更があります');
+    await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} 改`);
+    expect(new URL(page.url()).hash).toBe(`#/resource/${p.id}`);
+    expect(wpEval(`echo count( get_posts( array( 'post_type' => 'acf-field-group', 'post_status' => 'any', 'title' => '${groupTitle}', 'fields' => 'ids' ) ) );`)).toBe('1');
   });
 
   test('一覧から複製でき、ゴミ箱へ移動したグループは「元に戻す」で戻せる', async ({ page }) => {

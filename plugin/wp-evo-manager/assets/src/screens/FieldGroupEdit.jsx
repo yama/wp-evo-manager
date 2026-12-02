@@ -356,6 +356,14 @@ export default function FieldGroupEdit({ groupKey }) {
   const [dragOver, setDragOver] = useState(null);
   const focusField = useRef(null); // 追加・複製した項目（ラベルの入力欄にフォーカスする）
   const saving = useRef(false); // 保存の二重実行を防ぐ（Ctrl+S の連打など）
+  // この編集画面がまだ表示されているか（保存・ゴミ箱の応答が、離れたあとの画面の未保存の状態や URL を変えないように）
+  const aliveRef = useRef(true);
+  useEffect(
+    () => () => {
+      aliveRef.current = false;
+    },
+    []
+  );
 
   useEffect(() => {
     let alive = true;
@@ -401,15 +409,21 @@ export default function FieldGroupEdit({ groupKey }) {
     setBusy(true);
     try {
       const saved = await api({ path: isNew ? '/wpem/v1/elements/fields' : `/wpem/v1/elements/fields/${encodeURIComponent(key)}`, method: 'POST', data: toPayload(form, group ? group.modified : '', confirmRename) });
-      applySaved(saved);
       /* translators: %s: field group title */
       app.toast(sprintf(isNew ? __('Field group “%s” was created.', 'wp-evo-manager') : __('Field group “%s” was saved.', 'wp-evo-manager'), saved.title), 'success');
+      // 応答を待つ間に別の画面へ移っていたら、その画面の未保存の状態や URL は変えない（保存できたことだけ知らせる）
+      if (!aliveRef.current) return;
+      applySaved(saved);
       if (isNew) {
         // 画面は作り直さず、URL だけを編集の URL にする
         setKey(saved.key);
         app.replaceHash(href(`elements/fields/${saved.key}`));
       }
     } catch (e) {
+      if (!aliveRef.current) {
+        app.toast(errorMessage(e), 'error');
+        return;
+      }
       const data = (e && e.data) || {};
       if (e && e.code === 'wpem_confirm_rename' && Array.isArray(data.fields)) {
         saving.current = false;
@@ -469,7 +483,8 @@ export default function FieldGroupEdit({ groupKey }) {
     setBusy(true);
     try {
       const res = await api({ path: `/wpem/v1/elements/fields/${encodeURIComponent(key)}`, method: 'DELETE' });
-      editForm.markSaved();
+      const stay = aliveRef.current; // 応答を待つ間に別の画面へ移っていたら、その画面の状態と URL は変えない
+      if (stay) editForm.markSaved();
       /* translators: %s: field group title */
       app.toast(sprintf(__('“%s” was moved to the trash.', 'wp-evo-manager'), res.title), 'success', {
         action: {
@@ -485,10 +500,10 @@ export default function FieldGroupEdit({ groupKey }) {
           },
         },
       });
-      app.navigate(href('elements/fields'), { force: true });
+      if (stay) app.navigate(href('elements/fields'), { force: true });
     } catch (e) {
       app.toast(errorMessage(e), 'error');
-      setBusy(false);
+      if (aliveRef.current) setBusy(false);
     }
   };
 
