@@ -1,12 +1,17 @@
 # リリース: v* のタグを push すると、配布用の ZIP（wp-evo-manager.zip）を作って GitHub Releases に置く。
 # 手順は docs/development.md の「リリース」を参照。
-# 手動実行（dry_run）では、リリースを作らずに ZIP の作成と確認だけを行い、ZIP を成果物に残す。
+# 手動実行（dry_run）と、このワークフロー・bin/zip.sh を変えるプルリクエストでは、
+# リリースを作らずに ZIP の作成と確認だけを行い、ZIP を成果物に残す（リリースを作るのはタグの push のときだけ）。
 name: Release
 
 on:
   push:
     tags:
       - 'v*'
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - bin/zip.sh
   workflow_dispatch:
     inputs:
       dry_run:

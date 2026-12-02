@@ -158,7 +158,7 @@ dist/                          配布用 ZIP の出力先（./bin/zip.sh。コ�
    - `./bin/zip.sh` で ZIP を作り、中身（`wp-evo-manager/wp-evo-manager.php`・`assets/build/app.js`・翻訳の `.mo`）を確かめる
    - リリースを作り、ZIP を添付する（リリースノートはマージされたプルリクエストから自動で作る）
 
-手元で ZIP を作るには `npm run zip`（出力は `dist/wp-evo-manager.zip`）。リリースを作らずにワークフローを試すときは、Actions の画面か `gh workflow run release.yml --ref <ブランチ> -f dry_run=true` で手動実行します（ZIP は成果物として残ります）。
+手元で ZIP を作るには `npm run zip`（出力は `dist/wp-evo-manager.zip`）。リリースを作らずにワークフローを試すときは、Actions の画面か `gh workflow run release.yml --ref <ブランチ> -f dry_run=true` で手動実行します（ZIP は成果物 `wp-evo-manager-zip` として残ります）。`release.yml` や `bin/zip.sh` を変えるプルリクエストでも、同じ確認が自動で走ります（リリースは作りません）。
 
 プラグイン名・スラッグの「WP」は WordPress.org では使えないため、公式ディレクトリに登録する前に改名が必要です（[WordPress.org 向けの確認](#wordpressorg-向けの確認)）。
 
