@@ -1,36 +1,15 @@
 /*
- * WP Evo Manager - 画面固有のスタイル（メディア・ユーザー・タクソノミー・プラグイン・テーマ）。
+ * WP Evo Manager - 画面固有のスタイル。app.css の後に読み込む（同じ詳細度なら、こちらが勝つ）。
  * 共通の部品（.wpem-panel / .wpem-table など）は app.css で定義する。
+ *
+ * 目次: ユーザー / メディア / 分類（タクソノミー） / プラグイン / テーマ / 編集画面: カスタムフィールド / 操作の記録
  */
 
 /* ---- 共通の小物 ---- */
-.wpem-section-title {
-  margin: 18px 0 8px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--wpem-border, #dcdfe4);
-  color: var(--wpem-heading, #1f3445);
-  font-size: 13px;
-  font-weight: 600;
-}
-.wpem-section-title:first-child {
-  margin-top: 0;
-}
 .wpem-field__error {
   margin: 4px 0 0;
   color: var(--wpem-danger, #b42318);
   font-size: 12px;
-}
-.wpem-form__actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-.wpem-num {
-  text-align: right;
-  white-space: nowrap;
-}
-.wpem-link-btn.is-danger {
-  color: var(--wpem-danger, #b42318);
 }
 .wpem-row-link {
   cursor: pointer;
