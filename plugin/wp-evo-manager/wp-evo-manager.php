@@ -49,12 +49,11 @@ require_once WPEM_DIR . 'includes/class-maintenance.php';
 require_once WPEM_DIR . 'includes/class-weblink.php';
 require_once WPEM_DIR . 'includes/class-editor-styles.php';
 require_once WPEM_DIR . 'includes/class-tree-menus.php';
+require_once WPEM_DIR . 'includes/class-network.php';
 
-register_activation_hook( __FILE__, array( 'WpEvoManager\\Welcome', 'on_activate' ) );
-register_deactivation_hook( __FILE__, array( 'WpEvoManager\\Unpublish', 'on_deactivate' ) );
-// 操作の記録: テーブルの作成と、古い記録を消すイベントの予約・解除
-register_activation_hook( __FILE__, array( 'WpEvoManager\\Activity_Log', 'on_activate' ) );
-register_deactivation_hook( __FILE__, array( 'WpEvoManager\\Activity_Log', 'on_deactivate' ) );
+// 有効化: 戻し方の通知・操作の記録のテーブルと予定。無効化: 予定の解除。マルチサイトでネットワークで有効化したときは、すべてのサイトで行う
+register_activation_hook( __FILE__, array( 'WpEvoManager\\Network', 'on_activate' ) );
+register_deactivation_hook( __FILE__, array( 'WpEvoManager\\Network', 'on_deactivate' ) );
 
 add_action( 'plugins_loaded', function () {
 	// 翻訳（languages/ の wp-evo-manager-{locale}.mo）。WordPress.org から配布される翻訳があればそちらが優先される
@@ -72,6 +71,7 @@ add_action( 'plugins_loaded', function () {
 	WpEvoManager\Maintenance::init();
 	WpEvoManager\Weblink::init();
 	WpEvoManager\Tree_Menus::init();
+	WpEvoManager\Network::init();
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Tree', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_System', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Revisions', 'register_routes' ) );

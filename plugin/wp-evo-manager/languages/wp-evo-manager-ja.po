@@ -33,72 +33,72 @@ msgstr "MODX Evolution 日本版の操作思想（コンテンツツリー＋編
 msgid "WP Evo Manager contributors"
 msgstr ""
 
-#: includes/class-activity-log.php:437
+#: includes/class-activity-log.php:439
 msgctxt "activity"
 msgid "Created"
 msgstr "作成しました"
 
-#: includes/class-activity-log.php:438
+#: includes/class-activity-log.php:440
 msgctxt "activity"
 msgid "Updated"
 msgstr "更新しました"
 
-#: includes/class-activity-log.php:439
+#: includes/class-activity-log.php:441
 msgctxt "activity"
 msgid "Published"
 msgstr "公開しました"
 
-#: includes/class-activity-log.php:440
+#: includes/class-activity-log.php:442
 msgctxt "activity"
 msgid "Unpublished"
 msgstr "公開を取り消しました"
 
-#: includes/class-activity-log.php:441
+#: includes/class-activity-log.php:443
 msgctxt "activity"
 msgid "Scheduled"
 msgstr "公開を予約しました"
 
-#: includes/class-activity-log.php:442
+#: includes/class-activity-log.php:444
 msgctxt "activity"
 msgid "Made private"
 msgstr "非公開にしました"
 
-#: includes/class-activity-log.php:443
+#: includes/class-activity-log.php:445
 msgctxt "activity"
 msgid "Moved to trash"
 msgstr "ゴミ箱へ移動しました"
 
-#: includes/class-activity-log.php:444
+#: includes/class-activity-log.php:446
 msgctxt "activity"
 msgid "Restored"
 msgstr "復元しました"
 
-#: includes/class-activity-log.php:445
+#: includes/class-activity-log.php:447
 msgctxt "activity"
 msgid "Deleted permanently"
 msgstr "完全に削除しました"
 
-#: includes/class-activity-log.php:446
+#: includes/class-activity-log.php:448
 msgctxt "activity"
 msgid "Moved"
 msgstr "移動しました"
 
-#: includes/class-activity-log.php:447
+#: includes/class-activity-log.php:449
 msgctxt "activity"
 msgid "Logged in"
 msgstr "ログインしました"
 
-#: includes/class-activity-log.php:657
+#: includes/class-activity-log.php:659
 msgid "System"
 msgstr "システム（自動処理）"
 
-#: includes/class-activity-log.php:659
+#: includes/class-activity-log.php:661
 msgid "(deleted user)"
 msgstr "（削除されたユーザー）"
 
 #: includes/class-admin-page.php:40
 #: includes/class-admin-page.php:41
-#: includes/class-mode.php:349
+#: includes/class-mode.php:351
 #: assets/src/screens/Settings.jsx:123
 msgid "Evo Manager"
 msgstr "Evo 管理画面"
@@ -136,10 +136,10 @@ msgid "This may be caused by a conflict with another plugin's JavaScript or by a
 msgstr "他のプラグインの JavaScript との競合や、通信の問題が考えられます。次の方法で WordPress 標準の管理画面を使えます。"
 
 #: includes/class-admin-page.php:162
-#: includes/class-mode.php:355
+#: includes/class-mode.php:357
 #: assets/src/components/ErrorBoundary.jsx:48
-#: assets/src/components/TopMenu.jsx:487
-#: assets/src/screens/Settings.jsx:449
+#: assets/src/components/TopMenu.jsx:500
+#: assets/src/screens/Settings.jsx:452
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替える"
 
@@ -163,7 +163,7 @@ msgstr "再読み込み"
 msgid "If you cannot get into the admin screen at all, rename or delete the %s folder using FTP or a file manager. WordPress will automatically treat the plugin as deactivated."
 msgstr "管理画面にまったく入れない場合は、FTP やファイルマネージャーで %s のフォルダー名を変更するか削除してください。WordPress が自動でプラグインを無効として扱います。"
 
-#: includes/class-admin-page.php:318
+#: includes/class-admin-page.php:326
 msgid "Blog"
 msgstr "ブログ"
 
@@ -221,12 +221,12 @@ msgstr "サイト停止中"
 msgid "Visitors see the maintenance page (HTTP 503)."
 msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。"
 
-#: includes/class-mode.php:361
+#: includes/class-mode.php:363
 msgid "Switch to Evo Manager"
 msgstr "Evo 管理画面に切り替える"
 
 #. translators: %s: name of the PHP constant (WPEM_DISABLE)
-#: includes/class-mode.php:419
+#: includes/class-mode.php:421
 #, php-format
 msgid "WP Evo Manager is disabled by the %s constant. The standard admin is in use."
 msgstr "WP Evo Manager は %s 定数により無効化されています。標準の管理画面で動作しています。"
@@ -570,93 +570,93 @@ msgstr "この投稿タイプはカスタムフィールドに対応していま
 msgid "Could not restore the revision."
 msgstr "リビジョンに戻せませんでした。"
 
-#: includes/class-rest-system.php:393
+#: includes/class-rest-system.php:433
 msgid "Invalid value."
 msgstr "値が正しくありません。"
 
-#: includes/class-rest-system.php:428
+#: includes/class-rest-system.php:468
 msgid "Please choose a published page without a password (the posts page cannot be used)."
 msgstr "公開中でパスワードのない固定ページを選んでください（投稿ページは使えません）。"
 
-#: includes/class-rest-system.php:454
+#: includes/class-rest-system.php:494
 msgid "Invalid timezone."
 msgstr "タイムゾーンが不正です。"
 
-#: includes/class-rest-system.php:458
+#: includes/class-rest-system.php:498
 msgid "Invalid email address."
 msgstr "メールアドレスが不正です。"
 
-#: includes/class-rest-system.php:463
+#: includes/class-rest-system.php:503
 msgid "Invalid default role for new users."
 msgstr "新規ユーザーのデフォルト権限グループが不正です。"
 
-#: includes/class-rest-system.php:467
+#: includes/class-rest-system.php:507
 msgid "Please specify a page."
 msgstr "固定ページを指定してください。"
 
-#: includes/class-rest-system.php:471
+#: includes/class-rest-system.php:511
 msgid "Invalid language."
 msgstr "言語が不正です。"
 
-#: includes/class-rest-system.php:507
+#: includes/class-rest-system.php:547
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ".htaccess に書き込めませんでした。標準のパーマリンク設定画面に表示される内容で、.htaccess を手動で更新してください。"
 
-#: includes/class-rest-system.php:528
+#: includes/class-rest-system.php:568
 msgid "Theme not found."
 msgstr "テーマが見つかりません。"
 
-#: includes/class-rest-tree.php:427
-#: includes/class-rest-tree.php:430
-#: includes/class-rest-tree.php:447
+#: includes/class-rest-tree.php:433
+#: includes/class-rest-tree.php:436
+#: includes/class-rest-tree.php:453
 #: assets/src/components/Tree.jsx:479
 msgid "Invalid destination."
 msgstr "移動先が不正です。"
 
-#: includes/class-rest-tree.php:433
+#: includes/class-rest-tree.php:439
 msgid "An item cannot be moved to its own position."
 msgstr "自分自身の位置には移動できません。"
 
-#: includes/class-rest-tree.php:438
+#: includes/class-rest-tree.php:444
 msgid "This cannot be undone because the original location was changed by a later operation."
 msgstr "その後の操作で元の場所が変わったため、元に戻せません。"
 
-#: includes/class-rest-tree.php:442
+#: includes/class-rest-tree.php:448
 msgid "This post type is not hierarchical."
 msgstr "この投稿タイプは階層を持ちません。"
 
-#: includes/class-rest-tree.php:450
+#: includes/class-rest-tree.php:456
 #: assets/src/components/Tree.jsx:484
 msgid "An item cannot be moved under itself or its descendants."
 msgstr "自分自身または子孫の下には移動できません。"
 
 #. translators: %s: post title
-#: includes/class-rest-tree.php:476
+#: includes/class-rest-tree.php:497
 #, php-format
 msgid "Cannot reorder because you do not have permission to edit “%s”."
 msgstr "「%s」を編集する権限がないため並び替えできません。"
 
-#: includes/class-rest-tree.php:495
+#: includes/class-rest-tree.php:509
 msgid "Could not save the order (the database transaction could not be started)."
 msgstr "並び順を保存できませんでした（データベースの処理を開始できません）。"
 
-#: includes/class-rest-tree.php:504
 #: includes/class-rest-tree.php:513
+#: includes/class-rest-tree.php:521
 msgid "Could not save the order. The changes were rolled back."
 msgstr "並び順を保存できませんでした。変更は取り消しました。"
 
 #. translators: %s: name of the original item (post title, field label…)
-#: includes/class-rest-tree.php:584
+#: includes/class-rest-tree.php:666
 #: assets/src/screens/FieldGroupEdit.jsx:550
 #, php-format,js-format
 msgid "%s (copy)"
 msgstr "%s（コピー）"
 
-#: includes/class-rest-tree.php:700
+#: includes/class-rest-tree.php:805
 msgid "This item is not in the trash."
 msgstr "ゴミ箱にありません。"
 
-#: includes/class-rest-tree.php:710
+#: includes/class-rest-tree.php:815
 msgid "Failed to restore."
 msgstr "復元に失敗しました。"
 
@@ -993,8 +993,8 @@ msgstr "ブロックエディタで作成された本文です。リッチテキ
 #: assets/src/screens/FieldGroupEdit.jsx:277
 #: assets/src/screens/Terms.jsx:199
 #: assets/src/screens/Terms.jsx:238
-#: assets/src/screens/UserEdit.jsx:312
-#: assets/src/screens/Users.jsx:81
+#: assets/src/screens/UserEdit.jsx:317
+#: assets/src/screens/Users.jsx:90
 msgid "Name"
 msgstr "名前"
 
@@ -1152,7 +1152,7 @@ msgstr "元に戻す"
 #: assets/src/screens/ResourceList.jsx:150
 #: assets/src/screens/Terms.jsx:153
 #: assets/src/screens/Terms.jsx:266
-#: assets/src/screens/UserEdit.jsx:236
+#: assets/src/screens/UserEdit.jsx:241
 msgid "Delete"
 msgstr "削除"
 
@@ -1649,16 +1649,16 @@ msgid "All users"
 msgstr "ユーザー一覧"
 
 #: assets/src/components/TopMenu.jsx:94
-#: assets/src/screens/UserEdit.jsx:203
-#: assets/src/screens/UserEdit.jsx:211
+#: assets/src/screens/UserEdit.jsx:207
+#: assets/src/screens/UserEdit.jsx:215
 #: assets/src/screens/Users.jsx:59
 msgid "New user"
 msgstr "新規ユーザー"
 
 #: assets/src/components/TopMenu.jsx:95
 #: assets/src/components/TopMenu.jsx:476
-#: assets/src/screens/UserEdit.jsx:213
-#: assets/src/screens/UserEdit.jsx:326
+#: assets/src/screens/UserEdit.jsx:217
+#: assets/src/screens/UserEdit.jsx:331
 msgid "Profile"
 msgstr "プロフィール"
 
@@ -1666,6 +1666,7 @@ msgstr "プロフィール"
 #: assets/src/screens/Dashboard.jsx:104
 #: assets/src/screens/Users.jsx:41
 #: assets/src/screens/Users.jsx:56
+#: assets/src/screens/Users.jsx:69
 msgid "Users"
 msgstr "ユーザー"
 
@@ -1736,7 +1737,7 @@ msgid "Custom fields (ACF)"
 msgstr "カスタムフィールド（ACF）"
 
 #: assets/src/components/TopMenu.jsx:402
-#: assets/src/screens/Settings.jsx:435
+#: assets/src/screens/Settings.jsx:438
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替え"
@@ -1746,7 +1747,7 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr "WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。"
 
 #: assets/src/components/TopMenu.jsx:404
-#: assets/src/screens/Settings.jsx:435
+#: assets/src/screens/Settings.jsx:438
 msgid "Switch"
 msgstr "切り替える"
 
@@ -1776,7 +1777,7 @@ msgstr "メインメニュー"
 msgid "Visitors see the maintenance page (HTTP 503). Click to change the site status."
 msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。クリックでサイトの状態の設定を開きます。"
 
-#: assets/src/components/TopMenu.jsx:491
+#: assets/src/components/TopMenu.jsx:504
 msgid "Log out"
 msgstr "ログアウト"
 
@@ -1839,7 +1840,7 @@ msgstr "リンク先: %s"
 
 #. translators: 1: name, 2: detail shown in parentheses (status, username…)
 #: assets/src/components/Tree.jsx:76
-#: assets/src/screens/UserEdit.jsx:69
+#: assets/src/screens/UserEdit.jsx:73
 #, js-format
 msgid "%1$s (%2$s)"
 msgstr "%1$s（%2$s）"
@@ -1948,7 +1949,7 @@ msgstr[0] "%d 件を削除しました。"
 #: assets/src/screens/ElementsFields.jsx:258
 #: assets/src/screens/ResourceList.jsx:328
 #: assets/src/screens/Terms.jsx:261
-#: assets/src/screens/Users.jsx:99
+#: assets/src/screens/Users.jsx:108
 msgid "Edit"
 msgstr "編集"
 
@@ -2286,7 +2287,7 @@ msgstr "確認"
 #: assets/src/screens/FieldGroupEdit.jsx:641
 #: assets/src/screens/ResourceEdit.jsx:747
 #: assets/src/screens/Terms.jsx:217
-#: assets/src/screens/UserEdit.jsx:78
+#: assets/src/screens/UserEdit.jsx:82
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -2885,8 +2886,8 @@ msgstr "ショートコードを作成"
 #: assets/src/screens/FieldGroupEdit.jsx:629
 #: assets/src/screens/Media.jsx:187
 #: assets/src/screens/ResourceEdit.jsx:704
-#: assets/src/screens/Settings.jsx:392
-#: assets/src/screens/UserEdit.jsx:226
+#: assets/src/screens/Settings.jsx:395
+#: assets/src/screens/UserEdit.jsx:230
 msgid "Save"
 msgstr "保存"
 
@@ -3578,7 +3579,7 @@ msgid "Save (Ctrl+S)"
 msgstr "保存（Ctrl+S）"
 
 #: assets/src/screens/FieldGroupEdit.jsx:629
-#: assets/src/screens/UserEdit.jsx:226
+#: assets/src/screens/UserEdit.jsx:230
 msgid "Create"
 msgstr "作成"
 
@@ -3783,7 +3784,7 @@ msgid "When"
 msgstr "日時"
 
 #: assets/src/screens/Log.jsx:143
-#: assets/src/screens/UserEdit.jsx:195
+#: assets/src/screens/UserEdit.jsx:199
 msgid "User"
 msgstr "ユーザー"
 
@@ -4066,7 +4067,7 @@ msgstr "このコンテンツは見つかりません。削除された可能性
 #: assets/src/components/EditLock.jsx:28
 #: assets/src/screens/ResourceEdit.jsx:292
 #: assets/src/screens/ResourceEdit.jsx:720
-#: assets/src/screens/UserEdit.jsx:241
+#: assets/src/screens/UserEdit.jsx:246
 msgid "Back to list"
 msgstr "一覧へ戻る"
 
@@ -5020,56 +5021,56 @@ msgstr "カスタム:"
 msgid "Custom structure:"
 msgstr "カスタム構造:"
 
-#: assets/src/screens/Settings.jsx:338
+#: assets/src/screens/Settings.jsx:340
 msgid "Settings not found."
 msgstr "設定が見つかりません。"
 
-#: assets/src/screens/Settings.jsx:364
+#: assets/src/screens/Settings.jsx:367
 msgid "Settings saved."
 msgstr "設定を保存しました。"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:384
+#: assets/src/screens/Settings.jsx:387
 #, js-format
 msgid "Settings: %s"
 msgstr "設定: %s"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:386
+#: assets/src/screens/Settings.jsx:389
 #, js-format
 msgid "Settings › %s"
 msgstr "設定 › %s"
 
-#: assets/src/screens/Settings.jsx:397
+#: assets/src/screens/Settings.jsx:400
 #: assets/src/screens/Themes.jsx:85
 msgid "Open in the standard admin"
 msgstr "標準画面で開く"
 
-#: assets/src/screens/Settings.jsx:424
+#: assets/src/screens/Settings.jsx:427
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr "プラグインが追加した設定項目は「標準画面で開く」から編集できます。"
 
-#: assets/src/screens/Settings.jsx:435
+#: assets/src/screens/Settings.jsx:438
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr "あなたの表示を WordPress 標準の管理画面に切り替えます。管理バーからいつでも戻せます。"
 
-#: assets/src/screens/Settings.jsx:445
+#: assets/src/screens/Settings.jsx:448
 msgid "Your view"
 msgstr "あなたの表示"
 
-#: assets/src/screens/Settings.jsx:446
+#: assets/src/screens/Settings.jsx:449
 msgid "You are currently using Evo Manager."
 msgstr "現在、Evo 管理画面を使用しています。"
 
-#: assets/src/screens/Settings.jsx:452
+#: assets/src/screens/Settings.jsx:455
 msgid "How to switch back if something goes wrong"
 msgstr "困ったときの戻し方"
 
-#: assets/src/screens/Settings.jsx:454
+#: assets/src/screens/Settings.jsx:457
 msgid "To stop using this plugin"
 msgstr "利用をやめるとき"
 
-#: assets/src/screens/Settings.jsx:455
+#: assets/src/screens/Settings.jsx:458
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr "プラグイン画面で WP Evo Manager を無効化・削除してください。作成・編集したコンテンツはそのまま残ります。削除すると、当プラグインの設定（各ユーザーの表示切替など）も消去されます。"
 
@@ -5198,177 +5199,177 @@ msgid "Site Editor"
 msgstr "サイトエディター"
 
 #. translators: %s: username
-#: assets/src/screens/UserEdit.jsx:58
+#: assets/src/screens/UserEdit.jsx:62
 #, js-format
 msgid "User “%s” was deleted."
 msgstr "ユーザー「%s」を削除しました。"
 
-#: assets/src/screens/UserEdit.jsx:74
+#: assets/src/screens/UserEdit.jsx:78
 msgid "Delete user"
 msgstr "ユーザーを削除"
 
-#: assets/src/screens/UserEdit.jsx:80
+#: assets/src/screens/UserEdit.jsx:84
 msgctxt "confirm button"
 msgid "Delete"
 msgstr "削除する"
 
-#: assets/src/screens/UserEdit.jsx:86
+#: assets/src/screens/UserEdit.jsx:90
 msgid "User “<name />” will be deleted. This action cannot be undone."
 msgstr "ユーザー「<name />」を削除します。この操作は取り消せません。"
 
-#: assets/src/screens/UserEdit.jsx:88
+#: assets/src/screens/UserEdit.jsx:92
 msgid "Content created by this user will be reassigned to the following user."
 msgstr "このユーザーが作成したコンテンツは、次のユーザーに引き継ぎます。"
 
-#: assets/src/screens/UserEdit.jsx:92
+#: assets/src/screens/UserEdit.jsx:96
 msgid "This user cannot be deleted because there is no other user to reassign content to."
 msgstr "引き継ぎ先のユーザーがいないため削除できません。"
 
-#: assets/src/screens/UserEdit.jsx:94
+#: assets/src/screens/UserEdit.jsx:98
 msgid "Reassign to"
 msgstr "引き継ぎ先"
 
-#: assets/src/screens/UserEdit.jsx:152
+#: assets/src/screens/UserEdit.jsx:156
 msgid "Please enter a username."
 msgstr "ユーザー名を入力してください。"
 
-#: assets/src/screens/UserEdit.jsx:153
+#: assets/src/screens/UserEdit.jsx:157
 msgid "Please enter an email address."
 msgstr "メールアドレスを入力してください。"
 
-#: assets/src/screens/UserEdit.jsx:154
+#: assets/src/screens/UserEdit.jsx:158
 msgid "Please enter a password."
 msgstr "パスワードを入力してください。"
 
 #. translators: %s: username
-#: assets/src/screens/UserEdit.jsx:176
+#: assets/src/screens/UserEdit.jsx:180
 #, js-format
 msgid "User “%s” was created."
 msgstr "ユーザー「%s」を作成しました。"
 
-#: assets/src/screens/UserEdit.jsx:176
+#: assets/src/screens/UserEdit.jsx:180
 msgid "User details saved."
 msgstr "ユーザー情報を保存しました。"
 
-#: assets/src/screens/UserEdit.jsx:196
+#: assets/src/screens/UserEdit.jsx:200
 msgid "Could not load the user."
 msgstr "ユーザーを読み込めませんでした。"
 
-#: assets/src/screens/UserEdit.jsx:204
+#: assets/src/screens/UserEdit.jsx:208
 msgid "You do not have permission to create users."
 msgstr "ユーザーを作成する権限がありません。"
 
 #. translators: %s: username
-#: assets/src/screens/UserEdit.jsx:216
+#: assets/src/screens/UserEdit.jsx:220
 #, js-format
 msgid "Edit user: %s"
 msgstr "ユーザーの編集: %s"
 
 #. translators: %s: screen title
-#: assets/src/screens/UserEdit.jsx:220
+#: assets/src/screens/UserEdit.jsx:224
 #, js-format
 msgid "%s (standard admin)"
 msgstr "%s（標準画面）"
 
-#: assets/src/screens/UserEdit.jsx:231
+#: assets/src/screens/UserEdit.jsx:235
 msgid "Standard profile screen"
 msgstr "標準のプロフィール画面"
 
-#: assets/src/screens/UserEdit.jsx:249
+#: assets/src/screens/UserEdit.jsx:254
 msgid "Account"
 msgstr "アカウント"
 
-#: assets/src/screens/UserEdit.jsx:250
-#: assets/src/screens/Users.jsx:80
+#: assets/src/screens/UserEdit.jsx:255
+#: assets/src/screens/Users.jsx:89
 msgid "Username"
 msgstr "ユーザー名"
 
-#: assets/src/screens/UserEdit.jsx:250
+#: assets/src/screens/UserEdit.jsx:255
 msgid "Cannot be changed later."
 msgstr "後から変更できません。"
 
-#: assets/src/screens/UserEdit.jsx:250
+#: assets/src/screens/UserEdit.jsx:255
 msgid "Usernames cannot be changed."
 msgstr "ユーザー名は変更できません。"
 
-#: assets/src/screens/UserEdit.jsx:254
-#: assets/src/screens/Users.jsx:82
+#: assets/src/screens/UserEdit.jsx:259
+#: assets/src/screens/Users.jsx:91
 msgid "Email address"
 msgstr "メールアドレス"
 
-#: assets/src/screens/UserEdit.jsx:259
 #: assets/src/screens/UserEdit.jsx:264
-#: assets/src/screens/Users.jsx:83
+#: assets/src/screens/UserEdit.jsx:269
+#: assets/src/screens/Users.jsx:92
 msgid "Role"
 msgstr "権限グループ"
 
-#: assets/src/screens/UserEdit.jsx:260
+#: assets/src/screens/UserEdit.jsx:265
 msgid "— No role for this site —"
 msgstr "（このサイトでの権限なし）"
 
-#: assets/src/screens/UserEdit.jsx:265
-#: assets/src/screens/Users.jsx:111
+#: assets/src/screens/UserEdit.jsx:270
+#: assets/src/screens/Users.jsx:120
 msgid "None"
 msgstr "なし"
 
-#: assets/src/screens/UserEdit.jsx:268
+#: assets/src/screens/UserEdit.jsx:273
 msgid "Password"
 msgstr "パスワード"
 
-#: assets/src/screens/UserEdit.jsx:268
+#: assets/src/screens/UserEdit.jsx:273
 msgid "New password"
 msgstr "新しいパスワード"
 
-#: assets/src/screens/UserEdit.jsx:268
+#: assets/src/screens/UserEdit.jsx:273
 msgid "Enter only if you want to change it."
 msgstr "変更する場合のみ入力してください。"
 
-#: assets/src/screens/UserEdit.jsx:282
+#: assets/src/screens/UserEdit.jsx:287
 msgid "Generate password"
 msgstr "パスワードを生成"
 
-#: assets/src/screens/UserEdit.jsx:283
+#: assets/src/screens/UserEdit.jsx:288
 msgid "Generate"
 msgstr "生成"
 
-#: assets/src/screens/UserEdit.jsx:293
+#: assets/src/screens/UserEdit.jsx:298
 msgctxt "password change"
 msgid "Cancel"
 msgstr "取消"
 
-#: assets/src/screens/UserEdit.jsx:306
+#: assets/src/screens/UserEdit.jsx:311
 msgid "Set new password"
 msgstr "新しいパスワードを設定"
 
-#: assets/src/screens/UserEdit.jsx:313
+#: assets/src/screens/UserEdit.jsx:318
 msgid "Last name"
 msgstr "姓"
 
-#: assets/src/screens/UserEdit.jsx:316
+#: assets/src/screens/UserEdit.jsx:321
 msgid "First name"
 msgstr "名"
 
-#: assets/src/screens/UserEdit.jsx:319
+#: assets/src/screens/UserEdit.jsx:324
 msgid "Nickname"
 msgstr "ニックネーム"
 
-#: assets/src/screens/UserEdit.jsx:319
+#: assets/src/screens/UserEdit.jsx:324
 msgid "If left blank, the username is used."
 msgstr "空欄の場合はユーザー名を使います。"
 
-#: assets/src/screens/UserEdit.jsx:322
+#: assets/src/screens/UserEdit.jsx:327
 msgid "Display name"
 msgstr "表示名"
 
-#: assets/src/screens/UserEdit.jsx:322
+#: assets/src/screens/UserEdit.jsx:327
 msgid "The name shown on the site."
 msgstr "サイト上に表示される名前です。"
 
-#: assets/src/screens/UserEdit.jsx:327
+#: assets/src/screens/UserEdit.jsx:332
 msgid "Website"
 msgstr "サイト"
 
-#: assets/src/screens/UserEdit.jsx:330
+#: assets/src/screens/UserEdit.jsx:335
 msgid "Biographical info"
 msgstr "プロフィール情報"
 
@@ -5391,35 +5392,35 @@ msgid "%d user"
 msgid_plural "%d users"
 msgstr[0] "%d 人"
 
-#: assets/src/screens/Users.jsx:65
+#: assets/src/screens/Users.jsx:74
 msgid "Filter by role"
 msgstr "権限グループで絞り込み"
 
-#: assets/src/screens/Users.jsx:66
+#: assets/src/screens/Users.jsx:75
 msgid "Search by username or email"
 msgstr "ユーザー名・メールアドレスで検索"
 
-#: assets/src/screens/Users.jsx:66
+#: assets/src/screens/Users.jsx:75
 msgid "Search users"
 msgstr "ユーザーを検索"
 
-#: assets/src/screens/Users.jsx:75
+#: assets/src/screens/Users.jsx:84
 msgid "No users found."
 msgstr "該当するユーザーはいません。"
 
-#: assets/src/screens/Users.jsx:84
+#: assets/src/screens/Users.jsx:93
 msgid "Registered"
 msgstr "登録日"
 
-#: assets/src/screens/Users.jsx:97
+#: assets/src/screens/Users.jsx:106
 msgid "(you)"
 msgstr "（あなた）"
 
-#: assets/src/screens/Users.jsx:101
+#: assets/src/screens/Users.jsx:110
 msgid "Author page"
 msgstr "投稿者ページ"
 
-#: assets/src/screens/Users.jsx:122
+#: assets/src/screens/Users.jsx:131
 msgid "Updating…"
 msgstr "更新中…"
 
@@ -5498,7 +5499,7 @@ msgstr "編集のためのロックを取得できませんでした。"
 
 #. translators: %s: user display name
 #: includes/class-rest-revisions.php:133
-#: includes/class-rest-tree.php:423
+#: includes/class-rest-tree.php:429
 #: assets/src/lib/content-actions.js:72
 #, php-format,js-format
 msgid "%s is currently editing it."
@@ -5612,3 +5613,40 @@ msgstr "保存していない変更を破棄し、最新の内容を読み込み
 #: assets/src/components/EditLock.jsx:37
 msgid "Discard and take over"
 msgstr "破棄して引き継ぐ"
+
+#. translators: %d: maximum number of child pages
+#: includes/class-rest-tree.php:660
+#, php-format
+msgid "Cannot duplicate including child pages because there are more than %d child page. Duplicate a smaller branch instead."
+msgid_plural "Cannot duplicate including child pages because there are more than %d child pages. Duplicate a smaller branch instead."
+msgstr[0] "子ページが %d 件より多いため、子ページを含めて複製できません。もっと小さい枝を複製してください。"
+
+#: assets/src/components/TopMenu.jsx:481
+msgid "My Sites"
+msgstr "参加サイト"
+
+#: assets/src/components/TopMenu.jsx:482
+msgid "Network Admin"
+msgstr "サイトネットワーク管理"
+
+#. translators: %s: site name
+#: assets/src/components/TopMenu.jsx:484
+#, js-format
+msgid "%s (current)"
+msgstr "%s（表示中）"
+
+#: assets/src/components/TopMenu.jsx:486
+msgid "All my sites"
+msgstr "すべての参加サイト"
+
+#: assets/src/screens/Users.jsx:67
+msgid "On a multisite network, users cannot be deleted here. To remove a user from this site, use the standard Users screen."
+msgstr "マルチサイトでは、ここからユーザーを削除できません。このサイトからユーザーを外すには、標準の「ユーザー」画面を使ってください。"
+
+#: assets/src/screens/Users.jsx:68
+msgid "On a multisite network, only users you can edit are listed here. To change the role of this site’s users or remove them from the site, use the standard Users screen."
+msgstr "マルチサイトでは、ここには編集できるユーザーだけが表示されます。このサイトのユーザーの権限グループを変えたり、サイトから外したりするには、標準の「ユーザー」画面を使ってください。"
+
+#: assets/src/screens/Users.jsx:69
+msgid "Open the standard Users screen"
+msgstr "標準の「ユーザー」画面を開く"
