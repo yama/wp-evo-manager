@@ -9,7 +9,7 @@
  *   選択中はツリーの上に一括操作の帯（公開・下書きへ・ゴミ箱へ・移動）を出す。選択は 1 つの種類（投稿タイプ）の中だけ
  * - 状態の色分けは MODX の tree.css（unpublishedNode / deletedNode など）にならう
  */
-import { api, boot, qs, errorMessage, STATUS_LABELS } from '../lib/api';
+import { api, boot, qs, errorMessage, STATUS_LABELS, formatDate } from '../lib/api';
 import { storageGetJSON, storageSetJSON } from '../lib/storage';
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
@@ -759,6 +759,7 @@ export default function Tree() {
             {node.status === 'pending' && <Icon name="flag" className="wpem-node__flag" title={__('Pending review', 'wp-evo-manager')} />}
             {node.status === 'future' && <Icon name="clock" className="wpem-node__flag" title={__('Scheduled', 'wp-evo-manager')} />}
             {node.status === 'private' && <Icon name="hidden" className="wpem-node__flag" title={__('Private', 'wp-evo-manager')} />}
+            {node.unpublish && <Icon name="hourglass" className="wpem-node__flag wpem-node__flag--unpublish" title={sprintf(/* translators: %s: date and time */ __('Unpublishes on %s', 'wp-evo-manager'), formatDate(node.unpublish))} />}
             {node.password && <Icon name="lock" className="wpem-node__flag" title={__('Password protected', 'wp-evo-manager')} />}
             {node.sticky && <Icon name="sticky" className="wpem-node__flag" title={__('Sticky', 'wp-evo-manager')} />}
             {checked && <Icon name="yes" className="wpem-node__check" />}

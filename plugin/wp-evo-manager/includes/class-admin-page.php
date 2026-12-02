@@ -237,6 +237,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'postsPage'  => 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0,
 				'dateFormat' => get_option( 'date_format' ),
 				'timeFormat' => get_option( 'time_format' ),
+				// サイトの時刻と UTC の差（時間）。公開終了日時が「いまより後」かを、ブラウザの時刻帯によらず確かめるため
+				'gmtOffset'  => (float) get_option( 'gmt_offset' ),
 			),
 			'user'       => array(
 				'id'          => $user->ID,
