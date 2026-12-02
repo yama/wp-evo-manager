@@ -110,18 +110,18 @@ jobs:
             !test-results/.auth/**
           retention-days: 14
 
-      # 基準画像（tests/e2e/visual.spec.mjs-snapshots）は開発環境で作ったもの。CI ではフォントの描画やサンプルデータの ID が
-      # 違って一致しないことがあるため、失敗してもジョブは失敗にしない（結果は Summary と成果物に残す）
-      - name: 見た目の比較（失敗してもジョブは失敗にしない）
+      # 基準画像（tests/e2e/visual.spec.mjs-snapshots）は、この CI の環境（互換性検証用のプラグインを入れた状態）で作ったもの。
+      # 一致しなければジョブを失敗にする。作り直すときは、CI を手動で実行し（update_snapshots）、成果物 visual-snapshots を取り込む。
+      # ほかの E2E が失敗しても結果が分かるよう、プラグインが入っていれば実行する
+      - name: 見た目の比較
         id: visual
         if: ${{ !cancelled() && steps.plugins.outcome == 'success' }}
-        continue-on-error: true
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-visual
           PLAYWRIGHT_HTML_OPEN: never
           UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
-        # 一致しないことがある前提のため、プルリクエストに注釈を付ける github レポーターは使わない
-        run: npx playwright test tests/e2e/visual.spec.mjs --retries=0 --reporter=list,html --output=test-results-visual $UPDATE_SNAPSHOTS
+        # 描画の一時的な揺れ（フォントの読み込みの遅れなど）に備えて 1 回だけやり直す
+        run: npx playwright test tests/e2e/visual.spec.mjs --retries=1 --reporter=list,html --output=test-results-visual $UPDATE_SNAPSHOTS
 
       - name: 見た目の比較の結果を Summary に書く
         if: ${{ !cancelled() && steps.visual.outcome != 'skipped' }}
@@ -134,15 +134,14 @@ jobs:
             if [ "$OUTCOME" = "success" ]; then
               echo "基準画像と一致しました。"
             else
-              echo "**基準画像と一致しませんでした（このステップの失敗はジョブの失敗にしていません）。**"
+              echo "**基準画像と一致しませんでした。**"
               echo
               echo "成果物 \`visual-report\` の \`playwright-report-visual/index.html\` で、基準・実際・差分の画像を見比べてください。"
-              echo "基準画像は開発環境で作ったもので、CI ではフォントの描画やサンプルデータの ID の違いでも差が出ます。"
-              echo "見た目を変えた覚えがなければ、手元で \`npx playwright test tests/e2e/visual.spec.mjs\` を実行して確かめてください。"
+              echo "意図して見た目を変えたときは、CI を手動で実行し（\`update_snapshots\` にチェック）、成果物 \`visual-snapshots\` の画像を \`tests/e2e/visual.spec.mjs-snapshots/\` に取り込んでコミットしてください。"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$OUTCOME" != "success" ]; then
-            echo "::warning title=見た目の比較::基準画像と一致しませんでした（ジョブは失敗にしていません）。成果物 visual-report を確認してください。"
+            echo "::error title=見た目の比較::基準画像と一致しませんでした。成果物 visual-report を確認してください。"
           fi
 
       - name: 見た目の比較のレポートを残す

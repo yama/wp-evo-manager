@@ -34,6 +34,9 @@ const volatile = (page) => [
   page.locator('.wpem-edit-meta'), // 最終更新日時
   page.locator('.wpem-elements .wpem-table td > strong + .wpem-muted'), // 部品のパターンの ID（サンプルを入れ直すたびに変わる）
   page.locator('.wpem-elements .wpem-table td.wpem-nowrap'), // 部品のパターンの更新日時
+  // 本文の HTML のうち、画像の行（アップロード先の年月 /uploads/YYYY/MM/ と添付ファイルの ID を含む）。
+  // サンプルを入れた月で変わるため。行の長さは変わらないので、折り返しの位置はそろう
+  page.locator('.wpem-content-editor .CodeMirror-line', { hasText: '/wp-content/uploads/' }),
 ];
 
 test.describe('見た目の比較', () => {

@@ -315,8 +315,16 @@ E2E テストは、ツリー（表示・状態・D&D・循環の拒否・右ク�
 
 - `e2e-report`: E2E テストが失敗したときだけ残る。`playwright-report/index.html` をブラウザで開くと、失敗したテストの手順・スクリーンショット・トレースを確認できる（トレースは `npx playwright show-trace test-results/…/trace.zip` でも開ける）
 - `visual-report`: 見た目の比較が一致しなかったときだけ残る。`playwright-report-visual/index.html` で、基準・実際・差分の画像を見比べられる
+- `visual-snapshots`: CI を `update_snapshots` 付きで手動実行したときだけ残る。CI の環境で作り直した基準画像
 
-見た目の比較（`tests/e2e/visual.spec.mjs`）は、CI ではほかのテストと分けて実行し、**一致しなくてもジョブを失敗にしません**（Summary と警告に結果を出します）。基準画像は開発環境で作ったもので、フォントの描画やサンプルデータの ID が違うだけでも差が出るためです。見た目を変えた覚えがないのに一致しないときは、手元で `npx playwright test tests/e2e/visual.spec.mjs` を実行して確かめてください。フォントは、基準画像を作った環境と同じ組み合わせ（`npx playwright install --with-deps chromium` が入れるものと DejaVu）にそろえています。CI の環境で基準画像を作り直したいときは、Actions の画面から CI を手動で実行し（`update_snapshots` にチェック）、成果物 `visual-snapshots` を取り出します。
+見た目の比較（`tests/e2e/visual.spec.mjs`）は、CI ではほかのテストと分けて実行し、**一致しなければジョブを失敗にします**（Summary とエラーの注釈にも結果を出します）。基準画像は、CI の環境（`./bin/setup.sh` と `./bin/install-plugins.sh` で作った環境）で作ったものです。手元の環境では入っているプラグインやフォントの描画が違うと一致しないので、基準画像は手元では作り直しません。フォントは `npx playwright install --with-deps chromium` が入れるものと DejaVu にそろえています。
+
+意図して見た目を変えたときは、次の手順で基準画像を作り直します。
+
+1. 変更をブランチに push する
+2. CI を手動で実行する（Actions の画面で `update_snapshots` にチェック、または `gh workflow run ci.yml --ref <ブランチ> -f update_snapshots=true`）
+3. 成果物 `visual-snapshots` を取り込む（`gh run download <実行の ID> -n visual-snapshots -D tests/e2e/visual.spec.mjs-snapshots`）
+4. 差分の画像を目で確かめてからコミットし、push する（この push の CI で一致することを確かめる）
 
 ### ディレクトリ構成
 
