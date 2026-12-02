@@ -186,6 +186,10 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
 });
 
 test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
+  const created = [];
+  test.afterEach(async ({ page }) => {
+    await deletePages(page, created.splice(0));
+  });
   const item = (page, title) => page.locator('.wpem-tree li[role=treeitem]', { has: page.locator('> .wpem-node .wpem-node__title', { hasText: new RegExp(`^${title}$`) }) }).first();
 
   test('別のノードを開くと、その祖先以外で開いていた枝を閉じる', async ({ page }) => {
@@ -217,6 +221,7 @@ test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
   });
 
   test('標準の編集画面で開いている投稿をツリーでゴミ箱へ移す・完全に削除すると、画面も追従する', async ({ page }) => {
+    await openManager(page); // createPage は管理画面の wp.apiFetch を使う
     const title = unique('Classic-sync');
     const p = await createPage(page, title);
     created.push(p.id);
