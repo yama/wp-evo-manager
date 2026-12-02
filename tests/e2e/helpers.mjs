@@ -98,8 +98,11 @@ export function wpTry(...args) {
 
 // wpPhp が PHP に渡す前置き: WP-CLI の wp eval と同じく、リクエストの変数を補ってから WordPress を読み込み、標準入力のコードを実行する。
 // 読み込みの途中の出力（通知など）は捨て、実行中のエラーは標準エラーへ出す（標準出力は、コードが echo したものだけにする）
+// マルチサイトでは、ホスト名（ポートを含む）でサイトを見分けるので、ネットワークのドメイン（localhost:ポート）にする。
+// 単一サイトは従来どおり localhost
+const WP_PHP_HOST = process.env.E2E_MULTISITE ? new URL(process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 8088}`).host : 'localhost';
 const WP_PHP_BOOT = [
-  "$_SERVER += array( 'HTTP_HOST' => 'localhost', 'SERVER_NAME' => 'localhost', 'REQUEST_URI' => '/', 'REQUEST_METHOD' => 'GET', 'SERVER_PROTOCOL' => 'HTTP/1.1' );",
+  `$_SERVER += array( 'HTTP_HOST' => '${WP_PHP_HOST}', 'SERVER_NAME' => 'localhost', 'REQUEST_URI' => '/', 'REQUEST_METHOD' => 'GET', 'SERVER_PROTOCOL' => 'HTTP/1.1' );`,
   "ob_start(); require '/var/www/html/wp-load.php'; ob_end_clean();",
   "ini_set( 'display_errors', 'stderr' );",
   'eval( stream_get_contents( STDIN ) );',
