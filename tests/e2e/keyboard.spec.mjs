@@ -446,7 +446,11 @@ test.describe('キーボード操作', () => {
 
   test('スマホ幅の上部メニュー: ←→ は隠れたメニューへ移らず、メニューから開いた一覧を閉じると「メニュー」ボタンへ戻る', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await openManager(page);
+    // openManager はツリーが見えるのを待つが、スマホ幅のツリーは閉じた引き出しなので、画面の枠と上部メニューを待つ
+    await page.goto('about:blank');
+    await page.goto(`${MANAGER}#/`);
+    await expect(page.locator('.wpem-shell')).toBeVisible();
+    await expect(page.locator('.wpem-topbar__menu-toggle')).toBeVisible();
     // 「メニュー」を閉じているとき、ユーザーのメニューで ←→ を押しても、隠れている主メニューへは移らない
     const user = page.locator('.wpem-usermenu');
     await user.locator('> button').focus();
