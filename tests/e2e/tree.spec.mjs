@@ -127,6 +127,89 @@ test.describe('リソースツリー', () => {
     await page.locator('.wpem-tree--results .wpem-node__label').first().click();
     await expect(page.locator('#wpem-title')).toHaveValue('沿革');
   });
+
+  test('検索は 30 件を超えると件数を知らせ、タイトルの一致の続き・本文の一致を出し、一覧の検索へつなぐ', async ({ page }) => {
+    test.setTimeout(150_000);
+    await openManager(page);
+    const tok = unique('SearchMany');
+    // タイトルが完全に一致するもの（いちばん古い）、タイトルに含むもの 31 件、本文にだけ含むもの 1 件
+    const exact = await createPage(page, tok);
+    created.push(exact.id);
+    for (let i = 1; i <= 31; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      created.push((await createPage(page, `${tok} ${i}`)).id);
+    }
+    const body = await createPage(page, unique('BodyOnly'), { content: `<p>本文に ${tok} を含む</p>` });
+    created.push(body.id);
+
+    await page.locator('.wpem-tree-search input').fill(tok);
+    const results = page.locator('.wpem-tree--results');
+    const items = results.locator('li[role=treeitem]');
+    const status = page.locator('.wpem-tree-search__status');
+    await expect(status).toHaveText('タイトルが一致: 32 件。');
+    await expect(status).toHaveAttribute('role', 'status');
+    await expect(items).toHaveCount(30);
+    // 完全一致が先頭（新しい順より優先）
+    await expect(items.first().locator('.wpem-node__title')).toHaveText(tok);
+    // 続きの件数が分からない間は aria-setsize="-1"
+    await expect(items.first()).toHaveAttribute('aria-setsize', '-1');
+    await expect(results.locator('.wpem-tree__group')).toHaveCount(0);
+    const more = results.locator('.wpem-tree__more');
+    await expect(more).toHaveText('さらに表示（タイトルの一致 残り 2 件）');
+    const listLink = results.locator('.wpem-tree__list-link');
+    await expect(listLink).toHaveText(['一覧で固定ページを検索']);
+
+    // 続き: タイトルの残り 2 件のあとに、本文にだけ一致するものを見出しの下に続ける
+    await more.click();
+    await expect(items).toHaveCount(33);
+    await expect(results.locator('.wpem-tree__group')).toHaveText('本文に一致');
+    await expect(items.last().locator('.wpem-node__title')).toHaveText(body.title.raw);
+    await expect(more).toHaveCount(0);
+    await expect(items.first()).toHaveAttribute('aria-setsize', '33');
+    await expect(status).toHaveText('タイトルが一致: 32 件。');
+
+    // キーボード: 検索欄から Tab で結果へ入り、End で最後（本文の一致）へ移り、Enter で開く
+    await page.locator('.wpem-tree-search input').focus();
+    await page.keyboard.press('Tab');
+    await expect(items.first()).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(items.last()).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#wpem-title')).toHaveValue(body.title.raw);
+
+    // 一覧の検索へ（条件を保つ）
+    await page.locator('.wpem-tree-search input').fill('');
+    await page.locator('.wpem-tree-search input').fill(tok);
+    await expect(items).toHaveCount(30);
+    await listLink.click();
+    await expect(page).toHaveURL(/#\/list\/page\?.*s=SearchMany/);
+    await expect(page.locator('.wpem-search input[type=search]')).toHaveValue(tok);
+  });
+
+  test('検索でタイトルに一致しないときは、本文の一致を出す。どこにもなければ該当なし', async ({ page }) => {
+    await openManager(page);
+    const tok = unique('BodyWord');
+    const p = await createPage(page, unique('Plain'), { content: `<p>${tok}</p>` });
+    created.push(p.id);
+    const input = page.locator('.wpem-tree-search input');
+    const results = page.locator('.wpem-tree--results');
+    const status = page.locator('.wpem-tree-search__status');
+    await input.fill(tok);
+    await expect(results.locator('li[role=treeitem] .wpem-node__title')).toHaveText([p.title.raw]);
+    await expect(results.locator('.wpem-tree__group')).toHaveText('本文に一致');
+    await expect(status).toHaveText('タイトルが一致するものはありません。');
+    await expect(results.locator('.wpem-tree__more')).toHaveCount(0);
+
+    await input.fill(`${tok}-none`);
+    await expect(results.locator('.wpem-tree__empty')).toHaveText('該当なし');
+    await expect(status).toHaveText('該当なし。');
+    await expect(results.locator('li[role=treeitem]')).toHaveCount(0);
+
+    // ID で探す
+    await input.fill(String(p.id));
+    await expect(results.locator('li[role=treeitem] .wpem-node__title')).toHaveText([p.title.raw]);
+    await expect(status).toHaveText('ID が一致しました。');
+  });
 });
 
 test.describe('移動の「元に戻す」と複製の整合性', () => {

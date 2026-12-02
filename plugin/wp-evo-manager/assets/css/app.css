@@ -639,6 +639,19 @@ body.wpem-resizing iframe {
   font-size: 12px;
   background: var(--wpem-surface);
 }
+/* 検索結果の件数（読み上げる）と、本文にだけ一致するものの見出し */
+.wpem-tree-search__status {
+  margin: -2px 8px 4px;
+  color: var(--wpem-muted);
+  font-size: 12px;
+}
+.wpem-tree__group {
+  margin: 6px 8px 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--wpem-border);
+  color: var(--wpem-muted);
+  font-size: 12px;
+}
 /* 複数選択の一括操作の帯（選択中だけツリーの上に出す） */
 .wpem-tree-bulk {
   margin: 0 8px 6px;
