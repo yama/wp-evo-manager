@@ -88,6 +88,34 @@ export function wpEval(code) {
   return execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 }
 
+// wpPhp が PHP に渡す前置き: WP-CLI の wp eval と同じく、リクエストの変数を補ってから WordPress を読み込み、標準入力のコードを実行する。
+// 読み込みの途中の出力（通知など）は捨て、実行中のエラーは標準エラーへ出す（標準出力は、コードが echo したものだけにする）
+const WP_PHP_BOOT = [
+  "$_SERVER += array( 'HTTP_HOST' => 'localhost', 'SERVER_NAME' => 'localhost', 'REQUEST_URI' => '/', 'REQUEST_METHOD' => 'GET', 'SERVER_PROTOCOL' => 'HTTP/1.1' );",
+  "ob_start(); require '/var/www/html/wp-load.php'; ob_end_clean();",
+  "ini_set( 'display_errors', 'stderr' );",
+  'eval( stream_get_contents( STDIN ) );',
+].join(' ');
+let wpContainer = '';
+
+/**
+ * wordpress コンテナの中で PHP を実行し、出力を返す（wpEval と同じ用途で、速い版）。
+ * wpEval（./bin/wp）は呼ぶたびに WP-CLI のコンテナを作るため 1 回に数秒かかる。こちらは動いているコンテナで実行する（1 秒ほど）。
+ * WP-CLI としての動き（WP_CLI 定数・wp の各コマンド）が要る確認には、wpEval・wp を使う
+ */
+export function wpPhp(code) {
+  if (!wpContainer) {
+    // docker compose ps は COMPOSE_PROJECT_NAME（並べて立てた環境）に従う
+    wpContainer = execFileSync('docker', ['compose', 'ps', '-q', 'wordpress'], { encoding: 'utf8' }).trim();
+    if (!wpContainer) throw new Error('wordpress のコンテナが動いていない（./bin/setup.sh で立てる）');
+  }
+  return execFileSync('docker', ['exec', '-i', '-u', 'www-data', wpContainer, 'php', '-r', WP_PHP_BOOT], {
+    input: code,
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'ignore'],
+  }).trim();
+}
+
 /**
  * url（glob または正規表現）への要求のうち、method のものを止めておく（応答を待つ間の操作を確かめるため）。
  * 戻り値: { posted: 最初の要求が送られたら解決する Promise, release: 止めていた要求を通す }。
