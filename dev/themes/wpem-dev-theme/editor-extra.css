@@ -1,0 +1,8 @@
+/*
+ * 追加のエディタ用スタイル（テーマでは登録しない）。
+ * 設定 → Evo 管理画面 →「エディタのスタイルシート」に {theme}/editor-extra.css と書いて読み込む確認用
+ * （tests/e2e/editor-css.spec.mjs）。
+ */
+.extra-note {
+	background-color: rgb(255, 238, 170);
+}

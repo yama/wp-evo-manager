@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T03:44:49+00:00\n"
+"POT-Creation-Date: 2026-12-02T05:09:01+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -104,7 +104,7 @@ msgstr ""
 msgid "Evo Manager"
 msgstr ""
 
-#: includes/class-admin-page.php:129
+#: includes/class-admin-page.php:131
 #: assets/src/components/TermsField.jsx:95
 #: assets/src/components/Tree.jsx:690
 #: assets/src/components/ui.jsx:26
@@ -113,43 +113,43 @@ msgid "Loading…"
 msgstr ""
 
 #. translators: 1: opening link tag, 2: closing link tag
-#: includes/class-admin-page.php:132
+#: includes/class-admin-page.php:134
 #, php-format
 msgid "Evo Manager requires JavaScript. %1$sSwitch to the standard admin%2$s"
 msgstr ""
 
 #. translators: %s: URL of the script that failed to load
-#: includes/class-admin-page.php:152
+#: includes/class-admin-page.php:154
 #, php-format
 msgid "Could not load: %s"
 msgstr ""
 
-#: includes/class-admin-page.php:153
+#: includes/class-admin-page.php:155
 msgid "The screen did not start within the expected time."
 msgstr ""
 
-#: includes/class-admin-page.php:157
+#: includes/class-admin-page.php:159
 msgid "Evo Manager could not be displayed"
 msgstr ""
 
-#: includes/class-admin-page.php:158
+#: includes/class-admin-page.php:160
 msgid "This may be caused by a conflict with another plugin's JavaScript or by a network problem. You can use the standard WordPress admin in the following ways."
 msgstr ""
 
-#: includes/class-admin-page.php:160
+#: includes/class-admin-page.php:162
 #: includes/class-mode.php:338
 #: assets/src/components/ErrorBoundary.jsx:48
 #: assets/src/components/TopMenu.jsx:372
-#: assets/src/screens/Settings.jsx:390
+#: assets/src/screens/Settings.jsx:449
 msgid "Switch to the standard admin"
 msgstr ""
 
-#: includes/class-admin-page.php:161
+#: includes/class-admin-page.php:163
 #: assets/src/components/ErrorBoundary.jsx:45
 msgid "Open in the standard admin just this once"
 msgstr ""
 
-#: includes/class-admin-page.php:162
+#: includes/class-admin-page.php:164
 #: assets/src/components/ErrorBoundary.jsx:42
 #: assets/src/components/Tree.jsx:621
 #: assets/src/screens/Classic.jsx:193
@@ -158,12 +158,12 @@ msgid "Reload"
 msgstr ""
 
 #. translators: %s: plugin folder path
-#: includes/class-admin-page.php:169
+#: includes/class-admin-page.php:171
 #, php-format
 msgid "If you cannot get into the admin screen at all, rename or delete the %s folder using FTP or a file manager. WordPress will automatically treat the plugin as deactivated."
 msgstr ""
 
-#: includes/class-admin-page.php:316
+#: includes/class-admin-page.php:318
 msgid "Blog"
 msgstr ""
 
@@ -186,8 +186,27 @@ msgstr ""
 msgid "[%s] is already in use. Please choose a different name."
 msgstr ""
 
+#. translators: %d: maximum number of lines
+#: includes/class-editor-styles.php:124
+#: includes/class-editor-styles.php:148
+#, php-format
+msgid "Too many lines (up to %d)."
+msgstr ""
+
+#. translators: %s: the line the user entered
+#: includes/class-editor-styles.php:131
+#, php-format
+msgid "Only stylesheets on this site can be used: %s"
+msgstr ""
+
+#. translators: %s: the line the user entered
+#: includes/class-editor-styles.php:158
+#, php-format
+msgid "Write each line as “Label=class” (letters, digits, hyphens and underscores): %s"
+msgstr ""
+
 #: includes/class-maintenance.php:137
-#: assets/src/screens/Settings.jsx:167
+#: assets/src/screens/Settings.jsx:196
 msgid "The site is under maintenance. Please check back soon."
 msgstr ""
 
@@ -383,35 +402,39 @@ msgstr ""
 msgid "Could not restore the revision."
 msgstr ""
 
-#: includes/class-rest-system.php:390
+#: includes/class-rest-system.php:393
+msgid "Invalid value."
+msgstr ""
+
+#: includes/class-rest-system.php:428
 msgid "Please choose a published page without a password (the posts page cannot be used)."
 msgstr ""
 
-#: includes/class-rest-system.php:416
+#: includes/class-rest-system.php:454
 msgid "Invalid timezone."
 msgstr ""
 
-#: includes/class-rest-system.php:420
+#: includes/class-rest-system.php:458
 msgid "Invalid email address."
 msgstr ""
 
-#: includes/class-rest-system.php:425
+#: includes/class-rest-system.php:463
 msgid "Invalid default role for new users."
 msgstr ""
 
-#: includes/class-rest-system.php:429
+#: includes/class-rest-system.php:467
 msgid "Please specify a page."
 msgstr ""
 
-#: includes/class-rest-system.php:433
+#: includes/class-rest-system.php:471
 msgid "Invalid language."
 msgstr ""
 
-#: includes/class-rest-system.php:469
+#: includes/class-rest-system.php:507
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ""
 
-#: includes/class-rest-system.php:488
+#: includes/class-rest-system.php:528
 msgid "Theme not found."
 msgstr ""
 
@@ -599,37 +622,37 @@ msgstr ""
 msgid "● Saved. Changes made after saving have not been saved yet"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:173
-#: assets/src/components/ContentEditor.jsx:203
+#: assets/src/components/ContentEditor.jsx:199
+#: assets/src/components/ContentEditor.jsx:229
 msgid "Insert media"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:173
+#: assets/src/components/ContentEditor.jsx:199
 msgid "Insert"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:190
+#: assets/src/components/ContentEditor.jsx:216
 msgid "Editor"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:191
+#: assets/src/components/ContentEditor.jsx:217
 msgid "Editor:"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:194
+#: assets/src/components/ContentEditor.jsx:220
 msgid "Rich text"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:198
+#: assets/src/components/ContentEditor.jsx:224
 msgid "Direct HTML editing"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:207
+#: assets/src/components/ContentEditor.jsx:233
 #: assets/src/components/ElementPicker.jsx:39
 msgid "Insert element"
 msgstr ""
 
-#: assets/src/components/ContentEditor.jsx:220
+#: assets/src/components/ContentEditor.jsx:246
 msgid "This content was created with the block editor. Editing it as rich text may lose the block delimiters (<!-- wp: -->). Direct HTML editing is recommended."
 msgstr ""
 
@@ -686,7 +709,7 @@ msgstr ""
 
 #: assets/src/components/CustomFields.jsx:229
 #: assets/src/components/CustomFields.jsx:325
-#: assets/src/screens/ResourceEdit.jsx:999
+#: assets/src/screens/ResourceEdit.jsx:1000
 msgid "Select image"
 msgstr ""
 
@@ -705,13 +728,13 @@ msgstr ""
 #: assets/src/components/CustomFields.jsx:339
 #: assets/src/screens/Settings.jsx:63
 #: assets/src/screens/Settings.jsx:64
-#: assets/src/screens/Settings.jsx:177
+#: assets/src/screens/Settings.jsx:206
 msgid "— Select —"
 msgstr ""
 
 #: assets/src/components/CustomFields.jsx:290
-#: assets/src/screens/ResourceEdit.jsx:875
-#: assets/src/screens/ResourceEdit.jsx:898
+#: assets/src/screens/ResourceEdit.jsx:876
+#: assets/src/screens/ResourceEdit.jsx:899
 msgid "Clear"
 msgstr ""
 
@@ -720,12 +743,12 @@ msgid "Pick a color"
 msgstr ""
 
 #: assets/src/components/CustomFields.jsx:325
-#: assets/src/screens/ResourceEdit.jsx:999
+#: assets/src/screens/ResourceEdit.jsx:1000
 msgid "Change"
 msgstr ""
 
 #: assets/src/components/CustomFields.jsx:329
-#: assets/src/screens/ResourceEdit.jsx:1003
+#: assets/src/screens/ResourceEdit.jsx:1004
 msgid "Remove"
 msgstr ""
 
@@ -1159,8 +1182,8 @@ msgstr ""
 
 #: assets/src/components/TopMenu.jsx:94
 #: assets/src/screens/Dashboard.jsx:106
-#: assets/src/screens/Themes.jsx:65
-#: assets/src/screens/Themes.jsx:76
+#: assets/src/screens/Themes.jsx:71
+#: assets/src/screens/Themes.jsx:82
 msgid "Themes"
 msgstr ""
 
@@ -1224,7 +1247,7 @@ msgid "Custom fields (ACF)"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:287
-#: assets/src/screens/Settings.jsx:376
+#: assets/src/screens/Settings.jsx:435
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr ""
@@ -1234,7 +1257,7 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:289
-#: assets/src/screens/Settings.jsx:376
+#: assets/src/screens/Settings.jsx:435
 msgid "Switch"
 msgstr ""
 
@@ -1587,7 +1610,7 @@ msgid "Password protected"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:764
-#: assets/src/screens/ResourceEdit.jsx:919
+#: assets/src/screens/ResourceEdit.jsx:920
 msgid "Sticky"
 msgstr ""
 
@@ -1724,7 +1747,7 @@ msgstr ""
 #: assets/src/screens/ElementsFields.jsx:134
 #: assets/src/screens/Media.jsx:274
 #: assets/src/screens/Terms.jsx:181
-#: assets/src/screens/Themes.jsx:72
+#: assets/src/screens/Themes.jsx:78
 #, js-format
 msgid "%d item"
 msgid_plural "%d items"
@@ -2181,7 +2204,7 @@ msgstr ""
 #: assets/src/screens/Elements.jsx:80
 #: assets/src/screens/Media.jsx:191
 #: assets/src/screens/ResourceEdit.jsx:619
-#: assets/src/screens/Settings.jsx:338
+#: assets/src/screens/Settings.jsx:392
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Save"
 msgstr ""
@@ -2498,7 +2521,7 @@ msgstr[1] ""
 
 #: assets/src/screens/ElementsFields.jsx:227
 #: assets/src/screens/Plugins.jsx:166
-#: assets/src/screens/Themes.jsx:98
+#: assets/src/screens/Themes.jsx:104
 msgid "Active"
 msgstr ""
 
@@ -3003,7 +3026,7 @@ msgstr ""
 
 #: assets/src/screens/Plugins.jsx:223
 #: assets/src/screens/Themes.jsx:46
-#: assets/src/screens/Themes.jsx:135
+#: assets/src/screens/Themes.jsx:141
 msgid "Activate"
 msgstr ""
 
@@ -3378,74 +3401,74 @@ msgstr ""
 msgid "Edit with Elementor"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:852
+#: assets/src/screens/ResourceEdit.jsx:853
 msgid "Publish status"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:855
+#: assets/src/screens/ResourceEdit.jsx:856
 msgid "Publish date and time"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:855
+#: assets/src/screens/ResourceEdit.jsx:856
 msgid "If you set a future date and save as “Published”, the content will be scheduled. If left blank, the time of saving is used."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:881
+#: assets/src/screens/ResourceEdit.jsx:882
 msgid "Unpublish on"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:882
+#: assets/src/screens/ResourceEdit.jsx:883
 msgid "At this date and time, the published content is automatically unpublished. Leave blank to keep it published (the MODX equivalent of the unpublish date)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:909
+#: assets/src/screens/ResourceEdit.jsx:910
 msgid "After unpublishing"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:914
+#: assets/src/screens/ResourceEdit.jsx:915
 msgid "Password protection"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:914
+#: assets/src/screens/ResourceEdit.jsx:915
 msgid "When set, only people who know the password can view it."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:920
+#: assets/src/screens/ResourceEdit.jsx:921
 msgid "Stick to the top of the blog"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:924
+#: assets/src/screens/ResourceEdit.jsx:925
 #: assets/src/screens/Settings.jsx:81
 msgid "Discussion"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:925
+#: assets/src/screens/ResourceEdit.jsx:926
 msgid "Allow comments"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:926
+#: assets/src/screens/ResourceEdit.jsx:927
 msgid "Allow trackbacks and pingbacks"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:930
+#: assets/src/screens/ResourceEdit.jsx:931
 msgid "Featured image"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:935
+#: assets/src/screens/ResourceEdit.jsx:936
 msgid "Information"
 msgstr ""
 
 #. translators: 1: ID, 2: status, 3: publish date, 4: last modified date
-#: assets/src/screens/ResourceEdit.jsx:937
+#: assets/src/screens/ResourceEdit.jsx:938
 #, js-format
 msgid "ID: %1$s / Status: %2$s / Published: %3$s / Modified: %4$s"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:937
+#: assets/src/screens/ResourceEdit.jsx:938
 msgid "Not set"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:958
+#: assets/src/screens/ResourceEdit.jsx:959
 msgid "Custom fields can be edited after you save this content for the first time."
 msgstr ""
 
@@ -3861,128 +3884,164 @@ msgstr ""
 msgid "Used when a user has not chosen one themselves."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:137
-msgid "Activity log"
+#: assets/src/screens/Settings.jsx:138
+msgid "Theme editor styles"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:139
-msgid "Record activity"
+#: assets/src/screens/Settings.jsx:141
+msgid "Use the theme’s editor styles, plus the stylesheets below"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:140
-msgid "Records who created, edited, published, trashed, restored, deleted or moved content, and logins. IP addresses are not stored. Entries are kept for up to 90 days and 5,000 entries. When turned off, nothing new is recorded."
+#: assets/src/screens/Settings.jsx:142
+msgid "Use only the stylesheets below"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:143
+msgid "None (WordPress defaults only)"
 msgstr ""
 
 #: assets/src/screens/Settings.jsx:145
-msgid "Site status"
-msgstr ""
-
-#: assets/src/screens/Settings.jsx:148
-msgid "Online"
+msgid "Styles applied to the content inside the rich text editor, so that it looks closer to the public page. The theme’s editor styles are the ones it registers with add_editor_style()."
 msgstr ""
 
 #: assets/src/screens/Settings.jsx:149
-msgid "Offline (visitors see a maintenance page)"
+msgid "Editor stylesheets"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:151
-msgid "While offline, visitors get an HTTP 503 response instead of the site (feeds, sitemaps and the REST API included). The admin screens and the login screen keep working."
-msgstr ""
-
-#: assets/src/screens/Settings.jsx:155
-msgid "Visitors see"
+#: assets/src/screens/Settings.jsx:153
+msgid "One URL per line. Only stylesheets on this site can be used. A path such as /wp-content/… is read from this site, and {theme} is replaced with the URL of the active theme’s folder."
 msgstr ""
 
 #: assets/src/screens/Settings.jsx:158
-msgid "A message"
+msgid "Style formats"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:159
-msgid "This page"
+#: assets/src/screens/Settings.jsx:162
+msgid "One per line, as “Label=class”. They are listed in a “Formats” menu on the editor toolbar; choosing one wraps the selected text in a span with that class. Write “Label=tag.class” (for example “Lead=p.lead”) to add the class to the paragraph or other element at the cursor instead."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:165
-msgid "Message"
+#: assets/src/screens/Settings.jsx:166
+msgid "Activity log"
 msgstr ""
 
 #: assets/src/screens/Settings.jsx:168
-msgid "Leave blank to use the default message."
+msgid "Record activity"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:173
-msgid "Page to show"
+#: assets/src/screens/Settings.jsx:169
+msgid "Records who created, edited, published, trashed, restored, deleted or moved content, and logins. IP addresses are not stored. Entries are kept for up to 90 days and 5,000 entries. When turned off, nothing new is recorded."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:174
+msgid "Site status"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:177
+msgid "Online"
 msgstr ""
 
 #: assets/src/screens/Settings.jsx:178
+msgid "Offline (visitors see a maintenance page)"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:180
+msgid "While offline, visitors get an HTTP 503 response instead of the site (feeds, sitemaps and the REST API included). The admin screens and the login screen keep working."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:184
+msgid "Visitors see"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:187
+msgid "A message"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:188
+msgid "This page"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:194
+msgid "Message"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:197
+msgid "Leave blank to use the default message."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:202
+msgid "Page to show"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:207
 msgid "The page is shown with the theme at every address. If no page is selected, or the page is no longer published, the message is shown instead."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:183
+#: assets/src/screens/Settings.jsx:212
 msgid "Who can still see the site"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:185
+#: assets/src/screens/Settings.jsx:214
 msgid "If none is selected, logged-in users who can edit posts (contributors and above) see the site as usual. Administrators can always see it."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:251
+#: assets/src/screens/Settings.jsx:291
 msgid "Custom:"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:268
+#: assets/src/screens/Settings.jsx:308
 msgid "Custom structure:"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:297
+#: assets/src/screens/Settings.jsx:338
 msgid "Settings not found."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:313
+#: assets/src/screens/Settings.jsx:364
 msgid "Settings saved."
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:330
+#: assets/src/screens/Settings.jsx:384
 #, js-format
 msgid "Settings: %s"
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:332
+#: assets/src/screens/Settings.jsx:386
 #, js-format
 msgid "Settings › %s"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:343
-#: assets/src/screens/Themes.jsx:79
+#: assets/src/screens/Settings.jsx:397
+#: assets/src/screens/Themes.jsx:85
 msgid "Open in the standard admin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:365
+#: assets/src/screens/Settings.jsx:424
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:376
+#: assets/src/screens/Settings.jsx:435
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:386
+#: assets/src/screens/Settings.jsx:445
 msgid "Your view"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:387
+#: assets/src/screens/Settings.jsx:446
 msgid "You are currently using Evo Manager."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:393
+#: assets/src/screens/Settings.jsx:452
 msgid "How to switch back if something goes wrong"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:395
+#: assets/src/screens/Settings.jsx:454
 msgid "To stop using this plugin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:396
+#: assets/src/screens/Settings.jsx:455
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr ""
 
@@ -4084,33 +4143,33 @@ msgstr ""
 msgid "Theme “%s” was activated."
 msgstr ""
 
-#: assets/src/screens/Themes.jsx:66
+#: assets/src/screens/Themes.jsx:72
 msgid "You do not have permission to switch themes."
 msgstr ""
 
-#: assets/src/screens/Themes.jsx:77
+#: assets/src/screens/Themes.jsx:83
 msgid "Themes (standard admin)"
 msgstr ""
 
-#: assets/src/screens/Themes.jsx:88
+#: assets/src/screens/Themes.jsx:94
 msgid "No themes found."
 msgstr ""
 
 #. translators: %s: parent theme directory name
-#: assets/src/screens/Themes.jsx:110
+#: assets/src/screens/Themes.jsx:116
 #, js-format
 msgid "Parent theme: %s"
 msgstr ""
 
-#: assets/src/screens/Themes.jsx:115
+#: assets/src/screens/Themes.jsx:121
 msgid "Block theme (the Site Editor opens in the standard admin)"
 msgstr ""
 
-#: assets/src/screens/Themes.jsx:123
+#: assets/src/screens/Themes.jsx:129
 msgid "Customize"
 msgstr ""
 
-#: assets/src/screens/Themes.jsx:129
+#: assets/src/screens/Themes.jsx:135
 msgid "Site Editor"
 msgstr ""
 

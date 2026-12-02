@@ -1384,6 +1384,12 @@ fieldset.wpem-form:not(.wpem-panel) {
   color: var(--wpem-muted);
   font-size: 12px;
 }
+#wpem-root .wpem-field__error {
+  margin: 4px 0 0;
+  color: var(--wpem-danger);
+  font-size: 12px;
+  font-weight: 600;
+}
 .wpem-check {
   display: flex;
   align-items: flex-start;

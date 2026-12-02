@@ -13,7 +13,7 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_log_enabled', 'wpem_log_db_version', 'wpem_site_status', 'wpem_offline_mode', 'wpem_offline_page', 'wpem_offline_message', 'wpem_offline_roles' ) as $wpem_option ) {
+foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_editor_css', 'wpem_editor_css_mode', 'wpem_editor_style_formats', 'wpem_log_enabled', 'wpem_log_db_version', 'wpem_site_status', 'wpem_offline_mode', 'wpem_offline_page', 'wpem_offline_message', 'wpem_offline_roles' ) as $wpem_option ) {
 	delete_option( $wpem_option );
 }
 foreach ( array( 'wpem_mode', 'wpem_welcome_done' ) as $wpem_meta ) {

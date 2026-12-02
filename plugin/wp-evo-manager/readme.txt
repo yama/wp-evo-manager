@@ -22,6 +22,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * Edit custom fields on the edit screen: Advanced Custom Fields fields (common field types), registered post meta and the classic custom fields
 * An overview of field definitions (ACF field groups with their location rules in plain sentences, and registered post meta)
 * Schedule an unpublish date for published content: at that time it automatically returns to draft, becomes private or moves to the trash
+* The rich text editor uses the theme's editor styles; you can add stylesheets from your own site and define style formats (classes) for the toolbar
 * Revisions, media, users, taxonomies, plugins, themes and settings in the same interface
 * Reusable HTML snippets as shortcodes, with attributes (no PHP code is executed)
 * Quick edit from the front end without leaving the page
