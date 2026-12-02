@@ -303,6 +303,23 @@ class Mode {
 	}
 
 	/**
+	 * Evo 管理画面で扱える投稿タイプ（管理画面を持つもの。ユーザーの権限は見ない）。
+	 *
+	 * 投稿タイプごとのメタ・設定の登録（公開終了日時・ツリーからのメニュー）に使う。
+	 *
+	 * @return string[]
+	 */
+	public static function supported_post_types() {
+		$out = array();
+		foreach ( get_post_types( array( 'show_ui' => true ) ) as $name ) {
+			if ( self::is_supported_post_type( $name ) ) {
+				$out[] = $name;
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Evo 管理画面で扱えて、いまのユーザーが編集できる投稿タイプ（ツリー・検索・使用箇所・起動データで共通）。
 	 *
 	 * @return \WP_Post_Type[] 名前 => 投稿タイプ。

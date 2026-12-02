@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Rest_Fields_Overview {
 
-	const NS = 'wpem/v1';
+	const NS = Rest_Util::NS;
 
 	/** 1 つのグループで返す項目数の上限（入れ子を含む） */
 	const FIELD_LIMIT = 300;
@@ -75,7 +75,7 @@ class Rest_Fields_Overview {
 	 * ACF が使えるか。
 	 */
 	private static function has_acf() {
-		return function_exists( 'acf_get_field_groups' ) && function_exists( 'acf_get_fields' ) && function_exists( 'acf_get_setting' );
+		return Acf::available( array( 'acf_get_field_groups', 'acf_get_fields', 'acf_get_setting' ) );
 	}
 
 	/**
@@ -89,8 +89,7 @@ class Rest_Fields_Overview {
 				'installed' => file_exists( WP_PLUGIN_DIR . '/advanced-custom-fields/acf.php' ) || file_exists( WP_PLUGIN_DIR . '/advanced-custom-fields-pro/acf.php' ),
 			);
 		}
-		$capability = acf_get_setting( 'capability' );
-		$can_manage = current_user_can( $capability ? $capability : 'manage_options' );
+		$can_manage = Acf::can_manage();
 		$counts     = self::post_counts();
 		$groups     = array();
 		foreach ( (array) acf_get_field_groups() as $group ) {
@@ -254,25 +253,24 @@ class Rest_Fields_Overview {
 			}
 			$type   = (string) $field['type'];
 			$label  = isset( $field['label'] ) ? (string) $field['label'] : '';
-			$layout = in_array( $type, array( 'tab', 'accordion', 'message' ), true );
+			$layout = Acf::is_layout( $type );
 			// 区切りを閉じるだけの項目（終点のアコーディオン・タブ）は、見出しにしない
 			if ( $layout && '' === $label ) {
 				continue;
 			}
-			$type_label = function_exists( 'acf_get_field_type_label' ) ? (string) acf_get_field_type_label( $type ) : '';
 			$out[]      = array(
 				'key'        => isset( $field['key'] ) ? (string) $field['key'] : '',
 				'label'      => $label,
 				'name'       => $layout ? '' : ( isset( $field['name'] ) ? (string) $field['name'] : '' ),
 				'type'       => $type,
-				'type_label' => '' !== $type_label ? $type_label : $type,
+				'type_label' => Acf::type_label( $type ),
 				'layout'     => $layout,
 				'required'   => ! empty( $field['required'] ),
 				'depth'      => $depth,
 				'parent'     => $parent,
 				'flex'       => $flex,
 				// 保存されているままの設定。入れ子の項目は平らにして別の行で返すので、ここからは外す
-				'settings'   => $settings ? array_diff_key( $field, array( 'sub_fields' => 1, 'layouts' => 1, 'value' => 1, '_valid' => 1 ) ) : null,
+				'settings'   => $settings ? Acf::settings_only( $field ) : null,
 			);
 			$key = isset( $field['key'] ) ? (string) $field['key'] : '';
 			if ( ! empty( $field['sub_fields'] ) && is_array( $field['sub_fields'] ) ) {

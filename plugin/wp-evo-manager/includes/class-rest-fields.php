@@ -29,17 +29,12 @@ defined( 'ABSPATH' ) || exit;
  */
 class Rest_Fields {
 
-	const NS = 'wpem/v1';
+	const NS = Rest_Util::NS;
 
 	/**
 	 * この画面で編集できる ACF のフィールドタイプ。
 	 */
 	const ACF_TYPES = array( 'text', 'textarea', 'number', 'email', 'url', 'select', 'checkbox', 'radio', 'button_group', 'true_false', 'date_picker', 'date_time_picker', 'time_picker', 'color_picker', 'wysiwyg', 'image', 'file' );
-
-	/**
-	 * 値を持たない ACF のフィールドタイプ（見出し・説明として表示するだけで、保存しない）。
-	 */
-	const ACF_LAYOUT_TYPES = array( 'tab', 'accordion', 'message' );
 
 	/**
 	 * 選択肢（choices）を持つ ACF のフィールドタイプ。
@@ -71,7 +66,7 @@ class Rest_Fields {
 			// リビジョン（自動保存を含む）・添付ファイルなど、Evo 管理画面で編集しない投稿タイプは扱わない。
 			// update_post_meta() などはリビジョンの ID を親の投稿の ID に読み替えるので、通すと親のメタを書き換えてしまう
 			if ( ! $post || ! Mode::is_supported_post_type( $post->post_type ) ) {
-				return new \WP_Error( 'wpem_not_found', __( 'Content not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
+				return Rest_Util::content_not_found();
 			}
 			return current_user_can( 'edit_post', $id );
 		};
@@ -94,7 +89,7 @@ class Rest_Fields {
 	 * ACF が使えるか。
 	 */
 	private static function has_acf() {
-		return function_exists( 'acf_get_field_groups' ) && function_exists( 'acf_get_fields' ) && function_exists( 'get_field' ) && function_exists( 'update_field' );
+		return Acf::available( array( 'acf_get_field_groups', 'acf_get_fields', 'get_field', 'update_field' ) );
 	}
 
 	/**
@@ -252,7 +247,7 @@ class Rest_Fields {
 					}
 					$type = $field['type'];
 					// 値を持たない項目: タブ・アコーディオンは見出し、メッセージは説明文として返す
-					if ( in_array( $type, self::ACF_LAYOUT_TYPES, true ) ) {
+					if ( Acf::is_layout( $type ) ) {
 						if ( 'message' === $type ) {
 							$fields[] = array(
 								'key'     => $field['key'],

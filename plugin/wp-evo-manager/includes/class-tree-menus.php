@@ -148,7 +148,7 @@ class Tree_Menus {
 	 * @return string[]
 	 */
 	private static function post_types() {
-		return array_values( array_filter( array_keys( get_post_types( array( 'show_ui' => true ) ) ), array( 'WpEvoManager\\Mode', 'is_supported_post_type' ) ) );
+		return Mode::supported_post_types();
 	}
 
 	/**

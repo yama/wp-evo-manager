@@ -34,7 +34,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Rest_Field_Groups {
 
-	const NS = 'wpem/v1';
+	const NS = Rest_Util::NS;
 
 	/** 編集できる条件（ロケーションルール）の種類。ほかの種類の条件は、保存されているものをそのまま残すことだけできる */
 	const LOCATION_PARAMS = array( 'post_type', 'post_status', 'page_template', 'page_type', 'page_parent', 'post_taxonomy', 'current_user_role' );
@@ -113,12 +113,7 @@ class Rest_Field_Groups {
 	 * ACF が使えるか。
 	 */
 	private static function has_acf() {
-		foreach ( array( 'acf_get_field_group', 'acf_get_fields', 'acf_get_raw_fields', 'acf_validate_field', 'acf_update_field_group', 'acf_update_field', 'acf_delete_field', 'acf_trash_field_group', 'acf_untrash_field_group', 'acf_duplicate_field_group', 'acf_get_setting', 'acf_disable_filters', 'acf_enable_filters', 'acf_get_field_type' ) as $fn ) {
-			if ( ! function_exists( $fn ) ) {
-				return false;
-			}
-		}
-		return true;
+		return Acf::available( array( 'acf_get_field_group', 'acf_get_fields', 'acf_get_raw_fields', 'acf_validate_field', 'acf_update_field_group', 'acf_update_field', 'acf_delete_field', 'acf_trash_field_group', 'acf_untrash_field_group', 'acf_duplicate_field_group', 'acf_get_setting', 'acf_disable_filters', 'acf_enable_filters', 'acf_get_field_type' ) );
 	}
 
 	/**
@@ -128,8 +123,7 @@ class Rest_Field_Groups {
 		if ( ! self::has_acf() ) {
 			return new \WP_Error( 'wpem_no_acf', __( 'Advanced Custom Fields (ACF) is not active.', 'wp-evo-manager' ), array( 'status' => 404 ) );
 		}
-		$capability = acf_get_setting( 'capability' );
-		return current_user_can( $capability ? $capability : 'manage_options' );
+		return Acf::can_manage();
 	}
 
 	/**
@@ -141,22 +135,13 @@ class Rest_Field_Groups {
 		static $types = null;
 		if ( null === $types ) {
 			$types = array();
-			foreach ( array_merge( Rest_Fields::ACF_TYPES, Rest_Fields::ACF_LAYOUT_TYPES ) as $type ) {
+			foreach ( array_merge( Rest_Fields::ACF_TYPES, Acf::LAYOUT_TYPES ) as $type ) {
 				if ( acf_get_field_type( $type ) ) {
 					$types[] = $type;
 				}
 			}
 		}
 		return $types;
-	}
-
-	/**
-	 * 種類が、値を持たない見出し・説明の種類か。
-	 *
-	 * @param string $type 項目の種類。
-	 */
-	private static function is_layout( $type ) {
-		return in_array( $type, Rest_Fields::ACF_LAYOUT_TYPES, true );
 	}
 
 	/**
@@ -314,9 +299,8 @@ class Rest_Field_Groups {
 		$field      = acf_validate_field( $field );
 		$type       = (string) $field['type'];
 		$key        = (string) $field['key'];
-		$layout     = self::is_layout( $type );
+		$layout     = Acf::is_layout( $type );
 		$name       = $layout ? '' : (string) $field['name'];
-		$type_label = function_exists( 'acf_get_field_type_label' ) ? (string) acf_get_field_type_label( $type ) : '';
 		$supported  = in_array( $type, self::types(), true );
 		// 中の項目の数。コードの定義・種類が登録されていない項目は設定の中（sub_fields）に、DB のグループ・繰り返しなどは子の投稿として持つ
 		$sub_count = 0;
@@ -331,7 +315,7 @@ class Rest_Field_Groups {
 			'label'        => (string) $field['label'],
 			'name'         => $name,
 			'type'         => $type,
-			'type_label'   => '' !== $type_label ? $type_label : $type,
+			'type_label'   => Acf::type_label( $type ),
 			'supported'    => $supported,
 			'layout'       => $layout,
 			'instructions' => is_scalar( $field['instructions'] ) ? (string) $field['instructions'] : '',
@@ -342,7 +326,7 @@ class Rest_Field_Groups {
 			// 選択肢にグループがある（当画面では選択肢を変えられない。種類を変えない限り、保存されている選択肢を残す）
 			'grouped_choices' => $supported && isset( $field['choices'] ) && self::has_grouped_choices( $field['choices'] ),
 			// 保存されているままの設定（種類ごとの既定値を埋めたもの）。入れ子の項目は含めない
-			'raw'          => array_diff_key( $field, array( 'sub_fields' => 1, 'layouts' => 1, 'value' => 1, '_valid' => 1, 'prefix' => 1, 'id' => 1, 'class' => 1, '_name' => 1 ) ),
+			'raw'          => Acf::settings_only( $field, array( 'prefix', 'id', 'class', '_name' ) ),
 		);
 	}
 
@@ -532,8 +516,7 @@ class Rest_Field_Groups {
 		}
 		$types = array();
 		foreach ( self::types() as $type ) {
-			$label   = function_exists( 'acf_get_field_type_label' ) ? (string) acf_get_field_type_label( $type ) : '';
-			$types[] = array( 'type' => $type, 'label' => '' !== $label ? $label : $type, 'layout' => self::is_layout( $type ) );
+			$types[] = array( 'type' => $type, 'label' => Acf::type_label( $type ), 'layout' => Acf::is_layout( $type ) );
 		}
 		return rest_ensure_response( array(
 			'location'     => array( 'params' => $params, 'operators' => self::OPERATORS ),
@@ -882,7 +865,7 @@ class Rest_Field_Groups {
 		// 当画面で編集できない種類の項目は、そのまま残るので、送られてきた順によらず先に名前を押さえる
 		// （編集できる項目を前へ動かしても、同じ名前を使えないように）
 		foreach ( $stored as $key => $old ) {
-			if ( ! isset( $delete[ $key ] ) && ! in_array( (string) $old['type'], $types, true ) && ! self::is_layout( (string) $old['type'] ) && '' !== (string) $old['name'] && ! isset( $names[ (string) $old['name'] ] ) ) {
+			if ( ! isset( $delete[ $key ] ) && ! in_array( (string) $old['type'], $types, true ) && ! Acf::is_layout( (string) $old['type'] ) && '' !== (string) $old['name'] && ! isset( $names[ (string) $old['name'] ] ) ) {
 				$names[ (string) $old['name'] ] = $key;
 			}
 		}
@@ -920,7 +903,7 @@ class Rest_Field_Groups {
 				$err['type'] = __( 'This field type cannot be used here.', 'wp-evo-manager' );
 				$type        = '';
 			}
-			$layout   = self::is_layout( $type );
+			$layout   = Acf::is_layout( $type );
 			$input_settings = isset( $entry['settings'] ) && is_array( $entry['settings'] ) ? $entry['settings'] : array();
 			// グループのある選択肢は、当画面の形では書けないので、送られてきた選択肢を使わずに保存されているものを残す
 			$base = $old ? $old : $source;
@@ -997,7 +980,7 @@ class Rest_Field_Groups {
 			}
 
 			// 値が保存されている項目の名前の変更は、確認を求める（値は古い名前のメタに残る）
-			$old_name = $old && ! self::is_layout( (string) $old['type'] ) ? (string) $old['name'] : '';
+			$old_name = $old && ! Acf::is_layout( (string) $old['type'] ) ? (string) $old['name'] : '';
 			if ( $old && '' !== $old_name && ! $layout && ! isset( $err['name'] ) && $old_name !== $name && ! in_array( $key, $confirmed, true ) ) {
 				$count = self::value_count( $old_name, $key );
 				if ( $count > 0 ) {
@@ -1012,7 +995,7 @@ class Rest_Field_Groups {
 			if ( isset( $seen[ $key ] ) || isset( $delete[ $key ] ) ) {
 				continue;
 			}
-			$name = self::is_layout( (string) $old['type'] ) ? '' : (string) $old['name'];
+			$name = Acf::is_layout( (string) $old['type'] ) ? '' : (string) $old['name'];
 			if ( '' !== $name && isset( $names[ $name ] ) && $names[ $name ] !== $key ) {
 				$errors[ $names[ $name ] ]['name'] = __( 'This name is already used by another field in this group.', 'wp-evo-manager' );
 			}
@@ -1032,7 +1015,7 @@ class Rest_Field_Groups {
 			$f = acf_validate_field( array_diff_key( $f, array( '_valid' => 1 ) ) );
 			return array(
 				(string) $f['label'],
-				self::is_layout( (string) $f['type'] ) ? '' : (string) $f['name'],
+				Acf::is_layout( (string) $f['type'] ) ? '' : (string) $f['name'],
 				(string) $f['type'],
 				is_scalar( $f['instructions'] ) ? (string) $f['instructions'] : '',
 				! empty( $f['required'] ),

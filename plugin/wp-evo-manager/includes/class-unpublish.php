@@ -66,13 +66,7 @@ class Unpublish {
 	 * @return string[]
 	 */
 	public static function post_types() {
-		$out = array();
-		foreach ( get_post_types( array( 'show_ui' => true ) ) as $name ) {
-			if ( Mode::is_supported_post_type( $name ) ) {
-				$out[] = $name;
-			}
-		}
-		return $out;
+		return Mode::supported_post_types();
 	}
 
 	/**

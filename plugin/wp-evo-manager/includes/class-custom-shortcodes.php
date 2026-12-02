@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 class Custom_Shortcodes {
 
 	const POST_TYPE = 'wpem_shortcode';
-	const NS        = 'wpem/v1';
+	const NS        = Rest_Util::NS;
 	const TAG_RE    = '/^[a-z0-9_-]{1,50}$/';
 	const VAR_RE    = '/\{([a-z0-9_-]+)(?:\|([^{}]*))?\}/i';
 	const MAX_DEPTH = 5;
