@@ -59,6 +59,11 @@ function matchShortcut(e) {
   return SHORTCUTS.find((s) => s.key && s.key === e.key) || null;
 }
 
+/** 画面全体のショートカットのキーか（メニューなどが、ショートカットが動く前に後始末をするため） */
+export function isShortcutKey(e) {
+  return !!matchShortcut(e);
+}
+
 function install() {
   if (installed) return;
   installed = true;

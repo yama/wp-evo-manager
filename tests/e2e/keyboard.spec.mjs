@@ -390,6 +390,16 @@ test.describe('キーボード操作', () => {
     await expect(dialog).toHaveCount(0);
     await expect(site.locator('> button')).toBeFocused();
 
+    // メニューの項目で「?」を押すと、メニューを閉じて一覧を開く。閉じると見出しへ戻る（消えた項目へは戻せないため）
+    await page.keyboard.press('Enter');
+    await expect(site.locator('.wpem-menu__drop a').first()).toBeFocused();
+    await page.keyboard.press('?');
+    await expect(dialog).toBeVisible();
+    await expect(site.locator('.wpem-menu__drop')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(site.locator('> button')).toBeFocused();
+
     // 項目を Enter で選ぶと画面を移る
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
