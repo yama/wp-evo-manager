@@ -25,7 +25,7 @@ import { keyOf, nodesOfType, parentOf, ancestorsOf, isUnder, orderedNodes } from
 import { useEscapeLayer, useShortcut } from '../lib/keys';
 import { useLockMarks } from '../lib/edit-lock';
 
-const { useState, useEffect, useLayoutEffect, useRef, useCallback } = window.wp.element;
+const { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const EXPANDED_KEY = 'wpem.tree.expanded';
@@ -91,6 +91,44 @@ function nodeLabel(node, lockedBy) {
 function LockFlag({ lockedBy }) {
   if (!lockedBy) return null;
   return <Icon name="lock" className="wpem-node__flag wpem-node__flag--locked" title={lockedText(lockedBy)} />;
+}
+
+// ---- 検索結果（Tree の results。Rest_Tree::search を参照） ----
+/** 続きがあるか（タイトルの一致が残っている、または本文の一致の続きがある） */
+function searchHasMore(r) {
+  return !r.titleDone || r.bodyMore === true;
+}
+/** 検索結果の項目数（aria-setsize）。続きの件数が分からない間は -1 */
+function searchSetSize(r) {
+  return r.titleDone && r.bodyMore === false && !r.loading ? r.nodes.length : -1;
+}
+/** 「一覧で検索」のリンクを出す種類（結果に出ている順） */
+function searchListTypes(r, types) {
+  const names = [...new Set(r.nodes.map((n) => n.type))];
+  return names.map((name) => types.find((t) => t.name === name)).filter(Boolean);
+}
+/**
+ * 件数と、本文を探している間の知らせ（読み上げる）。読み上げの領域は先に置いておく必要があるので、
+ * 検索していないときも空のまま残す（空なら場所を取らない。CSS の :empty）
+ */
+function SearchStatus({ results: r }) {
+  let text = '';
+  if (!r) {
+    text = '';
+  } else if (r.mode === 'id') {
+    text = r.nodes.length ? __('Found by ID.', 'wp-evo-manager') : __('No matches.', 'wp-evo-manager');
+  } else if (r.total > 0) {
+    /* translators: %d: number of items whose title matches the search */
+    text = sprintf(_n('%d item has a matching title.', '%d items have a matching title.', r.total, 'wp-evo-manager'), r.total);
+  } else {
+    text = r.nodes.length || r.loading ? __('No titles match.', 'wp-evo-manager') : __('No matches.', 'wp-evo-manager');
+  }
+  return (
+    <div className="wpem-tree-search__status" role="status">
+      {text}
+      {r && r.loading && r.titleDone && ` ${__('Searching the body text…', 'wp-evo-manager')}`}
+    </div>
+  );
 }
 
 /** 文字の入力で項目を探すとき、続けて打った文字をひとまとまりとして扱う時間 */
@@ -322,21 +360,56 @@ export default function Tree() {
     [reloadAll, load]
   );
 
-  // 検索
+  // 検索。タイトルに一致するもの（件数つき）を先に出し、出し切ったら本文にだけ一致するものを続ける（PHP の Rest_Tree::search）。
+  // results: { q, mode, nodes, total（タイトルの一致の件数）, titleNext, titleDone, bodyNext, bodyMore（null は本文をまだ探していない）, loading }
+  const searchSeqRef = useRef(0);
+  const runSearch = useCallback(async (q, prev) => {
+    const seq = ++searchSeqRef.current;
+    let cur = prev;
+    try {
+      for (;;) {
+        const scope = cur && cur.titleDone ? 'body' : 'title';
+        const offset = cur ? (scope === 'body' ? cur.bodyNext : cur.titleNext) : 0;
+        const r = await api(qs('/wpem/v1/tree/search', { q, scope, offset: offset || undefined }));
+        if (seq !== searchSeqRef.current) return;
+        const before = cur ? cur.nodes : [];
+        const seen = new Set(before.map((n) => keyOf(n.type, n.id)));
+        const isTitle = scope === 'title';
+        cur = {
+          q,
+          mode: r.mode,
+          nodes: [...before, ...r.nodes.filter((n) => !seen.has(keyOf(n.type, n.id)))],
+          total: isTitle ? r.total : cur.total,
+          titleNext: isTitle ? r.next_offset : cur.titleNext,
+          titleDone: isTitle ? !r.more : true,
+          bodyNext: isTitle ? 0 : r.next_offset,
+          bodyMore: isTitle ? (r.mode === 'id' ? false : null) : r.more,
+        };
+        // タイトルの一致を出し切ったら、先に表示してから本文を探す
+        const bodyNext = cur.titleDone && cur.bodyMore === null;
+        setResults({ ...cur, loading: bodyNext });
+        if (!bodyNext) return;
+      }
+    } catch (e) {
+      if (seq !== searchSeqRef.current) return;
+      setResults(cur ? { ...cur, titleDone: true, bodyMore: false, loading: false } : { q, mode: 'text', nodes: [], total: 0, titleDone: true, bodyMore: false, loading: false });
+    }
+  }, []);
   useEffect(() => {
-    if (!search.trim()) {
+    const q = search.trim();
+    if (!q) {
+      ++searchSeqRef.current;
       setResults(null);
       return undefined;
     }
-    const timer = window.setTimeout(async () => {
-      try {
-        setResults(await api(qs('/wpem/v1/tree/search', { q: search.trim() })));
-      } catch (e) {
-        setResults([]);
-      }
-    }, 300);
+    const timer = window.setTimeout(() => runSearch(q, null), 300);
     return () => window.clearTimeout(timer);
-  }, [search]);
+  }, [search, runSearch]);
+  const searchMore = () => {
+    if (!results || results.loading) return;
+    setResults({ ...results, loading: true });
+    runSearch(results.q, results);
+  };
 
   // ---- 操作 ----
   /**
@@ -742,7 +815,7 @@ export default function Tree() {
   // 矢印キーの行き先と、Tab で入る 1 項目（roving tabindex）を決めるのに使う
   const visible = [];
   if (results) {
-    results.forEach((node) => visible.push({ key: keyOf(node.type, node.id), kind: 'result', node, t: types.find((x) => x.name === node.type), parentKey: null }));
+    results.nodes.forEach((node) => visible.push({ key: keyOf(node.type, node.id), kind: 'result', node, t: types.find((x) => x.name === node.type), parentKey: null }));
   } else {
     types.forEach((t) => {
       const rootKey = keyOf(t.name, 0);
@@ -1258,34 +1331,57 @@ export default function Tree() {
           </button>
         </div>
       )}
+      <SearchStatus results={results} />
       {results ? (
-        <ul {...treeProps} className="wpem-tree wpem-tree--results" role="tree" aria-label={__('Search results', 'wp-evo-manager')}>
-          {results.length === 0 && <li role="none" className="wpem-tree__empty">{__('No matches', 'wp-evo-manager')}</li>}
-          {results.map((node, i) => {
+        <ul {...treeProps} className="wpem-tree wpem-tree--results" role="tree" aria-label={__('Search results', 'wp-evo-manager')} aria-busy={results.loading || undefined}>
+          {results.nodes.length === 0 && !results.loading && <li role="none" className="wpem-tree__empty">{__('No matches', 'wp-evo-manager')}</li>}
+          {results.nodes.map((node, i) => {
             const t = types.find((x) => x.name === node.type);
             return (
-              <li
-                key={node.id}
-                role="treeitem"
-                {...itemProps(keyOf(node.type, node.id))}
-                aria-label={nodeLabel(node, locks[node.id])}
-                aria-level={1}
-                aria-posinset={i + 1}
-                aria-setsize={results.length}
-                aria-current={selectedId === node.id ? 'page' : undefined}
-              >
-                <div className={`wpem-node is-${node.status} ${selectedId === node.id ? 'is-selected' : ''}`} style={{ '--depth': 0 }} title={nodeTooltip(node, locks[node.id])}>
-                  <span className="wpem-node__toggle is-leaf" />
-                  <button type="button" tabIndex={-1} className="wpem-node__label" onClick={() => open(node)}>
-                    <Icon name={t ? t.icon : 'media-default'} className="wpem-node__icon" />
-                    <span className="wpem-node__title">{node.title || __('(no title)', 'wp-evo-manager')}</span>
-                    <span className="wpem-node__id">({node.id})</span>
-                    <LockFlag lockedBy={locks[node.id]} />
-                  </button>
-                </div>
-              </li>
+              <Fragment key={keyOf(node.type, node.id)}>
+                {node.match === 'body' && (i === 0 || results.nodes[i - 1].match !== 'body') && (
+                  <li role="none" className="wpem-tree__match-heading">
+                    {__('Matches in the body text', 'wp-evo-manager')}
+                  </li>
+                )}
+                <li
+                  role="treeitem"
+                  {...itemProps(keyOf(node.type, node.id))}
+                  aria-label={nodeLabel(node, locks[node.id])}
+                  aria-level={1}
+                  aria-posinset={i + 1}
+                  aria-setsize={searchSetSize(results)}
+                  aria-current={selectedId === node.id ? 'page' : undefined}
+                >
+                  <div className={`wpem-node is-${node.status} ${selectedId === node.id ? 'is-selected' : ''}`} style={{ '--depth': 0 }} title={nodeTooltip(node, locks[node.id])}>
+                    <span className="wpem-node__toggle is-leaf" />
+                    <button type="button" tabIndex={-1} className="wpem-node__label" onClick={() => open(node)}>
+                      <Icon name={t ? t.icon : 'media-default'} className="wpem-node__icon" />
+                      <span className="wpem-node__title">{node.title || __('(no title)', 'wp-evo-manager')}</span>
+                      <span className="wpem-node__id">({node.id})</span>
+                      <LockFlag lockedBy={locks[node.id]} />
+                    </button>
+                  </div>
+                </li>
+              </Fragment>
             );
           })}
+          {results.loading && <li role="none" className="wpem-tree__loading">{__('Loading…', 'wp-evo-manager')}</li>}
+          {!results.loading && searchHasMore(results) && (
+            <li role="none" className="wpem-tree__more-row">
+              <button type="button" className="wpem-tree__more" onClick={searchMore}>
+                {results.titleDone
+                  ? __('Show more', 'wp-evo-manager')
+                  : /* translators: %d: number of remaining items whose title matches */
+                    sprintf(_n('Show more (%d title match remaining)', 'Show more (%d title matches remaining)', results.total - results.titleNext, 'wp-evo-manager'), results.total - results.titleNext)}
+              </button>
+              {searchListTypes(results, types).map((t) => (
+                <a key={t.name} className="wpem-tree__list-link" href={href(`list/${t.name}`, { s: results.q })}>
+                  {sprintf(/* translators: %s: content type name (plural) */ __('Search %s in the list', 'wp-evo-manager'), t.label)}
+                </a>
+              ))}
+            </li>
+          )}
         </ul>
       ) : (
         <ul {...treeProps} className={`wpem-tree ${app.pick ? 'is-picking' : ''} ${selMode ? 'is-selecting' : ''}`} role="tree" aria-multiselectable={app.pick ? undefined : 'true'} aria-label={__('Content tree', 'wp-evo-manager')}>
