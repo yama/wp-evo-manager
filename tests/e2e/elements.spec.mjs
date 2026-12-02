@@ -1,6 +1,6 @@
 // エレメント: ショートコード・パターン・フォームの一覧、使用箇所、本文への挿入
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, unique } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, unique, asRole, MANAGER } from './helpers.mjs';
 
 test.describe('部品（エレメント）', () => {
   const created = [];
@@ -137,21 +137,18 @@ test.describe('自作のショートコード（HTML の断片）', () => {
     expect((await page.locator('a.e2e-sc').getAttribute('href')) || '').not.toMatch(/javascript:/i);
 
     // 投稿者（unfiltered_html なし）の記事: 展開結果も無害化される
-    const ctx = await browser.newContext({ storageState: 'test-results/.auth/author.json' });
-    const ap = await ctx.newPage();
-    await ap.goto('/wp-admin/admin.php?page=wp-evo-manager#/');
-    await ap.waitForFunction(() => window.wp && window.wp.apiFetch);
-    const post = await ap.evaluate((content) => window.wp.apiFetch({ path: '/wp/v2/posts', method: 'POST', data: { title: 'Post-e2e-xss', status: 'publish', content } }), evil);
-    try {
-      await ap.goto(post.link);
-      await expect(ap.locator('a.e2e-sc')).toHaveCount(1);
-      expect((await ap.locator('a.e2e-sc').getAttribute('href')) || '').not.toMatch(/javascript:/i);
-    } finally {
-      await ap.goto('/wp-admin/admin.php?page=wp-evo-manager#/');
-      await ap.waitForFunction(() => window.wp && window.wp.apiFetch);
-      await ap.evaluate((id) => window.wp.apiFetch({ path: `/wp/v2/posts/${id}?force=true`, method: 'DELETE' }).catch(() => {}), post.id);
-      await ctx.close();
-    }
+    await asRole(browser, 'author', async (ap) => {
+      const post = await rest(ap, { path: '/wp/v2/posts', method: 'POST', data: { title: 'Post-e2e-xss', status: 'publish', content: evil } });
+      try {
+        await ap.goto(post.link);
+        await expect(ap.locator('a.e2e-sc')).toHaveCount(1);
+        expect((await ap.locator('a.e2e-sc').getAttribute('href')) || '').not.toMatch(/javascript:/i);
+      } finally {
+        await ap.goto(MANAGER);
+        await ap.waitForFunction(() => window.wp && window.wp.apiFetch);
+        await rest(ap, { path: `/wp/v2/posts/${post.id}?force=true`, method: 'DELETE' }).catch(() => {});
+      }
+    });
   });
 
   test('属性の中の {content} は文字列としてエスケープし、属性の外に出られない', async ({ page }) => {
