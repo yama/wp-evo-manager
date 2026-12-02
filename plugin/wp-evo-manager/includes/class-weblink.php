@@ -148,6 +148,12 @@ class Weblink {
 			$url = $post && 'trash' !== $post->post_status ? (string) get_permalink( $post ) : '';
 		} else {
 			$url = self::absolute( self::sanitize_url( get_post_meta( $post_id, self::META_URL, true ) ) );
+			// サイト内の URL がリンクのページを指すなら、そのページのリンク先までたどる
+			// （URL で互いを指すリンク /a/ → /b/ → /a/ でも、ページで指す場合と同じく、たどって戻ってきたところで止まる）
+			$via = '' !== $url ? url_to_postid( $url ) : 0;
+			if ( $via && $via !== $post_id && self::is_link( $via ) ) {
+				$url = (string) get_permalink( $via );
+			}
 		}
 		unset( self::$resolving[ $post_id ] );
 		// 自分自身へのリンク（互いを指すリンクをたどって戻ってきた場合を含む）は転送を繰り返すので、リンクとして扱わない

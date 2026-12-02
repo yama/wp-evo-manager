@@ -249,4 +249,34 @@ test.describe('リンクだけのページ', () => {
       expect(res.status, url).toBe(200);
     }
   });
+
+  test('URL（サイト内のパス）で互いを指すリンクでも、転送が終わらなくなることはない', async ({ page, playwright }) => {
+    await openManager(page);
+    const a = await createPage(page, unique('輪URL-A'));
+    const b = await createPage(page, unique('輪URL-B'));
+    const c = await createPage(page, unique('輪URL-C'));
+    created.push(a.id, b.id, c.id);
+    const path = (p) => new URL(p.link).pathname;
+    await setLink(page, a.id, { enabled: true, url: path(b), post_id: 0, status: 302 });
+    await setLink(page, b.id, { enabled: true, url: path(c), post_id: 0, status: 302 });
+    await setLink(page, c.id, { enabled: true, url: path(a), post_id: 0, status: 302 });
+    for (const url of [a.link, b.link, c.link]) {
+      // eslint-disable-next-line no-await-in-loop
+      const res = await anon(playwright, url, { maxRedirects: 5 });
+      expect(res.status, url).toBe(200);
+    }
+  });
+
+  test('URL でリンクのページを指すと、その先へ直接転送する', async ({ page, playwright }) => {
+    await openManager(page);
+    const a = await createPage(page, unique('経由A'));
+    const b = await createPage(page, unique('経由B'));
+    created.push(a.id, b.id);
+    await setLink(page, b.id, { enabled: true, url: 'https://example.com/via', post_id: 0, status: 302 });
+    const r = await setLink(page, a.id, { enabled: true, url: new URL(b.link).pathname, post_id: 0, status: 302 });
+    expect(r.link).toBe('https://example.com/via');
+    const res = await anon(playwright, r.wpem_link.permalink);
+    expect(res.status).toBe(302);
+    expect(res.location).toBe('https://example.com/via');
+  });
 });
