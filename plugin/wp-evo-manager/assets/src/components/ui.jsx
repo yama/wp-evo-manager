@@ -229,13 +229,38 @@ export function Modal({ title, onClose, children, footer, width }) {
   const ref = useRef(null);
   // Esc は、いちばん手前に開いているものだけが受ける（モーダルの上の右クリックメニューなど。lib/keys.js）
   useEscapeLayer(() => onClose && onClose(), !!onClose);
+  // 開く前にフォーカスがあった場所（閉じたら戻す。キーボードで開いたときに、続きの操作ができるように）
+  // （描画の後に調べる。右クリックメニューの項目から開いたときは、メニューが閉じてフォーカスがノードへ戻ってから）
   useEffect(() => {
-    const first = ref.current && ref.current.querySelector('input,select,textarea,button.wpem-btn--primary');
+    const el = ref.current;
+    const opener = document.activeElement;
+    // 入力欄か主ボタンへ。なければ（削除などの確認）最初のボタン＝「キャンセル」へ。Enter の押しっぱなしで実行されないようにする
+    const first = el && (el.querySelector('input,select,textarea,button.wpem-btn--primary') || el.querySelector('.wpem-modal__footer button') || el);
     if (first) first.focus();
+    return () => {
+      const active = document.activeElement;
+      const lost = !active || active === document.body || (el && el.contains(active));
+      if (lost && opener && opener !== document.body && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
+    };
   }, []);
+  // Tab でモーダルの外（後ろの画面）へフォーカスが出ないようにする
+  const onKeyDown = (e) => {
+    if (e.key !== 'Tab' || !ref.current) return;
+    const items = [...ref.current.querySelectorAll('a[href],iframe,button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
   return (
     <div className="wpem-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose && onClose()}>
-      <div className="wpem-modal" role="dialog" aria-modal="true" aria-label={title} ref={ref} style={width ? { width } : undefined}>
+      <div className="wpem-modal" role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1} onKeyDown={onKeyDown} style={width ? { width } : undefined}>
         <div className="wpem-modal__header">
           <h2>{title}</h2>
           {onClose && <Button variant="ghost" icon="no-alt" onClick={onClose} aria-label={__('Close', 'wp-evo-manager')} />}
