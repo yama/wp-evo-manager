@@ -40,6 +40,9 @@ class Rest_Tree {
 	 */
 	const DUPLICATE_LIMIT = 500;
 
+	/** ツリーの検索で一度に返す件数 */
+	const SEARCH_PAGE = 30;
+
 	/**
 	 * 並び順（menu_order）の間隔。移動では、移した 1 件に前後の値の間の値を入れ、ほかの兄弟は書き換えない。
 	 * 前後の値に隙間がないときだけ、その周りの兄弟をこの間隔で振り直す（plan_orders()）。
@@ -153,7 +156,11 @@ class Rest_Tree {
 				return current_user_can( 'edit_posts' );
 			},
 			'args'                => array(
-				'q' => array( 'type' => 'string', 'required' => true ),
+				'q'      => array( 'type' => 'string', 'required' => true ),
+				// title: タイトルに一致するもの（件数つき）、body: 本文にだけ一致するもの（件数なし）
+				'scope'  => array( 'type' => 'string', 'default' => 'title', 'enum' => array( 'title', 'body' ) ),
+				// 続きを読み込むときの開始位置（同じ scope の前の応答の next_offset）
+				'offset' => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
 			),
 		) );
 	}
@@ -1018,28 +1025,142 @@ class Rest_Tree {
 	/**
 	 * タイトル・ID 検索（ツリーの検索ボックス用）。
 	 *
+	 * 大量のコンテンツでも速く、多すぎることが分かるように、タイトルと本文を分けて探す:
+	 * - 数字だけなら ID で探す。
+	 * - scope=title: タイトルに一致するもの（完全一致・前方一致・新しい順）を SEARCH_PAGE 件ずつ。並べ替えのために
+	 *   一致するものをすべて調べるので、件数（total）は同じ走査で数える（FOUND_ROWS）。
+	 * - scope=body: 本文（と抜粋）にだけ一致するもの（タイトルの一致を除く）を新しい順に SEARCH_PAGE 件ずつ。
+	 *   本文の LIKE は件数と本文の長さに比例して重いので、件数は数えず、次の 1 件があるかだけを見る。
+	 *   画面は、タイトルの一致を出し切ってから求める（タイトルの一致を先に出す）。
+	 * 探す条件（語の分け方・「-語」の除外・引用符）は WordPress の検索（WP_Query の s）と同じ。「タイトルの一致」は
+	 * 標準の検索に当たり、かつ除外でない語がすべてタイトルにあるもの（「-語」は標準どおりタイトル・抜粋・本文のどこに
+	 * あっても除く）。タイトルの一致と本文の一致を合わせると標準の検索と同じ集合になり、並び順だけが違う。
+	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function search( $req ) {
-		$q     = trim( (string) $req['q'] );
-		$types = array_keys( Mode::editable_post_types() );
-		$args = array(
-			'post_type'        => $types,
-			'post_status'      => self::statuses( true ),
-			'posts_per_page'   => 30,
-			'suppress_filters' => false,
+		$q      = trim( (string) $req['q'] );
+		$scope  = (string) $req['scope'];
+		$offset = (int) $req['offset'];
+		$types  = array_keys( Mode::editable_post_types() );
+		$out    = array(
+			'nodes'       => array(),
+			'mode'        => 'text',
+			'scope'       => $scope,
+			// タイトルに一致する件数（scope=title のとき）
+			'total'       => 0,
+			'more'        => false,
+			'next_offset' => $offset,
 		);
-		if ( ctype_digit( $q ) ) {
-			$args['post__in'] = array( (int) $q );
-		} else {
-			$args['s'] = $q;
+		if ( '' === $q || ! $types ) {
+			return rest_ensure_response( $out );
 		}
-		$out = array();
-		foreach ( get_posts( $args ) as $p ) {
-			if ( current_user_can( 'edit_post', $p->ID ) ) {
-				$out[] = self::node( $p );
+		$base = array(
+			'post_type'              => $types,
+			'post_status'            => self::statuses( true ),
+			'update_post_term_cache' => false,
+			'suppress_filters'       => false,
+			'ignore_sticky_posts'    => true,
+			'no_found_rows'          => true,
+		);
+
+		if ( ctype_digit( $q ) ) {
+			$out['mode'] = 'id';
+			if ( 'title' === $scope ) {
+				foreach ( get_posts( array_merge( $base, array( 'post__in' => array( (int) $q ) ) ) ) as $p ) {
+					if ( current_user_can( 'edit_post', $p->ID ) ) {
+						$out['nodes'][] = array_merge( self::node( $p ), array( 'match' => 'id' ) );
+					}
+				}
+			}
+			$out['total'] = count( $out['nodes'] );
+			return rest_ensure_response( $out );
+		}
+
+		// 他人のものを編集できない種類（投稿者・寄稿者）は、自分のものだけを探す（数えた件数と出せる件数を揃える）
+		$own = array();
+		foreach ( $types as $type ) {
+			if ( ! current_user_can( get_post_type_object( $type )->cap->edit_others_posts ) ) {
+				$own[] = $type;
 			}
 		}
+		$state = array(
+			'q'   => $q,
+			'own' => $own,
+		);
+		$hooks = array(
+			// どちらも標準の検索の条件（タイトル・抜粋・本文。「-語」の除外もすべての列）に、
+			// 「除外でない語がすべてタイトルにある」（WP_Query が並べ替えのために組み立てる search_orderby_title）を
+			// title は足し、body は否定して足す。title は本文を読まずに絞れるよう、タイトルの条件を先に置く
+			'posts_search'  => function ( $search, $query ) {
+				$phase = $query->get( 'wpem_search' );
+				if ( ( 'title' !== $phase && 'body' !== $phase ) || '' === trim( $search ) ) {
+					return $search;
+				}
+				$titles = (array) $query->get( 'search_orderby_title' );
+				$in     = $titles ? '(' . implode( ' AND ', $titles ) . ')' : '1=0';
+				return 'title' === $phase ? " AND {$in}{$search}" : "{$search} AND NOT {$in}";
+			},
+			'posts_where'   => function ( $where, $query ) use ( &$state ) {
+				global $wpdb;
+				if ( $query->get( 'wpem_search' ) && $state['own'] ) {
+					$ph = implode( ',', array_fill( 0, count( $state['own'] ), '%s' ) );
+					// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
+					// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$where .= $wpdb->prepare( " AND ({$wpdb->posts}.post_type NOT IN ($ph) OR {$wpdb->posts}.post_author = %d)", array_merge( $state['own'], array( get_current_user_id() ) ) );
+				}
+				return $where;
+			},
+			'posts_clauses' => function ( $clauses, $query ) use ( &$state ) {
+				global $wpdb;
+				if ( 'title' === $query->get( 'wpem_search' ) ) {
+					// 完全一致 → 前方一致 → 新しい順
+					$clauses['orderby'] = $wpdb->prepare( "({$wpdb->posts}.post_title = %s) DESC, ({$wpdb->posts}.post_title LIKE %s) DESC, ", $state['q'], $wpdb->esc_like( $state['q'] ) . '%' ) . $clauses['orderby'];
+				}
+				return $clauses;
+			},
+		);
+		foreach ( $hooks as $hook => $fn ) {
+			add_filter( $hook, $fn, 10, 2 );
+		}
+		$args = array_merge( $base, array(
+			's'              => $q,
+			'orderby'        => array(
+				'date' => 'DESC',
+				'ID'   => 'DESC',
+			),
+			'offset'         => $offset,
+			'posts_per_page' => self::SEARCH_PAGE,
+		) );
+		try {
+			if ( 'title' === $scope ) {
+				$wq           = new \WP_Query( array_merge( $args, array(
+					'no_found_rows' => false,
+					'wpem_search'   => 'title',
+				) ) );
+				$posts        = $wq->posts;
+				$out['total'] = (int) $wq->found_posts;
+				$out['more']  = $offset + count( $posts ) < $out['total'];
+			} else {
+				$posts       = ( new \WP_Query( array_merge( $args, array(
+					'posts_per_page' => self::SEARCH_PAGE + 1,
+					'wpem_search'    => 'body',
+				) ) ) )->posts;
+				$out['more'] = count( $posts ) > self::SEARCH_PAGE;
+				$posts       = array_slice( $posts, 0, self::SEARCH_PAGE );
+			}
+		} finally {
+			foreach ( $hooks as $hook => $fn ) {
+				remove_filter( $hook, $fn, 10 );
+			}
+		}
+
+		foreach ( $posts as $p ) {
+			if ( current_user_can( 'edit_post', $p->ID ) ) {
+				$out['nodes'][] = array_merge( self::node( $p ), array( 'match' => $scope ) );
+			}
+		}
+		$out['next_offset'] = $offset + count( $posts );
 		return rest_ensure_response( $out );
 	}
 }

@@ -13,14 +13,31 @@
  *   - 1 つの親に多数の子: 「大量の子」の下に 5,000 件。うち先頭の 50 件に子 10 件（5,501 件）
  *   - 深い: 50 階層の一本道（50 件）と、4 分岐 × 5 階層（1,365 件）
  *   - ルート直下に、子を持たないページ 984 件
- * 投稿 1 万件（カテゴリー 20・タグ 200 を付ける）、メディア 1,000 件（ファイルは開発用の画像を 1 つ共有する）、
+ * 投稿 1 万件（カテゴリー 20・タグ 200 を付ける）、メディア 1,000 件（添付ごとに小さな画像のファイルを
+ * アップロードのフォルダーの wpem-large/ に置く。ほかの添付とファイルを共有しないので、1 件を完全に削除してもほかは残る）、
  * ユーザー 500 人（購読者・寄稿者・投稿者・編集者）。
+ *
+ * 途中で失敗したときは、完了の印（オプション wpem_dev_large_seeded）を付けずに止まる。delete で消してからやり直す。
  */
 
 global $wpdb;
 
-$prefix = 'wpem-large-';
-$delete = isset( $args[0] ) && 'delete' === $args[0];
+$prefix    = 'wpem-large-';
+$delete    = isset( $args[0] ) && 'delete' === $args[0];
+$media_dir = 'wpem-large';
+$retry     = '途中まで投入したものは「wp eval-file /dev-scripts/seed-large.php delete」で消してから、やり直してください。';
+
+/**
+ * SQL を実行し、失敗したら止める（完了の印は付けない）。
+ *
+ * @param string $sql SQL。
+ */
+$run = function ( $sql ) use ( $retry ) {
+	global $wpdb;
+	if ( false === $wpdb->query( $sql ) ) {
+		WP_CLI::error( sprintf( 'データベースへの書き込みに失敗しました（%s）。%s', $wpdb->last_error, $retry ) );
+	}
+};
 
 if ( $delete ) {
 	$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_name LIKE %s", $wpdb->esc_like( $prefix ) . '%' ) );
@@ -43,6 +60,16 @@ if ( $delete ) {
 		$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE user_id IN ($in)" );
 		$wpdb->query( "DELETE FROM {$wpdb->users} WHERE ID IN ($in)" );
 	}
+	// メディアのファイル（添付ごとに置いたもの）
+	$dir   = wp_get_upload_dir()['basedir'] . '/' . $media_dir;
+	$files = glob( $dir . '/' . $prefix . '*.png' );
+	foreach ( $files ? $files : array() as $file ) {
+		wp_delete_file( $file );
+	}
+	// ほかのファイルが残っていれば、フォルダーは消さない
+	if ( is_dir( $dir ) && ! glob( $dir . '/*' ) ) {
+		rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+	}
 	delete_option( 'wpem_dev_large_seeded' );
 	wp_cache_flush();
 	update_option( 'wpem_tree_version', time() );
@@ -53,6 +80,32 @@ if ( $delete ) {
 if ( get_option( 'wpem_dev_large_seeded' ) ) {
 	WP_CLI::log( '大量データは投入済みです（消すときは delete を付けて実行）。' );
 	return;
+}
+// 完了の印がないのに投入したものが残っている（前回が途中で失敗した）。重ねて投入しない
+if ( $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_name LIKE %s LIMIT 1", $wpdb->esc_like( $prefix ) . '%' ) ) ) {
+	WP_CLI::error( '前回の投入が途中で終わっています。' . $retry );
+}
+
+// ---- カテゴリー・タグ（投稿より先に用意する。失敗したら、固定ページを入れる前に止める） ----
+// 同じスラッグのものがあれば使う（delete のあとに残ったものなど）
+$term = function ( $name, $taxonomy, $slug ) use ( $retry ) {
+	$t = get_term_by( 'slug', $slug, $taxonomy );
+	if ( $t ) {
+		return (int) $t->term_taxonomy_id;
+	}
+	$t = wp_insert_term( $name, $taxonomy, array( 'slug' => $slug ) );
+	if ( is_wp_error( $t ) ) {
+		WP_CLI::error( sprintf( '%s「%s」を作れませんでした（%s）。%s', 'category' === $taxonomy ? 'カテゴリー' : 'タグ', $name, $t->get_error_message(), $retry ) );
+	}
+	return (int) $t['term_taxonomy_id'];
+};
+$cats = array();
+for ( $i = 1; $i <= 20; $i++ ) {
+	$cats[] = $term( sprintf( '大量 カテゴリー %02d', $i ), 'category', $prefix . 'cat-' . $i );
+}
+$tags = array();
+for ( $i = 1; $i <= 200; $i++ ) {
+	$tags[] = $term( sprintf( '大量タグ %03d', $i ), 'post_tag', $prefix . 'tag-' . $i );
 }
 
 $started = microtime( true );
@@ -104,18 +157,18 @@ $add = function ( $type, $title, $parent = 0, $order = 0, $extra = array() ) use
 	return $id;
 };
 
-$flush_rows = function () use ( &$rows, &$meta ) {
+$flush_rows = function () use ( &$rows, &$meta, $run ) {
 	global $wpdb;
 	if ( $rows ) {
 		$cols = 'ID,post_author,post_date,post_date_gmt,post_content,post_title,post_excerpt,post_status,comment_status,ping_status,post_password,post_name,to_ping,pinged,post_modified,post_modified_gmt,post_content_filtered,post_parent,guid,menu_order,post_type,post_mime_type,comment_count';
 		foreach ( array_chunk( $rows, 500 ) as $chunk ) {
-			$wpdb->query( "INSERT INTO {$wpdb->posts} ($cols) VALUES " . implode( ',', $chunk ) );
+			$run( "INSERT INTO {$wpdb->posts} ($cols) VALUES " . implode( ',', $chunk ) );
 		}
 		$rows = array();
 	}
 	if ( $meta ) {
 		foreach ( array_chunk( $meta, 1000 ) as $chunk ) {
-			$wpdb->query( "INSERT INTO {$wpdb->postmeta} (post_id,meta_key,meta_value) VALUES " . implode( ',', $chunk ) );
+			$run( "INSERT INTO {$wpdb->postmeta} (post_id,meta_key,meta_value) VALUES " . implode( ',', $chunk ) );
 		}
 		$meta = array();
 	}
@@ -172,22 +225,6 @@ while ( $pages < 10000 ) {
 $flush_rows();
 WP_CLI::log( sprintf( '固定ページ %d 件', $pages ) );
 
-// ---- カテゴリー・タグ ----
-$cats = array();
-for ( $i = 1; $i <= 20; $i++ ) {
-	$t = wp_insert_term( sprintf( '大量 カテゴリー %02d', $i ), 'category', array( 'slug' => $prefix . 'cat-' . $i ) );
-	if ( ! is_wp_error( $t ) ) {
-		$cats[] = (int) $t['term_taxonomy_id'];
-	}
-}
-$tags = array();
-for ( $i = 1; $i <= 200; $i++ ) {
-	$t = wp_insert_term( sprintf( '大量タグ %03d', $i ), 'post_tag', array( 'slug' => $prefix . 'tag-' . $i ) );
-	if ( ! is_wp_error( $t ) ) {
-		$tags[] = (int) $t['term_taxonomy_id'];
-	}
-}
-
 // ---- 投稿 ----
 $rel = array();
 for ( $i = 1; $i <= 10000; $i++ ) {
@@ -200,32 +237,54 @@ for ( $i = 1; $i <= 10000; $i++ ) {
 }
 $flush_rows();
 foreach ( array_chunk( $rel, 2000 ) as $chunk ) {
-	$wpdb->query( "INSERT IGNORE INTO {$wpdb->term_relationships} (object_id,term_taxonomy_id) VALUES " . implode( ',', $chunk ) );
+	$run( "INSERT IGNORE INTO {$wpdb->term_relationships} (object_id,term_taxonomy_id) VALUES " . implode( ',', $chunk ) );
 }
 wp_update_term_count_now( $cats, 'category' );
 wp_update_term_count_now( $tags, 'post_tag' );
 WP_CLI::log( '投稿 10000 件' );
 
-// ---- メディア（ファイルは既存の画像を共有する） ----
-$sample = $wpdb->get_row( "SELECT p.ID, m.meta_value AS file FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_wp_attached_file' WHERE p.post_type = 'attachment' AND p.post_mime_type = 'image/png' LIMIT 1" );
-if ( $sample ) {
-	$attmeta = get_post_meta( (int) $sample->ID, '_wp_attachment_metadata', true );
-	for ( $i = 1; $i <= 1000; $i++ ) {
-		$id     = $add( 'attachment', sprintf( '大量の画像 %04d', $i ), 0, 0, array(
-			'post_status'    => 'inherit',
-			'post_mime_type' => 'image/png',
-			'post_content'   => '',
-			'guid'           => wp_get_upload_dir()['baseurl'] . '/' . $sample->file,
-		) );
-		$meta[] = $wpdb->prepare( '(%d,%s,%s)', $id, '_wp_attached_file', $sample->file );
-		$meta[] = $wpdb->prepare( '(%d,%s,%s)', $id, '_wp_attachment_metadata', maybe_serialize( $attmeta ) );
-		if ( count( $rows ) >= 500 ) {
-			$flush_rows();
-		}
-	}
-	$flush_rows();
-	WP_CLI::log( 'メディア 1000 件' );
+// ---- メディア（添付ごとに小さな画像のファイルを置く） ----
+// ほかの添付とファイルを共有すると、1 件を完全に削除したときに、共有しているファイルも消える（サンプルの画像も表示できなくなる）
+$upload = wp_get_upload_dir();
+$dir    = $upload['basedir'] . '/' . $media_dir;
+if ( ! wp_mkdir_p( $dir ) ) {
+	WP_CLI::error( sprintf( 'メディアのフォルダー（%s）を作れませんでした。%s', $dir, $retry ) );
 }
+// 元の画像（80×60 の単色の PNG）。GD があれば添付ごとに色を変える
+$png = function ( $i ) {
+	if ( function_exists( 'imagecreatetruecolor' ) ) {
+		$im = imagecreatetruecolor( 80, 60 );
+		imagefill( $im, 0, 0, imagecolorallocate( $im, ( $i * 37 ) % 256, ( $i * 91 ) % 256, ( $i * 53 ) % 256 ) );
+		ob_start();
+		imagepng( $im );
+		imagedestroy( $im );
+		return array( ob_get_clean(), 80, 60 );
+	}
+	// 1×1 の PNG
+	return array( base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' ), 1, 1 ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+};
+for ( $i = 1; $i <= 1000; $i++ ) {
+	list( $data, $w, $h ) = $png( $i );
+	$name = sprintf( '%s%04d.png', $prefix, $i );
+	$file = $media_dir . '/' . $name;
+	if ( false === file_put_contents( $upload['basedir'] . '/' . $file, $data ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+		WP_CLI::error( sprintf( 'メディアのファイル（%s）を書けませんでした。%s', $file, $retry ) );
+	}
+	$id     = $add( 'attachment', sprintf( '大量の画像 %04d', $i ), 0, 0, array(
+		'post_status'    => 'inherit',
+		'post_mime_type' => 'image/png',
+		'post_content'   => '',
+		'guid'           => $upload['baseurl'] . '/' . $file,
+	) );
+	// 縮小画像は作らない（sizes が空。完全に削除すると、このファイルだけが消える）
+	$meta[] = $wpdb->prepare( '(%d,%s,%s)', $id, '_wp_attached_file', $file );
+	$meta[] = $wpdb->prepare( '(%d,%s,%s)', $id, '_wp_attachment_metadata', maybe_serialize( array( 'width' => $w, 'height' => $h, 'file' => $file, 'filesize' => strlen( $data ), 'sizes' => array(), 'image_meta' => array() ) ) );
+	if ( count( $rows ) >= 500 ) {
+		$flush_rows();
+	}
+}
+$flush_rows();
+WP_CLI::log( 'メディア 1000 件' );
 
 // ---- ユーザー ----
 $roles = array( 'subscriber', 'subscriber', 'contributor', 'author', 'editor' );
@@ -241,9 +300,9 @@ for ( $i = 1; $i <= 500; $i++, $uid++ ) {
 	$umeta[] = $wpdb->prepare( '(%d,%s,%s)', $uid, $wpdb->get_blog_prefix() . 'user_level', 'editor' === $role ? '7' : ( 'author' === $role ? '2' : ( 'contributor' === $role ? '1' : '0' ) ) );
 	$umeta[] = $wpdb->prepare( '(%d,%s,%s)', $uid, 'nickname', $login );
 }
-$wpdb->query( "INSERT INTO {$wpdb->users} (ID,user_login,user_pass,user_nicename,user_email,user_url,user_registered,user_status,display_name) VALUES " . implode( ',', $urows ) );
+$run( "INSERT INTO {$wpdb->users} (ID,user_login,user_pass,user_nicename,user_email,user_url,user_registered,user_status,display_name) VALUES " . implode( ',', $urows ) );
 foreach ( array_chunk( $umeta, 1000 ) as $chunk ) {
-	$wpdb->query( "INSERT INTO {$wpdb->usermeta} (user_id,meta_key,meta_value) VALUES " . implode( ',', $chunk ) );
+	$run( "INSERT INTO {$wpdb->usermeta} (user_id,meta_key,meta_value) VALUES " . implode( ',', $chunk ) );
 }
 WP_CLI::log( 'ユーザー 500 人' );
 
