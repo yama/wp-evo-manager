@@ -4,6 +4,7 @@
 // editor-extra.css（登録しない。設定で足す確認用。.extra-note の背景色）を使う。
 import { test, expect } from '@playwright/test';
 import { openManager, rest, createPage, deletePages, unique } from './helpers.mjs';
+import { execFileSync } from 'node:child_process';
 
 const NOTE_COLOR = 'rgb(1, 102, 153)'; // editor-style.css の .note
 const EXTRA_BG = 'rgb(255, 238, 170)'; // editor-extra.css の .extra-note
@@ -69,6 +70,31 @@ test.describe('本文エディタのスタイル', () => {
     // 2 段目のツールバー（取り消し線・元に戻すなど）も表示する（WordPress の既定では畳まれていて、開くボタンもない）
     await expect(page.locator('.wpem-content-editor .mce-toolbar:visible')).toHaveCount(2);
     await expect(page.locator('.wpem-content-editor .mce-btn[aria-label^="元に戻す"]')).toBeVisible();
+  });
+
+  test('テーマを替えると、再読み込みしなくても、次に開くエディタから新しいテーマのスタイルになる', async ({ page }) => {
+    const wp = (...args) => execFileSync('./bin/wp', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const original = wp('option', 'get', 'stylesheet');
+    try {
+      await openManager(page, 'themes');
+      const card = page.locator('.wpem-theme', { has: page.locator('.wpem-theme__name', { hasText: 'Twenty Twenty-Four' }) });
+      await card.locator('.wpem-btn--primary').click();
+      const refreshed = page.waitForResponse((r) => /editor-styles/.test(r.url()) && r.ok());
+      await page.locator('.wpem-modal .wpem-btn--primary').click();
+      await refreshed;
+      // 同じ画面のまま（再読み込みせずに）編集画面へ
+      await page.evaluate((id) => {
+        window.location.hash = `#/resource/${id}`;
+      }, pageId);
+      await page.locator('.wpem-editor-switch label', { hasText: 'リッチテキスト' }).click();
+      const frame = page.frameLocator('.wpem-content-editor iframe');
+      await expect(frame.locator('.note')).toBeVisible();
+      const hrefs = await frame.locator('head link[rel="stylesheet"]').evaluateAll((links) => links.map((l) => l.getAttribute('href')));
+      expect(hrefs.some((h) => h.includes('wpem-dev-theme/'))).toBe(false);
+      expect(await css(frame.locator('.note'), 'color')).not.toBe(NOTE_COLOR);
+    } finally {
+      wp('theme', 'activate', original);
+    }
   });
 
   test('設定で足した同じサイトのスタイルシートが、テーマのスタイルに加えて当たる', async ({ page }) => {

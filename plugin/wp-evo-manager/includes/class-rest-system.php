@@ -120,6 +120,18 @@ class Rest_System {
 			),
 		) );
 
+		// 本文エディタの設定（スタイルシート・スタイルの選択肢）。テーマを替えたあとに、再読み込みなしで画面に反映するために使う
+		// （有効化の要求の中では、前のテーマが登録したエディタ用スタイルのままなので、別の要求で取り直す）
+		register_rest_route( self::NS, '/editor-styles', array(
+			'methods'             => 'GET',
+			'callback'            => function () {
+				return rest_ensure_response( Editor_Styles::config() );
+			},
+			'permission_callback' => function () {
+				return current_user_can( 'edit_posts' );
+			},
+		) );
+
 		register_rest_route( self::NS, '/themes/activate', array(
 			'methods'             => 'POST',
 			'callback'            => array( __CLASS__, 'activate_theme' ),

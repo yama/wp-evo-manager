@@ -51,6 +51,12 @@ export default function Themes() {
       await api({ path: '/wpem/v1/themes/activate', method: 'POST', data: { stylesheet: t.stylesheet } });
       /* translators: %s: theme name */
       app.toast(sprintf(__('Theme “%s” was activated.', 'wp-evo-manager'), name), 'success');
+      // 本文エディタのスタイルは、新しいテーマのものを、再読み込みなしで次に開くエディタから使う
+      api({ path: '/wpem/v1/editor-styles' })
+        .then((conf) => {
+          boot.editor = conf;
+        })
+        .catch(() => {});
       await load();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
