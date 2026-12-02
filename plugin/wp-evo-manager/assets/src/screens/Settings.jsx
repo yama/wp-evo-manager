@@ -132,6 +132,13 @@ const SECTIONS = {
         ],
         help: __('Used when a user has not chosen one themselves.', 'wp-evo-manager'),
       },
+      {
+        key: 'wpem_log_enabled',
+        label: __('Activity log', 'wp-evo-manager'),
+        type: 'bool',
+        text: __('Record activity', 'wp-evo-manager'),
+        help: __('Records who created, edited, published, trashed, restored, deleted or moved content, and logins. IP addresses are not stored. Entries are kept for up to 90 days and 5,000 entries. When turned off, nothing new is recorded.', 'wp-evo-manager'),
+      },
     ],
   },
 };

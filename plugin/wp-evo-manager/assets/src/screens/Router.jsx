@@ -12,6 +12,7 @@
  *   #/settings/:section
  *   #/welcome              はじめに・困ったとき
  *   #/elements/:tab        部品（ショートコード・パターン・フォーム）
+ *   #/log?object=ID        操作の記録（object 指定で 1 つのコンテンツの履歴）
  *   #/classic?url=...      標準画面を iframe で表示
  */
 import { useApp } from '../lib/app-context';
@@ -29,6 +30,7 @@ import Themes from './Themes';
 import Settings from './Settings';
 import Welcome from './Welcome';
 import Elements from './Elements';
+import Log from './Log';
 
 const { useEffect } = window.wp.element;
 const { __ } = window.wp.i18n;
@@ -72,6 +74,8 @@ export default function Router({ route }) {
       return <Welcome />;
     case 'elements':
       return <Elements key={parts[0] || 'shortcodes'} tab={parts[0] || 'shortcodes'} />;
+    case 'log':
+      return <Log query={query} />;
     case 'classic':
       return <Classic key={query.url} url={query.url} title={query.title} />;
     default:
