@@ -165,11 +165,16 @@ export function useEditLock(id, enabled) {
     ...state,
     /** いまの状態（保存の応答を待つ間などに、描画の時点より新しい状態を読む） */
     get: () => stateRef.current,
-    /** ほかのユーザーのロックを引き継ぐ。引き継げたら true（引き継ぎが許されていなければ false）。通信の失敗は例外 */
+    /**
+     * ほかのユーザーのロックを引き継ぐ。引き継げたら true（引き継ぎが許されていなければ false）。通信の失敗は例外。
+     * 引き継いでも、この画面の状態は書き込めないまま（locked・viewing・lost）にする。画面は最新の内容で開き直し、
+     * 開き直した画面が読み込みに成功してから held になる（古い内容のまま保存できる間をつくらない）。
+     * この画面は held にならないので、離れるときにロックを外さない（開き直した画面がそのまま持つ）
+     */
     async takeOver() {
       const r = await send(true);
       if (r.held) {
-        update({ status: 'held', user: null });
+        update({ user: null });
         return true;
       }
       update({ user: r.locked_by || null, canTakeOver: !!r.can_take_over });

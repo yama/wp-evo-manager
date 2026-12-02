@@ -3,8 +3,10 @@
  *   - locked: 開いたとき、ほかのユーザーが編集中。「引き継いで編集する」「閲覧だけ」「戻る」を選ぶダイアログ（標準の編集画面の「この投稿は編集中です」にあたる）
  *   - lost: 編集中に引き継がれた。知らせのダイアログ（標準の「〇〇さんが引き継ぎました」にあたる）
  *   - viewing・lost（知らせを閉じたあと）: 編集画面の上の帯。保存できないことと、引き継ぐ・読み込み直す操作
- * onBack は「戻る」（一覧へ、クイック編集ではパネルを閉じる）、onTakenOver は引き継いだあと（最新の内容を読み込み直す。
+ * onBack は「戻る」（一覧へ、クイック編集ではパネルを閉じる）、onTakenOver は引き継いだあと（最新の内容で画面を開き直す。未保存の確認はしない。
  * ダイアログを出している間に、前のユーザーが保存しているかもしれないため。開いたときのダイアログからでも、閲覧だけの帯からでも同じ）、
+ * 引き継ぐ順序: (1) 未保存の入力があれば、破棄してよいかを確かめる（やめたら何もしない。閲覧だけのまま）
+ *              (2) ロックを取る (3) 開き直す。開き直した画面が読み込みに成功するまで、保存などの書き込みはできない（lib/edit-lock.js の takeOver）。
  * onReload は引き継がれたあとの「読み込み直す」。
  */
 import { Button, Modal, Icon } from './ui';
@@ -27,6 +29,16 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
   const name = lock.user ? lock.user.name : '';
 
   const takeOver = async (after) => {
+    if (
+      app.isDirty() &&
+      !(await app.confirm({
+        title: __('Discard unsaved changes?', 'wp-evo-manager'),
+        message: __('Your unsaved changes will be discarded, and the latest content will be loaded.', 'wp-evo-manager'),
+        okLabel: __('Discard and take over', 'wp-evo-manager'),
+        danger: true,
+      }))
+    )
+      return;
     setBusy(true);
     try {
       if (await lock.takeOver()) {

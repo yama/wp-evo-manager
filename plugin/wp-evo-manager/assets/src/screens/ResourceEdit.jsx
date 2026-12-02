@@ -668,7 +668,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: __('Revisions', 'wp-evo-manager'), badge: revisionCount || undefined }] : []),
   ];
 
-  // 閲覧だけから引き継いだ・引き継がれたあと: 最新の内容で開き直す（未保存の変更があれば確認する）
+  // 引き継いだあと: 最新の内容で開き直す（未保存の入力を破棄する確認は、引き継ぐ前に components/EditLock.jsx で済ませている）
+  const reopenAfterTakeOver = () => app.navigate(href(`resource/${res.id}`), { force: true });
+  // 引き継がれたあとの「読み込み直す」: 未保存の変更があれば確認する
   const reopen = () => app.navigate(href(`resource/${res.id}`));
 
   // リンクだけのページにしている間は、本文の欄を隠す（入力した本文は残る）
@@ -780,7 +782,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       <EditLock
         lock={lock}
         onBack={() => (isQuick ? notifyParent('close') : app.navigate(href(`list/${type}`)))}
-        onTakenOver={reopen}
+        onTakenOver={reopenAfterTakeOver}
         onReload={reopen}
       />
       {trashed && <div className="wpem-notice wpem-notice--warning">{__('This content is in the trash. Restore it to edit.', 'wp-evo-manager')}</div>}

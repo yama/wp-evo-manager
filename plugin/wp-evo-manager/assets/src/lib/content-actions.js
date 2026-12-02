@@ -11,7 +11,9 @@
  *
  * 編集ロック（includes/class-edit-lock.php）: ほかのユーザーが編集中のものは、ゴミ箱へ移さず、状態も変えない
  * （標準の一覧のゴミ箱・一括編集が、編集中のものを飛ばすのと同じ）。移動はサーバー（/tree/move）が断る。
- * 確かめるのは操作の直前の 1 回だけ（標準も同じ）。確かめられなかったときは操作を止めない
+ * 確かめるのは、確認ダイアログのあと・操作を送る直前（標準も同じく 1 回）。「元に戻す」も、戻す項目ごとに直前に確かめる
+ * （状態の変更を戻す・移動を戻す。移動はサーバーが断る）。ゴミ箱から戻すときは確かめない（ゴミ箱の中のものはだれも編集できない）。
+ * 確かめられなかったときは操作を止めない
  */
 import { api, qs, typePath, errorMessage } from './api';
 
@@ -48,6 +50,19 @@ async function lockedBy(items) {
   } catch (e) {
     return new Map();
   }
+}
+
+/** 1 件について、直前に確かめ、編集中なら例外にする（「元に戻す」の項目ごとの確認） */
+async function assertNotLockedNow(item) {
+  assertNotLocked(await lockedBy([item]), item);
+}
+
+/** 移動できなかったときの文。ほかのユーザーが編集中（サーバーの理由は「○○さんが編集中」だけ）なら、何ができなかったかを足す */
+function moveErrorMessage(item, e) {
+  return e && e.code === 'wpem_locked'
+    ? /* translators: 1: content title, 2: reason (e.g. "Taro is currently editing it.") */
+      sprintf(__('“%1$s” cannot be moved. %2$s', 'wp-evo-manager'), titleOf(item), e.message)
+    : errorMessage(e);
 }
 
 /** 編集中のものなら、理由（「○○さんが編集中」）を付けた例外にする（一括操作では、できなかったものの理由になる） */
@@ -181,12 +196,6 @@ export async function runWithUndo(app, items, { run, undo, reverse = false, mess
  * options.notify: false なら、開いている編集画面へ知らせない（編集画面が自分で行う操作。後始末は on〜 で行う）
  */
 export async function trashWithUndo(app, item, { extraMessage = '', undo = true, onTrashed, onRestored, notify = true } = {}) {
-  const locks = await lockedBy([item]);
-  if (locks.has(item.id)) {
-    /* translators: 1: content title, 2: user display name */
-    app.toast(sprintf(__('“%1$s” cannot be moved to the trash. %2$s is currently editing it.', 'wp-evo-manager'), titleOf(item), locks.get(item.id)), 'error');
-    return false;
-  }
   const ok = await app.confirm({
     title: __('Move to trash', 'wp-evo-manager'),
     message: joinSentences(
@@ -199,6 +208,13 @@ export async function trashWithUndo(app, item, { extraMessage = '', undo = true,
     danger: true,
   });
   if (!ok) return false;
+  // 編集中かは、確認ダイアログのあと（送る直前）に確かめる（ダイアログを出している間に、ほかのユーザーが開くことがある）
+  const locks = await lockedBy([item]);
+  if (locks.has(item.id)) {
+    /* translators: 1: content title, 2: user display name */
+    app.toast(sprintf(__('“%1$s” cannot be moved to the trash. %2$s is currently editing it.', 'wp-evo-manager'), titleOf(item), locks.get(item.id)), 'error');
+    return false;
+  }
   try {
     await apiTrash(item);
   } catch (e) {
@@ -339,7 +355,10 @@ export async function setStatusManyWithUndo(app, items, status, { onChanged } = 
       assertNotLocked(locks, item);
       return apiSetStatus(item, status);
     },
-    undo: (item) => apiSetStatus(item, item.status),
+    undo: async (item) => {
+      await assertNotLockedNow(item);
+      return apiSetStatus(item, item.status);
+    },
     messages: {
       done: (n) =>
         status === 'publish'
@@ -375,14 +394,7 @@ export async function moveWithUndo(app, item, { target, position }, { onMoved } 
   try {
     moved = await move({ id: item.id, target, position });
   } catch (e) {
-    // ほかのユーザーが編集中（サーバーの理由は「○○さんが編集中」だけなので、何ができなかったかを足す）
-    app.toast(
-      e && e.code === 'wpem_locked'
-        ? /* translators: 1: content title, 2: reason (e.g. "Taro is currently editing it.") */
-          sprintf(__('“%1$s” cannot be moved. %2$s', 'wp-evo-manager'), titleOf(item), e.message)
-        : errorMessage(e),
-      'error'
-    );
+    app.toast(moveErrorMessage(item, e), 'error');
     return false;
   }
   /* translators: %s: content title */
@@ -394,7 +406,8 @@ export async function moveWithUndo(app, item, { target, position }, { onMoved } 
           await move({ id: item.id, ...moved.undo });
           app.toast(__('The move was undone.', 'wp-evo-manager'), 'info');
         } catch (e) {
-          app.toast(errorMessage(e), 'error');
+          // 戻す間にほかのユーザーが編集を始めていたら、サーバー（/tree/move）が断る
+          app.toast(moveErrorMessage(item, e), 'error');
         }
       },
     },

@@ -1,7 +1,7 @@
 // 編集ロック（同時編集の保護）: 別のユーザーが編集中の表示・閲覧だけ・引き継ぎ・引き継がれたときの保存の阻止・離れたときの解除・
 // ツリーや一覧の操作での扱い。ロックは WordPress 標準の _edit_lock なので、標準の画面（wp_set_post_lock）で付けたものにも効く
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, unique, getPage, toast, asRole, wpPhp, pageStatus } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, unique, getPage, toast, asRole, wpPhp, pageStatus, treeNode, ensurePagesExpanded } from './helpers.mjs';
 
 /** 標準の編集画面で開いたときと同じく、user（ログイン名）のロックを付ける */
 function lockAs(id, user) {
@@ -66,16 +66,30 @@ test.describe('編集ロック', () => {
     await expect(toast(page, '保存していません: editor さんが編集中です。')).toBeVisible();
     expect((await getPage(page, p.id)).title.raw).toBe(p.title.raw);
 
-    // 帯から引き継ぐ: 最新の内容で開き直し（未保存の入力は確認して破棄）、保存できるようになる
-    page.once('dialog', (d) => d.accept());
+    // 帯から引き継ぐ: 未保存の入力があるので、先に破棄してよいかを確かめる。やめたら、ロックは取らず閲覧だけのまま
+    const discard = page.locator('.wpem-modal', { hasText: '保存していない変更を破棄しますか' });
     await lockBar(page).locator('.wpem-btn', { hasText: '引き継いで編集する' }).click();
+    await discard.locator('.wpem-btn', { hasText: 'キャンセル' }).click();
+    await expect(discard).toBeHidden();
+    await expect(lockBar(page)).toBeVisible();
+    await expect(updateButton(page)).toBeDisabled();
+    await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} 閲覧中`);
+    expect(lockOwner(p.id)).toBe('editor');
+
+    // 破棄して引き継ぐ: ロックを取り、最新の内容で開き直してから、保存できるようになる
+    await asRole(page.context().browser(), 'editor', (ep) => rest(ep, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { content: '<p>editor の本文</p>' } }));
+    await lockBar(page).locator('.wpem-btn', { hasText: '引き継いで編集する' }).click();
+    await discard.locator('.wpem-btn--danger', { hasText: '破棄して引き継ぐ' }).click();
     await expect(lockBar(page)).toBeHidden();
     await expect(page.locator('#wpem-title')).toHaveValue(p.title.raw);
     expect(lockOwner(p.id)).toBe('admin');
     await page.locator('#wpem-title').fill(`${p.title.raw} 引き継ぎ`);
     await updateButton(page).click();
     await expect(toast(page, '保存しました')).toBeVisible();
-    expect((await getPage(page, p.id)).title.raw).toBe(`${p.title.raw} 引き継ぎ`);
+    const saved = await getPage(page, p.id);
+    expect(saved.title.raw).toBe(`${p.title.raw} 引き継ぎ`);
+    // 引き継ぐ直前の editor の保存は、開き直した内容に入っているので残る
+    expect(saved.content.raw).toBe('<p>editor の本文</p>');
   });
 
   test('開いたときのダイアログから引き継ぐと、最新の内容で編集できる', async ({ page }) => {
@@ -160,6 +174,45 @@ test.describe('編集ロック', () => {
     const e = await restError(page, { path: '/wpem/v1/revisions/restore', method: 'POST', data: { id: older.id } });
     expect(e.code).toBe('wpem_locked');
     expect((await getPage(page, p.id)).content.raw).toBe('<p>2 回目の本文</p>');
+  });
+
+  test('1 件のゴミ箱は、確認ダイアログを出している間に編集が始まったら移さない', async ({ page }) => {
+    await openManager(page);
+    const title = unique('Lock');
+    const p = await createPage(page, title);
+    created.push(p.id);
+    await page.reload();
+    await ensurePagesExpanded(page);
+    await treeNode(page, title).click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱へ移動' }).click();
+    const confirm = page.locator('.wpem-modal .wpem-btn--danger');
+    await expect(confirm).toBeVisible();
+    // ダイアログを出している間に、editor が開いた
+    lockAs(p.id, 'editor');
+    await confirm.click();
+    await expect(toast(page, `「${title}」はゴミ箱へ移せません。editor さんが編集中です。`)).toBeVisible();
+    expect(await pageStatus(page, p.id)).toBe('publish');
+  });
+
+  test('状態の変更の「元に戻す」も、その間に編集が始まったものは戻さない', async ({ page }) => {
+    await openManager(page);
+    const tag = unique('Lock');
+    const a = await createPage(page, `${tag} A`);
+    const b = await createPage(page, `${tag} B`);
+    created.push(a.id, b.id);
+    await openManager(page, `list/page?s=${encodeURIComponent(tag)}`);
+    await expect(page.locator('.wpem-table tbody tr')).toHaveCount(2);
+    await page.locator('.wpem-table thead input[type=checkbox]').check();
+    await page.locator('.wpem-selection-dock .wpem-btn', { hasText: '下書きへ' }).click();
+    const done = toast(page, '2 件を下書きにしました');
+    await expect(done).toBeVisible();
+    await expect.poll(() => pageStatus(page, a.id)).toBe('draft');
+    // 下書きにしたあと、editor が A を開いた
+    lockAs(a.id, 'editor');
+    await done.locator('.wpem-toast__action').click();
+    await expect(toast(page, `「${tag} A」（editor さんが編集中です。）`)).toBeVisible();
+    await expect.poll(() => pageStatus(page, b.id)).toBe('publish');
+    expect(await pageStatus(page, a.id)).toBe('draft');
   });
 
   test('画面に戻ったときの更新で、引き継がれたことに気づく', async ({ page }) => {
