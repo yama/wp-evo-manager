@@ -1,0 +1,204 @@
+# CI: PHP の構文・ビルド済みファイル・翻訳の確認、E2E テスト（Playwright）、Plugin Check。
+# 何を確かめているか・失敗したときの見方は README の「CI」を参照。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: 見た目の比較の基準画像を CI の環境で作り直し、成果物（visual-snapshots）として残す
+        type: boolean
+        default: false
+
+# 同じプルリクエスト（またはブランチ）で新しい実行が始まったら、古い実行を止める。main への push は止めない
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint（PHP 構文・ビルド・翻訳）
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: PHP の構文チェック
+        run: npm run lint:php
+
+      - name: ビルド済みファイル（assets/build）が最新か
+        run: |
+          npm run build
+          if [ -n "$(git status --porcelain -- plugin/wp-evo-manager/assets/build)" ]; then
+            git --no-pager diff --stat -- plugin/wp-evo-manager/assets/build
+            echo "::error::plugin/wp-evo-manager/assets/build がソースと合っていません。npm run build を実行してコミットしてください。"
+            exit 1
+          fi
+
+      - name: 翻訳に漏れがないか
+        run: node scripts/check-translations.mjs
+
+  e2e:
+    name: e2e（Playwright）
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # --with-deps が入れるフォント（WenQuanYi Zen Hei・IPA ゴシックなど）と DejaVu は、基準画像を作った開発環境と同じ組み合わせ。
+      # ほかの日本語フォント（Noto Sans CJK など）を足すと、文字の描画が基準画像と変わる
+      - name: Chromium とフォントを入れる
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+          fc-cache -f
+          echo "sans-serif    : $(fc-match sans-serif)"
+          echo "sans-serif(ja): $(fc-match sans-serif:lang=ja)"
+          echo "monospace     : $(fc-match monospace)"
+
+      - name: WordPress を用意する（./bin/setup.sh）
+        run: ./bin/setup.sh
+
+      # ツリーの表示・見た目の比較・共存のテストは、プラグインを導入した状態を前提にしている。
+      # WordPress.org からの取得が一時的に失敗することがあるため、3 回までやり直す（何度実行しても安全）
+      - name: 互換性検証用のプラグインを入れる（./bin/install-plugins.sh）
+        id: plugins
+        run: |
+          for attempt in 1 2 3; do
+            if ./bin/install-plugins.sh; then
+              exit 0
+            fi
+            echo "::warning::プラグインの導入に失敗しました（${attempt} 回目）"
+            sleep 15
+          done
+          exit 1
+
+      - name: E2E テスト（見た目の比較を除く）
+        id: e2e
+        env:
+          E2E_SKIP_VISUAL: '1'
+        run: npx playwright test
+
+      - name: 失敗したときのレポートを残す
+        if: ${{ failure() && steps.e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            playwright-report/
+            test-results/
+            !test-results/.auth/**
+          retention-days: 14
+
+      # 基準画像（tests/e2e/visual.spec.mjs-snapshots）は開発環境で作ったもの。CI ではフォントの描画やサンプルデータの ID が
+      # 違って一致しないことがあるため、失敗してもジョブは失敗にしない（結果は Summary と成果物に残す）
+      - name: 見た目の比較（失敗してもジョブは失敗にしない）
+        id: visual
+        if: ${{ !cancelled() && steps.plugins.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-visual
+          PLAYWRIGHT_HTML_OPEN: never
+          UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
+        # 一致しないことがある前提のため、プルリクエストに注釈を付ける github レポーターは使わない
+        run: npx playwright test tests/e2e/visual.spec.mjs --retries=0 --reporter=list,html --output=test-results-visual $UPDATE_SNAPSHOTS
+
+      - name: 見た目の比較の結果を Summary に書く
+        if: ${{ !cancelled() && steps.visual.outcome != 'skipped' }}
+        env:
+          OUTCOME: ${{ steps.visual.outcome }}
+        run: |
+          {
+            echo "## 見た目の比較（スクリーンショット）"
+            echo
+            if [ "$OUTCOME" = "success" ]; then
+              echo "基準画像と一致しました。"
+            else
+              echo "**基準画像と一致しませんでした（このステップの失敗はジョブの失敗にしていません）。**"
+              echo
+              echo "成果物 \`visual-report\` の \`playwright-report-visual/index.html\` で、基準・実際・差分の画像を見比べてください。"
+              echo "基準画像は開発環境で作ったもので、CI ではフォントの描画やサンプルデータの ID の違いでも差が出ます。"
+              echo "見た目を変えた覚えがなければ、手元で \`npx playwright test tests/e2e/visual.spec.mjs\` を実行して確かめてください。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$OUTCOME" != "success" ]; then
+            echo "::warning title=見た目の比較::基準画像と一致しませんでした（ジョブは失敗にしていません）。成果物 visual-report を確認してください。"
+          fi
+
+      - name: 見た目の比較のレポートを残す
+        if: ${{ !cancelled() && steps.visual.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: |
+            playwright-report-visual/
+            test-results-visual/
+          retention-days: 14
+
+      - name: 作り直した基準画像を残す
+        if: ${{ !cancelled() && inputs.update_snapshots && steps.visual.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-snapshots
+          path: tests/e2e/visual.spec.mjs-snapshots/
+          retention-days: 14
+
+      - name: 失敗したときの WordPress のログ
+        if: ${{ failure() }}
+        run: |
+          docker compose ps || true
+          docker compose logs --no-color --tail=200 wordpress || true
+          docker compose exec -T wordpress sh -c 'tail -n 200 /var/www/html/wp-content/debug.log' || true
+
+  plugin-check:
+    name: Plugin Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: WordPress を用意する（サンプルデータなし）
+        env:
+          SKIP_SEED: '1'
+        run: ./bin/setup.sh
+
+      - name: Plugin Check を入れる
+        run: |
+          for attempt in 1 2 3; do
+            if ./bin/wp plugin install plugin-check --activate; then
+              exit 0
+            fi
+            echo "::warning::Plugin Check の導入に失敗しました（${attempt} 回目）"
+            sleep 15
+          done
+          exit 1
+
+      # 終了コードは結果を表さないため、JSON の出力を scripts/plugin-check-report.mjs で判定する（エラーがあれば失敗。警告は一覧に出すだけ）
+      - name: Plugin Check を実行する
+        run: |
+          ./bin/wp plugin check wp-evo-manager --format=json > plugin-check.txt
+          node scripts/plugin-check-report.mjs plugin-check.txt
