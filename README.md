@@ -308,16 +308,17 @@ E2E テストは、ツリー（表示・状態・D&D・循環の拒否・右ク�
 | ジョブ | 確かめること |
 |---|---|
 | lint | PHP の構文（`npm run lint:php`）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く） |
-| e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す |
+| e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す。4 つのジョブ（`e2e（1/4）`〜`e2e（4/4）`。Playwright の `--shard`）と見た目の比較（`見た目の比較`）に分けて並行して流し、結果をまとめのジョブ `e2e（Playwright）` で 1 つにする。各ジョブは自分の WordPress を用意する（共通の手順は `.github/actions/setup-e2e`） |
 | plugin-check | Plugin Check。エラーがあれば失敗（警告は Summary に一覧を出すだけ。`scripts/plugin-check-report.mjs`） |
 
 失敗したときは、実行結果のページ（Summary）の下にある成果物（Artifacts）を見ます。
 
-- `e2e-report`: E2E テストが失敗したときだけ残る。`playwright-report/index.html` をブラウザで開くと、失敗したテストの手順・スクリーンショット・トレースを確認できる（トレースは `npx playwright show-trace test-results/…/trace.zip` でも開ける）
+- `e2e-report`: E2E テストが失敗したときだけ残る（4 つのジョブの結果をまとめたもの）。`playwright-report/index.html` をブラウザで開くと、失敗したテストの手順・スクリーンショット・トレースを確認できる
+- `blob-report-1`〜`blob-report-4`: 各ジョブのレポートの素（3 日で消える）。`e2e-report` を作るためのもので、ふだんは見なくてよい
 - `visual-report`: 見た目の比較が一致しなかったときだけ残る。`playwright-report-visual/index.html` で、基準・実際・差分の画像を見比べられる
 - `visual-snapshots`: CI を `update_snapshots` 付きで手動実行したときだけ残る。CI の環境で作り直した基準画像
 
-見た目の比較（`tests/e2e/visual.spec.mjs`）は、CI ではほかのテストと分けて実行し、**一致しなければジョブを失敗にします**（Summary とエラーの注釈にも結果を出します）。基準画像は、CI の環境（`./bin/setup.sh` と `./bin/install-plugins.sh` で作った環境）で作ったものです。手元の環境では入っているプラグインやフォントの描画が違うと一致しないので、基準画像は手元では作り直しません。フォントは `npx playwright install --with-deps chromium` が入れるものと DejaVu にそろえています。
+見た目の比較（`tests/e2e/visual.spec.mjs`）は、CI ではほかのテストと別のジョブで実行し、**一致しなければ失敗にします**（Summary とエラーの注釈にも結果を出します）。基準画像は、CI の環境（`./bin/setup.sh` と `./bin/install-plugins.sh` で作った環境）で作ったものです。手元の環境では入っているプラグインやフォントの描画が違うと一致しないので、基準画像は手元では作り直しません。フォントは `npx playwright install --with-deps chromium` が入れるものと DejaVu にそろえています。
 
 意図して見た目を変えたときは、次の手順で基準画像を作り直します。
 
@@ -360,6 +361,7 @@ plugin/wp-evo-manager/         プラグイン本体（このディレクトリ�
   languages/                   翻訳（.pot・日本語の .po / .mo / JS 用の .json）
 scripts/                       ビルド（build.mjs）、CI の確認（翻訳の漏れ・Plugin Check の結果の判定）
 .github/workflows/ci.yml       CI（lint・E2E・Plugin Check）
+.github/actions/setup-e2e/     CI の E2E の環境の用意（分けて流す各ジョブと見た目の比較で共通）
 tests/e2e/                     Playwright による E2E テスト
 tests/compat/                  他プラグインとの互換性チェック（手動実行）
 docs/                          設計・計画

@@ -1,0 +1,46 @@
+# E2E テスト（分割した各ジョブ）と見た目の比較のジョブで共通の準備。
+# Node と依存、Chromium とフォント、WordPress（./bin/setup.sh）、互換性検証用のプラグイン（./bin/install-plugins.sh）。
+# 呼び出す側で actions/checkout を先に済ませておく
+name: E2E の環境を用意する
+description: Node・Chromium・フォント・WordPress・互換性検証用のプラグインを用意する
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+
+    - run: npm ci
+      shell: bash
+
+    # --with-deps が入れるフォント（WenQuanYi Zen Hei・IPA ゴシックなど）と DejaVu は、基準画像を作った CI の環境と同じ組み合わせ。
+    # ほかの日本語フォント（Noto Sans CJK など）を足すと、文字の描画が基準画像と変わる
+    - name: Chromium とフォントを入れる
+      shell: bash
+      run: |
+        npx playwright install --with-deps chromium
+        sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+        fc-cache -f
+        echo "sans-serif    : $(fc-match sans-serif)"
+        echo "sans-serif(ja): $(fc-match sans-serif:lang=ja)"
+        echo "monospace     : $(fc-match monospace)"
+
+    - name: WordPress を用意する（./bin/setup.sh）
+      shell: bash
+      run: ./bin/setup.sh
+
+    # ツリーの表示・見た目の比較・共存のテストは、プラグインを導入した状態を前提にしている。
+    # WordPress.org からの取得が一時的に失敗することがあるため、3 回までやり直す（何度実行しても安全）
+    - name: 互換性検証用のプラグインを入れる（./bin/install-plugins.sh）
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          if ./bin/install-plugins.sh; then
+            exit 0
+          fi
+          echo "::warning::プラグインの導入に失敗しました（${attempt} 回目）"
+          sleep 15
+        done
+        exit 1
