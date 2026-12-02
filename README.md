@@ -3,7 +3,7 @@
 WordPress の管理画面を、MODX Evolution のような「左にコンテンツツリー、右に編集画面」の形に置き換えるプラグインです。
 
 [![CI](https://github.com/yama/wp-evo-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yama/wp-evo-manager/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/yama/wp-evo-manager)](https://github.com/yama/wp-evo-manager/releases)
+[![Release](https://img.shields.io/github/v/release/yama/wp-evo-manager?include_prereleases)](https://github.com/yama/wp-evo-manager/releases)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
 [![WordPress 6.4+](https://img.shields.io/badge/WordPress-6.4%2B%20(tested%207.1)-21759b?logo=wordpress)](plugin/wp-evo-manager/readme.txt)
 [![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white)](plugin/wp-evo-manager/readme.txt)
