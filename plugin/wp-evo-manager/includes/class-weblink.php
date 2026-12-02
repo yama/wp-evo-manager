@@ -218,10 +218,17 @@ class Weblink {
 	 * リンクのページ自身の URL への要求を、リンク先へ転送する。
 	 */
 	public static function redirect() {
-		if ( is_customize_preview() || ! is_singular( self::post_types() ) ) {
+		if ( is_customize_preview() ) {
 			return;
 		}
-		$post = get_queried_object();
+		if ( is_singular( self::post_types() ) ) {
+			$post = get_queried_object();
+		} elseif ( is_home() && 'page' === get_option( 'show_on_front' ) && get_option( 'page_for_posts' ) ) {
+			// 投稿ページ（ブログの一覧）に割り当てた固定ページ。パーマリンクはリンク先になるので、転送もそろえる
+			$post = get_post( (int) get_option( 'page_for_posts' ) );
+		} else {
+			return;
+		}
 		if ( ! $post instanceof \WP_Post ) {
 			return;
 		}

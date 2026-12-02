@@ -236,6 +236,26 @@ test.describe('リンクだけのページ', () => {
     expect(JSON.parse((await anon(playwright, `/?rest_route=/wp/v2/pages/${p.id}`)).body).wpem_link.post_title).toBe('');
   });
 
+  test('投稿ページ（ブログの一覧）に割り当てたページをリンクにしても、転送する', async ({ page, playwright }) => {
+    await openManager(page);
+    const blog = await createPage(page, unique('一覧のリンク'));
+    created.push(blog.id);
+    const core = await rest(page, { path: '/wp/v2/settings' });
+    try {
+      await rest(page, { path: '/wp/v2/settings', method: 'POST', data: { show_on_front: 'page', page_on_front: core.page_on_front || (await pageIdBySlug(page, 'contact')), page_for_posts: blog.id } });
+      // リンクにする前は、投稿の一覧として表示される
+      expect((await anon(playwright, blog.link)).status).toBe(200);
+      const r = await setLink(page, blog.id, { enabled: true, url: 'https://example.com/blog', post_id: 0, status: 302 });
+      expect(r.link).toBe('https://example.com/blog');
+      // パーマリンクと同じく、ページの URL への要求もリンク先へ転送する
+      const res = await anon(playwright, r.wpem_link.permalink);
+      expect(res.status).toBe(302);
+      expect(res.location).toBe('https://example.com/blog');
+    } finally {
+      await rest(page, { path: '/wp/v2/settings', method: 'POST', data: { show_on_front: core.show_on_front, page_on_front: core.page_on_front, page_for_posts: core.page_for_posts } });
+    }
+  });
+
   test('互いを指すリンクでも、転送が終わらなくなることはない', async ({ page, playwright }) => {
     await openManager(page);
     const a = await createPage(page, unique('輪A'));
