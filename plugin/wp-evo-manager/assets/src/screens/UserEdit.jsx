@@ -65,7 +65,7 @@ function DeleteUserModal({ user, onClose, onDeleted }) {
 
   const reassignOptions = (users || []).map((u) => ({
     value: String(u.id),
-    /* translators: 1: display name, 2: username */
+    /* translators: 1: name, 2: detail shown in parentheses (status, username…) */
     label: sprintf(__('%1$s (%2$s)', 'wp-evo-manager'), u.name, u.username),
   }));
 

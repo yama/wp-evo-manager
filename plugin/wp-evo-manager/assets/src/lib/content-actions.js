@@ -179,7 +179,7 @@ export async function trashWithUndo(app, item, { extraMessage = '', undo = true,
     return false;
   }
   if (undo) {
-    /* translators: %s: content title */
+    /* translators: %s: title of the item (content, field group…) */
     app.toast(sprintf(__('“%s” was moved to the trash.', 'wp-evo-manager'), titleOf(item)), 'success', {
       action: { label: __('Undo', 'wp-evo-manager'), onClick: () => restore(app, item, { onRestored, notify, message: __('Restored from the trash.', 'wp-evo-manager') }) },
     });

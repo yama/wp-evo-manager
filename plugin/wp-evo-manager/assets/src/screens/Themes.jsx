@@ -75,7 +75,7 @@ export default function Themes() {
   }
 
   /* translators: %d: number of items */
-  const sub = themes ? sprintf(_n('%d item', '%d items', themes.length, 'wp-evo-manager'), themes.length) : '';
+  const sub = themes ? sprintf(/* translators: %d: number of items */ _n('%d item', '%d items', themes.length, 'wp-evo-manager'), themes.length) : '';
 
   return (
     <div className="wpem-screen">
