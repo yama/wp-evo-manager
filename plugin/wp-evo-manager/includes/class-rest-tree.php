@@ -368,6 +368,8 @@ class Rest_Tree {
 			'hide_menu'   => Tree_Menus::is_hidden( $p->ID ),
 			'menu_title'  => Tree_Menus::menu_title( $p->ID ),
 			'link'        => get_permalink( $p ),
+			// リンクだけのページ（class-weblink.php）なら、そのリンク先。ツリーのアイコンとツールチップに使う
+			'link_url'    => Weblink::target_url( $p->ID ),
 			'can_edit'    => current_user_can( 'edit_post', $p->ID ),
 			'can_delete'  => current_user_can( 'delete_post', $p->ID ),
 			'can_publish' => current_user_can( get_post_type_object( $p->post_type )->cap->publish_posts ),

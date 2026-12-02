@@ -478,6 +478,24 @@ body.wpem-resizing iframe {
 .wpem-topbar__link:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+/* サイトを停止中の表示（上部メニュー） */
+#wpem-root .wpem-offline-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--wpem-danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+#wpem-root a.wpem-offline-badge:is(:hover, :focus, :active) {
+  background: #d92d20;
+  color: #fff;
+}
 .wpem-avatar {
   width: 22px;
   height: 22px;
@@ -2506,6 +2524,41 @@ tr:focus-within .wpem-row-actions {
   }
 }
 
+/* ===== リンクだけのページ（MODX のウェブリンク） ===== */
+.wpem-link-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--wpem-border);
+  border-radius: var(--wpem-radius);
+  background: #fafbfc;
+}
+.wpem-link-field .wpem-field__help {
+  margin: 0;
+}
+.wpem-link-field__mode {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.wpem-link-field__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#wpem-root .wpem-link-field__status select.wpem-input {
+  width: auto;
+}
+/* リンクにしている間は本文の欄を隠す（エディタは外さず、内容を残す） */
+.wpem-content-panel[hidden] {
+  display: none;
+}
+.wpem-link-note .wpem-notice {
+  margin-bottom: 0;
+}
 /* ===== ツリーからのメニュー・一覧（[wpem_menu]・[wpem_list]） ===== */
 /* ツリー: メニューに表示しない項目の印 */
 #wpem-root .wpem-node__flag--nomenu.dashicons {

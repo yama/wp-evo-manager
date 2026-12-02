@@ -3,7 +3,7 @@
  * アンインストール時に当プラグインの設定とユーザーごとの表示モード、操作の記録を削除する。
  * 投稿・固定ページ等のコンテンツや、他プラグインの有効化状態には触れない。
  * 「部品」で作ったショートコードの定義（投稿タイプ wpem_shortcode）も、本文の [名前] と対になる内容なので残す
- * （入れ直せば元どおり展開される）。
+ * （入れ直せば元どおり展開される）。リンクだけのページの設定（投稿メタ _wpem_link*）も、ページの内容なので残す。
  * 項目ごとのメニューの設定（投稿メタ _wpem_hide_in_menu・_wpem_menu_title）も、コンテンツの一部として残す。
  *
  * 公開終了日時（投稿メタ _wpem_unpublish_at / _wpem_unpublish_to）もコンテンツの一部として残し、WP-Cron の予定だけを消す
@@ -14,7 +14,7 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_log_enabled', 'wpem_log_db_version', 'wpem_tree_version' ) as $wpem_option ) {
+foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_log_enabled', 'wpem_log_db_version', 'wpem_site_status', 'wpem_offline_mode', 'wpem_offline_page', 'wpem_offline_message', 'wpem_offline_roles', 'wpem_tree_version' ) as $wpem_option ) {
 	delete_option( $wpem_option );
 }
 foreach ( array( 'wpem_mode', 'wpem_welcome_done' ) as $wpem_meta ) {

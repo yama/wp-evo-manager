@@ -239,6 +239,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'timeFormat' => get_option( 'time_format' ),
 				// サイトの時刻と UTC の差（時間）。公開終了日時が「いまより後」かを、ブラウザの時刻帯によらず確かめるため
 				'gmtOffset'  => (float) get_option( 'gmt_offset' ),
+				// サイトを停止中か（上部の「サイト停止中」の表示。class-maintenance.php）
+				'offline'    => Maintenance::is_offline(),
 			),
 			'user'       => array(
 				'id'          => $user->ID,
@@ -324,6 +326,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'classicEditor' => Mode::uses_classic_editor( $type ),
 				// 編集画面に「カスタムフィールド」タブを出すか（ACF・登録済みのメタ・カスタムフィールド欄のどれかがある）
 				'customFields'  => Rest_Fields::type_has_fields( $type ),
+				// リンクだけのページ（MODX のウェブリンク）にできるか（class-weblink.php）
+				'link'          => in_array( $type, Weblink::post_types(), true ),
 				'caps'          => array(
 					'create'      => current_user_can( $obj->cap->create_posts ),
 					'publish'     => current_user_can( $obj->cap->publish_posts ),

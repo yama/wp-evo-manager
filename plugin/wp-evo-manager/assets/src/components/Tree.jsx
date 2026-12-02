@@ -33,6 +33,8 @@ function saveExpanded(set) {
 
 function nodeIcon(node, expanded) {
   if (node.status === 'trash') return 'trash';
+  // リンクだけのページ（MODX のウェブリンク）
+  if (node.link_url) return 'admin-links';
   if (node.is_front) return 'admin-home';
   if (node.is_posts) return 'admin-post';
   if (node.children > 0) return expanded ? 'open-folder' : 'category';
@@ -54,6 +56,8 @@ function nodeTooltip(node) {
     node.menu_title ? sprintf(__('Menu title: %s', 'wp-evo-manager'), node.menu_title) : '',
     node.is_front ? __('Front page', 'wp-evo-manager') : '',
     node.is_posts ? __('Posts page', 'wp-evo-manager') : '',
+    /* translators: %s: URL the page redirects to */
+    node.link_url ? sprintf(__('Link to: %s', 'wp-evo-manager'), node.link_url) : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -479,6 +483,8 @@ export default function Tree() {
           return window.open(node.link, '_blank', 'noopener');
         case 'create':
           return app.navigate(href(`new/${node.type}`, { parent: node.id }));
+        case 'create-link':
+          return app.navigate(href(`new/${node.type}`, { parent: node.id, link: 1 }));
         case 'children':
           return app.navigate(href(`list/${node.type}`, { parent: node.id }));
         case 'duplicate':
@@ -539,6 +545,8 @@ export default function Tree() {
         // ルート（投稿タイプ）用
         case 'root-new':
           return app.navigate(href(`new/${t.name}`));
+        case 'root-new-link':
+          return app.navigate(href(`new/${t.name}`, { link: 1 }));
         case 'root-list':
           return app.navigate(href(`list/${t.name}`));
         case 'root-refresh':
@@ -582,6 +590,7 @@ export default function Tree() {
       if (t.hierarchical) {
         items.push({ id: 'children', label: __('List child pages', 'wp-evo-manager'), icon: 'list-view' });
         items.push({ id: 'create', label: __('Create a child page here', 'wp-evo-manager'), icon: 'plus-alt2', disabled: !t.caps.create });
+        if (t.link) items.push({ id: 'create-link', label: __('Create a link here', 'wp-evo-manager'), icon: 'admin-links', disabled: !t.caps.create });
       }
       items.push({ id: 'duplicate', label: __('Duplicate', 'wp-evo-manager'), icon: 'admin-page', disabled: !t.caps.create || !node.can_edit });
       if (t.hierarchical && node.children > 0) items.push({ id: 'duplicate-tree', label: __('Duplicate including child pages', 'wp-evo-manager'), icon: 'admin-page', disabled: !t.caps.create || !node.can_edit });
@@ -610,6 +619,7 @@ export default function Tree() {
     return [
       { header: t.label },
       { id: 'root-new', label: __('Create new', 'wp-evo-manager'), icon: 'plus-alt2', disabled: !t.caps.create },
+      ...(t.link ? [{ id: 'root-new-link', label: __('New link', 'wp-evo-manager'), icon: 'admin-links', disabled: !t.caps.create }] : []),
       { id: 'root-list', label: __('Show list', 'wp-evo-manager'), icon: 'list-view' },
       { id: 'root-refresh', label: __('Reload', 'wp-evo-manager'), icon: 'update' },
       { sep: true },
@@ -840,6 +850,12 @@ export default function Tree() {
             onClick={() => app.navigate(href(`new/${pageType.name}`))}
           >
             <Icon name="plus-alt2" />
+          </button>
+        )}
+        {/* リンクだけのページの新規作成（MODX のツリーの「ウェブリンクを作成」にあたる） */}
+        {pageType && pageType.link && pageType.caps.create && (
+          <button type="button" className="wpem-tree-btn wpem-tree-btn--link" title={__('New link', 'wp-evo-manager')} aria-label={__('New link', 'wp-evo-manager')} onClick={() => app.navigate(href(`new/${pageType.name}`, { link: 1 }))}>
+            <Icon name="admin-links" />
           </button>
         )}
         <button type="button" className="wpem-tree-btn" title={__('Reload tree', 'wp-evo-manager')} onClick={() => reloadAll()}>
