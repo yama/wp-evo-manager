@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T02:04:11+00:00\n"
+"POT-Creation-Date: 2026-12-02T02:28:10+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -32,6 +32,69 @@ msgstr ""
 #. Author of the plugin
 #: wp-evo-manager.php
 msgid "WP Evo Manager contributors"
+msgstr ""
+
+#: includes/class-activity-log.php:437
+msgctxt "activity"
+msgid "Created"
+msgstr ""
+
+#: includes/class-activity-log.php:438
+msgctxt "activity"
+msgid "Updated"
+msgstr ""
+
+#: includes/class-activity-log.php:439
+msgctxt "activity"
+msgid "Published"
+msgstr ""
+
+#: includes/class-activity-log.php:440
+msgctxt "activity"
+msgid "Unpublished"
+msgstr ""
+
+#: includes/class-activity-log.php:441
+msgctxt "activity"
+msgid "Scheduled"
+msgstr ""
+
+#: includes/class-activity-log.php:442
+msgctxt "activity"
+msgid "Made private"
+msgstr ""
+
+#: includes/class-activity-log.php:443
+msgctxt "activity"
+msgid "Moved to trash"
+msgstr ""
+
+#: includes/class-activity-log.php:444
+msgctxt "activity"
+msgid "Restored"
+msgstr ""
+
+#: includes/class-activity-log.php:445
+msgctxt "activity"
+msgid "Deleted permanently"
+msgstr ""
+
+#: includes/class-activity-log.php:446
+msgctxt "activity"
+msgid "Moved"
+msgstr ""
+
+#: includes/class-activity-log.php:447
+msgctxt "activity"
+msgid "Logged in"
+msgstr ""
+
+#: includes/class-activity-log.php:657
+msgid "System"
+msgstr ""
+
+#: includes/class-activity-log.php:659
+msgid "(deleted user)"
 msgstr ""
 
 #: includes/class-admin-page.php:40
@@ -76,8 +139,8 @@ msgstr ""
 #: includes/class-admin-page.php:162
 #: includes/class-mode.php:338
 #: assets/src/components/ErrorBoundary.jsx:48
-#: assets/src/components/TopMenu.jsx:332
-#: assets/src/screens/Settings.jsx:369
+#: assets/src/components/TopMenu.jsx:334
+#: assets/src/screens/Settings.jsx:376
 msgid "Switch to the standard admin"
 msgstr ""
 
@@ -90,6 +153,7 @@ msgstr ""
 #: assets/src/components/ErrorBoundary.jsx:42
 #: assets/src/components/Tree.jsx:611
 #: assets/src/screens/Classic.jsx:193
+#: assets/src/screens/Log.jsx:105
 msgid "Reload"
 msgstr ""
 
@@ -322,35 +386,35 @@ msgstr ""
 msgid "Could not restore the revision."
 msgstr ""
 
-#: includes/class-rest-system.php:359
+#: includes/class-rest-system.php:365
 msgid "Invalid value."
 msgstr ""
 
-#: includes/class-rest-system.php:384
+#: includes/class-rest-system.php:395
 msgid "Invalid timezone."
 msgstr ""
 
-#: includes/class-rest-system.php:388
+#: includes/class-rest-system.php:399
 msgid "Invalid email address."
 msgstr ""
 
-#: includes/class-rest-system.php:393
+#: includes/class-rest-system.php:404
 msgid "Invalid default role for new users."
 msgstr ""
 
-#: includes/class-rest-system.php:397
+#: includes/class-rest-system.php:408
 msgid "Please specify a page."
 msgstr ""
 
-#: includes/class-rest-system.php:401
+#: includes/class-rest-system.php:412
 msgid "Invalid language."
 msgstr ""
 
-#: includes/class-rest-system.php:437
+#: includes/class-rest-system.php:448
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ""
 
-#: includes/class-rest-system.php:458
+#: includes/class-rest-system.php:469
 msgid "Theme not found."
 msgstr ""
 
@@ -379,31 +443,31 @@ msgid "An item cannot be moved under itself or its descendants."
 msgstr ""
 
 #. translators: %s: post title
-#: includes/class-rest-tree.php:463
+#: includes/class-rest-tree.php:464
 #, php-format
 msgid "Cannot reorder because you do not have permission to edit “%s”."
 msgstr ""
 
-#: includes/class-rest-tree.php:482
+#: includes/class-rest-tree.php:483
 msgid "Could not save the order (the database transaction could not be started)."
 msgstr ""
 
-#: includes/class-rest-tree.php:491
-#: includes/class-rest-tree.php:500
+#: includes/class-rest-tree.php:492
+#: includes/class-rest-tree.php:501
 msgid "Could not save the order. The changes were rolled back."
 msgstr ""
 
 #. translators: %s: title of the original post
-#: includes/class-rest-tree.php:570
+#: includes/class-rest-tree.php:572
 #, php-format
 msgid "%s (copy)"
 msgstr ""
 
-#: includes/class-rest-tree.php:686
+#: includes/class-rest-tree.php:688
 msgid "This item is not in the trash."
 msgstr ""
 
-#: includes/class-rest-tree.php:696
+#: includes/class-rest-tree.php:698
 msgid "Failed to restore."
 msgstr ""
 
@@ -602,7 +666,7 @@ msgstr ""
 
 #: assets/src/components/CustomFields.jsx:229
 #: assets/src/components/CustomFields.jsx:325
-#: assets/src/screens/ResourceEdit.jsx:893
+#: assets/src/screens/ResourceEdit.jsx:899
 msgid "Select image"
 msgstr ""
 
@@ -625,8 +689,8 @@ msgid "— Select —"
 msgstr ""
 
 #: assets/src/components/CustomFields.jsx:290
-#: assets/src/screens/ResourceEdit.jsx:769
-#: assets/src/screens/ResourceEdit.jsx:792
+#: assets/src/screens/ResourceEdit.jsx:775
+#: assets/src/screens/ResourceEdit.jsx:798
 msgid "Clear"
 msgstr ""
 
@@ -635,12 +699,12 @@ msgid "Pick a color"
 msgstr ""
 
 #: assets/src/components/CustomFields.jsx:325
-#: assets/src/screens/ResourceEdit.jsx:893
+#: assets/src/screens/ResourceEdit.jsx:899
 msgid "Change"
 msgstr ""
 
 #: assets/src/components/CustomFields.jsx:329
-#: assets/src/screens/ResourceEdit.jsx:897
+#: assets/src/screens/ResourceEdit.jsx:903
 msgid "Remove"
 msgstr ""
 
@@ -664,8 +728,8 @@ msgid "This type of field (%s) cannot be edited on this screen."
 msgstr ""
 
 #: assets/src/components/CustomFields.jsx:376
-#: assets/src/screens/ResourceEdit.jsx:640
-#: assets/src/screens/ResourceEdit.jsx:717
+#: assets/src/screens/ResourceEdit.jsx:646
+#: assets/src/screens/ResourceEdit.jsx:723
 msgid "Open in the standard editor"
 msgstr ""
 
@@ -717,20 +781,21 @@ msgid "Add field"
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:46
-#: assets/src/components/TopMenu.jsx:59
+#: assets/src/components/TopMenu.jsx:61
 #: assets/src/screens/Elements.jsx:118
+#: assets/src/screens/Log.jsx:88
 msgid "Shortcodes"
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:47
-#: assets/src/components/TopMenu.jsx:60
+#: assets/src/components/TopMenu.jsx:62
 #: assets/src/screens/Elements.jsx:124
 #: assets/src/screens/Elements.jsx:239
 msgid "Patterns"
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:48
-#: assets/src/components/TopMenu.jsx:61
+#: assets/src/components/TopMenu.jsx:63
 #: assets/src/screens/Elements.jsx:130
 msgid "Forms"
 msgstr ""
@@ -751,10 +816,14 @@ msgstr ""
 #: assets/src/components/Tree.jsx:746
 #: assets/src/components/Tree.jsx:919
 #: assets/src/lib/content-actions.js:16
-#: assets/src/screens/Dashboard.jsx:27
-#: assets/src/screens/Dashboard.jsx:58
+#: assets/src/screens/Dashboard.jsx:28
+#: assets/src/screens/Dashboard.jsx:59
 #: assets/src/screens/Elements.jsx:153
 #: assets/src/screens/Elements.jsx:346
+#: assets/src/screens/Log.jsx:93
+#: assets/src/screens/Log.jsx:176
+#: assets/src/screens/Log.jsx:179
+#: assets/src/screens/Log.jsx:230
 #: assets/src/screens/ResourceEdit.jsx:236
 #: assets/src/screens/ResourceEdit.jsx:552
 #: assets/src/screens/ResourceList.jsx:90
@@ -886,6 +955,7 @@ msgstr ""
 
 #: assets/src/components/RevisionsPanel.jsx:117
 #: assets/src/screens/Elements.jsx:334
+#: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:146
 msgid "Type"
 msgstr ""
@@ -967,15 +1037,15 @@ msgid "Site"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:22
-#: assets/src/components/TopMenu.jsx:272
-#: assets/src/screens/Dashboard.jsx:112
+#: assets/src/components/TopMenu.jsx:274
+#: assets/src/screens/Dashboard.jsx:113
 msgid "Home"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:23
-#: assets/src/components/TopMenu.jsx:309
 #: assets/src/components/TopMenu.jsx:311
-#: assets/src/screens/Dashboard.jsx:107
+#: assets/src/components/TopMenu.jsx:313
+#: assets/src/screens/Dashboard.jsx:108
 msgid "View site"
 msgstr ""
 
@@ -990,163 +1060,169 @@ msgid "Scheduled posts (site schedule)"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:36
+#: assets/src/screens/Log.jsx:103
+msgid "Activity"
+msgstr ""
+
+#: assets/src/components/TopMenu.jsx:38
 #: assets/src/screens/Welcome.jsx:44
 msgid "Getting started & help"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:42
-#: assets/src/screens/Dashboard.jsx:152
+#: assets/src/components/TopMenu.jsx:44
+#: assets/src/screens/Dashboard.jsx:154
 msgid "Content"
 msgstr ""
 
 #. translators: %s: post type label
-#: assets/src/components/TopMenu.jsx:46
+#: assets/src/components/TopMenu.jsx:48
 #: assets/src/screens/ResourceList.jsx:178
 #, js-format
 msgid "%s list"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:50
-#: assets/src/screens/Dashboard.jsx:102
+#: assets/src/components/TopMenu.jsx:52
+#: assets/src/screens/Dashboard.jsx:103
 #: assets/src/screens/Media.jsx:291
 #: assets/src/screens/Settings.jsx:100
 msgid "Media"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:57
+#: assets/src/components/TopMenu.jsx:59
 #: assets/src/screens/Elements.jsx:227
 msgid "Elements"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:70
+#: assets/src/components/TopMenu.jsx:72
 #: assets/src/screens/ResourceEdit.jsx:541
 msgid "Taxonomies"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:76
+#: assets/src/components/TopMenu.jsx:78
 msgid "All users"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:77
+#: assets/src/components/TopMenu.jsx:79
 #: assets/src/screens/UserEdit.jsx:203
 #: assets/src/screens/UserEdit.jsx:211
 #: assets/src/screens/Users.jsx:59
 msgid "New user"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:78
-#: assets/src/components/TopMenu.jsx:321
+#: assets/src/components/TopMenu.jsx:80
+#: assets/src/components/TopMenu.jsx:323
 #: assets/src/screens/UserEdit.jsx:213
 #: assets/src/screens/UserEdit.jsx:326
 msgid "Profile"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:79
-#: assets/src/screens/Dashboard.jsx:103
+#: assets/src/components/TopMenu.jsx:81
+#: assets/src/screens/Dashboard.jsx:104
 #: assets/src/screens/Users.jsx:41
 #: assets/src/screens/Users.jsx:56
 msgid "Users"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:82
-#: assets/src/screens/Dashboard.jsx:105
+#: assets/src/components/TopMenu.jsx:84
+#: assets/src/screens/Dashboard.jsx:106
 #: assets/src/screens/Themes.jsx:71
 #: assets/src/screens/Themes.jsx:82
 msgid "Themes"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:83
-#: assets/src/screens/Dashboard.jsx:104
+#: assets/src/components/TopMenu.jsx:85
+#: assets/src/screens/Dashboard.jsx:105
 #: assets/src/screens/Plugins.jsx:128
 #: assets/src/screens/Plugins.jsx:139
 msgid "Plugins"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:84
+#: assets/src/components/TopMenu.jsx:86
 msgid "Customize (standard admin)"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:85
+#: assets/src/components/TopMenu.jsx:87
 msgid "Appearance & extensions"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:90
-#: assets/src/screens/Dashboard.jsx:106
-msgid "Settings"
-msgstr ""
-
 #: assets/src/components/TopMenu.jsx:92
-msgctxt "settings section"
-msgid "General"
-msgstr ""
-
-#: assets/src/components/TopMenu.jsx:93
-msgctxt "settings section"
-msgid "Writing"
+#: assets/src/screens/Dashboard.jsx:107
+msgid "Settings"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:94
 msgctxt "settings section"
-msgid "Reading"
+msgid "General"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:95
 msgctxt "settings section"
-msgid "Discussion"
+msgid "Writing"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:96
 msgctxt "settings section"
-msgid "Media"
+msgid "Reading"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:97
 msgctxt "settings section"
-msgid "Permalinks"
+msgid "Discussion"
+msgstr ""
+
+#: assets/src/components/TopMenu.jsx:98
+msgctxt "settings section"
+msgid "Media"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:99
+msgctxt "settings section"
+msgid "Permalinks"
+msgstr ""
+
+#: assets/src/components/TopMenu.jsx:101
+#: assets/src/screens/Log.jsx:112
 msgid "Evo Manager settings"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:260
-#: assets/src/screens/Settings.jsx:355
+#: assets/src/components/TopMenu.jsx:262
+#: assets/src/screens/Settings.jsx:362
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:261
+#: assets/src/components/TopMenu.jsx:263
 msgid "This switches to the standard WordPress admin. You can come back at any time from “Switch to Evo Manager” in the admin bar."
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:262
-#: assets/src/screens/Settings.jsx:355
+#: assets/src/components/TopMenu.jsx:264
+#: assets/src/screens/Settings.jsx:362
 msgid "Switch"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:269
+#: assets/src/components/TopMenu.jsx:271
 #: assets/src/index.jsx:272
 msgid "Hide tree"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:269
+#: assets/src/components/TopMenu.jsx:271
 #: assets/src/index.jsx:272
 msgid "Show tree"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:269
+#: assets/src/components/TopMenu.jsx:271
 msgid "Toggle tree"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:287
+#: assets/src/components/TopMenu.jsx:289
 msgid "Menu"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:289
+#: assets/src/components/TopMenu.jsx:291
 msgid "Main menu"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:336
+#: assets/src/components/TopMenu.jsx:338
 msgid "Log out"
 msgstr ""
 
@@ -1163,6 +1239,7 @@ msgstr ""
 
 #. translators: %s: status
 #: assets/src/components/Tree.jsx:48
+#: assets/src/screens/Log.jsx:38
 #, js-format
 msgid "Status: %s"
 msgstr ""
@@ -1450,7 +1527,7 @@ msgid "Password protected"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:754
-#: assets/src/screens/ResourceEdit.jsx:813
+#: assets/src/screens/ResourceEdit.jsx:819
 msgid "Sticky"
 msgstr ""
 
@@ -1486,14 +1563,15 @@ msgstr ""
 
 #: assets/src/components/Tree.jsx:847
 #: assets/src/components/Tree.jsx:848
-#: assets/src/screens/ResourceEdit.jsx:688
+#: assets/src/screens/ResourceEdit.jsx:694
 #: assets/src/screens/ResourceList.jsx:291
 msgid "Order"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:849
+#: assets/src/screens/Log.jsx:145
 #: assets/src/screens/Media.jsx:173
-#: assets/src/screens/ResourceEdit.jsx:650
+#: assets/src/screens/ResourceEdit.jsx:656
 #: assets/src/screens/ResourceList.jsx:289
 msgid "Title"
 msgstr ""
@@ -1581,7 +1659,7 @@ msgstr ""
 
 #. translators: %d: number of items
 #: assets/src/components/ui.jsx:183
-#: assets/src/screens/Dashboard.jsx:198
+#: assets/src/screens/Dashboard.jsx:200
 #: assets/src/screens/Media.jsx:274
 #: assets/src/screens/Terms.jsx:181
 #: assets/src/screens/Themes.jsx:78
@@ -1697,6 +1775,34 @@ msgstr ""
 msgctxt "status"
 msgid "Inactive"
 msgstr ""
+
+#: assets/src/lib/api.js:124
+msgid "just now"
+msgstr ""
+
+#. translators: %d: number of minutes
+#: assets/src/lib/api.js:127
+#, js-format
+msgid "%d minute ago"
+msgid_plural "%d minutes ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of hours
+#: assets/src/lib/api.js:130
+#, js-format
+msgid "%d hour ago"
+msgid_plural "%d hours ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of days
+#: assets/src/lib/api.js:133
+#, js-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] ""
+msgstr[1] ""
 
 #. translators: joins two sentences. 1: first sentence, 2: next sentence
 #: assets/src/lib/content-actions.js:22
@@ -1860,83 +1966,83 @@ msgstr ""
 msgid "Open in a new tab"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:17
+#: assets/src/screens/Dashboard.jsx:18
 msgid "There is no scheduled content."
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:33
+#: assets/src/screens/Dashboard.jsx:34
 msgctxt "scheduled event"
 msgid "Publish"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:35
+#: assets/src/screens/Dashboard.jsx:36
 msgctxt "scheduled event"
 msgid "Unpublish"
 msgstr ""
 
 #. translators: %s: post type name (singular)
-#: assets/src/screens/Dashboard.jsx:98
+#: assets/src/screens/Dashboard.jsx:99
 #, js-format
 msgid "Create %s"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:134
+#: assets/src/screens/Dashboard.jsx:135
 msgid "Recently edited content"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:136
+#: assets/src/screens/Dashboard.jsx:137
 msgid "Nothing yet."
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:140
+#: assets/src/screens/Dashboard.jsx:142
 msgid "Site schedule (scheduled publishing and unpublishing)"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:146
+#: assets/src/screens/Dashboard.jsx:148
 msgid "Your drafts & pending reviews"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:148
+#: assets/src/screens/Dashboard.jsx:150
 msgid "There are no drafts."
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:180
+#: assets/src/screens/Dashboard.jsx:182
 msgid "Comments"
 msgstr ""
 
 #. translators: %d: number of comments
-#: assets/src/screens/Dashboard.jsx:181
+#: assets/src/screens/Dashboard.jsx:183
 #, js-format
 msgid "%d comment is awaiting moderation"
 msgid_plural "%d comments are awaiting moderation"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/screens/Dashboard.jsx:188
+#: assets/src/screens/Dashboard.jsx:190
 msgid "System information"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:195
+#: assets/src/screens/Dashboard.jsx:197
 msgid "Theme"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:197
+#: assets/src/screens/Dashboard.jsx:199
 msgid "Active plugins"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:199
+#: assets/src/screens/Dashboard.jsx:201
 msgid "Search engines"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:200
+#: assets/src/screens/Dashboard.jsx:202
 msgid "Indexing allowed"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:200
+#: assets/src/screens/Dashboard.jsx:202
 msgid "Asking search engines not to index"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:206
+#: assets/src/screens/Dashboard.jsx:208
 msgid "If something goes wrong, you can <a>switch to the standard admin</a> (URL: <code>/wp-admin/?wpem=classic</code>)."
 msgstr ""
 
@@ -1965,7 +2071,7 @@ msgstr ""
 #: assets/src/screens/Elements.jsx:78
 #: assets/src/screens/Media.jsx:191
 #: assets/src/screens/ResourceEdit.jsx:573
-#: assets/src/screens/Settings.jsx:312
+#: assets/src/screens/Settings.jsx:319
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Save"
 msgstr ""
@@ -2099,8 +2205,125 @@ msgstr ""
 msgid "There are no forms (Contact Form 7 forms are listed here)."
 msgstr ""
 
+#: assets/src/screens/Log.jsx:22
+msgid "Shortcode"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:31
+msgid "Order changed"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:32
+msgid "(top level)"
+msgstr ""
+
+#. translators: 1: previous parent title, 2: new parent title
+#: assets/src/screens/Log.jsx:34
+#, js-format
+msgid "%1$s → %2$s"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:86
 #: assets/src/screens/Media.jsx:14
 msgid "All types"
+msgstr ""
+
+#. translators: %d: number of log entries
+#: assets/src/screens/Log.jsx:91
+#, js-format
+msgid "%d entry"
+msgid_plural "%d entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: content ID
+#: assets/src/screens/Log.jsx:95
+#, js-format
+msgid "Showing the history of the item with ID %s."
+msgstr ""
+
+#. translators: 1: content title, 2: content ID
+#: assets/src/screens/Log.jsx:98
+#, js-format
+msgid "Showing the history of “%1$s” (ID: %2$s)."
+msgstr ""
+
+#: assets/src/screens/Log.jsx:111
+msgid "Recording is turned off, so new activity is not recorded."
+msgstr ""
+
+#: assets/src/screens/Log.jsx:119
+msgid "Show all activity"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:125
+msgid "All actions"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:125
+msgid "Filter by action"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:126
+msgid "Any user"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:126
+msgid "Filter by user"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:127
+#: assets/src/screens/Media.jsx:313
+msgid "Filter by type"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:128
+msgid "Search by title"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:128
+msgid "Search activity"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:137
+msgid "No activity matches these filters."
+msgstr ""
+
+#: assets/src/screens/Log.jsx:137
+msgid "No activity has been recorded yet. Creating, editing, publishing or deleting content will show up here."
+msgstr ""
+
+#: assets/src/screens/Log.jsx:142
+msgid "When"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:143
+#: assets/src/screens/UserEdit.jsx:195
+msgid "User"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:144
+msgid "Action"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:181
+msgid "(deleted)"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:183
+msgid "Show the history of this item"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:214
+msgid "Recently edited by you"
+msgstr ""
+
+#: assets/src/screens/Log.jsx:220
+msgid "Content you create or edit will appear here."
+msgstr ""
+
+#: assets/src/screens/Log.jsx:243
+msgid "View all activity"
 msgstr ""
 
 #: assets/src/screens/Media.jsx:15
@@ -2211,10 +2434,6 @@ msgstr ""
 
 #: assets/src/screens/Media.jsx:297
 msgid "Upload files"
-msgstr ""
-
-#: assets/src/screens/Media.jsx:313
-msgid "Filter by type"
 msgstr ""
 
 #: assets/src/screens/Media.jsx:314
@@ -2472,7 +2691,7 @@ msgid "Make private"
 msgstr ""
 
 #: assets/src/screens/ResourceEdit.jsx:524
-#: assets/src/screens/ResourceEdit.jsx:665
+#: assets/src/screens/ResourceEdit.jsx:671
 msgid "Default template"
 msgstr ""
 
@@ -2577,153 +2796,157 @@ msgstr ""
 msgid "Last modified: %s"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:644
+#: assets/src/screens/ResourceEdit.jsx:637
+msgid "History"
+msgstr ""
+
+#: assets/src/screens/ResourceEdit.jsx:650
 msgid "This content is in the trash. Restore it to edit."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:651
+#: assets/src/screens/ResourceEdit.jsx:657
 msgid "Enter title"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:654
+#: assets/src/screens/ResourceEdit.jsx:660
 msgid "Page attributes"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:654
+#: assets/src/screens/ResourceEdit.jsx:660
 msgid "Details"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:655
+#: assets/src/screens/ResourceEdit.jsx:661
 #: assets/src/screens/Terms.jsx:202
 #: assets/src/screens/Terms.jsx:239
 msgid "Slug"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:655
+#: assets/src/screens/ResourceEdit.jsx:661
 msgid "The name used in the URL. If left blank, it is generated from the title (the MODX equivalent of the alias)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:659
+#: assets/src/screens/ResourceEdit.jsx:665
 #: assets/src/screens/Settings.jsx:74
 msgid "Excerpt"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:659
+#: assets/src/screens/ResourceEdit.jsx:665
 msgid "A summary used in lists, search results, the meta description, and so on."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:664
+#: assets/src/screens/ResourceEdit.jsx:670
 msgid "Template"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:669
+#: assets/src/screens/ResourceEdit.jsx:675
 msgid "Parent page"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:669
+#: assets/src/screens/ResourceEdit.jsx:675
 msgid "Press “Select from tree”, then click the page to use as the parent in the tree on the left."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:676
+#: assets/src/screens/ResourceEdit.jsx:682
 msgid "Select from tree"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:681
+#: assets/src/screens/ResourceEdit.jsx:687
 msgid "Move to root"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:688
+#: assets/src/screens/ResourceEdit.jsx:694
 msgid "The display order in the tree and menus. It can also be changed by drag and drop in the tree (the MODX equivalent of the menu index)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:696
-#: assets/src/screens/ResourceEdit.jsx:725
+#: assets/src/screens/ResourceEdit.jsx:702
+#: assets/src/screens/ResourceEdit.jsx:731
 msgctxt "post body"
 msgid "Content"
 msgstr ""
 
 #. translators: %s: page builder name (e.g. Elementor)
-#: assets/src/screens/ResourceEdit.jsx:702
+#: assets/src/screens/ResourceEdit.jsx:708
 #, js-format
 msgid "<strong>This page was created with %s.</strong> The public page is rendered from the builder data, so editing the content here has no effect. Edit the content in the builder. The title, slug, parent, order, and publishing settings can be changed on this screen."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:703
+#: assets/src/screens/ResourceEdit.jsx:709
 msgid "a page builder"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:712
+#: assets/src/screens/ResourceEdit.jsx:718
 msgid "Edit with Elementor"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:746
+#: assets/src/screens/ResourceEdit.jsx:752
 msgid "Publish status"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:749
+#: assets/src/screens/ResourceEdit.jsx:755
 msgid "Publish date and time"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:749
+#: assets/src/screens/ResourceEdit.jsx:755
 msgid "If you set a future date and save as “Published”, the content will be scheduled. If left blank, the time of saving is used."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:775
+#: assets/src/screens/ResourceEdit.jsx:781
 msgid "Unpublish on"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:776
+#: assets/src/screens/ResourceEdit.jsx:782
 msgid "At this date and time, the published content is automatically unpublished. Leave blank to keep it published (the MODX equivalent of the unpublish date)."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:803
+#: assets/src/screens/ResourceEdit.jsx:809
 msgid "After unpublishing"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:808
+#: assets/src/screens/ResourceEdit.jsx:814
 msgid "Password protection"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:808
+#: assets/src/screens/ResourceEdit.jsx:814
 msgid "When set, only people who know the password can view it."
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:814
+#: assets/src/screens/ResourceEdit.jsx:820
 msgid "Stick to the top of the blog"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:818
+#: assets/src/screens/ResourceEdit.jsx:824
 #: assets/src/screens/Settings.jsx:81
 msgid "Discussion"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:819
+#: assets/src/screens/ResourceEdit.jsx:825
 msgid "Allow comments"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:820
+#: assets/src/screens/ResourceEdit.jsx:826
 msgid "Allow trackbacks and pingbacks"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:824
+#: assets/src/screens/ResourceEdit.jsx:830
 msgid "Featured image"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:829
+#: assets/src/screens/ResourceEdit.jsx:835
 msgid "Information"
 msgstr ""
 
 #. translators: 1: ID, 2: status, 3: publish date, 4: last modified date
-#: assets/src/screens/ResourceEdit.jsx:831
+#: assets/src/screens/ResourceEdit.jsx:837
 #, js-format
 msgid "ID: %1$s / Status: %2$s / Published: %3$s / Modified: %4$s"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:831
+#: assets/src/screens/ResourceEdit.jsx:837
 msgid "Not set"
 msgstr ""
 
-#: assets/src/screens/ResourceEdit.jsx:852
+#: assets/src/screens/ResourceEdit.jsx:858
 msgid "Custom fields can be edited after you save this content for the first time."
 msgstr ""
 
@@ -2835,7 +3058,7 @@ msgstr ""
 msgid "Updated %s"
 msgstr ""
 
-#: assets/src/screens/Router.jsx:78
+#: assets/src/screens/Router.jsx:82
 msgid "Screen not found."
 msgstr ""
 
@@ -3175,64 +3398,76 @@ msgstr ""
 msgid "One per line, as “Label=class”. They are listed in a “Formats” menu on the editor toolbar; choosing one wraps the selected text in a span with that class. Write “Label=tag.class” (for example “Lead=p.lead”) to add the class to the paragraph or other element at the cursor instead."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:210
+#: assets/src/screens/Settings.jsx:164
+msgid "Activity log"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:166
+msgid "Record activity"
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:167
+msgid "Records who created, edited, published, trashed, restored, deleted or moved content, and logins. IP addresses are not stored. Entries are kept for up to 90 days and 5,000 entries. When turned off, nothing new is recorded."
+msgstr ""
+
+#: assets/src/screens/Settings.jsx:217
 msgid "Custom:"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:227
+#: assets/src/screens/Settings.jsx:234
 msgid "Custom structure:"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:259
+#: assets/src/screens/Settings.jsx:266
 msgid "Settings not found."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:285
+#: assets/src/screens/Settings.jsx:292
 msgid "Settings saved."
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:304
+#: assets/src/screens/Settings.jsx:311
 #, js-format
 msgid "Settings: %s"
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:306
+#: assets/src/screens/Settings.jsx:313
 #, js-format
 msgid "Settings › %s"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:317
+#: assets/src/screens/Settings.jsx:324
 #: assets/src/screens/Themes.jsx:85
 msgid "Open in the standard admin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:344
+#: assets/src/screens/Settings.jsx:351
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:355
+#: assets/src/screens/Settings.jsx:362
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:365
+#: assets/src/screens/Settings.jsx:372
 msgid "Your view"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:366
+#: assets/src/screens/Settings.jsx:373
 msgid "You are currently using Evo Manager."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:372
+#: assets/src/screens/Settings.jsx:379
 msgid "How to switch back if something goes wrong"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:374
+#: assets/src/screens/Settings.jsx:381
 msgid "To stop using this plugin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:375
+#: assets/src/screens/Settings.jsx:382
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr ""
 
@@ -3421,10 +3656,6 @@ msgstr ""
 
 #: assets/src/screens/UserEdit.jsx:176
 msgid "User details saved."
-msgstr ""
-
-#: assets/src/screens/UserEdit.jsx:195
-msgid "User"
 msgstr ""
 
 #: assets/src/screens/UserEdit.jsx:196

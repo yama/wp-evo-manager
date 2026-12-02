@@ -159,6 +159,13 @@ const SECTIONS = {
         placeholder: 'Note=note',
         help: __('One per line, as “Label=class”. They are listed in a “Formats” menu on the editor toolbar; choosing one wraps the selected text in a span with that class. Write “Label=tag.class” (for example “Lead=p.lead”) to add the class to the paragraph or other element at the cursor instead.', 'wp-evo-manager'),
       },
+      {
+        key: 'wpem_log_enabled',
+        label: __('Activity log', 'wp-evo-manager'),
+        type: 'bool',
+        text: __('Record activity', 'wp-evo-manager'),
+        help: __('Records who created, edited, published, trashed, restored, deleted or moved content, and logins. IP addresses are not stored. Entries are kept for up to 90 days and 5,000 entries. When turned off, nothing new is recorded.', 'wp-evo-manager'),
+      },
     ],
   },
 };

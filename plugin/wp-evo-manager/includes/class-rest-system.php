@@ -80,6 +80,8 @@ class Rest_System {
 			Editor_Styles::OPTION_CSS     => array( 'section' => 'manager', 'type' => 'string' ),
 			Editor_Styles::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
 			Editor_Styles::OPTION_FORMATS => array( 'section' => 'manager', 'type' => 'string' ),
+			// 操作の記録（class-activity-log.php）。
+			Activity_Log::OPTION          => array( 'section' => 'manager', 'type' => 'bool' ),
 		);
 	}
 
@@ -247,6 +249,10 @@ class Rest_System {
 			} elseif ( Editor_Styles::OPTION_MODE === $key ) {
 				$v = Editor_Styles::mode();
 			}
+			if ( Activity_Log::OPTION === $key ) {
+				// 未保存なら既定（記録する）
+				$v = Activity_Log::is_enabled();
+			}
 			$values[ $key ] = self::cast( $v, $f['type'] );
 		}
 		if ( ! $values['timezone_string'] ) {
@@ -370,6 +376,11 @@ class Rest_System {
 					continue;
 				}
 				update_option( $key, $clean['value'] );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Activity_Log::OPTION === $key ) {
+				update_option( Activity_Log::OPTION, $value ? 1 : 0 );
 				$updated[] = $key;
 				continue;
 			}

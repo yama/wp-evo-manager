@@ -631,6 +631,12 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           <span className="wpem-muted">
             {sprintf(/* translators: %s: last modified date */ __('Last modified: %s', 'wp-evo-manager'), formatDate(res.modified))}
           </span>
+          {/* 操作の記録（だれがいつ公開・更新したか）。クイック編集のパネルでは出さない */}
+          {!isQuick && (
+            <a href={href('log', { object: res.id })} className="wpem-edit-history">
+              <Icon name="backup" /> {__('History', 'wp-evo-manager')}
+            </a>
+          )}
           {res.link && (
             <a href={res.link} target="_blank" rel="noreferrer" className="wpem-edit-permalink">
               {safeDecode(res.link)}
