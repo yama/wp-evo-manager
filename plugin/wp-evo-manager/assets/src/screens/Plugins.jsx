@@ -22,14 +22,15 @@ function stripTags(html) {
   return doc.body.textContent || '';
 }
 
-export default function Plugins() {
+export default function Plugins({ query = {} }) {
   const app = useApp();
   const caps = boot.user.caps;
   const [plugins, setPlugins] = useState(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
   const [busyId, setBusyId] = useState('');
-  const [slug, setSlug] = useState('');
+  // ?slug=… で、インストールするスラッグを入れておける（部品 → カスタムフィールドの「ACF をインストール」から）
+  const [slug, setSlug] = useState(/^[a-z0-9-]+$/.test(query.slug || '') ? query.slug : '');
   const [installing, setInstalling] = useState(false);
 
   const load = async () => {

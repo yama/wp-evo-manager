@@ -21,6 +21,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * Keyboard operation: arrow keys, Enter, Space, Shift+F10 and Delete in the tree, and shortcuts to jump to the search box (/), the tree (Alt+T), the main pane (Alt+M) or new content (Alt+N). Press ? for the list
 * Switch the content editor between rich text (TinyMCE) and plain HTML (CodeMirror)
 * Edit custom fields on the edit screen: Advanced Custom Fields fields (common field types), registered post meta and the classic custom fields
+* An overview of field definitions (ACF field groups with their location rules in plain sentences, and registered post meta)
 * Schedule an unpublish date for published content: at that time it automatically returns to draft, becomes private or moves to the trash
 * Revisions, media, users, taxonomies, plugins, themes and settings in the same interface
 * Reusable HTML snippets as shortcodes, with attributes (no PHP code is executed)
