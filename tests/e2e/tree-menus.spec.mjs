@@ -343,6 +343,41 @@ test.describe('ツリーからのメニュー・一覧', () => {
     await front.close();
   });
 
+  test('ひな形のイベント属性の中には、引用符の組み合わせによらず値を差し込まない', async ({ page }) => {
+    const tag = `e2e_${Math.random().toString(36).slice(2, 8)}`;
+    // " で囲んだ中に '…'、' で囲んだ中に "…"、引用符なし、ふつうの本文
+    const sc = await rest(page, {
+      path: '/wpem/v1/shortcodes',
+      method: 'POST',
+      data: { tag, template: `<li class="e2e-js" onclick="window.__wpemT=('{title}')" onmouseover='window.__wpemT=("{title}")' onfocus={title} tabindex="0" data-u={title}><span class="e2e-txt">{title}</span></li>` },
+    });
+    shortcodes.push(sc.id);
+    const base = unique('Menu');
+    const root = await make(page, `${base} 親`);
+    const evil = `${base} ');window.__wpemXss=7;//" x=1 onblur=window.__wpemXss=8`;
+    await make(page, evil, { parent: root.id });
+    const host = await make(page, `${base} 表示`, { content: `<div class="e2e-j">[wpem_list parent="${root.id}" tpl="${tag}"]</div>` });
+
+    const front = await view(host.link);
+    const item = front.locator('.e2e-j li.e2e-js');
+    await expect(item).toHaveCount(1);
+    // イベント属性の中は空になる（ひな形に書かれた部分はそのまま）
+    await expect(item).toHaveAttribute('onclick', "window.__wpemT=('')");
+    await expect(item).toHaveAttribute('onmouseover', 'window.__wpemT=("")');
+    await expect(item).toHaveAttribute('onfocus', '');
+    await expect(front.locator('.e2e-j [onblur], .e2e-j [x]')).toHaveCount(0);
+    // ふつうの属性・本文には、値が文字のまま入る
+    await expect(item).toHaveAttribute('data-u', evil);
+    await expect(item.locator('.e2e-txt')).toHaveText(evil);
+    // 実際にイベントを起こしても、値のスクリプトは動かない
+    await item.dispatchEvent('click');
+    await item.hover();
+    await item.focus();
+    await front.locator('body').click({ position: { x: 1, y: 1 } });
+    expect(await front.evaluate(() => [window.__wpemXss, window.__wpemT])).toEqual([undefined, '']);
+    await front.close();
+  });
+
   test('編集画面の「メニューに表示」「メニューでの表示名」を保存でき、ツリーに印が出る', async ({ page }) => {
     const t = await makeTree(page, (id) => `[wpem_menu parent="${id}" depth="1" class="e2e-menu"]`);
     await openManager(page, `resource/${t.a.id}`);
