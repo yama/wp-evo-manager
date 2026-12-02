@@ -151,10 +151,30 @@ class Weblink {
 		}
 		unset( self::$resolving[ $post_id ] );
 		// 自分自身へのリンク（互いを指すリンクをたどって戻ってきた場合を含む）は転送を繰り返すので、リンクとして扱わない
-		if ( '' !== $url && untrailingslashit( $url ) === untrailingslashit( self::own_permalink( $post_id ) ) ) {
+		if ( self::points_to_self( $url, $post_id ) ) {
 			return '';
 		}
 		return $url;
+	}
+
+	/**
+	 * URL がこのページ自身を指すか。クエリ文字列・フラグメント付き（/contact/?ref=link など）や
+	 * ?page_id= の形も、同じページに着くなら自分自身とみなす（転送を繰り返すため）。
+	 *
+	 * @param string $url     絶対 URL。
+	 * @param int    $post_id 投稿 ID。
+	 */
+	public static function points_to_self( $url, $post_id ) {
+		if ( '' === $url ) {
+			return false;
+		}
+		$strip = static function ( $u ) {
+			return untrailingslashit( preg_replace( '/#.*$/s', '', (string) $u ) );
+		};
+		if ( $strip( $url ) === $strip( self::own_permalink( $post_id ) ) ) {
+			return true;
+		}
+		return url_to_postid( $url ) === (int) $post_id;
 	}
 
 	/**
@@ -252,11 +272,13 @@ class Weblink {
 		$id     = (int) $obj['id'];
 		$target = (int) get_post_meta( $id, self::META_POST, true );
 		$post   = $target ? get_post( $target ) : null;
+		// リンク先のページのタイトルは、そのページを読める人にだけ出す（下書き・非公開のページのタイトルを訪問者に見せない）
+		$title = $post && ( is_post_publicly_viewable( $post ) || current_user_can( 'read_post', $target ) ) ? $post->post_title : '';
 		return array(
 			'enabled'    => self::is_link( $id ),
 			'url'        => (string) get_post_meta( $id, self::META_URL, true ),
 			'post_id'    => $post ? $target : 0,
-			'post_title' => $post ? $post->post_title : '',
+			'post_title' => $title,
 			'status'     => self::status( $id ),
 			// 実際の転送先（リンクでない・リンク先が無いときは空）
 			'target'     => self::target_url( $id ),
@@ -293,7 +315,7 @@ class Weblink {
 				$error = __( 'Enter the URL to link to, or choose a page.', 'wp-evo-manager' );
 			} elseif ( '' === $url ) {
 				$error = __( 'The link URL must start with http:// or https://, or be a path on this site starting with /.', 'wp-evo-manager' );
-			} elseif ( $self && untrailingslashit( self::absolute( $url ) ) === untrailingslashit( self::own_permalink( $self ) ) ) {
+			} elseif ( $self && self::points_to_self( self::absolute( $url ), $self ) ) {
 				$error = __( 'A link cannot point to itself.', 'wp-evo-manager' );
 			}
 		}

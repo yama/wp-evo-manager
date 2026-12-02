@@ -141,6 +141,12 @@ test.describe('リンクだけのページ', () => {
     // 自分自身へのリンク・存在しないページへのリンクも受け付けない
     expect((await restError(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { wpem_link: { enabled: true, url: '', post_id: p.id } } })).code).toBe('wpem_invalid_link');
     expect((await restError(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { wpem_link: { enabled: true, url: p.link, post_id: 0 } } })).code).toBe('wpem_invalid_link');
+    // クエリ文字列・フラグメント付き、?page_id= の形でも、同じページに着くなら自分自身（転送を繰り返すため）
+    const path = new URL(p.link).pathname;
+    for (const url of [`${p.link}?ref=link`, `${path}?ref=link`, `${p.link}#top`, `/?page_id=${p.id}`]) {
+      // eslint-disable-next-line no-await-in-loop
+      expect((await restError(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { wpem_link: { enabled: true, url, post_id: 0 } } })).code, url).toBe('wpem_invalid_link');
+    }
     expect((await restError(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { wpem_link: { enabled: true, url: '', post_id: 99999999 } } })).code).toBe('wpem_invalid_link');
     // 301・302 以外の転送は受け付けない
     expect(await restError(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { wpem_link: { enabled: true, url: 'https://example.com/', status: 307 } } })).not.toBeNull();
@@ -210,6 +216,24 @@ test.describe('リンクだけのページ', () => {
     // 見出しのメニューにもある
     await page.locator('.wpem-tree__root .wpem-node--root', { hasText: '固定ページ' }).locator('.wpem-node__label').click({ button: 'right' });
     await expect(page.locator('.wpem-ctx__item', { hasText: 'リンクを新規作成' })).toBeVisible();
+  });
+
+  test('リンク先の下書きのページのタイトルは、訪問者の REST には出さない', async ({ page, playwright }) => {
+    await openManager(page);
+    const title = unique('下書きの先');
+    const draft = await createPage(page, title, { status: 'draft' });
+    const p = await createPage(page, unique('下書きへのリンク'));
+    created.push(draft.id, p.id);
+    await setLink(page, p.id, { enabled: true, url: '', post_id: draft.id, status: 302 });
+    // 編集する人には出る
+    expect((await getPage(page, p.id)).wpem_link.post_title).toBe(title);
+    // 訪問者には出さない（リンクをやめた後も）
+    const view = await anon(playwright, `/?rest_route=/wp/v2/pages/${p.id}`);
+    expect(view.status).toBe(200);
+    expect(JSON.parse(view.body).wpem_link.post_title).toBe('');
+    expect(view.body).not.toContain(title);
+    await setLink(page, p.id, { enabled: false });
+    expect(JSON.parse((await anon(playwright, `/?rest_route=/wp/v2/pages/${p.id}`)).body).wpem_link.post_title).toBe('');
   });
 
   test('互いを指すリンクでも、転送が終わらなくなることはない', async ({ page, playwright }) => {
