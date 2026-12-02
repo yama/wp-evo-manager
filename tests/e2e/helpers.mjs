@@ -83,6 +83,7 @@ export async function asRole(browser, role, fn) {
  * 呼ぶたびに WP-CLI のコンテナを作るため 1 回に数秒かかる。PHP を実行して値を確かめるだけなら wpPhp を使う
  */
 export function wp(...args) {
+  composeContainer();
   return execFileSync('./bin/wp', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 }
 
@@ -109,17 +110,39 @@ const WP_PHP_BOOT = [
 let wpContainer = '';
 
 /**
+ * docker compose の wordpress コンテナ（wp・wpPhp が使う）を返す。
+ * そのコンテナが公開しているポートが、テストが開く URL（WP_PORT）のものと違えば止める。
+ * COMPOSE_PROJECT_NAME を付け忘れると、WP_PORT で別に立てた環境を開きながら、
+ * 既定のプロジェクト（8088 の共有の環境）のデータを書き換えてしまうため
+ */
+function composeContainer() {
+  if (wpContainer) return wpContainer;
+  // docker compose ps は COMPOSE_PROJECT_NAME（並べて立てた環境）に従う
+  const id = execFileSync('docker', ['compose', 'ps', '-q', 'wordpress'], { encoding: 'utf8' }).trim();
+  if (!id) throw new Error('wordpress のコンテナが動いていない（./bin/setup.sh で立てる）');
+  const url = new URL(BASE_URL);
+  if (['localhost', '127.0.0.1'].includes(url.hostname)) {
+    const want = url.port || '80';
+    const published = execFileSync('docker', ['port', id, '80/tcp'], { encoding: 'utf8' });
+    const ports = [...published.matchAll(/:(\d+)\s*$/gm)].map((m) => m[1]);
+    if (!ports.includes(want)) {
+      throw new Error(
+        `docker compose の wordpress コンテナはポート ${ports.join(', ') || '（なし）'} で動いているが、テストは ${want} を開く。` +
+          ' 別のポートで立てた環境では COMPOSE_PROJECT_NAME と WP_PORT の両方を指定する',
+      );
+    }
+  }
+  wpContainer = id;
+  return id;
+}
+
+/**
  * wordpress コンテナの中で PHP を実行し、出力を返す（REST では作れないデータを用意する・内部の状態を確かめるため）。
  * ./bin/wp eval は呼ぶたびに WP-CLI のコンテナを作るため 1 回に数秒かかる。こちらは動いているコンテナで実行する（1 秒ほど）。
  * WP-CLI としての動き（WP_CLI 定数・wp の各コマンド）が要る確認には、wp を使う
  */
 export function wpPhp(code) {
-  if (!wpContainer) {
-    // docker compose ps は COMPOSE_PROJECT_NAME（並べて立てた環境）に従う
-    wpContainer = execFileSync('docker', ['compose', 'ps', '-q', 'wordpress'], { encoding: 'utf8' }).trim();
-    if (!wpContainer) throw new Error('wordpress のコンテナが動いていない（./bin/setup.sh で立てる）');
-  }
-  return execFileSync('docker', ['exec', '-i', '-u', 'www-data', wpContainer, 'php', '-r', WP_PHP_BOOT], {
+  return execFileSync('docker', ['exec', '-i', '-u', 'www-data', composeContainer(), 'php', '-r', WP_PHP_BOOT], {
     input: code,
     encoding: 'utf8',
     stdio: ['pipe', 'pipe', 'ignore'],
