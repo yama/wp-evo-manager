@@ -195,7 +195,7 @@ test.describe('サイトの停止', () => {
     await expect(link).toHaveAttribute('href', /page=wp-evo-manager#\/settings\/manager$/);
   });
 
-  test('見られる権限グループを選ぶと、そのグループと管理者だけが見られる', async ({ page, playwright }) => {
+  test('見られる権限グループを選ぶと、そのグループと管理者だけが見られる', async ({ page, browser, playwright }) => {
     await openManager(page, 'settings/manager');
     await page.locator('.wpem-field', { hasText: '停止中もサイトを見られる人' }).locator('label', { hasText: '投稿者' }).click();
     await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
@@ -207,6 +207,18 @@ test.describe('サイトの停止', () => {
     expect((await as(playwright, 'editor', '/')).status).toBe(503);
     expect((await as(playwright, 'contributor', '/')).status).toBe(503);
     expect((await as(playwright, 'admin', '/')).status).toBe(200);
+    // 選んでいない編集者も、管理画面の作業（REST）は止めない。サイトの表示だけが 503
+    const ctx = await browser.newContext({ storageState: 'test-results/.auth/editor.json' });
+    try {
+      const ed = await ctx.newPage();
+      await openManager(ed);
+      expect((await rest(ed, { path: '/wp/v2/pages?per_page=1' })).length).toBe(1);
+      await expect(ed.locator('.wpem-tree .wpem-node').first()).toBeVisible();
+    } finally {
+      await ctx.close();
+    }
+    // ログインしていない REST は 503 のまま
+    expect((await anon(playwright, '/wp-json/wp/v2/pages')).status).toBe(503);
     // 存在しない権限グループは保存しない
     const r = await saveSettings(page, { wpem_offline_roles: ['no-such-role', 'editor'] });
     expect(r.values.wpem_offline_roles).toEqual(['editor']);

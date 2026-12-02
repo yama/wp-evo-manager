@@ -187,12 +187,16 @@ class Maintenance {
 
 	/**
 	 * REST API も、サイトを見られない人には 503 を返す（停止中に内容を読めないように）。
-	 * ログイン中で見られる人（Evo 管理画面・ブロックエディタなど）はそのまま。
+	 * ログイン中で見られる人と、管理画面を使える人（Evo 管理画面・ブロックエディタなど）はそのまま。
+	 * 見られる権限グループを選んでいても、それ以外の編集者などの管理画面の作業は止めない（各エンドポイントの権限の確認はそのまま効く）。
 	 *
 	 * @param \WP_Error|null|true $result これまでの判定。
 	 */
 	public static function rest_authentication_errors( $result ) {
 		if ( is_wp_error( $result ) || ! self::is_blocked() ) {
+			return $result;
+		}
+		if ( is_user_logged_in() && current_user_can( Mode::MIN_CAPABILITY ) ) {
 			return $result;
 		}
 		/**
