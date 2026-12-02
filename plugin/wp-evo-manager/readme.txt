@@ -26,6 +26,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * Quick edit from the front end without leaving the page
 * An activity log: who created, edited, published, trashed, restored, deleted or moved content and when, with filters, a per-item history and a "recently edited by you" list
 * Take the site offline for maintenance: visitors get an HTTP 503 response with a message or a page of your choice, while editors keep seeing the site
+* Link pages (like MODX weblinks): a page in the tree that redirects to an external URL or another page, so menus point to the target
 * Switch back to the standard WordPress admin at any time
 
 The user interface is in English and comes with a Japanese translation. This is a proof of concept.
@@ -43,6 +44,10 @@ If the Evo admin screen fails to start, a link back to the standard admin is sho
 = What does "Site status: Offline" do? =
 
 Visitors who are not logged in (and logged-in users who cannot edit posts) get an HTTP 503 response with a `Retry-After` header and either a short message or a page you choose, shown with your theme. Feeds, sitemaps and the REST API return 503 as well. The admin screens, the login screen, admin-ajax, WP-Cron, XML-RPC and robots.txt are not blocked. If you use a page cache, clear it when you change the status. Adding `define( 'WPEM_DISABLE', true );` to wp-config.php also brings the site back online.
+
+= What is a link page? =
+
+A page with "This page is a link" turned on redirects visitors to the URL or page you choose (302 by default, 301 if you prefer), and its permalink becomes the target, so page menus and page lists link to the target directly. The page content is kept in the database and is shown again when you turn the link off. The link settings are stored as post meta and are kept on uninstall; without the plugin the page is shown as a normal page.
 
 = What happens to my shortcodes if I remove the plugin? =
 

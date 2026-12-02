@@ -257,7 +257,7 @@ test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
     await page.locator('.wpem-ctx__item', { hasText: '一覧を表示' }).click();
     await expect(page).toHaveURL(/#\/list\/page/);
     await root.click({ button: 'right' });
-    await page.locator('.wpem-ctx__item', { hasText: '新規作成' }).click();
+    await page.locator('.wpem-ctx__item', { hasText: /^新規作成$/ }).click();
     await expect(page).toHaveURL(/#\/new\/page/);
   });
 
