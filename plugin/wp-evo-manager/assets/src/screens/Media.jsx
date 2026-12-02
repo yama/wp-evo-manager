@@ -4,7 +4,7 @@
 import { api, apiList, qs, boot, errorMessage, rendered, formatDate, formatBytes } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { copyText } from '../lib/elements';
-import { useList, useSearchPaging, useHashQuery, useDirtyForm } from '../lib/hooks';
+import { useList, useSearchPaging, useHashQuery, useDirtyForm, useLoad } from '../lib/hooks';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, Pagination, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect, useRef } = window.wp.element;
@@ -55,25 +55,21 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
   const [ready, setReady] = useState(() => !canEdit || hasRaw(item));
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  useLoad((alive) => {
     setForm(toForm(item));
     if (!canEdit || hasRaw(item)) {
       setReady(true);
-      return undefined;
+      return;
     }
     // 表示用に整形された文で保存すると元の文を上書きしてしまうため、このファイルだけ編集用で取得し直す
-    let alive = true;
     setReady(false);
     api(`/wp/v2/media/${item.id}?context=edit`)
       .then((full) => {
-        if (!alive) return;
+        if (!alive()) return;
         setForm(toForm(full));
         setReady(true);
       })
-      .catch((e) => alive && app.toast(errorMessage(e), 'error'));
-    return () => {
-      alive = false;
-    };
+      .catch((e) => alive() && app.toast(errorMessage(e), 'error'));
   }, [item.id]);
 
   const set = editForm.field;

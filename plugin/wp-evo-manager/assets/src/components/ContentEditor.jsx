@@ -8,6 +8,7 @@ import { boot } from '../lib/api';
 import { Button } from './ui';
 import ElementPicker from './ElementPicker';
 import { requestSave } from '../lib/keys';
+import { pickMedia, canPickMedia } from '../lib/media';
 
 const { useEffect, useRef, useState } = window.wp.element;
 const { __ } = window.wp.i18n;
@@ -195,20 +196,20 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
   const [picking, setPicking] = useState(false);
 
   // メディアライブラリ（WordPress 標準）から選んで、カーソル位置に挿入する。リッチテキスト・HTML の両方で使える
-  const insertMedia = () => {
-    const frame = window.wp.media({ title: __('Insert media', 'wp-evo-manager'), multiple: false, button: { text: __('Insert', 'wp-evo-manager') } });
-    frame.on('select', () => {
-      const a = frame.state().get('selection').first().toJSON();
-      const esc = (x) => String(x || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-      const size = a.sizes && a.sizes.large ? a.sizes.large : a;
-      const html =
-        a.type === 'image'
-          ? `<img src="${esc(size.url)}" alt="${esc(a.alt)}" width="${size.width}" height="${size.height}" class="wp-image-${a.id}" />`
-          : `<a href="${esc(a.url)}">${esc(a.title || a.filename)}</a>`;
-      if (insertRef.current) insertRef.current(html);
+  const insertMedia = () =>
+    pickMedia({
+      title: __('Insert media', 'wp-evo-manager'),
+      button: __('Insert', 'wp-evo-manager'),
+      onSelect: (a) => {
+        const esc = (x) => String(x || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const size = a.sizes && a.sizes.large ? a.sizes.large : a;
+        const html =
+          a.type === 'image'
+            ? `<img src="${esc(size.url)}" alt="${esc(a.alt)}" width="${size.width}" height="${size.height}" class="wp-image-${a.id}" />`
+            : `<a href="${esc(a.url)}">${esc(a.title || a.filename)}</a>`;
+        if (insertRef.current) insertRef.current(html);
+      },
     });
-    frame.open();
-  };
   const isBlock = /<!--\s*wp:/.test(value || '');
 
   return (
@@ -224,7 +225,7 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
           {__('Direct HTML editing', 'wp-evo-manager')}
         </label>
         <span className="wpem-spacer" />
-        {boot.user.caps.upload_files && window.wp.media && (
+        {boot.user.caps.upload_files && canPickMedia() && (
           <Button icon="admin-media" onClick={insertMedia}>
             {__('Insert media', 'wp-evo-manager')}
           </Button>

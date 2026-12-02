@@ -14,6 +14,7 @@ import { useApp, classicHref } from '../lib/app-context';
 import { copyText } from '../lib/elements';
 import { emptyDraft, emptyErrors, isEmptyDraft, snapshot, isDeleting, isSending, buildRequest, mapErrors, reconcile, dropOrphans } from '../lib/fields-draft';
 import { useRefState, useRequestTracker } from '../lib/hooks';
+import { pickMedia, canPickMedia } from '../lib/media';
 import { Button, Icon, Field, TextInput, Select, Checkbox, Spinner, EmptyState } from './ui';
 
 const { useState, useEffect } = window.wp.element;
@@ -223,20 +224,17 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
   const classicUrl = classicHref(`${boot.site.admin}post.php?post=${postId}&action=edit`, title);
   const setValue = (src, key, value) => edit((d) => ({ ...d, [src]: { ...d[src], [key]: value } }));
 
-  const pickMedia = (field) => {
+  const pickFieldMedia = (field) => {
     const image = field.type === 'image';
-    const frame = window.wp.media({
+    pickMedia({
       title: image ? __('Select image', 'wp-evo-manager') : __('Select file', 'wp-evo-manager'),
-      library: image ? { type: 'image' } : {},
-      multiple: false,
-      button: { text: _x('Set', 'verb', 'wp-evo-manager') },
+      button: _x('Set', 'verb', 'wp-evo-manager'),
+      image,
+      onSelect: (a) => {
+        setPicked((p) => ({ ...p, [field.key]: { id: a.id, title: a.title, filename: a.filename, url: a.url, thumb: a.type === 'image' ? (a.sizes && a.sizes.medium ? a.sizes.medium.url : a.url) : '' } }));
+        setValue('acf', field.key, a.id);
+      },
     });
-    frame.on('select', () => {
-      const a = frame.state().get('selection').first().toJSON();
-      setPicked((p) => ({ ...p, [field.key]: { id: a.id, title: a.title, filename: a.filename, url: a.url, thumb: a.type === 'image' ? (a.sizes && a.sizes.medium ? a.sizes.medium.url : a.url) : '' } }));
-      setValue('acf', field.key, a.id);
-    });
-    frame.open();
   };
 
   const renderInput = (src, field, id) => {
@@ -321,7 +319,7 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
             )}
             {value > 0 && !media && <span className="wpem-muted">ID: {value}</span>}
             <div className="wpem-inline">
-              <Button icon={field.type === 'image' ? 'format-image' : 'media-default'} onClick={() => pickMedia(field)} disabled={!window.wp.media}>
+              <Button icon={field.type === 'image' ? 'format-image' : 'media-default'} onClick={() => pickFieldMedia(field)} disabled={!canPickMedia()}>
                 {value ? __('Change', 'wp-evo-manager') : field.type === 'image' ? __('Select image', 'wp-evo-manager') : __('Select file', 'wp-evo-manager')}
               </Button>
               {value > 0 && (
