@@ -444,6 +444,36 @@ test.describe('キーボード操作', () => {
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit&_fields=parent` })).parent).toBe(q.id);
   });
 
+  test('スマホ幅の上部メニュー: ←→ は隠れたメニューへ移らず、メニューから開いた一覧を閉じると「メニュー」ボタンへ戻る', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openManager(page);
+    // 「メニュー」を閉じているとき、ユーザーのメニューで ←→ を押しても、隠れている主メニューへは移らない
+    const user = page.locator('.wpem-usermenu');
+    await user.locator('> button').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(user.locator('.wpem-menu__drop a').first()).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(user.locator('.wpem-menu__drop a').first()).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(user.locator('.wpem-menu__drop a').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(user.locator('> button')).toBeFocused();
+
+    // 「メニュー」の「サイト」から「キーボード操作」を選ぶ。一覧を閉じると、見えている「メニュー」ボタンへ戻る
+    const toggle = page.locator('.wpem-topbar__menu-toggle');
+    await toggle.click();
+    const site = page.locator('.wpem-menu__bar > .wpem-menu__top', { has: page.locator('> button', { hasText: 'サイト' }) });
+    await site.locator('> button').click();
+    await site.locator('.wpem-menu__drop a', { hasText: 'キーボード操作' }).focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.locator('.wpem-modal[aria-label="キーボード操作"]');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('#wpem-main-menu')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+
   test('スマホ幅では Alt+T でツリーの引き出しを開いてフォーカスを移す', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('about:blank');

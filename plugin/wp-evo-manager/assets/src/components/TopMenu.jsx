@@ -184,8 +184,20 @@ export default function TopMenu({ onToggleTree, treeShown }) {
     const btn = top && ref.current && ref.current.contains(top) ? top.querySelector('button') : null;
     if (btn && a !== btn) btn.focus();
   };
+  /**
+   * メニューを閉じる前に、フォーカスを閉じたあとも見えている場所へ戻す。
+   * スマホ幅でメニューごと閉じるときは「メニュー」ボタンへ（見出しはメニューと一緒に隠れるため。
+   * 隠れた見出しにフォーカスを置くと、そこから開いたダイアログを閉じたときの戻し先がなくなる）、それ以外は開いていた見出しへ
+   */
+  const returnFocus = () => {
+    const a = document.activeElement;
+    const inMenu = a && ref.current && ref.current.contains(a);
+    const toggle = ref.current && ref.current.querySelector('.wpem-topbar__menu-toggle');
+    if (mobileOpen && inMenu && toggle) toggle.focus();
+    else focusOpener();
+  };
   const closeAll = () => {
-    focusOpener();
+    returnFocus();
     setOpen(null);
     setMobileOpen(false);
   };
@@ -204,16 +216,7 @@ export default function TopMenu({ onToggleTree, treeShown }) {
     };
   }, []);
   // メニューを開いている間だけ、Esc で閉じる（lib/keys.js）
-  useEscapeLayer(() => {
-    // スマホ幅でメニューごと閉じるときは「メニュー」ボタンへ、それ以外は開いていた見出しへ戻す
-    const a = document.activeElement;
-    const inMenu = a && ref.current && ref.current.contains(a);
-    const toggle = ref.current && ref.current.querySelector('.wpem-topbar__menu-toggle');
-    if (mobileOpen && inMenu && toggle) toggle.focus();
-    else focusOpener();
-    setOpen(null);
-    setMobileOpen(false);
-  }, !!open || mobileOpen);
+  useEscapeLayer(closeAll, !!open || mobileOpen);
 
   // ---- キーボード操作 ----
   const focusOnOpen = useRef(null); // 開いたあとにフォーカスを移す項目（'first' / 'last'）
@@ -239,7 +242,8 @@ export default function TopMenu({ onToggleTree, treeShown }) {
     if (!onButton && at < 0) return;
     // 隣のメニューへ（開いていれば隣を開く）
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !mobileOpen) {
-      const tops = [...ref.current.querySelectorAll('.wpem-menu__top')];
+      // 見えている見出しだけ（スマホ幅で「メニュー」を閉じているときは、主メニューの見出しは隠れている）
+      const tops = [...ref.current.querySelectorAll('.wpem-menu__top')].filter((t) => t === top || t.getClientRects().length > 0);
       const next = tops[(tops.indexOf(top) + (e.key === 'ArrowRight' ? 1 : -1) + tops.length) % tops.length];
       if (!next || next === top) return;
       e.preventDefault();
