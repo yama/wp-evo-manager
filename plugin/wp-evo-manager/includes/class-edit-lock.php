@@ -9,7 +9,8 @@
  *   GET    /lock/{id}         いまのロックの持ち主（自分以外）を返す。ロックはしない
  *   POST   /lock/{id}         ロックを取る・更新する。ほかのユーザーが持っていれば取らずに持ち主を返す（take: true なら引き継ぐ）
  *   DELETE /lock/{id}         自分のロックを外す（標準の wp_ajax_wp_remove_post_lock と同じく、期限切れの時刻にする）
- *   GET    /locks?ids=1,2,3   ツリー・一覧の操作の前の確認用。ほかのユーザーがロックしているものだけを返す
+ *   GET    /locks?ids=1,2,3   ほかのユーザーがロックしているものだけを返す。ツリー・一覧の操作の前の確認と、
+ *                             ツリー・一覧の「編集中」の印（表示中の ID を定期的に確かめる。lib/edit-lock.js の useLockMarks）に使う
  *
  * @package WpEvoManager
  */
@@ -87,6 +88,21 @@ class Edit_Lock {
 	}
 
 	/**
+	 * 操作のない状態がこの秒数続いたら、編集画面はロックの更新をやめて外す（0 なら外さない）。
+	 * 標準は heartbeat が 60 分操作のない状態で止まり、ロックが切れる（wp-includes/js/heartbeat.js）。それに合わせて既定は 60 分。
+	 * フィルター wpem_edit_lock_idle で変えられる。
+	 */
+	public static function idle() {
+		/**
+		 * 編集画面が、操作のない状態が続いたときに編集ロックを外すまでの秒数。0 で外さない。
+		 *
+		 * @param int $seconds 秒数（既定 3600）。
+		 */
+		$seconds = (int) apply_filters( 'wpem_edit_lock_idle', HOUR_IN_SECONDS );
+		return $seconds > 0 ? max( 10, $seconds ) : 0;
+	}
+
+	/**
 	 * wp_check_post_lock() / wp_set_post_lock() は wp-admin/includes/post.php にあり、REST の要求では読み込まれていない。
 	 */
 	private static function load_post_functions() {
@@ -142,6 +158,7 @@ class Edit_Lock {
 			'locked_by'     => $by,
 			'can_take_over' => $by ? self::can_take_over( $post, $by ) : true,
 			'interval'      => self::interval(),
+			'idle'          => self::idle(),
 		) );
 	}
 
@@ -213,7 +230,12 @@ class Edit_Lock {
 	 */
 	public static function locks( $req ) {
 		$out = array();
-		foreach ( array_unique( array_map( 'intval', (array) $req['ids'] ) ) as $id ) {
+		$ids = array_values( array_filter( array_unique( array_map( 'intval', (array) $req['ids'] ) ) ) );
+		// 表示中の分（最大 500 件）をまとめて調べるので、投稿とメタ（_edit_lock）を先にまとめて読み込んでおく（1 件ずつ問い合わせない）
+		if ( $ids ) {
+			_prime_post_caches( $ids, false, true );
+		}
+		foreach ( $ids as $id ) {
 			if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
 				continue;
 			}
@@ -222,6 +244,10 @@ class Edit_Lock {
 				$out[ (string) $id ] = $by;
 			}
 		}
-		return rest_ensure_response( array( 'locks' => (object) $out ) );
+		return rest_ensure_response( array(
+			'locks'    => (object) $out,
+			// 印を確かめ直す間隔（秒）。編集画面がロックを更新する間隔と同じ
+			'interval' => self::interval(),
+		) );
 	}
 }
