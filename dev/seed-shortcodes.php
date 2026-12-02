@@ -20,6 +20,11 @@ $wpem_samples = array(
 		'description' => '囲んだ文章を注意書きの枠で表示します',
 		'template'    => '<div class="dev-note"><strong>{title|ご注意}</strong><div>{content}</div></div>',
 	),
+	array(
+		'tag'         => 'news_item',
+		'description' => 'お知らせの一覧の 1 件（[wpem_list tpl="news_item"] の項目のひな形。日付とタイトル）',
+		'template'    => '<li class="{classes}"><time>{date}</time> <a href="{url}">{title}</a></li>',
+	),
 );
 
 foreach ( $wpem_samples as $wpem_s ) {

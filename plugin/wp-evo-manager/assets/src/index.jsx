@@ -13,7 +13,8 @@ import Tree from './components/Tree';
 import Router from './screens/Router';
 import { isQuick, notifyParent, onParentMessage } from './lib/quick';
 import { useIsNarrow } from './lib/viewport';
-import { requestSave, onUnhandledEscape } from './lib/keys';
+import { requestSave, onUnhandledEscape, useShortcut } from './lib/keys';
+import KeyboardHelp from './components/KeyboardHelp';
 import { storageGet, storageSet } from './lib/storage';
 import { AppBoundary, ScreenBoundary } from './components/ErrorBoundary';
 
@@ -26,8 +27,7 @@ const TREE_WIDTH_KEY = 'wpem.treeWidth';
 const TREE_HIDDEN_KEY = 'wpem.treeHidden';
 const DEFAULT_TREE_WIDTH = 280;
 
-
-/** ツリーの再読み込み要求を伝える簡易イベントバス。 */
+/** 画面の間で出来事（ev.kind）を伝える簡易イベントバス。ツリーの再読み込み・ノードの表示のほか、ツリーの操作を開いている編集画面へ知らせるのにも使う。 */
 function createBus() {
   const subs = new Set();
   return {
@@ -54,7 +54,10 @@ function App() {
   const [treeHidden, setTreeHidden] = useState(() => storageGet(TREE_HIDDEN_KEY, '0') === '1');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const treeShown = narrow ? drawerOpen : !treeHidden;
+  // サイトを停止中か（上部メニューの「サイト停止中」。設定の保存で変わる）
+  const [siteOffline, setSiteOffline] = useState(() => !!boot.site.offline);
   const [current, setCurrent] = useState(null); // 右ペインで開いているコンテンツ { id, type }
+  const [helpOpen, setHelpOpen] = useState(false); // キーボード操作の一覧
   const dirtyRef = useRef(false);
   const lastHashRef = useRef(window.location.hash);
   const busRef = useRef(createBus());
@@ -192,6 +195,10 @@ function App() {
         busRef.current.emit({ kind: 'reveal', id, type });
       },
       treeBus: busRef.current,
+      setSiteOffline(v) {
+        boot.site.offline = !!v;
+        setSiteOffline(!!v);
+      },
       current,
       setCurrent,
       /** ツリーのクリックで値を選ぶモード（親ページの選択など） */
@@ -243,6 +250,46 @@ function App() {
     });
   };
 
+  // ---- 画面全体のショートカット（キーの割り当ては lib/keys.js の SHORTCUTS） ----
+  /** ツリーを見える状態にする（PC 幅: ツリー欄、スマホ幅: 引き出し） */
+  const showTree = () => {
+    if (narrow) {
+      setDrawerOpen(true);
+      return;
+    }
+    setTreeHidden(false);
+    storageSet(TREE_HIDDEN_KEY, '0');
+  };
+  // Alt+T: ツリーへ / 「/」: ツリーの検索欄へ（フォーカスを移すのはツリーの側。見える状態になってから移す）
+  useShortcut(
+    'tree',
+    () => {
+      showTree();
+      busRef.current.emit({ kind: 'focus-tree' });
+    },
+    !isQuick
+  );
+  useShortcut(
+    'search',
+    () => {
+      showTree();
+      busRef.current.emit({ kind: 'focus-search' });
+    },
+    !isQuick
+  );
+  // Alt+M: 右ペインの見出しへ（見出しのない画面は右ペインそのものへ）
+  useShortcut('main', () => {
+    setDrawerOpen(false);
+    const main = document.getElementById('wpem-main');
+    const el = (main && main.querySelector('.wpem-screen-title')) || main;
+    if (!el) return false;
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    el.focus();
+    return true;
+  });
+  // 「?」: キーボード操作の一覧
+  useShortcut('help', () => setHelpOpen(true));
+
   const shellClass = ['wpem-shell', isQuick && 'is-quick', !isQuick && treeHidden && 'is-tree-hidden', !isQuick && drawerOpen && 'is-drawer-open'].filter(Boolean).join(' ');
 
   return (
@@ -251,7 +298,7 @@ function App() {
         {/* クイック編集（公開ページのパネル内）では、上部メニューとツリーを出さず編集画面だけにする */}
         {!isQuick && (
           <>
-            <TopMenu onToggleTree={toggleTree} treeShown={treeShown} />
+            <TopMenu onToggleTree={toggleTree} treeShown={treeShown} siteOffline={siteOffline} />
             <aside className="wpem-tree-pane" aria-label={__('Content tree', 'wp-evo-manager')}>
               <Tree />
             </aside>
@@ -281,6 +328,7 @@ function App() {
             <Router route={route} />
           </ScreenBoundary>
         </main>
+        {helpOpen && <KeyboardHelp onClose={() => setHelpOpen(false)} />}
         <Toasts items={toasts} onDismiss={(id) => setToasts((l) => l.filter((t) => t.id !== id))} />
         {confirmState && (
           <ConfirmDialog

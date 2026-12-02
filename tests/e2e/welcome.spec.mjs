@@ -1,7 +1,6 @@
 // 導入時の案内と、起動できないときの逃げ道
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { MANAGER, openManager, rest } from './helpers.mjs';
+import { MANAGER, openManager, rest, wp, authFile } from './helpers.mjs';
 
 test.describe('はじめに・困ったとき', () => {
   test('「はじめに」はメニューからいつでも開け、戻し方を案内する', async ({ page }) => {
@@ -29,12 +28,12 @@ test.describe('はじめに・困ったとき', () => {
 });
 
 test.describe('初回の表示（編集者）', () => {
-  test.use({ storageState: 'test-results/.auth/editor.json' });
+  test.use({ storageState: authFile('editor') });
 
   test('初回は自動で「はじめに」を開き、「はじめる」で以後は開かない', async ({ page }) => {
     // 編集者を初回の状態に戻す
     try {
-      execFileSync('./bin/wp', ['user', 'meta', 'delete', 'editor', 'wpem_welcome_done'], { stdio: 'ignore' });
+      wp('user', 'meta', 'delete', 'editor', 'wpem_welcome_done');
     } catch (e) {
       /* まだ「はじめる」を押していない（メタがない）場合は WP-CLI がエラーを返すが問題ない */
     }

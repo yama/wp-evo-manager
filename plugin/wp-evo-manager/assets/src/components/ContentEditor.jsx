@@ -17,12 +17,38 @@ const TINYMCE = {
   height: 420,
   toolbar1: 'formatselect,bold,italic,underline,bullist,numlist,blockquote,alignleft,aligncenter,alignright,link,unlink,wp_more,fullscreen',
   toolbar2: 'strikethrough,hr,forecolor,pastetext,removeformat,charmap,outdent,indent,undo,redo,wp_help',
+  // WordPress は 2 段目のツールバーを既定で畳む（開くボタン wp_adv は 1 段目に置いていない）ので、いつも表示する
+  wordpress_adv_hidden: false,
   // HTML をできるだけそのまま保持する
   verify_html: false,
   valid_children: '+a[div|p|span|h1|h2|h3|h4|h5|h6|img|ul|ol|li]',
 };
 
-function RichEditor({ id, initial, onChange, apiRef, insertRef }) {
+/**
+ * 本文に当てるスタイルシートと、スタイルの選択肢（設定 → Evo 管理画面。サーバーの class-editor-styles.php が組み立てる）。
+ * MODX の editor_css_path・editor_css_selectors にあたる。
+ *   - content_css: WordPress の既定 + テーマのエディタ用スタイル + 追加のスタイルシート（wp.editor の既定はテーマのスタイルを含まない）
+ *   - style_formats: 「ラベル=クラス」は選択した文字を <span class> で囲む。「ラベル=タグ.クラス」はカーソルのあるそのタグにクラスを付ける。
+ *     選択肢があるときだけ、ツールバーの「段落」の隣に「スタイル」（styleselect。英語では Formats）を出す
+ *     （2 段目のツールバーは、WordPress の既定で畳まれていて見えないので 1 段目に置く）
+ *   - body_class: 標準のエディタと同じく、投稿タイプ・状態・言語のクラスを本文の body に付ける
+ */
+export function editorStyleSettings(bodyClass) {
+  const conf = boot.editor || {};
+  const out = {};
+  if (conf.contentCss) out.content_css = conf.contentCss;
+  const classes = [bodyClass, conf.bodyClass].filter(Boolean).join(' ');
+  if (classes) out.body_class = classes;
+  const formats = (conf.styleFormats || []).map((f) => (f.tag ? { title: f.title, selector: f.tag, classes: f.classes } : { title: f.title, inline: 'span', classes: f.classes }));
+  if (formats.length) {
+    out.style_formats = formats;
+    out.style_formats_merge = false;
+    out.toolbar1 = TINYMCE.toolbar1.replace('formatselect,', 'formatselect,styleselect,');
+  }
+  return out;
+}
+
+function RichEditor({ id, initial, onChange, apiRef, insertRef, bodyClass }) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -71,7 +97,7 @@ function RichEditor({ id, initial, onChange, apiRef, insertRef }) {
     const onAdd = (e) => attach(e.editor);
     if (window.tinymce) window.tinymce.on('AddEditor', onAdd);
     wp.editor.initialize(id, {
-      tinymce: { ...TINYMCE },
+      tinymce: { ...TINYMCE, ...editorStyleSettings(bodyClass) },
       quicktags: false,
       mediaButtons: false, // 「メディアを挿入」は共通のツールバーに置く
     });
@@ -162,7 +188,7 @@ export function HtmlEditor({ id, initial, onChange, apiRef, insertRef, height = 
  * apiRef.current() で、保存時にエディタの最新の内容を取得できる
  * （CodeMirror・TinyMCE は入力の反映が非同期のため、直前の入力が state に届いていないことがある）。
  */
-export default function ContentEditor({ id, value, onChange, mode, onModeChange, apiRef }) {
+export default function ContentEditor({ id, value, onChange, mode, onModeChange, apiRef, bodyClass }) {
   const valueRef = useRef(value);
   valueRef.current = value;
   const insertRef = useRef(null);
@@ -220,7 +246,7 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
         <div className="wpem-notice wpem-notice--warning">{__('This content was created with the block editor. Editing it as rich text may lose the block delimiters (<!-- wp: -->). Direct HTML editing is recommended.', 'wp-evo-manager')}</div>
       )}
       {mode === 'rich' ? (
-        <RichEditor key={`${id}-rich`} id={`${id}-rich`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} />
+        <RichEditor key={`${id}-rich`} id={`${id}-rich`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} bodyClass={bodyClass} />
       ) : (
         <HtmlEditor key={`${id}-html`} id={`${id}-html`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} />
       )}

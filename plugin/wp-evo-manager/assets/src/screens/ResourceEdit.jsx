@@ -4,6 +4,8 @@
  * タブ: 一般（タイトル・スラッグ・抜粋・テンプレート・親・並び順・本文）/ 公開設定 / 分類 / カスタムフィールド / リビジョン
  * 上部の操作帯: 保存 ＋ 保存後の動作（続けて編集・新規作成・一覧へ）、複製、ゴミ箱、表示、標準画面
  * 保存は WordPress コアの REST API（/wp/v2/{rest_base}）で行うため、権限・フックは標準と同じ。
+ * リンクだけのページ（MODX のウェブリンク。includes/class-weblink.php）: 一般タブの「リンク」で、このページを別の URL への
+ * 転送にする。その間は本文の欄を隠す（本文は保存されたまま）。REST の項目 wpem_link で本体と一緒に保存する。
  */
 import { api, boot, postType, typePath, qs, errorMessage, rendered, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
@@ -15,19 +17,41 @@ import CustomFields from '../components/CustomFields';
 import { isQuick, notifyParent } from '../lib/quick';
 import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
 import { useSaveShortcut } from '../lib/keys';
-import { trashWithUndo, restore } from '../lib/resource-actions';
+import { trashWithUndo, restore } from '../lib/content-actions';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
 
 const AFTER_SAVE_KEY = 'wpem.afterSave';
 
-
 /** REST の date（サイトのローカル時刻 "YYYY-MM-DDTHH:MM:SS"）を datetime-local 用へ */
 const toLocalInput = (d) => (d ? d.slice(0, 16) : '');
 
-function emptyResource(type, parent) {
+/** サイトの時刻の「いま」（datetime-local と同じ "YYYY-MM-DDTHH:MM"）。ブラウザの時刻帯によらない */
+const siteNow = () => new Date(Date.now() + (boot.site.gmtOffset || 0) * 3600000).toISOString().slice(0, 16);
+
+/** 公開終了を待つ状態か（公開中・予約中） */
+const isLive = (status) => status === 'publish' || status === 'future';
+
+/** リンクだけのページの設定（REST の wpem_link）を、編集画面の値にする */
+function linkValues(l) {
+  const v = l || {};
   return {
+    link_enabled: !!v.enabled,
+    // リンク先の指定のしかた: URL / サイト内のページ
+    link_mode: v.post_id ? 'post' : 'url',
+    link_url: v.url || '',
+    link_post: v.post_id || 0,
+    link_post_title: v.post_title || '',
+    link_status: v.status === 301 ? 301 : 302,
+    // ページ自身の URL（ここへの要求を転送する）
+    own_url: v.permalink || '',
+  };
+}
+
+function emptyResource(type, parent, link) {
+  return {
+    ...linkValues({ enabled: !!link }),
     id: 0,
     type,
     title: '',
@@ -44,8 +68,27 @@ function emptyResource(type, parent) {
     ping_status: 'closed',
     sticky: false,
     featured_media: 0,
+    hide_in_menu: false,
+    menu_title: '',
     terms: {},
     link: '',
+    unpublish_at: '',
+    unpublish_to: 'draft',
+  };
+}
+
+/**
+ * メニューの設定（[wpem_menu] に表示するか・メニューでの表示名）の読み書き。
+ * 投稿メタ（_wpem_hide_in_menu・_wpem_menu_title）として、コアの REST API の meta で本体と一緒に保存する。
+ * コアは custom-fields に対応する投稿タイプにだけ meta を出すので、対応しない投稿タイプでは同じ値を wpem_menu の項目で送る
+ * （includes/class-tree-menus.php）。
+ */
+function menuSettingsFromRest(r) {
+  const meta = r.meta && !Array.isArray(r.meta) ? r.meta : {};
+  const field = r.wpem_menu || {};
+  return {
+    hide_in_menu: !!(meta._wpem_hide_in_menu ?? field.hide),
+    menu_title: meta._wpem_menu_title ?? field.title ?? '',
   };
 }
 
@@ -75,13 +118,18 @@ function fromRest(r, t) {
     ping_status: r.ping_status || 'closed',
     sticky: !!r.sticky,
     featured_media: r.featured_media || 0,
+    ...menuSettingsFromRest(r),
     author: r.author,
     terms,
     link: r.link,
+    ...linkValues(r.wpem_link),
+    // 公開終了日時（サイトの時刻）と公開終了後の状態（includes/class-unpublish.php の REST 項目 wpem_unpublish）
+    unpublish_at: r.wpem_unpublish ? toLocalInput(r.wpem_unpublish.at) : '',
+    unpublish_to: (r.wpem_unpublish && r.wpem_unpublish.to) || 'draft',
   };
 }
 
-export default function ResourceEdit({ id, type: newType, parent: newParent, tab: initialTab }) {
+export default function ResourceEdit({ id, type: newType, parent: newParent, tab: initialTab, link: newLink }) {
   const app = useApp();
   const isNew = !id;
   const [res, setRes] = useState(null);
@@ -142,7 +190,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
             app.navigate(classicHref(`${boot.site.admin}post-new.php?post_type=${newType}`, classicTitle), { force: true, replace: true });
             return;
           }
-          r = emptyResource(newType, newParent);
+          r = emptyResource(newType, newParent, newLink && postType(newType).link);
         } else {
           const info = await api(`/wpem/v1/tree/path/${id}`);
           // 応答を待つ間に別の画面へ移っていたら、ツリーの選択や画面を変えない
@@ -177,16 +225,26 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     };
   }, [id, newType]);
 
-  // ツリーの一括操作（公開・下書き・移動と、その「元に戻す」）が、未保存の変更があるこの画面のコンテンツを変えたとき:
-  // 入力中の内容は残したまま、その一括操作が変えた項目（ev.fields。公開・下書きなら状態、移動なら親と並び順）だけをサーバーの値に合わせる。
-  // 保存はこれらの項目も送る（buildPayload）ので、合わせないと、保存したときに古い値で一括操作を打ち消してしまう。
-  // 一括操作が変えていない項目は、未保存の変更かもしれないので触らない（状態を変えて未保存のまま移動しても、状態の変更は残る）
-  // （未保存の変更がないときは、ツリーの側が画面ごと読み込み直す。components/Tree.jsx の reloadEditing）
+  // この画面の外からの操作（ツリーのドラッグ＆ドロップ・右クリックメニュー・一括操作と、その「元に戻す」）が、この画面のコンテンツを変えたとき
+  // （lib/content-actions.js の contentChanged が知らせる。操作ごとの追従のしかたは、そこの CHANGES を参照）:
+  //   - もう開けない（完全に削除した）: 一覧へ移る
+  //   - ゴミ箱へ移した・ゴミ箱から戻した、または未保存の変更がない: 画面ごと読み込み直す
+  //   - 未保存の変更がある: 入力中の内容は残したまま、その操作が変えた項目（ev.fields。状態、親と並び順、並び順だけ）だけをサーバーの値に合わせる。
+  //     保存はこれらの項目も送る（buildPayload）ので、合わせないと、保存したときに古い値で操作を打ち消してしまう。
+  //     操作が変えていない項目は、未保存の変更かもしれないので触らない（状態を変えて未保存のまま移動しても、状態の変更は残る）
   useEffect(
     () =>
       app.treeBus.on(async (ev) => {
         const cur = resRef.current;
-        if (ev.kind !== 'sync-editing' || !cur || !cur.id || cur.id !== ev.id) return;
+        if (ev.kind !== 'content-changed' || !cur || !cur.id || !ev.ids.includes(cur.id)) return;
+        if (ev.gone) {
+          app.navigate(href(`list/${cur.type}`), { force: true });
+          return;
+        }
+        if (ev.reload || !app.isDirty()) {
+          app.navigate(href(`resource/${cur.id}`), { force: true });
+          return;
+        }
         const fields = (ev.fields || []).filter((f) => ['status', 'parent', 'menu_order'].includes(f));
         if (!fields.length) return;
         try {
@@ -268,12 +326,31 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     if (supports('trackbacks')) d.ping_status = res.ping_status;
     if (supports('thumbnail')) d.featured_media = res.featured_media || 0;
     if (type === 'post') d.sticky = !!res.sticky;
+    // メニューの設定は、設定があるか、変えたときだけ送る（既定のままのページに空のメタを作らない）
+    if (res.hide_in_menu || res.menu_title || (orig && (orig.hide_in_menu || orig.menu_title))) {
+      if (supports('custom-fields')) d.meta = { _wpem_hide_in_menu: !!res.hide_in_menu, _wpem_menu_title: res.menu_title || '' };
+      else d.wpem_menu = { hide: !!res.hide_in_menu, title: res.menu_title || '' };
+    }
     if (dateTouched) d.date = res.date ? `${res.date.slice(0, 16)}:00` : null;
+    // リンクだけのページ。リンク先は、選んでいる指定のしかた（URL / サイト内のページ）のものだけを送る
+    if (t.link) d.wpem_link = { enabled: !!res.link_enabled, url: res.link_url, post_id: res.link_mode === 'post' ? res.link_post : 0, status: res.link_status };
     Object.entries(res.terms).forEach(([tax, ids]) => {
       const tx = (boot.taxonomies || []).find((x) => x.name === tax);
       if (tx) d[tx.restBase] = ids;
     });
+    // 公開終了日時は、変えたときだけ送る（空なら予定を消す）
+    if (!orig || res.unpublish_at !== orig.unpublish_at || (res.unpublish_at && res.unpublish_to !== orig.unpublish_to)) {
+      d.wpem_unpublish = { at: res.unpublish_at ? `${res.unpublish_at}:00` : '', to: res.unpublish_to };
+    }
     return d;
+  };
+
+  // 公開終了日時の検証: いまより後（日時を変えたときだけ）で、公開日時より後であること。サーバーでも同じ検証をする
+  const unpublishError = (res) => {
+    if (!res.unpublish_at) return '';
+    if ((!orig || res.unpublish_at !== orig.unpublish_at) && res.unpublish_at <= siteNow()) return __('The unpublish date must be in the future.', 'wp-evo-manager');
+    if ((res.date_gmt || dateTouched) && res.date && res.unpublish_at <= toLocalInput(res.date)) return __('The unpublish date must be later than the publish date.', 'wp-evo-manager');
+    return '';
   };
 
   async function save(overrides = {}) {
@@ -289,6 +366,13 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     // エディタの最新の内容を反映
     const latest = editorApi.current ? editorApi.current() : undefined;
     if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
+    const unpublishProblem = unpublishError(cur);
+    if (unpublishProblem) {
+      notifyParent('save-failed');
+      setTab('settings');
+      app.toast(unpublishProblem, 'error');
+      return;
+    }
     if (!cur.title.trim()) {
       const ok = await app.confirm({
         title: __('The title is empty', 'wp-evo-manager'),
@@ -410,6 +494,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
   const trash = () =>
     trashWithUndo(app, { id: res.id, type: res.type, parent: res.parent, title: res.title }, {
+      // この画面の操作なので、後始末は下の on〜 で行う（外からの操作と同じ通知は受け取らない）
+      notify: false,
       // クイック編集: 表示中のページが無くなるので、公開ページ側でサイトのトップへ移る（通知は見えないので「元に戻す」は付けない）
       undo: !isQuick,
       onTrashed: () => {
@@ -421,6 +507,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
 
   const untrash = () =>
     restore(app, { id: res.id, type: res.type, parent: res.parent, title: res.title }, {
+      notify: false,
       onRestored: async () => {
         // 戻した状態（元の状態）で読み込み直す
         try {
@@ -435,9 +522,31 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       },
     });
 
+  // リンク先のページをツリーから選ぶ
+  const pickLinkTarget = () => {
+    app.startPick({
+      type: res.type,
+      purpose: 'link',
+      label: __('Click the page to link to in the tree', 'wp-evo-manager'),
+      onPick: (node) => {
+        if (!node.id) {
+          app.toast(__('Choose a page to link to.', 'wp-evo-manager'), 'error');
+          return false;
+        }
+        if (node.id === res.id) {
+          app.toast(__('A link cannot point to itself.', 'wp-evo-manager'), 'error');
+          return false;
+        }
+        set({ link_post: node.id, link_post_title: node.title || __('(no title)', 'wp-evo-manager') });
+        return undefined;
+      },
+    });
+  };
+
   const pickParent = () => {
     app.startPick({
       type: res.type,
+      purpose: 'parent',
       label: __('Click the page to use as the parent in the tree (click the heading to make it top level)', 'wp-evo-manager'),
       onPick: (node) => {
         if (node.id && node.id === res.id) {
@@ -471,6 +580,14 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     ...(trashed ? [{ value: 'trash', label: __('Trash', 'wp-evo-manager') }] : []),
   ];
 
+  // 公開終了後の状態。非公開・ゴミ箱は、その操作ができるユーザーにだけ出す（いまの値は残す）
+  const unpublishOptions = [
+    { value: 'draft', label: __('Return to draft', 'wp-evo-manager') },
+    ...(t.caps.publish || res.unpublish_to === 'private' ? [{ value: 'private', label: __('Make private', 'wp-evo-manager') }] : []),
+    ...(t.caps.delete || res.unpublish_to === 'trash' ? [{ value: 'trash', label: __('Move to trash', 'wp-evo-manager') }] : []),
+  ];
+  const unpublishProblem = unpublishError(res);
+
   const templateName = res.template ? (t.templates.find((x) => x.file === res.template) || { name: res.template }).name : __('Default template', 'wp-evo-manager');
   const attributesSummary = [
     /* translators: %s: slug */
@@ -494,8 +611,10 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: __('Revisions', 'wp-evo-manager'), badge: revisionCount || undefined }] : []),
   ];
 
+  // リンクだけのページにしている間は、本文の欄を隠す（入力した本文は残る）
+  const linkOn = !!(t.link && res.link_enabled);
   /* translators: %s: post type name */
-  const newTitle = sprintf(__('New %s', 'wp-evo-manager'), t.singular || t.label);
+  const newTitle = newLink && t.link ? __('New link', 'wp-evo-manager') : sprintf(__('New %s', 'wp-evo-manager'), t.singular || t.label);
 
   return (
     <div className="wpem-screen wpem-edit">
@@ -571,11 +690,23 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         <div className="wpem-edit-meta">
           <StatusBadge status={res.status} />
           {res.password && <span className="wpem-badge wpem-badge--private">{__('Password protected', 'wp-evo-manager')}</span>}
+          {t.link && orig && orig.link_enabled && <span className="wpem-badge wpem-badge--info wpem-badge--link">{_x('Link', 'badge: this page redirects to another URL', 'wp-evo-manager')}</span>}
           {boot.site.frontPage === res.id && <span className="wpem-badge wpem-badge--info">{__('Front page', 'wp-evo-manager')}</span>}
           {boot.site.postsPage === res.id && <span className="wpem-badge wpem-badge--info">{__('Posts page', 'wp-evo-manager')}</span>}
+          {orig && orig.unpublish_at && isLive(res.status) && (
+            <span className="wpem-badge wpem-badge--unpublish wpem-unpublish-summary">
+              <Icon name="hourglass" /> {sprintf(/* translators: %s: date and time */ __('Unpublishes on %s', 'wp-evo-manager'), formatDate(orig.unpublish_at))}
+            </span>
+          )}
           <span className="wpem-muted">
             {sprintf(/* translators: %s: last modified date */ __('Last modified: %s', 'wp-evo-manager'), formatDate(res.modified))}
           </span>
+          {/* 操作の記録（だれがいつ公開・更新したか）。クイック編集のパネルでは出さない */}
+          {!isQuick && (
+            <a href={href('log', { object: res.id })} className="wpem-edit-history">
+              <Icon name="backup" /> {__('History', 'wp-evo-manager')}
+            </a>
+          )}
           {res.link && (
             <a href={res.link} target="_blank" rel="noreferrer" className="wpem-edit-permalink">
               {safeDecode(res.link)}
@@ -595,6 +726,54 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           <Field label={__('Title', 'wp-evo-manager')} htmlFor="wpem-title">
             <TextInput id="wpem-title" className="wpem-input wpem-input--title" value={res.title} onChange={(v) => set({ title: v })} placeholder={__('Enter title', 'wp-evo-manager')} />
           </Field>
+          {t.link && (
+            <Field label={_x('Link', 'field label: make this page a link', 'wp-evo-manager')} help={linkOn && res.own_url ? sprintf(/* translators: %s: URL of this page */ __('Visitors who open %s are sent to the link target, and menus point to the target directly.', 'wp-evo-manager'), safeDecode(res.own_url)) : undefined}>
+              <Checkbox id="wpem-link-enabled" checked={res.link_enabled} onChange={(v) => set({ link_enabled: v })} label={__('This page is a link (visitors are redirected to another URL)', 'wp-evo-manager')} />
+              {linkOn && (
+                <div className="wpem-link-field">
+                  <div className="wpem-radios wpem-link-field__mode">
+                    <label className="wpem-check">
+                      <input type="radio" name="wpem-link-mode" checked={res.link_mode !== 'post'} onChange={() => set({ link_mode: 'url' })} />
+                      <span>{__('URL', 'wp-evo-manager')}</span>
+                    </label>
+                    <label className="wpem-check">
+                      <input type="radio" name="wpem-link-mode" checked={res.link_mode === 'post'} onChange={() => set({ link_mode: 'post' })} />
+                      <span>{__('A page on this site', 'wp-evo-manager')}</span>
+                    </label>
+                  </div>
+                  {res.link_mode !== 'post' ? (
+                    <>
+                      <TextInput id="wpem-link-url" value={res.link_url} onChange={(v) => set({ link_url: v })} placeholder="https://example.com/" aria-label={__('Link URL', 'wp-evo-manager')} />
+                      <p className="wpem-field__help">{__('Enter a URL starting with http:// or https://, or a path on this site starting with / (for example /contact/).', 'wp-evo-manager')}</p>
+                    </>
+                  ) : (
+                    <div className="wpem-parent-field">
+                      <span className="wpem-parent-field__value wpem-link-field__target">
+                        <Icon name="admin-links" /> {res.link_post ? `${res.link_post_title || __('(no title)', 'wp-evo-manager')} (${res.link_post})` : __('(not selected)', 'wp-evo-manager')}
+                      </span>
+                      {!isQuick && (
+                        <Button icon="location" onClick={pickLinkTarget} variant={app.pick && app.pick.purpose === 'link' ? 'primary' : 'default'}>
+                          {__('Select from tree', 'wp-evo-manager')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  <div className="wpem-link-field__status">
+                    <label htmlFor="wpem-link-status">{__('Redirect type', 'wp-evo-manager')}</label>
+                    <Select
+                      id="wpem-link-status"
+                      value={String(res.link_status)}
+                      onChange={(v) => set({ link_status: v === '301' ? 301 : 302 })}
+                      options={[
+                        { value: '302', label: __('302 (temporary)', 'wp-evo-manager') },
+                        { value: '301', label: __('301 (permanent)', 'wp-evo-manager') },
+                      ]}
+                    />
+                  </div>
+                </div>
+              )}
+            </Field>
+          )}
           {/* 頻繁には変えない項目は畳む。畳んでいる間も現在の値を 1 行で見せる */}
           <Collapsible id="attributes" title={t.hierarchical ? __('Page attributes', 'wp-evo-manager') : __('Details', 'wp-evo-manager')} summary={attributesSummary}>
             <Field label={__('Slug', 'wp-evo-manager')} help={__('The name used in the URL. If left blank, it is generated from the title (the MODX equivalent of the alias).', 'wp-evo-manager')} htmlFor="wpem-slug">
@@ -617,7 +796,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
                     <Icon name="category" /> {parentTitle}
                   </span>
                   {!isQuick && (
-                    <Button icon="location" onClick={pickParent} variant={app.pick ? 'primary' : 'default'}>
+                    <Button icon="location" onClick={pickParent} variant={app.pick && app.pick.purpose === 'parent' ? 'primary' : 'default'}>
                       {__('Select from tree', 'wp-evo-manager')}
                     </Button>
                   )}
@@ -636,8 +815,14 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
             )}
           </Collapsible>
         </div>
+        {supports('editor') && linkOn && (
+          <div className="wpem-panel wpem-link-note">
+            <h2 className="wpem-panel__title">{_x('Content', 'post body', 'wp-evo-manager')}</h2>
+            <div className="wpem-notice">{__('This page is a link, so its content is not shown on the site. The content is kept as it is and comes back when you turn the link off.', 'wp-evo-manager')}</div>
+          </div>
+        )}
         {supports('editor') && res.builder && (
-          <div className="wpem-panel wpem-content-panel">
+          <div className="wpem-panel wpem-content-panel" hidden={linkOn}>
             <h2 className="wpem-panel__title">{_x('Content', 'post body', 'wp-evo-manager')}</h2>
             <div className="wpem-notice wpem-notice--warning wpem-builder-notice">
               <p>
@@ -666,7 +851,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           </div>
         )}
         {supports('editor') && !res.builder && (
-          <div className="wpem-panel wpem-content-panel">
+          <div className="wpem-panel wpem-content-panel" hidden={linkOn}>
             <h2 className="wpem-panel__title">{_x('Content', 'post body', 'wp-evo-manager')}</h2>
             <ContentEditor
               id={`wpem-content-${res.id || 'new'}`}
@@ -676,6 +861,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               }}
               mode={editorMode}
               apiRef={editorApi}
+              bodyClass={`post-type-${res.type || t.name} post-status-${res.status || 'auto-draft'}`}
               onModeChange={(m) => {
                 setEditorMode(m);
                 rememberEditorMode(res.id, m, { asDefault: true });
@@ -715,11 +901,50 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               )}
             </div>
           </Field>
+          <Field
+            label={__('Unpublish on', 'wp-evo-manager')}
+            help={__('At this date and time, the published content is automatically unpublished. Leave blank to keep it published (the MODX equivalent of the unpublish date).', 'wp-evo-manager')}
+            htmlFor="wpem-unpublish-at"
+          >
+            <div className="wpem-inline">
+              <input
+                id="wpem-unpublish-at"
+                type="datetime-local"
+                className="wpem-input wpem-input--date"
+                value={res.unpublish_at}
+                disabled={trashed}
+                aria-invalid={unpublishProblem ? 'true' : undefined}
+                aria-describedby={unpublishProblem ? 'wpem-unpublish-error' : undefined}
+                onChange={(e) => set({ unpublish_at: e.target.value })}
+              />
+              {res.unpublish_at && (
+                <Button variant="ghost" onClick={() => set({ unpublish_at: '' })} disabled={trashed}>
+                  {__('Clear', 'wp-evo-manager')}
+                </Button>
+              )}
+            </div>
+            {unpublishProblem && (
+              <p id="wpem-unpublish-error" className="wpem-field__error" role="alert">
+                {unpublishProblem}
+              </p>
+            )}
+          </Field>
+          {res.unpublish_at && (
+            <Field label={__('After unpublishing', 'wp-evo-manager')} htmlFor="wpem-unpublish-to">
+              <Select id="wpem-unpublish-to" value={res.unpublish_to} onChange={(v) => set({ unpublish_to: v })} options={unpublishOptions} disabled={trashed} />
+            </Field>
+          )}
           {res.status !== 'private' && (
             <Field label={__('Password protection', 'wp-evo-manager')} help={__('When set, only people who know the password can view it.', 'wp-evo-manager')} htmlFor="wpem-password">
               <TextInput id="wpem-password" value={res.password} onChange={(v) => set({ password: v })} autoComplete="off" />
             </Field>
           )}
+          <Field label={__('Menus', 'wp-evo-manager')} help={__('Turn this off to leave this item and its children out of menus built from the tree with the [wpem_menu] shortcode (the MODX equivalent of “Show in menu”).', 'wp-evo-manager')}>
+            <Checkbox id="wpem-show-in-menu" checked={!res.hide_in_menu} onChange={(v) => set({ hide_in_menu: !v })} label={__('Show in menus', 'wp-evo-manager')} />
+          </Field>
+          <Field label={__('Menu title', 'wp-evo-manager')} help={__('The name shown in menus. If left blank, the title is used.', 'wp-evo-manager')} htmlFor="wpem-menu-title">
+            <TextInput id="wpem-menu-title" value={res.menu_title} onChange={(v) => set({ menu_title: v })} placeholder={res.title} />
+          </Field>
           {type === 'post' && (
             <Field label={__('Sticky', 'wp-evo-manager')}>
               <Checkbox checked={res.sticky} onChange={(v) => set({ sticky: v })} label={__('Stick to the top of the blog', 'wp-evo-manager')} />

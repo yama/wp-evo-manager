@@ -132,6 +132,88 @@ const SECTIONS = {
         ],
         help: __('Used when a user has not chosen one themselves.', 'wp-evo-manager'),
       },
+      // 本文エディタ（リッチテキスト）のスタイル。MODX の editor_css_path・editor_css_selectors にあたる
+      {
+        key: 'wpem_editor_css_mode',
+        label: __('Theme editor styles', 'wp-evo-manager'),
+        type: 'radio',
+        options: [
+          { value: 'theme', label: __('Use the theme’s editor styles, plus the stylesheets below', 'wp-evo-manager') },
+          { value: 'custom', label: __('Use only the stylesheets below', 'wp-evo-manager') },
+          { value: 'none', label: __('None (WordPress defaults only)', 'wp-evo-manager') },
+        ],
+        help: __('Styles applied to the content inside the rich text editor, so that it looks closer to the public page. The theme’s editor styles are the ones it registers with add_editor_style().', 'wp-evo-manager'),
+      },
+      {
+        key: 'wpem_editor_css',
+        label: __('Editor stylesheets', 'wp-evo-manager'),
+        type: 'textarea',
+        code: true,
+        placeholder: '{theme}/editor-style.css',
+        help: __('One URL per line. Only stylesheets on this site can be used. A path such as /wp-content/… is read from this site, and {theme} is replaced with the URL of the active theme’s folder.', 'wp-evo-manager'),
+        when: (v) => v.wpem_editor_css_mode !== 'none',
+      },
+      {
+        key: 'wpem_editor_style_formats',
+        label: __('Style formats', 'wp-evo-manager'),
+        type: 'textarea',
+        code: true,
+        placeholder: 'Note=note',
+        help: __('One per line, as “Label=class”. They are listed in a “Formats” menu on the editor toolbar; choosing one wraps the selected text in a span with that class. Write “Label=tag.class” (for example “Lead=p.lead”) to add the class to the paragraph or other element at the cursor instead.', 'wp-evo-manager'),
+      },
+      {
+        key: 'wpem_log_enabled',
+        label: __('Activity log', 'wp-evo-manager'),
+        type: 'bool',
+        text: __('Record activity', 'wp-evo-manager'),
+        help: __('Records who created, edited, published, trashed, restored, deleted or moved content, and logins. IP addresses are not stored. Entries are kept for up to 90 days and 5,000 entries. When turned off, nothing new is recorded.', 'wp-evo-manager'),
+      },
+      // サイトの停止（MODX の「サイトの状態: オフライン」にあたる。includes/class-maintenance.php）
+      {
+        key: 'wpem_site_status',
+        label: __('Site status', 'wp-evo-manager'),
+        type: 'radio',
+        options: [
+          { value: 'online', label: __('Online', 'wp-evo-manager') },
+          { value: 'offline', label: __('Offline (visitors see a maintenance page)', 'wp-evo-manager') },
+        ],
+        help: __('While offline, visitors get an HTTP 503 response instead of the site (feeds, sitemaps and the REST API included). The admin screens and the login screen keep working.', 'wp-evo-manager'),
+      },
+      {
+        key: 'wpem_offline_mode',
+        label: __('Visitors see', 'wp-evo-manager'),
+        type: 'radio',
+        options: [
+          { value: 'message', label: __('A message', 'wp-evo-manager') },
+          { value: 'page', label: __('This page', 'wp-evo-manager') },
+        ],
+        when: (v) => v.wpem_site_status === 'offline',
+      },
+      {
+        key: 'wpem_offline_message',
+        label: __('Message', 'wp-evo-manager'),
+        type: 'textarea',
+        placeholder: __('The site is under maintenance. Please check back soon.', 'wp-evo-manager'),
+        help: __('Leave blank to use the default message.', 'wp-evo-manager'),
+        when: (v) => v.wpem_site_status === 'offline' && v.wpem_offline_mode !== 'page',
+      },
+      {
+        key: 'wpem_offline_page',
+        label: __('Page to show', 'wp-evo-manager'),
+        type: 'select',
+        choices: 'publishedPages',
+        int: true,
+        empty: __('— Select —', 'wp-evo-manager'),
+        help: __('The page is shown with the theme at every address. If no page is selected, or the page is no longer published, the message is shown instead.', 'wp-evo-manager'),
+        when: (v) => v.wpem_site_status === 'offline' && v.wpem_offline_mode === 'page',
+      },
+      {
+        key: 'wpem_offline_roles',
+        label: __('Who can still see the site', 'wp-evo-manager'),
+        type: 'roles',
+        help: __('If none is selected, logged-in users who can edit posts (contributors and above) see the site as usual. Administrators can always see it.', 'wp-evo-manager'),
+        when: (v) => v.wpem_site_status === 'offline',
+      },
     ],
   },
 };
@@ -145,6 +227,32 @@ function FieldInput({ f, value, onChange, choices }) {
     }
     case 'number':
       return <input type="number" className="wpem-input wpem-input--short" value={value} onChange={(e) => onChange(parseInt(e.target.value || '0', 10))} />;
+    case 'textarea':
+      // code: URL・クラス名など、等幅で書く項目（本文エディタのスタイル）
+      return (
+        <textarea
+          id={`wpem-setting-${f.key}`}
+          className={f.code ? 'wpem-input wpem-code' : 'wpem-input'}
+          rows={f.code ? 4 : 3}
+          spellCheck={f.code ? false : undefined}
+          placeholder={f.placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
+    case 'roles': {
+      // 権限グループの複数選択（管理者は常に対象なので出さない）
+      const list = Array.isArray(value) ? value : [];
+      return (
+        <div className="wpem-radios">
+          {(choices.roles || [])
+            .filter((o) => o.value !== 'administrator')
+            .map((o) => (
+              <Checkbox key={o.value} checked={list.includes(o.value)} label={o.label} onChange={(c) => onChange(c ? [...list, o.value] : list.filter((x) => x !== o.value))} />
+            ))}
+        </div>
+      );
+    }
     case 'email':
       return <input type="email" className="wpem-input" value={value} onChange={(e) => onChange(e.target.value)} />;
     case 'select':
@@ -215,6 +323,7 @@ export default function Settings({ section }) {
   const values = editForm.values;
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({}); // 保存できなかった項目（キー => 理由）
   const sec = SECTIONS[section];
 
   useEffect(() => {
@@ -239,12 +348,26 @@ export default function Settings({ section }) {
     try {
       const r = await api({ path: '/wpem/v1/settings', method: 'POST', data: payload });
       setData(r);
-      editForm.load(r.values);
-      const errs = Object.values(r.errors || {});
-      if (errs.length) app.toast(errs.join(' / '), 'error');
-      else app.toast(__('Settings saved.', 'wp-evo-manager'), 'success');
+      const failed = r.errors || {};
+      setFieldErrors(failed);
+      const errs = Object.values(failed);
+      if (errs.length) {
+        // 保存できなかった項目は、入力を残して直せるようにする（未保存のまま）
+        const kept = {};
+        Object.keys(failed).forEach((k) => {
+          if (k in payload) kept[k] = payload[k];
+        });
+        editForm.setValues({ ...r.values, ...kept });
+        app.toast(errs.join(' / '), 'error');
+      } else {
+        editForm.load(r.values);
+        app.toast(__('Settings saved.', 'wp-evo-manager'), 'success');
+      }
+      // 本文エディタのスタイルは、再読み込みなしで次に開くエディタから反映する
+      if (r.editor) boot.editor = r.editor;
       // パーマリンクの変更で .htaccess に書き込めなかったときなど
       if (r.notice) app.toast(r.notice, 'error');
+      if (section === 'manager') app.setSiteOffline(r.values.wpem_site_status === 'offline');
       if (section === 'reading') {
         boot.site.frontPage = r.values.show_on_front === 'page' ? r.values.page_on_front : 0;
         boot.site.postsPage = r.values.show_on_front === 'page' ? r.values.page_for_posts : 0;
@@ -291,6 +414,11 @@ export default function Settings({ section }) {
                   choices={data.choices}
                   onChange={editForm.field(f.key)}
                 />
+                {fieldErrors[f.key] && (
+                  <p className="wpem-field__error" role="alert" data-error={f.key}>
+                    {fieldErrors[f.key]}
+                  </p>
+                )}
               </Field>
             ))}
           {section !== 'manager' && <p className="wpem-muted">{__('Settings added by plugins can be edited via “Open in the standard admin”.', 'wp-evo-manager')}</p>}

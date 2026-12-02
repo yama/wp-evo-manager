@@ -109,6 +109,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		wp_set_script_translations( 'wpem-app', 'wp-evo-manager', WPEM_DIR . 'languages' );
 		$boot                = self::boot_data();
 		$boot['codeEditor']  = $code_editor ? $code_editor : null;
+		// リッチテキストエディタの本文に当てるスタイルシートと、スタイルの選択肢（class-editor-styles.php）
+		$boot['editor']      = Editor_Styles::config();
 		wp_add_inline_script( 'wpem-app', 'window.wpemManager = true; window.wpemBoot = ' . wp_json_encode( $boot ) . ';', 'before' );
 	}
 
@@ -237,6 +239,10 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'postsPage'  => 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_for_posts' ) : 0,
 				'dateFormat' => get_option( 'date_format' ),
 				'timeFormat' => get_option( 'time_format' ),
+				// サイトの時刻と UTC の差（時間）。公開終了日時が「いまより後」かを、ブラウザの時刻帯によらず確かめるため
+				'gmtOffset'  => (float) get_option( 'gmt_offset' ),
+				// サイトを停止中か（上部の「サイト停止中」の表示。class-maintenance.php）
+				'offline'    => Maintenance::is_offline(),
 			),
 			'user'       => array(
 				'id'          => $user->ID,
@@ -322,6 +328,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'classicEditor' => Mode::uses_classic_editor( $type ),
 				// 編集画面に「カスタムフィールド」タブを出すか（ACF・登録済みのメタ・カスタムフィールド欄のどれかがある）
 				'customFields'  => Rest_Fields::type_has_fields( $type ),
+				// リンクだけのページ（MODX のウェブリンク）にできるか（class-weblink.php）
+				'link'          => in_array( $type, Weblink::post_types(), true ),
 				'caps'          => array(
 					'create'      => current_user_can( $obj->cap->create_posts ),
 					'publish'     => current_user_can( $obj->cap->publish_posts ),

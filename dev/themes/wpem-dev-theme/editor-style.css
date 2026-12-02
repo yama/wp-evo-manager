@@ -5,7 +5,7 @@
  *   - 見出しや表など要素そのものへの指定は、本文の中だけに効かせる。
  *     公開ページの本文は .wp-block-post-content、TinyMCE の本文は body.mce-content-body の中にある
  *   - .dev-○○ の部品はクラスだけで指定する（テンプレートからも使う）
- * エディタに読み込ませる登録（add_editor_style）は、このテーマでは行っていない。
+ * エディタ用スタイルとしても登録している（functions.php の add_editor_style。当プラグインの「テーマのエディタ用スタイル」の確認用）。
  */
 
 :root {
@@ -582,4 +582,19 @@ p.dev-cta {
 	color: var(--dev-primary-dark);
 	font-size: 0.8rem;
 	font-weight: 700;
+}
+
+/* ---------- エディタ用スタイルの確認用 ---------- */
+
+/*
+ * tests/e2e/editor-css.spec.mjs が、リッチテキストエディタの本文でこの色になることを確かめる。
+ * サンプルの本文では使っていない、専用のクラスだけに当てる。
+ */
+.note {
+	padding: 8px 12px;
+	border-left: 4px solid rgb(1, 102, 153);
+	color: rgb(1, 102, 153);
+}
+p.lead {
+	font-size: 1.25em;
 }

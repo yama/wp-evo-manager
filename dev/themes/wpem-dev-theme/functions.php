@@ -5,7 +5,7 @@
  * スタイルは 2 つに分けている。
  *   editor-style.css  本文の中身（見出し・表・.dev-○○ の部品）。公開ページと、本文エディタの両方で使える書き方にしている
  *   style.css         ヘッダー・フッター・一覧など、ページの枠組み
- * editor-style.css をエディタに読み込ませる登録（add_editor_style）は、ここでは行わない。
+ * editor-style.css はエディタ用スタイルとしても登録する（add_editor_style。下記）。
  *
  * @package WpemDevTheme
  */
@@ -24,6 +24,15 @@ add_action( 'wp_enqueue_scripts', function () {
 add_filter( 'hooked_block_types', function ( $types ) {
 	return array_values( array_diff( $types, array( 'woocommerce/customer-account', 'woocommerce/mini-cart' ) ) );
 }, 99 );
+
+/**
+ * エディタ用のスタイル（リッチテキストエディタの本文に当たる）。
+ * 当プラグインの「テーマのエディタ用スタイル」の確認用。tests/e2e/editor-css.spec.mjs が使う。
+ * editor-extra.css は登録しない（設定 → Evo 管理画面 →「エディタのスタイルシート」で足す確認用）。
+ */
+add_action( 'after_setup_theme', function () {
+	add_editor_style( 'editor-style.css' );
+} );
 
 /**
  * マニュアル（階層型カスタム投稿タイプ）の目次。表示中のページを強調する。

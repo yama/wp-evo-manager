@@ -1,6 +1,6 @@
 // 権限ごとの表示: 投稿者・寄稿者で、使えない画面がメニューに出ず、一覧・メディアが空にならないこと
 import { test, expect } from '@playwright/test';
-import { MANAGER } from './helpers.mjs';
+import { MANAGER, authFile } from './helpers.mjs';
 
 async function open(page, route = '') {
   await page.goto('about:blank');
@@ -10,7 +10,7 @@ async function open(page, route = '') {
 
 for (const role of ['author', 'contributor']) {
   test.describe(`権限: ${role === 'author' ? '投稿者' : '寄稿者'}`, () => {
-    test.use({ storageState: `test-results/.auth/${role}.json` });
+    test.use({ storageState: authFile(role) });
 
     test('管理者向けのメニュー・分類の管理は出さない', async ({ page }) => {
       await open(page);

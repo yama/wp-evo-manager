@@ -9,7 +9,7 @@
  * 安全のための方針:
  *   - 中身はただの HTML として扱い、PHP などのコードは実行しない
  *   - 保存時、unfiltered_html 権限がないユーザーの入力は wp_kses_post で無害化する
- *   - 属性の値は必ず esc_attr でエスケープしてから差し込む（本文・属性のどちらの位置でも安全）
+ *   - 値は、差し込む位置（ひな形を頭から読んで判定する。context_at）に合わせて必ずエスケープしてから差し込む
  *   - 登録・編集はテーマを編集できるユーザー（edit_theme_options）に限る
  * なお、このプラグインを外すと、本文中の [名前] は展開されずにそのまま表示される（画面でも案内する）。
  *
@@ -103,24 +103,25 @@ class Custom_Shortcodes {
 		// 囲んだ中身は、無害化のあとで差し込むため目印にしておく（中のフォームなどの入力欄を消さないように）
 		$token = '%%WPEM_CONTENT_' . wp_generate_password( 12, false ) . '%%';
 
-		$html = preg_replace_callback(
+		$masked = self::mask( $template, self::VAR_RE );
+		$html   = preg_replace_callback(
 			self::VAR_RE,
-			function ( $m ) use ( $atts, $content, $template, $token ) {
+			function ( $m ) use ( $atts, $content, $masked, $token ) {
 				$name = strtolower( $m[1][0] );
+				$ctx  = self::context_at( $masked, $m[0][1] );
 				if ( 'content' === $name ) {
 					if ( null === $content || '' === $content ) {
 						return isset( $m[2] ) ? esc_html( $m[2][0] ) : '';
 					}
-					$attribute = self::attribute_at( $template, $m[0][1] );
-					if ( '' !== $attribute ) {
-						// タグの属性値の中では HTML として差し込まず、タグを除いた文字列としてエスケープする
+					if ( $ctx['in_tag'] ) {
+						// タグの中（属性値の中）では HTML として差し込まず、タグを除いた文字列としてエスケープする
 						// （囲んだ中身に " などがあっても属性の外に出られないように）
-						return self::escape_for_context( wp_strip_all_tags( (string) $content ), $attribute );
+						return self::escape_at( wp_strip_all_tags( (string) $content ), $ctx, false );
 					}
 					return $token;
 				}
 				$value = isset( $atts[ $name ] ) ? (string) $atts[ $name ] : ( isset( $m[2] ) ? $m[2][0] : '' );
-				return self::escape_for_context( $value, self::attribute_at( $template, $m[0][1] ) );
+				return self::escape_at( $value, $ctx, false );
 			},
 			$template,
 			-1,
@@ -146,42 +147,440 @@ class Custom_Shortcodes {
 	/** 値を差し込むと URL として扱われる属性（javascript: などを入れさせない） */
 	const URL_ATTRIBUTES = array( 'href', 'src', 'action', 'formaction', 'poster', 'cite', 'background', 'data', 'srcset', 'xlink:href', 'ping' );
 
+	/** 中身が HTML として解釈される属性（値を差し込むと要素やスクリプトを作れる） */
+	const HTML_ATTRIBUTES = array( 'srcdoc' );
+
+	/** 中身が文字列として読まれる要素（タグとしては解釈されない。<script>・<style> は別に扱う） */
+	const RAW_ELEMENTS = array( 'script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext' );
+
+	/** mask() で差し込みを置き換える文字（ひな形にふつうは現れない制御文字。タグ名・属性名の中の差し込みを見分けられるように） */
+	const MASK = "\x01";
+
 	/**
-	 * ひな形の offset の位置が、どのタグの属性値の中か（タグの外なら空文字）。
+	 * ひな形の中の差し込み（{名前}）を、同じ長さの MASK に置き換える。
+	 * 既定値（{名前|既定値}）に書かれた引用符や < > で、位置の判定が狂わないように。
 	 *
 	 * @param string $template ひな形。
-	 * @param int    $offset   位置（バイト）。
+	 * @param string $re       差し込みの正規表現。
 	 */
-	private static function attribute_at( $template, $offset ) {
-		$before = substr( $template, 0, $offset );
-		$open   = strrpos( $before, '<' );
-		$close  = strrpos( $before, '>' );
-		if ( false === $open || ( false !== $close && $close > $open ) ) {
-			return '';
-		}
-		// タグの中: 直前の「属性名=」を探す
-		if ( preg_match( '/([a-z][a-z0-9:_-]*)\s*=\s*["\']?[^"\'<>=]*$/i', substr( $before, $open ), $m ) ) {
-			return strtolower( $m[1] );
-		}
-		return '';
+	private static function mask( $template, $re ) {
+		return preg_replace_callback(
+			$re,
+			function ( $m ) {
+				return str_repeat( self::MASK, strlen( $m[0] ) );
+			},
+			$template
+		);
 	}
 
 	/**
-	 * 差し込む位置に合わせてエスケープする。
+	 * ひな形の offset の位置が、HTML のどこにあたるかを、ひな形を頭から読んで判定する
+	 * （HTML の字句解析を簡単にしたもの。属性値の引用符は、実際に開いた引用符で閉じる）。
 	 *
-	 * @param string $value     値。
-	 * @param string $attribute 属性名（タグの外なら空文字）。
+	 * @param string $masked ひな形（差し込みは mask() で置き換え済み）。
+	 * @param int    $offset 位置（バイト）。
+	 * @return array{in_tag:bool,element:string,attribute:string,quote:string|null,prefix:string,dynamic:bool}
+	 *   in_tag: タグの中か。element: 中身が文字列として読まれる要素（<script> など）の中ならその名前（コメントの中は '!--'）。
+	 *   attribute: 属性値の中ならその属性名（小文字）。quote: 属性値を囲む引用符（" か '。引用符のない値なら空文字、属性値でなければ null）。
+	 *   prefix: 属性値のうち、この位置より前に書かれている部分。
+	 *   dynamic: これより前に、差し込みで名前が決まるタグ（<{tag}>）があったか（そのあとの構造は判定できない）。
 	 */
-	private static function escape_for_context( $value, $attribute ) {
-		if ( in_array( $attribute, self::URL_ATTRIBUTES, true ) ) {
-			// 許可されたプロトコル（http・https・mailto など）と相対 URL だけを通す
-			return esc_url( $value );
+	private static function context_at( $masked, $offset ) {
+		$dynamic = false;
+		$state   = 'text';
+		$tag     = '';
+		$closing = false;
+		$attr    = '';
+		$quote   = '';
+		$prefix  = '';
+		$raw     = '';
+		$i       = 0;
+		while ( $i < $offset ) {
+			$c = $masked[ $i ];
+			switch ( $state ) {
+				case 'text':
+					if ( 0 === substr_compare( $masked, '<!--', $i, 4 ) ) {
+						$end = strpos( $masked, '-->', $i + 4 );
+						if ( false === $end || $end + 3 > $offset ) {
+							// コメントの中
+							return self::context( false, '!--', '', null, '', $dynamic );
+						}
+						$i = $end + 3;
+						continue 2;
+					}
+					if ( '<' === $c && $i + 1 < strlen( $masked ) && preg_match( '/[A-Za-z\/\x01]/', $masked[ $i + 1 ] ) ) {
+						$closing = '/' === $masked[ $i + 1 ];
+						$tag     = '';
+						$state   = 'tag_name';
+						$i      += $closing ? 2 : 1;
+						continue 2;
+					}
+					break;
+				case 'raw':
+					$end = self::raw_end( $masked, $raw, $i );
+					// <script> の中に <!-- があると、ブラウザは「エスケープされたスクリプト」の状態に入り、
+					// 中の <script>…</script> の組で、どの </script> が要素の終わりかが変わる。
+					// この状態までは再現せず、そこから後ろは構造が分からないものとして扱う（fill() では何も差し込まない）。
+					// <style>・<textarea>・<title> などにはこの状態がなく、最初の閉じタグで必ず終わるので対象外。
+					if ( 'script' === $raw ) {
+						$comment = strpos( $masked, '<!--', $i );
+						if ( false !== $comment && $comment < $offset && ( false === $end || $comment < $end ) ) {
+							return self::context( false, $raw, '', null, '', true );
+						}
+					}
+					if ( false === $end || $end >= $offset ) {
+						return self::context( false, $raw, '', null, '', $dynamic );
+					}
+					$i     = $end;
+					$state = 'text';
+					continue 2;
+				case 'tag_name':
+					if ( false !== strpos( $tag, self::MASK ) ) {
+						$dynamic = true;
+					}
+					if ( self::is_space( $c ) || '/' === $c ) {
+						$state = 'before_attr';
+					} elseif ( '>' === $c ) {
+						$state = self::after_tag( $tag, $closing, $raw );
+					} else {
+						$tag .= strtolower( $c );
+					}
+					break;
+				case 'before_attr':
+					if ( '>' === $c ) {
+						$state = self::after_tag( $tag, $closing, $raw );
+					} elseif ( ! self::is_space( $c ) && '/' !== $c ) {
+						$attr  = strtolower( $c );
+						$state = 'attr_name';
+					}
+					break;
+				case 'attr_name':
+					if ( self::is_space( $c ) ) {
+						$state = 'after_attr';
+					} elseif ( '=' === $c ) {
+						$state = 'before_value';
+					} elseif ( '>' === $c ) {
+						$state = self::after_tag( $tag, $closing, $raw );
+					} elseif ( '/' === $c ) {
+						$state = 'before_attr';
+					} else {
+						$attr .= strtolower( $c );
+					}
+					break;
+				case 'after_attr':
+					if ( '=' === $c ) {
+						$state = 'before_value';
+					} elseif ( '>' === $c ) {
+						$state = self::after_tag( $tag, $closing, $raw );
+					} elseif ( '/' === $c ) {
+						$state = 'before_attr';
+					} elseif ( ! self::is_space( $c ) ) {
+						$attr  = strtolower( $c );
+						$state = 'attr_name';
+					}
+					break;
+				case 'before_value':
+					$prefix = '';
+					if ( '"' === $c || "'" === $c ) {
+						$quote = $c;
+						$state = 'quoted';
+					} elseif ( '>' === $c ) {
+						$state = self::after_tag( $tag, $closing, $raw );
+					} elseif ( ! self::is_space( $c ) ) {
+						$prefix = $c;
+						$state  = 'unquoted';
+					}
+					break;
+				case 'quoted':
+					if ( $c === $quote ) {
+						$state = 'before_attr';
+					} else {
+						$prefix .= $c;
+					}
+					break;
+				case 'unquoted':
+					if ( self::is_space( $c ) ) {
+						$state = 'before_attr';
+					} elseif ( '>' === $c ) {
+						$state = self::after_tag( $tag, $closing, $raw );
+					} else {
+						$prefix .= $c;
+					}
+					break;
+			}
+			++$i;
 		}
-		if ( 0 === strpos( $attribute, 'on' ) ) {
-			// イベント属性（onclick など）の中は JavaScript として解釈されるため、文字列としてエスケープする
-			return esc_attr( esc_js( $value ) );
+		if ( 'tag_name' === $state && false !== strpos( $tag, self::MASK ) ) {
+			$dynamic = true;
+		}
+		switch ( $state ) {
+			case 'text':
+				return self::context( false, '', '', null, '', $dynamic );
+			case 'raw':
+				return self::context( false, $raw, '', null, '', $dynamic );
+			case 'before_value':
+				return self::context( true, '', $attr, '', '', $dynamic );
+			case 'unquoted':
+				return self::context( true, '', $attr, '', $prefix, $dynamic );
+			case 'quoted':
+				return self::context( true, '', $attr, $quote, $prefix, $dynamic );
+			default:
+				// タグ名・属性名の位置（引用符のない位置）
+				return self::context( true, '', '', '', '', $dynamic );
+		}
+	}
+
+	/**
+	 * 中身が文字列として読まれる要素（<script> など）の閉じタグの位置。
+	 * 「</要素名」の直後が HTML の空白・/・> か文字列の終わりのときだけ閉じタグとみなす
+	 * （</scripture> のように名前が長いものは閉じタグではない。ブラウザと同じ判定）。
+	 *
+	 * @param string $masked ひな形。
+	 * @param string $raw    要素名（小文字）。
+	 * @param int    $from   探し始める位置。
+	 * @return int|false
+	 */
+	private static function raw_end( $masked, $raw, $from ) {
+		$needle = '</' . $raw;
+		$len    = strlen( $masked );
+		while ( false !== ( $end = stripos( $masked, $needle, $from ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+			$after = $end + strlen( $needle );
+			if ( $after >= $len || self::is_space( $masked[ $after ] ) || '/' === $masked[ $after ] || '>' === $masked[ $after ] ) {
+				return $end;
+			}
+			$from = $end + 1;
+		}
+		return false;
+	}
+
+	/**
+	 * HTML の空白（タブ・改行・改ページ・復帰・スペース）か。ctype_space と違い、垂直タブは含めない。
+	 *
+	 * @param string $c 1 文字。
+	 */
+	private static function is_space( $c ) {
+		return false !== strpos( " \t\n\f\r", $c );
+	}
+
+	/**
+	 * タグを閉じたあとの状態（中身が文字列として読まれる要素なら raw）。
+	 *
+	 * @param string $tag     タグ名（小文字）。
+	 * @param bool   $closing 閉じタグか。
+	 * @param string $raw     （出力）raw のときの要素名。
+	 */
+	private static function after_tag( $tag, $closing, &$raw ) {
+		if ( ! $closing && in_array( $tag, self::RAW_ELEMENTS, true ) ) {
+			$raw = $tag;
+			return 'raw';
+		}
+		return 'text';
+	}
+
+	/**
+	 * context_at() の結果を組み立てる。
+	 *
+	 * @param bool        $in_tag    タグの中か。
+	 * @param string      $element   中身が文字列として読まれる要素の名前。
+	 * @param string      $attribute 属性名。
+	 * @param string|null $quote     引用符。
+	 * @param string      $prefix    属性値のうち、前に書かれている部分。
+	 * @param bool        $dynamic   これより前に、名前が差し込みで決まるタグがあったか。
+	 */
+	private static function context( $in_tag, $element, $attribute, $quote, $prefix, $dynamic ) {
+		return array(
+			'in_tag'    => $in_tag,
+			'element'   => $element,
+			'attribute' => $attribute,
+			'quote'     => $quote,
+			'prefix'    => $prefix,
+			'dynamic'   => $dynamic,
+		);
+	}
+
+	/**
+	 * 差し込む位置（context_at() の結果）に合わせて、値をエスケープする。
+	 *
+	 * @param string $value  値。
+	 * @param array  $ctx    差し込む位置。
+	 * @param bool   $strict 値がひな形を書いた人とは別の人の入力か（[wpem_menu]・[wpem_list] の項目）。
+	 *                       そのときは escape_allowed() の許可リストで扱う。
+	 */
+	private static function escape_at( $value, $ctx, $strict ) {
+		if ( $strict ) {
+			return self::escape_allowed( $value, $ctx );
+		}
+		$attribute = $ctx['attribute'];
+		if ( 'script' === $ctx['element'] ) {
+			return esc_js( $value );
+		}
+		if ( 'style' === $ctx['element'] || 'style' === $attribute ) {
+			// CSS の区切りになる文字を除く
+			$out = esc_attr( preg_replace( '/[\x00-\x1f"\'()\\\\;{}<>]/', '', $value ) );
+		} elseif ( 0 === strpos( $attribute, 'on' ) ) {
+			// イベント属性（onclick など）の中は JavaScript として解釈される
+			$out = esc_attr( esc_js( $value ) );
+		} elseif ( in_array( $attribute, self::URL_ATTRIBUTES, true ) ) {
+			$out = self::escape_url_part( $value, $ctx['prefix'], false );
+		} else {
+			$out = esc_attr( $value );
+		}
+		return '' === $ctx['quote'] ? self::guard_unquoted( $out ) : $out;
+	}
+
+	/**
+	 * 別の人が入力した値（[wpem_menu]・[wpem_list] の項目）を、許可した位置にだけ差し込む。
+	 * 差し込むのは次の 2 か所だけで、それ以外（タグ名・属性名・引用符のない属性値・イベント属性・srcdoc・style・
+	 * <script>・<style>・<textarea>・<title> などの中・コメントの中・名前が差し込みで決まるタグの後ろ）は空にする:
+	 *   - 本文（タグの外）: esc_attr（esc_html と同じく < > & " ' を文字参照にする）
+	 *   - 引用符で囲んだ属性値（属性名が固定のもの）: URL の属性は先頭なら esc_url、そのほかは esc_attr
+	 *
+	 * @param string $value 値。
+	 * @param array  $ctx   差し込む位置（context_at() の結果）。
+	 */
+	private static function escape_allowed( $value, $ctx ) {
+		if ( $ctx['dynamic'] || '' !== $ctx['element'] ) {
+			return '';
+		}
+		if ( ! $ctx['in_tag'] ) {
+			return esc_attr( $value );
+		}
+		$attribute = $ctx['attribute'];
+		if ( '"' !== $ctx['quote'] && "'" !== $ctx['quote'] ) {
+			// 引用符のない属性値は "" にして、後ろの属性が値として読まれないようにする。タグ名・属性名の位置は空
+			return '' !== $attribute && '' === $ctx['quote'] ? '""' : '';
+		}
+		if ( '' === $attribute
+			|| false !== strpos( $attribute, self::MASK )
+			|| 0 === strpos( $attribute, 'on' )
+			|| 'style' === $attribute
+			|| in_array( $attribute, self::HTML_ATTRIBUTES, true ) ) {
+			return '';
+		}
+		if ( in_array( $attribute, self::URL_ATTRIBUTES, true ) ) {
+			return self::escape_url_part( $value, $ctx['prefix'], true );
 		}
 		return esc_attr( $value );
+	}
+
+	/**
+	 * URL の属性に差し込む値。
+	 * 値が URL の先頭（スキームを決める位置）なら esc_url で許可されたプロトコルと相対 URL だけを通す。
+	 * ひな形に javascript: などのスキームが書かれた後ろなら、別の人の入力は差し込まない。
+	 *
+	 * @param string $value  値。
+	 * @param string $prefix 属性値のうち、前に書かれている部分。
+	 * @param bool   $strict 値がひな形を書いた人とは別の人の入力か。
+	 */
+	private static function escape_url_part( $value, $prefix, $strict ) {
+		$head = ltrim( html_entity_decode( $prefix, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		if ( preg_match( '/^([a-z][a-z0-9+.\-]*):/i', $head, $m ) ) {
+			if ( ! in_array( strtolower( $m[1] ), wp_allowed_protocols(), true ) ) {
+				return $strict ? '' : esc_attr( $value );
+			}
+			// スキームが決まった後ろ（https://example.com/?q={title} など）は、属性値としてエスケープする
+			return esc_attr( $value );
+		}
+		if ( '' !== $head && preg_match( '/[\/?#]/', $head ) ) {
+			// 相対 URL のパス・クエリの途中
+			return esc_attr( $value );
+		}
+		// URL の先頭（またはスキームがまだ決まっていない位置）
+		return esc_url( $value );
+	}
+
+	/**
+	 * タグの中で引用符に囲まれていない位置（<li data-x={title}>・<li {title}>）に差し込む値の、
+	 * 空白・= などを文字参照にして、値が属性の区切りを越えて別の属性（onclick など）を作れないようにする。
+	 * 空の値は "" にする（後ろの属性が値として読まれないように）。
+	 *
+	 * @param string $escaped エスケープ済みの値。
+	 */
+	private static function guard_unquoted( $escaped ) {
+		if ( '' === $escaped ) {
+			return '""';
+		}
+		return preg_replace_callback(
+			'/[\s=`\/]/',
+			function ( $c ) {
+				return '&#' . ord( $c[0] ) . ';';
+			},
+			$escaped
+		);
+	}
+
+	/** 項目のひな形の差し込み（{名前}・{名前|既定値}・{field:メタのキー}） */
+	const ITEM_VAR_RE = '/\{(field:[A-Za-z0-9_-]+|[a-z0-9_-]+)(?:\|([^{}]*))?\}/i';
+
+	/**
+	 * 登録済み（有効）のショートコードのひな形。[wpem_menu]・[wpem_list] の項目のひな形として使う。
+	 *
+	 * @param string $tag 名前。
+	 * @return string|null
+	 */
+	public static function template( $tag ) {
+		$tag = strtolower( trim( (string) $tag ) );
+		return isset( self::$templates[ $tag ] ) ? self::$templates[ $tag ] : null;
+	}
+
+	/**
+	 * ひな形が使っている差し込みの名前（小文字。field:○○ のキーはそのまま）。
+	 *
+	 * @param string $template ひな形。
+	 * @return string[]
+	 */
+	public static function template_vars( $template ) {
+		preg_match_all( self::ITEM_VAR_RE, (string) $template, $m );
+		$out = array();
+		foreach ( $m[1] as $name ) {
+			$out[] = 0 === stripos( $name, 'field:' ) ? 'field:' . substr( $name, 6 ) : strtolower( $name );
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
+	 * 項目のひな形に値を差し込む（[wpem_menu]・[wpem_list] 用）。
+	 *
+	 * 値は投稿のタイトルやカスタムフィールドなど、ひな形を書いた人とは別の人が入力したものなので、
+	 * 許可した位置にだけ差し込み、それ以外は空にする（escape_allowed）:
+	 *   - 本文（タグの外。<script>・<style>・<textarea>・<title> などの中とコメントの中は除く）: esc_attr
+	 *   - 引用符で囲んだ属性値（イベント属性・srcdoc・style と、名前が差し込みで決まる属性を除く）:
+	 *     URL の属性（href・src など）は先頭なら esc_url（javascript: などのスキームの後ろは空）、そのほかは esc_attr
+	 * 位置は、ひな形を頭から読んで判定する（context_at）。
+	 * $html の値（組み立て済みの HTML。子のメニューや項目の並び）だけは、本文の位置ならそのまま差し込む。
+	 * 値が空で {名前|既定値} の既定値があれば、既定値を使う。知らない名前は空にする。
+	 *
+	 * @param string   $template ひな形。
+	 * @param callable $lookup   名前（小文字。field:○○ のキーはそのまま）を受け取り、値（文字列）か null を返す。
+	 * @param array    $html     名前 => 組み立て済みの HTML。
+	 */
+	public static function fill( $template, $lookup, $html = array() ) {
+		$template = (string) $template;
+		$masked   = self::mask( $template, self::ITEM_VAR_RE );
+		return preg_replace_callback(
+			self::ITEM_VAR_RE,
+			function ( $m ) use ( $masked, $lookup, $html ) {
+				$name = 0 === stripos( $m[1][0], 'field:' ) ? 'field:' . substr( $m[1][0], 6 ) : strtolower( $m[1][0] );
+				$ctx  = self::context_at( $masked, $m[0][1] );
+				if ( isset( $html[ $name ] ) ) {
+					if ( ! $ctx['in_tag'] && '' === $ctx['element'] && ! $ctx['dynamic'] ) {
+						return $html[ $name ];
+					}
+					$value = wp_strip_all_tags( (string) $html[ $name ] );
+				} else {
+					$value = $lookup( $name );
+					$value = null === $value ? '' : (string) $value;
+				}
+				if ( '' === $value && isset( $m[2] ) ) {
+					$value = $m[2][0];
+				}
+				return self::escape_at( $value, $ctx, true );
+			},
+			$template,
+			-1,
+			$count,
+			PREG_OFFSET_CAPTURE
+		);
 	}
 
 	/**

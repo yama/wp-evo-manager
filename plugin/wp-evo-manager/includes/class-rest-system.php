@@ -76,6 +76,18 @@ class Rest_System {
 			'tag_base'               => array( 'section' => 'permalink', 'type' => 'string' ),
 			// 当プラグイン。
 			Mode::OPTION             => array( 'section' => 'manager', 'type' => 'string' ),
+			// 本文エディタのスタイル（class-editor-styles.php）。
+			Editor_Styles::OPTION_CSS     => array( 'section' => 'manager', 'type' => 'string' ),
+			Editor_Styles::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
+			Editor_Styles::OPTION_FORMATS => array( 'section' => 'manager', 'type' => 'string' ),
+			// 操作の記録（class-activity-log.php）。
+			Activity_Log::OPTION     => array( 'section' => 'manager', 'type' => 'bool' ),
+			// サイトの停止（class-maintenance.php）。
+			Maintenance::OPTION_STATUS  => array( 'section' => 'manager', 'type' => 'string' ),
+			Maintenance::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
+			Maintenance::OPTION_PAGE    => array( 'section' => 'manager', 'type' => 'int' ),
+			Maintenance::OPTION_MESSAGE => array( 'section' => 'manager', 'type' => 'string' ),
+			Maintenance::OPTION_ROLES   => array( 'section' => 'manager', 'type' => 'list' ),
 		);
 	}
 
@@ -114,6 +126,18 @@ class Rest_System {
 				'callback'            => array( __CLASS__, 'update_settings' ),
 				'permission_callback' => $admin,
 			),
+		) );
+
+		// 本文エディタの設定（スタイルシート・スタイルの選択肢）。テーマを替えたあとに、再読み込みなしで画面に反映するために使う
+		// （有効化の要求の中では、前のテーマが登録したエディタ用スタイルのままなので、別の要求で取り直す）
+		register_rest_route( self::NS, '/editor-styles', array(
+			'methods'             => 'GET',
+			'callback'            => function () {
+				return rest_ensure_response( Editor_Styles::config() );
+			},
+			'permission_callback' => function () {
+				return current_user_can( 'edit_posts' );
+			},
 		) );
 
 		register_rest_route( self::NS, '/themes/activate', array(
@@ -193,9 +217,18 @@ class Rest_System {
 		$theme    = wp_get_theme();
 		$comments = wp_count_comments();
 
+		$unpublishing = array();
+		foreach ( Unpublish::upcoming( $types ) as $p ) {
+			if ( current_user_can( 'edit_post', $p->ID ) ) {
+				$unpublishing[] = Rest_Tree::node( $p );
+			}
+		}
+
 		return rest_ensure_response( array(
 			'recent'    => $q( array( 'orderby' => 'modified', 'order' => 'DESC', 'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private' ) ) ),
 			'scheduled' => $q( array( 'orderby' => 'date', 'order' => 'ASC', 'post_status' => 'future' ) ),
+			// 公開終了を待っているコンテンツ（日時の早い順。各項目の unpublish がその日時）
+			'unpublishing' => $unpublishing,
 			'drafts'    => $q( array( 'orderby' => 'modified', 'order' => 'DESC', 'post_status' => array( 'draft', 'pending' ), 'author' => get_current_user_id() ) ),
 			'counts'    => $counts,
 			'comments'  => array( 'moderated' => (int) $comments->moderated, 'approved' => (int) $comments->approved ),
@@ -219,6 +252,18 @@ class Rest_System {
 			$v = get_option( $key );
 			if ( Mode::OPTION === $key ) {
 				$v = Mode::get_default_mode();
+			} elseif ( Editor_Styles::OPTION_MODE === $key ) {
+				$v = Editor_Styles::mode();
+			} elseif ( Maintenance::OPTION_STATUS === $key ) {
+				$v = Maintenance::is_offline() ? 'offline' : 'online';
+			} elseif ( Maintenance::OPTION_MODE === $key ) {
+				$v = 'page' === $v ? 'page' : 'message';
+			} elseif ( Maintenance::OPTION_ROLES === $key ) {
+				$v = Maintenance::allowed_roles();
+			}
+			if ( Activity_Log::OPTION === $key ) {
+				// 未保存なら既定（記録する）
+				$v = Activity_Log::is_enabled();
 			}
 			$values[ $key ] = self::cast( $v, $f['type'] );
 		}
@@ -237,6 +282,13 @@ class Rest_System {
 		foreach ( get_pages( array( 'post_status' => 'publish,private,draft' ) ) as $p ) {
 			$pages[] = array( 'value' => $p->ID, 'label' => str_repeat( '— ', count( get_post_ancestors( $p ) ) ) . $p->post_title );
 		}
+		// サイトの停止中に出せるページ（公開中・パスワードなし。投稿ページを除く）
+		$published = array();
+		foreach ( get_pages( array( 'post_status' => 'publish' ) ) as $p ) {
+			if ( Maintenance::is_valid_page( $p->ID ) ) {
+				$published[] = array( 'value' => $p->ID, 'label' => str_repeat( '— ', count( get_post_ancestors( $p ) ) ) . $p->post_title );
+			}
+		}
 		$cats = array();
 		foreach ( get_categories( array( 'hide_empty' => false ) ) as $c ) {
 			$cats[] = array( 'value' => $c->term_id, 'label' => $c->name );
@@ -252,6 +304,7 @@ class Rest_System {
 				'timezones'  => self::timezones(),
 				'languages'  => $languages,
 				'pages'      => $pages,
+				'publishedPages' => $published,
 				'categories' => $cats,
 				'formats'    => $formats,
 				'roles'      => array_map( function ( $k, $v ) {
@@ -290,6 +343,8 @@ class Rest_System {
 				return (int) $v;
 			case 'open':
 				return 'open' === $v;
+			case 'list':
+				return array_values( (array) $v );
 		}
 		return (string) $v;
 	}
@@ -307,11 +362,17 @@ class Rest_System {
 		$rewrite = false;
 
 		foreach ( $input as $key => $value ) {
-			if ( ! isset( $fields[ $key ] ) || ! is_scalar( $value ) ) {
+			if ( ! isset( $fields[ $key ] ) ) {
 				continue;
 			}
 			$type = $fields[ $key ]['type'];
-			if ( 'bool' === $type ) {
+			// 一覧（権限グループなど）だけは配列で受け取る
+			if ( 'list' === $type ? ! is_array( $value ) : ! is_scalar( $value ) ) {
+				continue;
+			}
+			if ( 'list' === $type ) {
+				$value = array_values( array_filter( $value, 'is_string' ) );
+			} elseif ( 'bool' === $type ) {
 				$value = $value ? 1 : 0;
 			} elseif ( 'int' === $type ) {
 				$value = (int) $value;
@@ -323,6 +384,62 @@ class Rest_System {
 
 			if ( Mode::OPTION === $key ) {
 				update_option( Mode::OPTION, 'classic' === $value ? 'classic' : 'evo' );
+				$updated[] = $key;
+				continue;
+			}
+			// 本文エディタのスタイル。同じサイトのスタイルシートだけ・クラス名の形だけを通す（不正なら保存せず、その項目のエラーにする）
+			if ( Editor_Styles::OPTION_MODE === $key ) {
+				if ( ! in_array( $value, Editor_Styles::MODES, true ) ) {
+					$errors[ $key ] = __( 'Invalid value.', 'wp-evo-manager' );
+					continue;
+				}
+				update_option( $key, $value );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Editor_Styles::OPTION_CSS === $key || Editor_Styles::OPTION_FORMATS === $key ) {
+				$clean = Editor_Styles::OPTION_CSS === $key ? Editor_Styles::sanitize_css( $value ) : Editor_Styles::parse_formats( $value );
+				if ( is_wp_error( $clean ) ) {
+					$errors[ $key ] = $clean->get_error_message();
+					continue;
+				}
+				update_option( $key, $clean['value'] );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Activity_Log::OPTION === $key ) {
+				update_option( Activity_Log::OPTION, $value ? 1 : 0 );
+				$updated[] = $key;
+				continue;
+			}
+			// サイトの停止。
+			if ( Maintenance::OPTION_STATUS === $key ) {
+				update_option( $key, 'offline' === $value ? 'offline' : 'online' );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Maintenance::OPTION_MODE === $key ) {
+				update_option( $key, 'page' === $value ? 'page' : 'message' );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Maintenance::OPTION_PAGE === $key ) {
+				if ( $value && ! Maintenance::is_valid_page( $value ) ) {
+					$errors[ $key ] = __( 'Please choose a published page without a password (the posts page cannot be used).', 'wp-evo-manager' );
+					continue;
+				}
+				update_option( $key, $value );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Maintenance::OPTION_MESSAGE === $key ) {
+				update_option( $key, sanitize_textarea_field( $value ) );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Maintenance::OPTION_ROLES === $key ) {
+				$roles = array_values( array_filter( array_map( 'sanitize_key', $value ), 'get_role' ) );
+				update_option( $key, implode( ',', $roles ) );
 				$updated[] = $key;
 				continue;
 			}
@@ -395,6 +512,8 @@ class Rest_System {
 		$settings['updated'] = $updated;
 		$settings['errors']  = $errors;
 		$settings['notice']  = $notice;
+		// 本文エディタの設定を、再読み込みなしで画面に反映できるように返す
+		$settings['editor']  = Editor_Styles::config();
 		return rest_ensure_response( $settings );
 	}
 

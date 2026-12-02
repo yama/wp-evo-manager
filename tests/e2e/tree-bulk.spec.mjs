@@ -1,6 +1,6 @@
 // ツリーの複数選択と一括操作: Ctrl/Shift+クリック・Esc・公開／下書き・ゴミ箱・移動（どれも「元に戻す」付き）・選択モード
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique, toast, failRequests } from './helpers.mjs';
 
 test.describe('ツリーの複数選択と一括操作', () => {
   const created = [];
@@ -13,7 +13,6 @@ test.describe('ツリーの複数選択と一括操作', () => {
   const bar = (page) => page.locator('.wpem-tree-bulk');
   const count = (page) => page.locator('.wpem-tree-bulk__count');
   const bulkButton = (page, text) => bar(page).locator('.wpem-tree-bulk__btn', { hasText: text });
-  const toast = (page, text) => page.locator('.wpem-toast', { hasText: text });
   const statusOf = async (page, id) => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=status` })).status;
   const parentOf = async (page, id) => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=parent` })).parent;
   const orderOf = async (page, parent) =>
@@ -121,10 +120,7 @@ test.describe('ツリーの複数選択と一括操作', () => {
     const { kids } = await setup(page);
     const [a, b, c] = kids;
     // B の更新だけを権限エラーにする
-    await page.route(`**/wp/v2/pages/${b.id}**`, async (route) => {
-      if (route.request().method() !== 'POST') return route.continue();
-      return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'rest_cannot_edit', message: '編集する権限がありません', data: { status: 403 } }) });
-    });
+    await failRequests(page, `**/wp/v2/pages/${b.id}**`, { status: 403, code: 'rest_cannot_edit', message: '編集する権限がありません' });
     await label(page, a.id).click({ modifiers: ['Control'] });
     await label(page, c.id).click({ modifiers: ['Shift'] });
     await bulkButton(page, '下書きへ').click();
@@ -426,5 +422,127 @@ test.describe('ツリーの複数選択と一括操作', () => {
     await label(page, p.id).click();
     await expect(page).toHaveURL(new RegExp(`#/resource/${p.id}`));
     expect(await parentOf(page, b.id)).toBe(q.id);
+  });
+
+  // ---- 1 件の操作（ドラッグ＆ドロップ・右クリックメニュー）と、編集画面で開いているページ ----
+  const node = (page, id) => page.locator(`.wpem-tree .wpem-node[data-node-id="${id}"]`);
+  const parentText = (page, x) => page.getByText(`${x.title.raw} (${x.id})`).first();
+  const menuItem = (page, text) => page.locator('.wpem-ctx__item', { hasText: text });
+  /** ツリーからそのページを編集画面で開き、タイトルを変えて未保存にする */
+  async function editTitle(page, x, title) {
+    await label(page, x.id).click();
+    await expect(page).toHaveURL(new RegExp(`#/resource/${x.id}`));
+    await expect(page.locator('#wpem-title')).toHaveValue(x.title.raw);
+    await page.locator('#wpem-title').fill(title);
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+  }
+  async function save(page) {
+    await page.keyboard.press('Control+s');
+    await expect(toast(page, '保存しました').first()).toBeVisible();
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+  }
+
+  test('未保存の変更がある編集中のページをドラッグ＆ドロップで移動しても（「元に戻す」も）、その後の保存で打ち消さない', async ({ page }) => {
+    const { p, q, kids } = await setup(page, ['A', 'B']);
+    const [a] = kids;
+    await editTitle(page, a, '移動の前に変えたタイトル');
+
+    // A を Q の中へドロップ: 入力は残り、編集画面の親だけが Q に変わる
+    await node(page, a.id).dragTo(node(page, q.id));
+    await expect(toast(page, '移動しました')).toBeVisible();
+    await expect(parentText(page, q)).toBeVisible();
+    await expect(page.locator('#wpem-title')).toHaveValue('移動の前に変えたタイトル');
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    // 「元に戻す」: 編集画面の親も P に戻る
+    await toast(page, '移動しました').locator('.wpem-toast__action').click();
+    await expect(toast(page, '移動を取り消しました')).toBeVisible();
+    await expect(parentText(page, p)).toBeVisible();
+    await expect(page.locator('#wpem-title')).toHaveValue('移動の前に変えたタイトル');
+
+    // もう一度 Q の中へ移して保存する: 移動の結果（Q の下）はそのまま。変えたタイトルは保存される
+    await expect(page.locator('.wpem-tree__loading')).toHaveCount(0);
+    await node(page, a.id).dragTo(node(page, q.id));
+    await expect.poll(() => parentOf(page, a.id)).toBe(q.id);
+    await expect(parentText(page, q)).toBeVisible();
+    await save(page);
+    const saved = await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit&_fields=parent,title` });
+    expect([saved.parent, saved.title.raw]).toEqual([q.id, '移動の前に変えたタイトル']);
+  });
+
+  test('ドラッグ＆ドロップの並べ替えで並び順が振り直された兄弟ページを、未保存のまま保存しても、並び順を打ち消さない', async ({ page }) => {
+    const { p, kids } = await setup(page, ['A', 'B', 'C']);
+    const [a, b, c] = kids;
+    // B（並び順 1）を編集画面で開いて、未保存にする
+    await editTitle(page, b, '並べ替えの前に変えたタイトル');
+
+    // C を A の前へ: C・A・B の順になり、動かしていない B の並び順も 1 から 2 に変わる
+    await node(page, c.id).dragTo(node(page, a.id), { targetPosition: { x: 60, y: 2 } });
+    await expect(toast(page, '移動しました')).toBeVisible();
+    await expect.poll(() => orderOf(page, p.id)).toEqual([c.id, a.id, b.id]);
+    // 編集画面は、入力を残したまま並び順だけを取り込む
+    await page.locator('.wpem-tab', { hasText: '公開設定' }).click();
+    await expect(page.locator('#wpem-order')).toHaveValue('2');
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+
+    await save(page);
+    const saved = await rest(page, { path: `/wp/v2/pages/${b.id}?context=edit&_fields=menu_order,parent,title` });
+    expect([saved.menu_order, saved.parent, saved.title.raw]).toEqual([2, p.id, '並べ替えの前に変えたタイトル']);
+    expect(await orderOf(page, p.id)).toEqual([c.id, a.id, b.id]);
+  });
+
+  test('未保存の変更がある編集中のページを右クリックメニューで下書きへ・公開しても、その後の保存で打ち消さない', async ({ page }) => {
+    const { kids } = await setup(page, ['A', 'B']);
+    const [a] = kids;
+    await editTitle(page, a, '状態を変える前に変えたタイトル');
+
+    // 公開を取り消す: 入力は残り、編集画面の状態だけが下書きに変わる（保存のボタンが「下書き保存」になる）
+    await label(page, a.id).click({ button: 'right' });
+    await menuItem(page, '公開を取り消す').click();
+    await expect(toast(page, '非公開（下書き）にしました')).toBeVisible();
+    await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toBeVisible();
+    await expect(page.locator('#wpem-title')).toHaveValue('状態を変える前に変えたタイトル');
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    await save(page);
+    expect(await statusOf(page, a.id)).toBe('draft');
+
+    // 公開する: 編集画面の状態も公開に変わり、保存しても公開のまま
+    await page.locator('#wpem-title').fill('状態を変える前に変えたタイトル 2');
+    await expect(page.locator('.wpem-dirty')).toBeVisible();
+    await expect(page.locator('.wpem-tree__loading')).toHaveCount(0);
+    await label(page, a.id).click({ button: 'right' });
+    await menuItem(page, /^公開する$/).click();
+    await expect(toast(page, '公開しました')).toBeVisible();
+    await expect(page.locator('.wpem-btn--primary', { hasText: '更新' })).toBeVisible();
+    await save(page);
+    const saved = await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit&_fields=status,title` });
+    expect([saved.status, saved.title.raw]).toEqual(['publish', '状態を変える前に変えたタイトル 2']);
+  });
+
+  test('未保存の変更がない編集中のページは、右クリックメニューの状態の変更・ドラッグ＆ドロップの移動のあとに読み込み直す', async ({ page }) => {
+    const { q, kids } = await setup(page, ['A', 'B']);
+    const [a] = kids;
+    await label(page, a.id).click();
+    await expect(page).toHaveURL(new RegExp(`#/resource/${a.id}`));
+    await expect(page.locator('#wpem-title')).toHaveValue(a.title.raw);
+    await expect(page.locator('.wpem-btn--primary', { hasText: '更新' })).toBeVisible();
+
+    // 公開を取り消す: 編集画面は下書きの状態で読み込み直される
+    await label(page, a.id).click({ button: 'right' });
+    await menuItem(page, '公開を取り消す').click();
+    await expect(toast(page, '非公開（下書き）にしました')).toBeVisible();
+    await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toBeVisible();
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+
+    // Q の中へドロップ: 編集画面の親が Q になる
+    await expect(page.locator('.wpem-tree__loading')).toHaveCount(0);
+    await node(page, a.id).dragTo(node(page, q.id));
+    await expect(toast(page, '移動しました')).toBeVisible();
+    await expect(parentText(page, q)).toBeVisible();
+    await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+    // そのまま保存しても（下書き保存）、状態も親も変わらない
+    await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
+    const saved = await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit&_fields=status,parent` });
+    expect([saved.status, saved.parent]).toEqual(['draft', q.id]);
   });
 });
