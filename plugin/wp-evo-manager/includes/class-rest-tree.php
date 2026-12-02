@@ -371,6 +371,8 @@ class Rest_Tree {
 			// 標準（プラグイン側）の編集画面で編集するもの: 独自の編集画面を持つ投稿タイプ、ページビルダーのページ
 			'builder'     => Mode::page_builder( $p->ID ),
 			'classic'     => Mode::uses_classic_editor( $p->post_type ),
+			// 公開終了の予定（公開中・予約中で、公開終了日時があるとき。サイトの時刻。class-unpublish.php）
+			'unpublish'   => Unpublish::pending_local( $p ),
 		);
 	}
 
@@ -647,7 +649,8 @@ class Rest_Tree {
 		if ( is_wp_error( $new ) ) {
 			return $new;
 		}
-		$skip = array( '_edit_lock', '_edit_last', '_wp_old_slug', '_wp_old_date', '_wp_trash_meta_status', '_wp_trash_meta_time', '_wp_desired_post_slug' );
+		// 公開終了日時（class-unpublish.php）は引き継がない（公開日時と同じく、複製は予定を持たない下書きにする）
+		$skip = array( '_edit_lock', '_edit_last', '_wp_old_slug', '_wp_old_date', '_wp_trash_meta_status', '_wp_trash_meta_time', '_wp_desired_post_slug', Unpublish::META_AT, Unpublish::META_TO );
 		foreach ( get_post_meta( $src->ID ) as $key => $values ) {
 			if ( in_array( $key, $skip, true ) ) {
 				continue;
