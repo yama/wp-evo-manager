@@ -1,6 +1,6 @@
 // リソース編集画面: 新規作成・保存・HTML/リッチテキスト切替・親の選択・保存後の動作
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage } from './helpers.mjs';
 import { pageIdBySlug, holdRequests } from './helpers.mjs';
 
 test.describe('リソース編集', () => {
@@ -24,9 +24,9 @@ test.describe('リソース編集', () => {
     await expect(cm).toContainText('こんにちは');
     await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
-    const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    const id = resourceIdFromUrl(page);
     created.push(id);
-    const saved = await rest(page, { path: `/wp/v2/pages/${id}?context=edit` });
+    const saved = await getPage(page, id);
     expect(saved.content.raw).toBe(html);
     expect(saved.status).toBe('draft');
     await ensurePagesExpanded(page);
@@ -50,7 +50,7 @@ test.describe('リソース編集', () => {
     await expect(page.locator('.wpem-content-editor .CodeMirror')).toContainText('最初の本文追記');
     await page.keyboard.press('ControlOrMeta+s');
     await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
-    const saved = await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` });
+    const saved = await getPage(page, p.id);
     expect(saved.content.raw).toContain('最初の本文追記');
   });
 
@@ -70,7 +70,7 @@ test.describe('リソース編集', () => {
     await expect(page.locator('.wpem-parent-field__value')).toContainText(parent.title.raw);
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
     await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
-    expect((await rest(page, { path: `/wp/v2/pages/${child.id}?context=edit` })).parent).toBe(parent.id);
+    expect((await getPage(page, child.id)).parent).toBe(parent.id);
   });
 
   test('公開設定・分類を保存できる（投稿）', async ({ page }) => {
@@ -87,7 +87,7 @@ test.describe('リソース編集', () => {
     await expect(page.locator('.wpem-tag', { hasText: 'E2Eタグ' })).toBeVisible();
     await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
-    const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    const id = resourceIdFromUrl(page);
     const saved = await rest(page, { path: `/wp/v2/posts/${id}?context=edit` });
     expect(saved.status).toBe('publish');
     expect(saved.categories.length).toBe(1);

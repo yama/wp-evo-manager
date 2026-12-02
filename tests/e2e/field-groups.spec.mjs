@@ -3,10 +3,9 @@
 // テストが作るグループの題名は「E2E-FG-」で始める（途中で失敗して残ったものは dev/cleanup-e2e.php が消す）。
 // コードで定義したグループは、開発用のもの（dev/mu-plugins/wpem-dev-acf-fields.php）を使う。
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, rest, restError, createPage, deletePages, unique, holdRequests, wpPhp } from './helpers.mjs';
+import { MANAGER, openManager, rest, restError, createPage, deletePages, unique, holdRequests, wpPhp, authFile } from './helpers.mjs';
 
 /** PHP を実行し、出力を返す（ACF のデータを用意する・DB のままの値を確かめるため）。WP-CLI のコンテナを毎回作らない速い版 */
-const wpEval = wpPhp;
 const groupsPath = '/wpem/v1/elements/fields';
 const getGroup = (page, key) => rest(page, { path: `${groupsPath}/${key}` });
 const saveGroup = (page, key, data) => rest(page, { path: key ? `${groupsPath}/${key}` : groupsPath, method: 'POST', data });
@@ -29,7 +28,7 @@ const preview = (page) => page.locator('.wpem-fg-preview .wpem-fields__rules');
 
 /** テストが作ったグループを消す（ゴミ箱・複製を含む。題名で探す） */
 function deleteGroups() {
-  wpEval(
+  wpPhp(
     "if ( function_exists( 'acf_delete_field_group' ) ) { foreach ( get_posts( array( 'post_type' => 'acf-field-group', 'post_status' => array( 'publish', 'acf-disabled', 'draft', 'trash' ), 'posts_per_page' => -1 ) ) as $p ) { if ( 0 === strpos( $p->post_title, 'E2E-FG-' ) ) { acf_delete_field_group( $p->ID ); } } }"
   );
 }
@@ -37,7 +36,7 @@ function deleteGroups() {
 /** DB に保存されているままの項目（グループ直下と、その中の項目）と、グループの設定 */
 function snapshot(key) {
   return JSON.parse(
-    wpEval(
+    wpPhp(
       `$g = get_posts( array( 'post_type' => 'acf-field-group', 'name' => '${key}', 'post_status' => 'any', 'posts_per_page' => 1 ) ); $out = array(); $walk = function ( $parent ) use ( &$walk, &$out ) { foreach ( get_posts( array( 'post_type' => 'acf-field', 'post_parent' => $parent, 'post_status' => 'any', 'posts_per_page' => -1, 'orderby' => 'menu_order', 'order' => 'ASC' ) ) as $p ) { $out[ $p->post_name ] = array( 'content' => $p->post_content, 'settings' => maybe_unserialize( $p->post_content ), 'label' => $p->post_title, 'name' => $p->post_excerpt, 'order' => $p->menu_order, 'parent' => $p->post_parent, 'modified' => $p->post_modified_gmt ); $walk( $p->ID ); } }; $walk( $g[0]->ID ); echo wp_json_encode( array( 'id' => $g[0]->ID, 'status' => $g[0]->post_status, 'title' => $g[0]->post_title, 'group' => maybe_unserialize( $g[0]->post_content ), 'fields' => $out ) );`
     )
   );
@@ -311,7 +310,7 @@ test.describe('フィールドグループの作成・編集', () => {
     const renamed = await getGroup(page, key);
     expect(renamed.fields[0]).toMatchObject({ key: fieldKey, name: newName, value_count: 0 });
     // 値は古い名前のメタに残る（移らない）
-    expect(wpEval(`echo get_post_meta( ${p.id}, '${oldName}', true ) . '|' . get_post_meta( ${p.id}, '${newName}', true );`)).toBe('残る値|');
+    expect(wpPhp(`echo get_post_meta( ${p.id}, '${oldName}', true ) . '|' . get_post_meta( ${p.id}, '${newName}', true );`)).toBe('残る値|');
   });
 
   test('コードで定義したグループは読み取り専用（定義を見せ、理由を説明し、保存できない）', async ({ page }) => {
@@ -356,7 +355,7 @@ test.describe('フィールドグループの作成・編集', () => {
 
   test('サーバーは、不正な名前・種類・選択肢・条件を項目ごとのエラーで拒否し、何も保存しない', async ({ page }) => {
     const groupTitle = title();
-    const count = () => parseInt(wpEval(`echo count( get_posts( array( 'post_type' => 'acf-field-group', 'post_status' => 'any', 'title' => '${groupTitle}', 'fields' => 'ids' ) ) );`), 10);
+    const count = () => parseInt(wpPhp(`echo count( get_posts( array( 'post_type' => 'acf-field-group', 'post_status' => 'any', 'title' => '${groupTitle}', 'fields' => 'ids' ) ) );`), 10);
     const e = await saveGroupError(page, '', {
       title: groupTitle,
       location: PAGE_RULE,
@@ -434,7 +433,7 @@ test.describe('フィールドグループの作成・編集', () => {
     const groupTitle = title();
     // ACF の PHP API で、当画面が編集できない種類（繰り返し・グループ・投稿オブジェクト）と、当画面が扱わない設定・条件を含むグループを作る
     // （繰り返しは ACF PRO の種類。無料版では種類が登録されていないので、子の項目は設定の中に入ったまま保存される。グループの子の項目は別の投稿になる）
-    wpEval(
+    wpPhp(
       `acf_import_field_group( array( 'key' => '${key}', 'title' => '${groupTitle}', 'hide_on_screen' => array( 'excerpt' ), 'style' => 'seamless', 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ), array( 'param' => 'current_user', 'operator' => '==', 'value' => 'logged_in' ) ) ), 'fields' => array( ` +
         `array( 'key' => 'field_wpeme2e_k_text', 'label' => 'テキスト', 'name' => 'wpeme2e_k_text', 'type' => 'text', 'prepend' => '¥', 'wrapper' => array( 'width' => '50', 'class' => 'k', 'id' => '' ), 'conditional_logic' => array( array( array( 'field' => 'field_wpeme2e_k_flag', 'operator' => '==', 'value' => '1' ) ) ) ), ` +
         `array( 'key' => 'field_wpeme2e_k_rep', 'label' => '繰り返し', 'name' => 'wpeme2e_k_rep', 'type' => 'repeater', 'layout' => 'table', 'button_label' => '行を追加', 'sub_fields' => array( array( 'key' => 'field_wpeme2e_k_rep_sub', 'label' => '行の値', 'name' => 'value', 'type' => 'text' ) ) ), ` +
@@ -550,7 +549,7 @@ test.describe('フィールドグループの作成・編集', () => {
     const key = 'group_wpeme2e_optgroup';
     const groupTitle = title();
     const grouped = { 暖色: { red: '赤', orange: '橙' }, blue: '青' };
-    wpEval(
+    wpPhp(
       `acf_import_field_group( array( 'key' => '${key}', 'title' => '${groupTitle}', 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ) ), 'fields' => array( ` +
         `array( 'key' => 'field_wpeme2e_og', 'label' => '色', 'name' => 'wpeme2e_og', 'type' => 'select', 'choices' => array( '暖色' => array( 'red' => '赤', 'orange' => '橙' ), 'blue' => '青' ), 'default_value' => 'red' ), ` +
         `array( 'key' => 'field_wpeme2e_og_only', 'label' => 'グループだけ', 'name' => 'wpeme2e_og_only', 'type' => 'select', 'choices' => array( 'A' => array( 'a1' => 'A1' ) ) ) ) ) );`
@@ -589,7 +588,7 @@ test.describe('フィールドグループの作成・編集', () => {
   test('項目を複製すると、当画面が扱わない設定（条件付きの表示・幅・前に付ける文字）とグループのある選択肢も引き継ぐ', async ({ page }) => {
     const key = 'group_wpeme2e_dupfield';
     const groupTitle = title();
-    wpEval(
+    wpPhp(
       `acf_import_field_group( array( 'key' => '${key}', 'title' => '${groupTitle}', 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ) ), 'fields' => array( ` +
         `array( 'key' => 'field_wpeme2e_d_text', 'label' => '金額', 'name' => 'wpeme2e_d_text', 'type' => 'text', 'prepend' => '¥', 'wrapper' => array( 'width' => '50', 'class' => 'k', 'id' => '' ), 'conditional_logic' => array( array( array( 'field' => 'field_wpeme2e_d_flag', 'operator' => '==', 'value' => '1' ) ) ) ), ` +
         `array( 'key' => 'field_wpeme2e_d_sel', 'label' => '色', 'name' => 'wpeme2e_d_sel', 'type' => 'select', 'choices' => array( '暖色' => array( 'red' => '赤' ), 'blue' => '青' ) ), ` +
@@ -650,7 +649,7 @@ test.describe('フィールドグループの作成・編集', () => {
     await expect(page.locator('.wpem-dirty')).toContainText('未保存の変更があります');
     await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} 改`);
     expect(new URL(page.url()).hash).toBe(`#/resource/${p.id}`);
-    expect(wpEval(`echo count( get_posts( array( 'post_type' => 'acf-field-group', 'post_status' => 'any', 'title' => '${groupTitle}', 'fields' => 'ids' ) ) );`)).toBe('1');
+    expect(wpPhp(`echo count( get_posts( array( 'post_type' => 'acf-field-group', 'post_status' => 'any', 'title' => '${groupTitle}', 'fields' => 'ids' ) ) );`)).toBe('1');
   });
 
   test('一覧から複製でき、ゴミ箱へ移動したグループは「元に戻す」で戻せる', async ({ page }) => {
@@ -692,7 +691,7 @@ test.describe('フィールドグループの作成・編集', () => {
 });
 
 test.describe('フィールドグループの作成・編集（編集者）', () => {
-  test.use({ storageState: 'test-results/.auth/editor.json' });
+  test.use({ storageState: authFile('editor') });
 
   test('ACF を管理する権限がないユーザーは、編集画面を開けず、API も使えない', async ({ page }) => {
     await page.goto(`${MANAGER}#/elements/fields`);

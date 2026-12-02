@@ -1,19 +1,7 @@
 // 公開終了日時（MODX の unpub_date にあたる。includes/class-unpublish.php）:
 // 編集画面での設定・検証・解除、ツリーの印、ホームのサイトスケジュール、WP-Cron の予定と実行、取りこぼしへの備え。
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, wpPhp } from './helpers.mjs';
-
-/** PHP を実行し、出力を返す（メタ・WP-Cron の予定の確認と、公開終了の実行のため）。WP-CLI のコンテナを毎回作らない速い版 */
-const wpEval = wpPhp;
-/** WP-CLI のコマンド（WP-Cron の予定を WP-CLI から実行する確認のため）。失敗しても止めない（WP-Cron が先に実行して、予定がもう無い場合がある） */
-const wpTry = (...args) => {
-  try {
-    execFileSync('./bin/wp', args, { stdio: 'ignore' });
-  } catch (e) {
-    /* 予定が無いときは失敗する */
-  }
-};
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, wpPhp, wpTry, getPage, authFile } from './helpers.mjs';
 
 /** サイトの時刻（datetime-local と同じ "YYYY-MM-DDTHH:MM"）。minutes 分後 */
 const siteTime = (page, minutes) => page.evaluate((m) => new Date(Date.now() + (window.wpemBoot.site.gmtOffset || 0) * 3600000 + m * 60000).toISOString().slice(0, 16), minutes);
@@ -21,15 +9,14 @@ const siteTime = (page, minutes) => page.evaluate((m) => new Date(Date.now() + (
 const toGmt = (page, local) => page.evaluate((v) => new Date(new Date(`${v}:00Z`).getTime() - (window.wpemBoot.site.gmtOffset || 0) * 3600000).toISOString().slice(0, 19).replace('T', ' '), local);
 
 const DAY = 24 * 60;
-const getPage = (page, id) => rest(page, { path: `/wp/v2/pages/${id}?context=edit` });
 const setUnpublish = (page, id, at, to = 'draft') => rest(page, { path: `/wp/v2/pages/${id}`, method: 'POST', data: { wpem_unpublish: { at: at ? `${at}:00` : '', to } } });
 /** メタ（日時|公開終了後）と、WP-Cron の予定の時刻（無ければ 0） */
 const state = (id) => {
-  const [at, to, next] = wpEval(`echo get_post_meta(${id}, "_wpem_unpublish_at", true), "|", (metadata_exists("post", ${id}, "_wpem_unpublish_to") ? get_post_meta(${id}, "_wpem_unpublish_to", true) : ""), "|", (int) wp_next_scheduled("wpem_unpublish", array(${id}));`).split('|');
+  const [at, to, next] = wpPhp(`echo get_post_meta(${id}, "_wpem_unpublish_at", true), "|", (metadata_exists("post", ${id}, "_wpem_unpublish_to") ? get_post_meta(${id}, "_wpem_unpublish_to", true) : ""), "|", (int) wp_next_scheduled("wpem_unpublish", array(${id}));`).split('|');
   return { at, to, next: parseInt(next, 10) };
 };
 /** 公開終了日時を過去にする（期限が来た状態を作る）。WP-Cron に先に実行されないよう、予定は消しておく */
-const makeOverdue = (id) => wpEval(`update_post_meta(${id}, "_wpem_unpublish_at", gmdate("Y-m-d H:i:s", time() - 600)); wp_clear_scheduled_hook("wpem_unpublish", array(${id}));`);
+const makeOverdue = (id) => wpPhp(`update_post_meta(${id}, "_wpem_unpublish_at", gmdate("Y-m-d H:i:s", time() - 600)); wp_clear_scheduled_hook("wpem_unpublish", array(${id}));`);
 
 const openSettings = async (page, id) => {
   await openManager(page, `resource/${id}`);
@@ -181,7 +168,7 @@ test.describe('公開終了日時', () => {
     makeOverdue(p.id);
     const at = state(p.id).at;
     // 投稿の更新を失敗させて実行し、同じ処理の中で結果を確かめる（戻した予定は期限を過ぎているため、WP-Cron がすぐに実行することがある）
-    const [status, keptAt, keptTo, next] = wpEval(
+    const [status, keptAt, keptTo, next] = wpPhp(
       `add_filter("wp_insert_post_empty_content", "__return_true"); do_action("wpem_unpublish", ${p.id}); echo get_post_status(${p.id}), "|", get_post_meta(${p.id}, "_wpem_unpublish_at", true), "|", get_post_meta(${p.id}, "_wpem_unpublish_to", true), "|", (int) wp_next_scheduled("wpem_unpublish", array(${p.id}));`
     ).split('|');
     expect(status).toBe('publish');
@@ -225,12 +212,12 @@ test.describe('公開終了日時', () => {
       await setUnpublish(page, p.id, await siteTime(page, DAY), to);
 
       // まだ期限が来ていないときは、実行しても何も変わらない（予定も残る）
-      wpEval(`do_action("wpem_unpublish", ${p.id});`);
+      wpPhp(`do_action("wpem_unpublish", ${p.id});`);
       expect((await getPage(page, p.id)).status).toBe('publish');
       expect(state(p.id).next).toBeGreaterThan(0);
 
       makeOverdue(p.id);
-      wpEval(`do_action("wpem_unpublish", ${p.id});`);
+      wpPhp(`do_action("wpem_unpublish", ${p.id});`);
       const after = await getPage(page, p.id);
       expect(after.status).toBe(to);
       expect(after.wpem_unpublish.at).toBe('');
@@ -246,7 +233,7 @@ test.describe('公開終了日時', () => {
     created.push(p.id);
     await setUnpublish(page, p.id, await siteTime(page, DAY));
     // メタを過去にすると、予定もその時刻に組み直される。WP-CLI から予定を実行する（WP-Cron が先に実行していてもよい）
-    wpEval(`update_post_meta(${p.id}, "_wpem_unpublish_at", gmdate("Y-m-d H:i:s", time() - 600));`);
+    wpPhp(`update_post_meta(${p.id}, "_wpem_unpublish_at", gmdate("Y-m-d H:i:s", time() - 600));`);
     wpTry('cron', 'event', 'run', 'wpem_unpublish');
     expect((await getPage(page, p.id)).status).toBe('draft');
     expect(state(p.id)).toEqual({ at: '', to: '', next: 0 });
@@ -319,15 +306,15 @@ test.describe('公開終了日時', () => {
     await setUnpublish(page, later.id, await siteTime(page, DAY));
 
     // 1 時間ごとの確認（WP-Cron の wpem_unpublish_sweep）。予定が登録されていること
-    expect(parseInt(wpEval('echo (int) wp_next_scheduled("wpem_unpublish_sweep");'), 10)).toBeGreaterThan(0);
+    expect(parseInt(wpPhp('echo (int) wp_next_scheduled("wpem_unpublish_sweep");'), 10)).toBeGreaterThan(0);
     makeOverdue(a.id);
-    wpEval('do_action("wpem_unpublish_sweep");');
+    wpPhp('do_action("wpem_unpublish_sweep");');
     expect((await getPage(page, a.id)).status).toBe('draft');
     expect(state(a.id)).toEqual({ at: '', to: '', next: 0 });
 
     // 管理画面のリクエスト（5 分に 1 回まで。目印の transient を消して確認させる）
     makeOverdue(b.id);
-    wpEval('delete_transient("wpem_unpublish_sweep");');
+    wpPhp('delete_transient("wpem_unpublish_sweep");');
     await page.goto('/wp-admin/admin.php?page=wp-evo-manager&unpublish-sweep=1');
     await expect(page.locator('.wpem-shell')).toBeVisible();
     await expect.poll(async () => (await getPage(page, b.id)).status).toBe('private');
@@ -338,7 +325,7 @@ test.describe('公開終了日時', () => {
   });
 
   test('公開の権限がない寄稿者には「非公開にする」を選ばせない（サーバーでも拒否する）', async ({ browser }) => {
-    const context = await browser.newContext({ storageState: 'test-results/.auth/contributor.json' });
+    const context = await browser.newContext({ storageState: authFile('contributor') });
     const page = await context.newPage();
     try {
       await openManager(page);

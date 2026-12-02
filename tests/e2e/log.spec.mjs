@@ -1,6 +1,6 @@
 // 操作の記録: 記録（画面からの操作・標準の REST からの操作）、まとめ、絞り込み、ホームのカード、権限、設定での停止
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, rest, createPage, deletePages, unique } from './helpers.mjs';
+import { MANAGER, openManager, rest, createPage, deletePages, unique, resourceIdFromUrl, getPage, authFile } from './helpers.mjs';
 
 /** 1 つのコンテンツの記録（古い順の操作名） */
 async function actionsOf(page, id) {
@@ -18,7 +18,7 @@ test.describe('操作の記録', () => {
   });
   test.afterAll(async ({ browser }) => {
     // 途中で失敗しても、記録の設定は元（記録する）に戻す
-    const context = await browser.newContext({ storageState: 'test-results/.auth/admin.json' });
+    const context = await browser.newContext({ storageState: authFile('admin') });
     const page = await context.newPage();
     await page.goto(`${MANAGER}#/`);
     await page.waitForFunction(() => window.wp && window.wp.apiFetch);
@@ -32,9 +32,9 @@ test.describe('操作の記録', () => {
     await page.locator('#wpem-title').fill(title);
     await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
-    const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    const id = resourceIdFromUrl(page);
     created.push(id);
-    const status = async () => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit` })).status;
+    const status = async () => (await getPage(page, id)).status;
 
     await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
     await expect.poll(status).toBe('publish');
@@ -43,7 +43,7 @@ test.describe('操作の記録', () => {
     await page.locator('#wpem-title').fill(`${title} 改`);
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
     await expect(page.locator('.wpem-dirty')).toHaveCount(0);
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit` })).title.raw).toBe(`${title} 改`);
+    await expect.poll(async () => (await getPage(page, id)).title.raw).toBe(`${title} 改`);
 
     await page.locator('.wpem-screen-header .wpem-btn--danger-ghost').click();
     await page.locator('.wpem-modal .wpem-btn--danger').click();
@@ -232,7 +232,7 @@ test.describe('操作の記録', () => {
     const adminPage = await createPage(page, `${base} 管理者`);
     created.push(adminPage.id);
 
-    const context = await browser.newContext({ storageState: 'test-results/.auth/contributor.json' });
+    const context = await browser.newContext({ storageState: authFile('contributor') });
     const cPage = await context.newPage();
     let postId = 0;
     try {

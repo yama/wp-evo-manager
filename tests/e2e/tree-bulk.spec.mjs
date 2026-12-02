@@ -1,6 +1,6 @@
 // ツリーの複数選択と一括操作: Ctrl/Shift+クリック・Esc・公開／下書き・ゴミ箱・移動（どれも「元に戻す」付き）・選択モード
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique, toast, failRequests } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique, toast, failRequests, treeItem as item, treeRow as node, bulkBar as bar, bulkCount as count, pageStatus as statusOf } from './helpers.mjs';
 
 test.describe('ツリーの複数選択と一括操作', () => {
   const created = [];
@@ -8,12 +8,8 @@ test.describe('ツリーの複数選択と一括操作', () => {
     await deletePages(page, created.splice(0));
   });
 
-  const item = (page, id) => page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${id}"])`);
   const label = (page, id) => page.locator(`.wpem-tree .wpem-node[data-node-id="${id}"] .wpem-node__label`);
-  const bar = (page) => page.locator('.wpem-tree-bulk');
-  const count = (page) => page.locator('.wpem-tree-bulk__count');
   const bulkButton = (page, text) => bar(page).locator('.wpem-tree-bulk__btn', { hasText: text });
-  const statusOf = async (page, id) => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=status` })).status;
   const parentOf = async (page, id) => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=parent` })).parent;
   const orderOf = async (page, parent) =>
     (await rest(page, { path: `/wp/v2/pages?parent=${parent}&orderby=menu_order&order=asc&per_page=20&status=publish,draft&context=edit&_fields=id` })).map((p) => p.id);
@@ -425,7 +421,6 @@ test.describe('ツリーの複数選択と一括操作', () => {
   });
 
   // ---- 1 件の操作（ドラッグ＆ドロップ・右クリックメニュー）と、編集画面で開いているページ ----
-  const node = (page, id) => page.locator(`.wpem-tree .wpem-node[data-node-id="${id}"]`);
   const parentText = (page, x) => page.getByText(`${x.title.raw} (${x.id})`).first();
   const menuItem = (page, text) => page.locator('.wpem-ctx__item', { hasText: text });
   /** ツリーからそのページを編集画面で開き、タイトルを変えて未保存にする */

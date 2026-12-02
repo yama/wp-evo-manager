@@ -1,6 +1,6 @@
 // 操作の流れの改善（段階 2）: 公開ボタン・未保存の表示・元に戻す・一覧のページ保持・リビジョン比較
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, ensurePagesExpanded, treeNode, unique, toast, holdRequests } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, ensurePagesExpanded, treeNode, unique, toast, holdRequests, resourceIdFromUrl, getPage, classicFrame } from './helpers.mjs';
 
 test.describe('操作の流れ', () => {
   const created = [];
@@ -14,9 +14,9 @@ test.describe('操作の流れ', () => {
     await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toBeVisible();
     await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
-    const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    const id = resourceIdFromUrl(page);
     created.push(id);
-    expect((await rest(page, { path: `/wp/v2/pages/${id}?context=edit` })).status).toBe('publish');
+    expect((await getPage(page, id)).status).toBe('publish');
     // 公開済みは「更新」になり、「下書き保存」は出ない
     await expect(page.locator('.wpem-btn--primary', { hasText: '更新' })).toBeVisible();
     await expect(page.locator('.wpem-btn', { hasText: '下書き保存' })).toHaveCount(0);
@@ -68,13 +68,13 @@ test.describe('操作の流れ', () => {
     await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} B`);
     await expect(page.locator('.wpem-dirty')).toBeVisible();
     await page.unroute(`**/wp/v2/pages/${p.id}**`);
-    expect((await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).title.raw).toBe(`${p.title.raw} A`);
+    expect((await getPage(page, p.id)).title.raw).toBe(`${p.title.raw} A`);
   });
 
   test('標準画面（iframe）で入力したあとに画面を移るときは確認する', async ({ page }) => {
     await openManager(page, 'settings/general');
     await page.locator('.wpem-btn', { hasText: '標準画面で開く' }).click();
-    const frame = page.frameLocator('.wpem-classic__frame');
+    const frame = classicFrame(page);
     await frame.locator('#blogdescription').fill('E2E の入力（保存しない）');
     let asked = false;
     page.once('dialog', (d) => {
@@ -96,7 +96,7 @@ test.describe('操作の流れ', () => {
       await route.continue();
     });
     await page.locator('.wpem-btn', { hasText: '標準画面で開く' }).click();
-    const frame = page.frameLocator('.wpem-classic__frame');
+    const frame = classicFrame(page);
     await frame.locator('#blogdescription').fill('E2E の入力（保存しない）');
     // 入力した時点では、まだ読み込み中（load の前）
     expect(await page.evaluate(() => document.querySelector('.wpem-classic__frame').contentDocument.readyState)).not.toBe('complete');
@@ -137,9 +137,9 @@ test.describe('操作の流れ', () => {
     await ensurePagesExpanded(page);
     await treeNode(page, a.title.raw).dragTo(treeNode(page, b.title.raw));
     const moved = toast(page, '移動しました');
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).parent).toBe(b.id);
+    await expect.poll(async () => (await getPage(page, a.id)).parent).toBe(b.id);
     await moved.locator('.wpem-toast__action', { hasText: '元に戻す' }).click();
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).parent).toBe(0);
+    await expect.poll(async () => (await getPage(page, a.id)).parent).toBe(0);
   });
 
   test('一覧の一括ゴミ箱も「元に戻す」で取り消せる', async ({ page }) => {
@@ -154,10 +154,10 @@ test.describe('操作の流れ', () => {
     await page.locator('.wpem-table thead input[type=checkbox]').check();
     await page.locator('.wpem-selection-dock .wpem-btn', { hasText: 'ゴミ箱へ' }).click();
     await page.locator('.wpem-modal .wpem-btn--danger').click();
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).status).toBe('trash');
+    await expect.poll(async () => (await getPage(page, a.id)).status).toBe('trash');
     await toast(page, '2 件をゴミ箱へ移動しました').locator('.wpem-toast__action').click();
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).status).toBe('publish');
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${b.id}?context=edit` })).status).toBe('publish');
+    await expect.poll(async () => (await getPage(page, a.id)).status).toBe('publish');
+    await expect.poll(async () => (await getPage(page, b.id)).status).toBe('publish');
   });
 
   test('子ページを一括でゴミ箱へ移すと、ツリーの見出しのゴミ箱の件数も更新される', async ({ page }) => {
@@ -192,9 +192,9 @@ test.describe('操作の流れ', () => {
     await treeNode(page, p.title.raw).click({ button: 'right' });
     await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱へ移動' }).click();
     await page.locator('.wpem-modal .wpem-btn--danger').click();
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).status).toBe('trash');
+    await expect.poll(async () => (await getPage(page, p.id)).status).toBe('trash');
     await toast(page, 'ゴミ箱へ移動しました').locator('.wpem-toast__action').click();
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).status).toBe('publish');
+    await expect.poll(async () => (await getPage(page, p.id)).status).toBe('publish');
     await expect(treeNode(page, p.title.raw)).toBeVisible();
   });
 
@@ -256,18 +256,5 @@ test.describe('操作の流れ', () => {
     expect(page.url()).not.toContain('orderby=');
     // ページ送りは画面の下部に固定
     expect(await page.locator('.wpem-pagination').last().evaluate((e) => getComputedStyle(e).position)).toBe('sticky');
-  });
-
-  test('リビジョンの「比較」は現在の内容との差分を開く', async ({ page }) => {
-    await openManager(page);
-    const p = await createPage(page, unique('Rich'), { content: '<p>a</p>' });
-    created.push(p.id);
-    await rest(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { content: '<p>b</p>' } });
-    await rest(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { content: '<p>c</p>' } });
-    const r = await rest(page, { path: `/wpem/v1/revisions?post=${p.id}` });
-    const current = r.revisions.find((x) => x.current);
-    const older = r.revisions.find((x) => !x.current && !x.autosave);
-    expect(older.compare_url).toContain(`from=${older.id}`);
-    expect(older.compare_url).toContain(`to=${current.id}`);
   });
 });

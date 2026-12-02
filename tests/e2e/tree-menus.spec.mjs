@@ -1,10 +1,6 @@
 // ツリーからのメニュー・一覧（[wpem_menu]・[wpem_list]。MODX の Wayfinder・Ditto にあたる）と、項目ごとのメニューの設定
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { openManager, rest, createPage, deletePages, treeNode, unique, pageIdBySlug } from './helpers.mjs';
-
-/** WP-CLI で PHP を実行する（フックを通さずにデータベースを直接書き換えて、キャッシュが使われていることを確かめるため） */
-const wpEval = (code) => execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+import { openManager, rest, createPage, deletePages, treeNode, unique, pageIdBySlug, wpPhp, getPage, authFile } from './helpers.mjs';
 
 test.describe('ツリーからのメニュー・一覧', () => {
   const created = [];
@@ -108,7 +104,7 @@ test.describe('ツリーからのメニュー・一覧', () => {
       content: `[wpem_list parent="${root.id}" limit="1" orderby="title" order="DESC" paginate="1" class="e2e-list"]`,
     });
     // 寄稿者は edit_posts を持つので、1 件ずつ権限を確かめる側（キャッシュを使わない）
-    const ctx = await browser.newContext({ storageState: 'test-results/.auth/contributor.json' });
+    const ctx = await browser.newContext({ storageState: authFile('contributor') });
     try {
       const front = await ctx.newPage();
       await front.goto(host.link);
@@ -157,7 +153,7 @@ test.describe('ツリーからのメニュー・一覧', () => {
     expect(await links(front)).toEqual([`${t.base} 子A`, `${t.base} 子B`, `${t.base} 子C`]);
 
     // フックを通さずにデータベースを直接書き換えても、キャッシュがあるので表示は変わらない
-    wpEval(`global $wpdb; $wpdb->update( $wpdb->posts, array( 'post_title' => '${t.base} 直接' ), array( 'ID' => ${t.c.id} ) );`);
+    wpPhp(`global $wpdb; $wpdb->update( $wpdb->posts, array( 'post_title' => '${t.base} 直接' ), array( 'ID' => ${t.c.id} ) );`);
     await front.reload();
     expect(await links(front)).toEqual([`${t.base} 子A`, `${t.base} 子B`, `${t.base} 子C`]);
 
@@ -441,7 +437,7 @@ test.describe('ツリーからのメニュー・一覧', () => {
     expect(request.postDataJSON().meta).toEqual({ _wpem_hide_in_menu: true, _wpem_menu_title: '短い名前' });
     await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
     await expect(page.locator('.wpem-dirty')).toHaveCount(0);
-    const saved = await rest(page, { path: `/wp/v2/pages/${t.a.id}?context=edit` });
+    const saved = await getPage(page, t.a.id);
     expect(saved.meta._wpem_hide_in_menu).toBe(true);
     expect(saved.meta._wpem_menu_title).toBe('短い名前');
     // ツリーに「メニューに表示しない」の印
@@ -471,7 +467,7 @@ test.describe('ツリーからのメニュー・一覧', () => {
     const base = unique('Menu');
     const p = await make(page, `${base} 親`);
     // 寄稿者は、他人のページのメタを変えられない
-    const ctx = await browser.newContext({ storageState: 'test-results/.auth/contributor.json' });
+    const ctx = await browser.newContext({ storageState: authFile('contributor') });
     try {
       const other = await ctx.newPage();
       await other.goto('/wp-admin/admin.php?page=wp-evo-manager');
@@ -481,7 +477,7 @@ test.describe('ツリーからのメニュー・一覧', () => {
     } finally {
       await ctx.close();
     }
-    expect((await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).meta._wpem_hide_in_menu).toBe(false);
+    expect((await getPage(page, p.id)).meta._wpem_hide_in_menu).toBe(false);
 
     // マニュアル（階層型のカスタム投稿タイプ。custom-fields に対応しない）: meta の代わりに wpem_menu の項目で読み書きする
     const list = await rest(page, { path: '/wp/v2/manual?slug=settings&context=edit' });

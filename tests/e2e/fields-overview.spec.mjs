@@ -3,11 +3,8 @@
 // ACF が入っていない環境（./bin/install-plugins.sh を実行していない）では、ACF のテストは飛ばす。
 // 登録済みのメタは、開発用の wpemdev_layout・wpemdev_priority（dev/mu-plugins/wpem-dev-sample-types.php）。
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { MANAGER, openManager, rest, createPage, deletePages, unique } from './helpers.mjs';
+import { MANAGER, openManager, rest, createPage, deletePages, unique, wp, wpPhp, classicFrame, authFile } from './helpers.mjs';
 
-const wp = (...args) => execFileSync('./bin/wp', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-const wpEval = (code) => wp('eval', code);
 const overview = (page) => rest(page, { path: '/wpem/v1/elements/fields' });
 const group = (page, key) => page.locator(`.wpem-fields__group[data-group="${key}"]`);
 const rules = (page, key) => group(page, key).locator('.wpem-fields__rules');
@@ -16,7 +13,7 @@ const DB_KEYS = ['group_wpeme2e_db', 'group_wpeme2e_tpl', 'group_wpeme2e_role', 
 const fieldsApi = /wpem(\/|%2F)v1(\/|%2F)elements(\/|%2F)fields/;
 
 function deleteDbGroups() {
-  wpEval(`foreach ( array( '${DB_KEYS.join("','")}' ) as $k ) { $g = function_exists( 'acf_get_field_group' ) ? acf_get_field_group( $k ) : null; if ( $g && ! empty( $g['ID'] ) ) { acf_delete_field_group( $g['ID'] ); } }`);
+  wpPhp(`foreach ( array( '${DB_KEYS.join("','")}' ) as $k ) { $g = function_exists( 'acf_get_field_group' ) ? acf_get_field_group( $k ) : null; if ( $g && ! empty( $g['ID'] ) ) { acf_delete_field_group( $g['ID'] ); } }`);
 }
 
 /** ACF が入っていない応答に差し替える（ACF を実際に削除しない） */
@@ -102,7 +99,7 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     deleteDbGroups();
     try {
       // 柔軟コンテンツは ACF PRO の種類。無料版では種類が登録されていないので、レイアウトは設定の中に入ったまま保存される
-      wpEval(
+      wpPhp(
         `acf_import_field_group( array( 'key' => '${DB_KEYS[3]}', 'title' => 'E2E 柔軟コンテンツ', 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) ), 'fields' => array( array( 'key' => 'field_wpeme2e_fc', 'label' => 'ブロック', 'name' => 'wpeme2e_fc', 'type' => 'flexible_content', 'layouts' => array( 'layout_wpeme2e_hero' => array( 'key' => 'layout_wpeme2e_hero', 'name' => 'hero', 'label' => 'ヒーロー', 'sub_fields' => array( array( 'key' => 'field_wpeme2e_fc_heading', 'label' => '大見出し', 'name' => 'heading', 'type' => 'text' ) ) ) ) ) ) ) );`
       );
       const data = await overview(page);
@@ -157,16 +154,16 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     deleteDbGroups();
     try {
       const id = parseInt(
-        wpEval(
+        wpPhp(
           `$g = acf_import_field_group( array( 'key' => '${DB_KEYS[0]}', 'title' => 'E2E DB グループ', 'active' => false, 'location' => array( array( array( 'param' => 'post_type', 'operator' => '!=', 'value' => 'page' ) ) ), 'fields' => array( array( 'key' => 'field_wpeme2e_g', 'label' => 'まとまり', 'name' => 'wpeme2e_g', 'type' => 'group', 'sub_fields' => array( array( 'key' => 'field_wpeme2e_sub', 'label' => '子の項目', 'name' => 'wpeme2e_sub', 'type' => 'text' ) ) ) ) ) ); echo $g['ID'];`
         ),
         10
       );
       expect(id).toBeGreaterThan(0);
-      wpEval(
+      wpPhp(
         `acf_import_field_group( array( 'key' => '${DB_KEYS[1]}', 'title' => 'E2E テンプレートのグループ', 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ), array( 'param' => 'page_template', 'operator' => '==', 'value' => 'default' ) ) ), 'fields' => array() ) );`
       );
-      wpEval(
+      wpPhp(
         `acf_import_field_group( array( 'key' => '${DB_KEYS[2]}', 'title' => 'E2E 権限のグループ', 'location' => array( array( array( 'param' => 'current_user_role', 'operator' => '==', 'value' => 'administrator' ) ), array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) ), 'fields' => array() ) );`
       );
       const data = await overview(page);
@@ -209,7 +206,7 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
       await expect(edit.locator('a.wpem-fields__acf-link')).toHaveCount(1);
       await edit.locator('.wpem-fg-field.is-locked a.wpem-fields__acf-link', { hasText: 'ACF の画面で編集' }).click();
       await expect(page).toHaveURL(/#\/classic\?/);
-      const frame = page.frameLocator('.wpem-classic__frame');
+      const frame = classicFrame(page);
       await expect(frame.locator('body.post-type-acf-field-group')).toBeVisible();
       await expect(frame.locator('input[name="post_title"]')).toHaveValue('E2E DB グループ');
       expect(await page.locator('.wpem-classic__frame').getAttribute('src')).toContain(`post=${id}`);
@@ -234,7 +231,7 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     // 一覧の小さなリンクからは、ACF の一覧（ゴミ箱など）を右ペインで開ける。iframe 内では管理メニューを隠す
     await page.locator('.wpem-crumbs a', { hasText: 'カスタムフィールド' }).click();
     await page.locator('.wpem-fields__heading a.wpem-fields__acf-link').click();
-    const frame = page.frameLocator('.wpem-classic__frame');
+    const frame = classicFrame(page);
     await expect(frame.locator('body.post-type-acf-field-group')).toBeVisible();
     await expect(frame.locator('#adminmenumain')).toBeHidden();
   });
@@ -333,12 +330,12 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     // 右ペインで ACF の画面を開く
     await item('post-types').click();
     await expect(page).toHaveURL(/#\/classic\?/);
-    await expect(page.frameLocator('.wpem-classic__frame').locator('body.post-type-acf-post-type')).toBeVisible();
+    await expect(classicFrame(page).locator('body.post-type-acf-post-type')).toBeVisible();
   });
 });
 
 test.describe('部品: カスタムフィールドの定義の一覧（編集者）', () => {
-  test.use({ storageState: 'test-results/.auth/editor.json' });
+  test.use({ storageState: authFile('editor') });
 
   test('一覧は見られるが、フィールドグループの作成・編集と ACF の画面への操作は出さない', async ({ page }) => {
     await page.goto(`${MANAGER}#/elements/fields`);
@@ -377,7 +374,7 @@ test.describe('部品: カスタムフィールドの定義の一覧（編集者
 });
 
 test.describe('部品: カスタムフィールドの定義の一覧（投稿者）', () => {
-  test.use({ storageState: 'test-results/.auth/author.json' });
+  test.use({ storageState: authFile('author') });
 
   test('他人の投稿を編集できないユーザーには、件数を数えない（例は編集できるものだけ）', async ({ page }) => {
     await page.goto(`${MANAGER}#/elements/fields`);

@@ -1,6 +1,6 @@
 // ユーザビリティレビューで見つかった問題の回帰テスト
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, unique } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, unique, getPage } from './helpers.mjs';
 
 test.describe('ユーザビリティの改善', () => {
   const created = [];
@@ -33,7 +33,7 @@ test.describe('ユーザビリティの改善', () => {
     await page.keyboard.type('追記');
     await page.keyboard.press('ControlOrMeta+s');
     await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
-    expect((await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).content.raw).toContain('追記');
+    expect((await getPage(page, p.id)).content.raw).toContain('追記');
   });
 
   test('タイトルが空のまま保存しようとすると確認する', async ({ page }) => {

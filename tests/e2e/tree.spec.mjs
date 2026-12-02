@@ -1,6 +1,6 @@
 // リソースツリー: 表示・状態の区別・ドラッグ＆ドロップ・右クリックメニュー
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage } from './helpers.mjs';
 
 test.describe('リソースツリー', () => {
   const created = [];
@@ -55,7 +55,7 @@ test.describe('リソースツリー', () => {
     // A を B の中央にドロップ → B の子になる
     await treeNode(page, a).dragTo(treeNode(page, b));
     await expect(page.locator('.wpem-toast', { hasText: '移動しました' }).first()).toBeVisible();
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${pa.id}?context=edit` })).parent).toBe(pb.id);
+    await expect.poll(async () => (await getPage(page, pa.id)).parent).toBe(pb.id);
     await expect(treeNode(page, b)).toHaveAttribute('data-node-id', String(pb.id));
 
     // ツリーの再読み込みが終わってから次の操作をする（A は B の子として表示される）
@@ -63,8 +63,8 @@ test.describe('リソースツリー', () => {
     await expect(page.locator(`.wpem-tree__group [data-node-id="${pa.id}"]`)).toBeVisible();
     // A を B の上端にドロップ → B の前（ルート直下）へ
     await treeNode(page, a).dragTo(treeNode(page, b), { targetPosition: { x: 60, y: 2 } });
-    await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${pa.id}?context=edit` })).parent).toBe(0);
-    const [ra, rb] = await Promise.all([rest(page, { path: `/wp/v2/pages/${pa.id}?context=edit` }), rest(page, { path: `/wp/v2/pages/${pb.id}?context=edit` })]);
+    await expect.poll(async () => (await getPage(page, pa.id)).parent).toBe(0);
+    const [ra, rb] = await Promise.all([getPage(page, pa.id), getPage(page, pb.id)]);
     expect(ra.menu_order).toBeLessThan(rb.menu_order);
   });
 
@@ -90,7 +90,7 @@ test.describe('リソースツリー', () => {
     await page.locator('.wpem-ctx__item', { hasText: /^複製$/ }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
     await expect(page.locator('#wpem-title')).toHaveValue(`${title}（コピー）`);
-    const copyId = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    const copyId = resourceIdFromUrl(page);
     created.push(copyId);
     await expect(treeNode(page, `${title}（コピー）`)).toHaveClass(/is-draft/);
 
@@ -108,7 +108,7 @@ test.describe('リソースツリー', () => {
     await treeNode(page, title).click({ button: 'right' });
     await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱から復元' }).click();
     await expect(treeNode(page, title)).toHaveClass(/is-publish/);
-    expect((await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` })).status).toBe('publish');
+    expect((await getPage(page, p.id)).status).toBe('publish');
 
     // 完全削除
     await rest(page, { path: `/wp/v2/pages/${copyId}`, method: 'DELETE' });
@@ -167,7 +167,7 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
     const err = await restError(page, { path: '/wpem/v1/tree/move', method: 'POST', data: { id: a.id, ...first.undo } });
     expect(err.code).toBe('wpem_conflict');
     // A は R へ移らず、Q に残る
-    expect((await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit` })).parent).toBe(q.id);
+    expect((await getPage(page, a.id)).parent).toBe(q.id);
   });
 
   test('子ページを含む複製は、一部だけ失敗したかどうかを返す', async ({ page }) => {

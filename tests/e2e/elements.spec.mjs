@@ -1,6 +1,6 @@
 // エレメント: ショートコード・パターン・フォームの一覧、使用箇所、本文への挿入
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, unique, asRole, MANAGER } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, unique, asRole, MANAGER, resourceIdFromUrl, getPage } from './helpers.mjs';
 
 test.describe('部品（エレメント）', () => {
   const created = [];
@@ -41,9 +41,9 @@ test.describe('部品（エレメント）', () => {
     await expect(page.locator('.wpem-content-editor .CodeMirror')).toContainText('[gallery]');
     await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
-    const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    const id = resourceIdFromUrl(page);
     created.push(id);
-    expect((await rest(page, { path: `/wp/v2/pages/${id}?context=edit` })).content.raw).toContain('[gallery]');
+    expect((await getPage(page, id)).content.raw).toContain('[gallery]');
   });
 
   test('同期パターン（チャンク相当）と使用箇所を表示する', async ({ page }) => {
