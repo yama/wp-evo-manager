@@ -3,7 +3,7 @@
  * iframe 内では管理メニューと管理バーを隠す（class-mode.php の print_embed_support）。
  */
 import { boot } from '../lib/api';
-import { useApp } from '../lib/app-context';
+import { href, useApp } from '../lib/app-context';
 import { Button, Icon, EmptyState } from '../components/ui';
 
 const { useEffect, useRef, useState } = window.wp.element;
@@ -112,6 +112,26 @@ export default function Classic({ url, title }) {
     app.setCurrent(postId ? { id: postId, type: null } : null);
     if (postId) app.revealInTree(postId);
   }, [postId]);
+
+  // ツリー・一覧の操作（lib/content-actions.js の contentChanged）が、この画面で開いている投稿を変えたとき（screens/ResourceEdit.jsx と同じ考え方）:
+  //   - もう開けない（完全に削除した）: 一覧へ移る
+  //   - ゴミ箱へ移した・ゴミ箱から戻した（確認の文で、未保存の変更が破棄されることを伝えている）、または未保存の変更がない: 開き直す
+  //   - 未保存の変更がある: 入力を残す（標準の画面の項目だけを、サーバーの値に合わせることはできないため）
+  const postIdRef = useRef(postId);
+  postIdRef.current = postId;
+  useEffect(
+    () =>
+      app.treeBus.on((ev) => {
+        const id = postIdRef.current;
+        if (ev.kind !== 'content-changed' || !id || !ev.ids.includes(id)) return;
+        if (ev.gone) {
+          app.navigate(href(ev.type ? `list/${ev.type}` : 'home'), { force: true });
+          return;
+        }
+        if (ev.reload || !app.isDirty()) app.navigate(href(`resource/${id}`), { force: true });
+      }),
+    []
+  );
 
   if (!url || !isAdminUrl(url)) return <EmptyState icon="warning">{__('Only admin URLs can be opened.', 'wp-evo-manager')}</EmptyState>;
 

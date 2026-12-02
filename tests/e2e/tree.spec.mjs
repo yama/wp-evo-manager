@@ -186,6 +186,10 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
 });
 
 test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
+  const created = [];
+  test.afterEach(async ({ page }) => {
+    await deletePages(page, created.splice(0));
+  });
   const item = (page, title) => page.locator('.wpem-tree li[role=treeitem]', { has: page.locator('> .wpem-node .wpem-node__title', { hasText: new RegExp(`^${title}$`) }) }).first();
 
   test('別のノードを開くと、その祖先以外で開いていた枝を閉じる', async ({ page }) => {
@@ -214,6 +218,36 @@ test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
     await expect(page.locator(`.wpem-tree [data-node-id="${id}"]`)).toHaveClass(/is-selected/);
     // ほかの枝は閉じている
     await expect(page.locator('.wpem-tree__root', { hasText: '固定ページ' }).first()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('標準の編集画面で開いている投稿をツリーでゴミ箱へ移す・完全に削除すると、画面も追従する', async ({ page }) => {
+    await openManager(page); // createPage は管理画面の wp.apiFetch を使う
+    const title = unique('Classic-sync');
+    const p = await createPage(page, title);
+    created.push(p.id);
+    const node = page.locator(`.wpem-tree [data-node-id="${p.id}"]`);
+    const openClassic = async () => {
+      const url = encodeURIComponent(`${new URL(page.url()).origin}/wp-admin/post.php?post=${p.id}&action=edit`);
+      await page.goto('about:blank');
+      await page.goto(`/wp-admin/admin.php?page=wp-evo-manager#/classic?url=${url}&title=Page`);
+      await expect(page.locator('.wpem-shell iframe')).toBeVisible();
+    };
+    await openManager(page);
+    await openClassic();
+    await expect(node).toHaveClass(/is-selected/);
+    // ゴミ箱へ移すと、開き直す（標準の画面のまま古い内容を保存しないように）
+    await node.click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: 'ゴミ箱へ移動' }).click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(page).toHaveURL(new RegExp(`#/resource/${p.id}$`));
+    // 完全に削除すると、一覧へ移る
+    await openClassic();
+    await page.locator('.wpem-tree-btn[title="ゴミ箱の中身を表示"]').click();
+    await expect(node).toHaveClass(/is-selected/);
+    await node.click({ button: 'right' });
+    await page.locator('.wpem-ctx__item', { hasText: '完全に削除' }).click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(page).toHaveURL(/#\/list\/page/);
   });
 
   test('見出しの右クリックメニューが使える（一覧を表示・新規作成）', async ({ page }) => {
