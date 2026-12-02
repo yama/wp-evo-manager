@@ -4,12 +4,12 @@ import fs from 'node:fs';
 
 const baseURL = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 8088}`;
 
-async function loginOnce(browser, user, pass, file) {
+async function loginOnce(browser, user, pass, file, path) {
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
     // ログイン URL を変更するプラグイン（SiteGuard など）に対応するため、未ログインで /wp-admin/ を開いてリダイレクト先のログイン画面を使う
-    await page.goto(`${baseURL}/wp-admin/`);
+    await page.goto(`${baseURL}${path}`);
     await page.waitForSelector('#user_login');
     await page.fill('#user_login', user);
     await page.fill('#user_pass', pass);
@@ -27,10 +27,10 @@ async function loginOnce(browser, user, pass, file) {
 }
 
 /** ログインしてセッションを保存する。一時的な失敗（ログイン制限・通信）に備えて、少し待ってやり直す */
-async function login(browser, user, pass, file) {
+async function login(browser, user, pass, file, path = '/wp-admin/') {
   for (let attempt = 1; ; attempt++) {
     try {
-      await loginOnce(browser, user, pass, file);
+      await loginOnce(browser, user, pass, file, path);
       return;
     } catch (e) {
       if (attempt >= 3) throw e;
@@ -44,6 +44,12 @@ export default async function globalSetup() {
   fs.mkdirSync('test-results/.auth', { recursive: true });
   const browser = await chromium.launch();
   await login(browser, 'admin', 'admin', 'test-results/.auth/admin.json');
+  if (process.env.E2E_MULTISITE) {
+    // マルチサイト（./bin/setup-multisite.sh）: サイト 2 だけの管理者。ほかの権限のユーザーは使わない
+    await login(browser, 'siteadmin', 'siteadmin', 'test-results/.auth/siteadmin.json', '/site2/wp-admin/');
+    await browser.close();
+    return;
+  }
   await login(browser, 'editor', 'editor', 'test-results/.auth/editor.json');
   // 権限ごとの確認（roles.spec.mjs）。./bin/setup.sh で作るユーザー
   await login(browser, 'author', 'author', 'test-results/.auth/author.json');

@@ -161,11 +161,49 @@ jobs:
           docker compose logs --no-color --tail=200 wordpress || true
           docker compose exec -T wordpress sh -c 'tail -n 200 /var/www/html/wp-content/debug.log' || true
 
-  # 分けて流した E2E と見た目の比較の結果を 1 つにする（チェックはこのジョブを見ればよい）。
+  # マルチサイト（サブディレクトリ型。./bin/setup-multisite.sh）での E2E。tests/e2e/multisite.spec.mjs だけを流す（E2E_MULTISITE）。
+  # 分けて流した E2E と並行して流し、結果はまとめのジョブ（e2e（Playwright））に含める
+  e2e-multisite:
+    name: e2e（マルチサイト）
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: E2E の環境を用意する（マルチサイト）
+        uses: ./.github/actions/setup-e2e
+        with:
+          multisite: 'true'
+
+      - name: E2E テスト（マルチサイト）
+        env:
+          E2E_MULTISITE: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-multisite
+          PLAYWRIGHT_HTML_OPEN: never
+        run: npx playwright test --reporter=list,github,html --output=test-results-multisite
+
+      - name: 失敗したときのレポートを残す
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-multisite-report
+          path: |
+            playwright-report-multisite/
+            test-results-multisite/
+          retention-days: 14
+
+      - name: 失敗したときの WordPress のログ
+        if: ${{ failure() }}
+        run: |
+          docker compose ps || true
+          docker compose logs --no-color --tail=200 wordpress || true
+          docker compose exec -T wordpress sh -c 'tail -n 200 /var/www/html/wp-content/debug.log' || true
+
+  # 分けて流した E2E・マルチサイトの E2E と見た目の比較の結果を 1 つにする（チェックはこのジョブを見ればよい）。
   # E2E が失敗していれば、各ジョブの blob を 1 つの HTML のレポート（成果物 e2e-report）にまとめる
   e2e:
     name: e2e（Playwright）
-    needs: [e2e-shard, visual]
+    needs: [e2e-shard, e2e-multisite, visual]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -205,10 +243,11 @@ jobs:
       - name: 結果
         env:
           SHARDS: ${{ needs.e2e-shard.result }}
+          MULTISITE: ${{ needs.e2e-multisite.result }}
           VISUAL: ${{ needs.visual.result }}
         run: |
-          echo "E2E テスト: $SHARDS / 見た目の比較: $VISUAL"
-          if [ "$SHARDS" != "success" ] || [ "$VISUAL" != "success" ]; then
+          echo "E2E テスト: $SHARDS / マルチサイト: $MULTISITE / 見た目の比較: $VISUAL"
+          if [ "$SHARDS" != "success" ] || [ "$MULTISITE" != "success" ] || [ "$VISUAL" != "success" ]; then
             exit 1
           fi
 
