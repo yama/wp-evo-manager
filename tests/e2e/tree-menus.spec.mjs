@@ -314,6 +314,35 @@ test.describe('ツリーからのメニュー・一覧', () => {
     await front.close();
   });
 
+  test('ひな形の引用符のない属性に差し込んだ値は、空白や = で別の属性を作れない', async ({ page }) => {
+    const tag = `e2e_${Math.random().toString(36).slice(2, 8)}`;
+    const sc = await rest(page, {
+      path: '/wpem/v1/shortcodes',
+      method: 'POST',
+      data: { tag, template: '<li class=e2e-uq data-title={title} {title}><a href={url} title={no_such_value}>{title}</a></li>' },
+    });
+    shortcodes.push(sc.id);
+    const base = unique('Menu');
+    const root = await make(page, `${base} 親`);
+    const evil = `${base} x onclick=window.__wpemXss=9 data-bad=1`;
+    await make(page, evil, { parent: root.id });
+    const host = await make(page, `${base} 表示`, { content: `<div class="e2e-u">[wpem_list parent="${root.id}" tpl="${tag}"]</div>` });
+
+    const front = await view(host.link);
+    const item = front.locator('.e2e-u li.e2e-uq');
+    await expect(item).toHaveCount(1);
+    // 値は 1 つの属性値に収まり、onclick・data-bad の属性はできない
+    await expect(item).toHaveAttribute('data-title', evil);
+    await expect(front.locator('.e2e-u [onclick], .e2e-u [data-bad]')).toHaveCount(0);
+    // URL の属性も壊れず、空の値は空の属性値になる
+    const link = item.locator('a');
+    await expect(link).toHaveText(evil);
+    expect(await link.getAttribute('href')).toMatch(/^http/);
+    await expect(link).toHaveAttribute('title', '');
+    expect(await front.evaluate(() => window.__wpemXss)).toBeUndefined();
+    await front.close();
+  });
+
   test('編集画面の「メニューに表示」「メニューでの表示名」を保存でき、ツリーに印が出る', async ({ page }) => {
     const t = await makeTree(page, (id) => `[wpem_menu parent="${id}" depth="1" class="e2e-menu"]`);
     await openManager(page, `resource/${t.a.id}`);

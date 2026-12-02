@@ -112,15 +112,15 @@ class Custom_Shortcodes {
 						return isset( $m[2] ) ? esc_html( $m[2][0] ) : '';
 					}
 					$attribute = self::attribute_at( $template, $m[0][1] );
-					if ( '' !== $attribute ) {
-						// タグの属性値の中では HTML として差し込まず、タグを除いた文字列としてエスケープする
+					if ( '' !== $attribute || self::in_tag( $template, $m[0][1] ) ) {
+						// タグの中（属性値の中）では HTML として差し込まず、タグを除いた文字列としてエスケープする
 						// （囲んだ中身に " などがあっても属性の外に出られないように）
-						return self::escape_for_context( wp_strip_all_tags( (string) $content ), $attribute );
+						return self::guard_unquoted( self::escape_for_context( wp_strip_all_tags( (string) $content ), $attribute ), $template, $m[0][1] );
 					}
 					return $token;
 				}
 				$value = isset( $atts[ $name ] ) ? (string) $atts[ $name ] : ( isset( $m[2] ) ? $m[2][0] : '' );
-				return self::escape_for_context( $value, self::attribute_at( $template, $m[0][1] ) );
+				return self::guard_unquoted( self::escape_for_context( $value, self::attribute_at( $template, $m[0][1] ) ), $template, $m[0][1] );
 			},
 			$template,
 			-1,
@@ -164,6 +164,72 @@ class Custom_Shortcodes {
 			return strtolower( $m[1] );
 		}
 		return '';
+	}
+
+	/**
+	 * ひな形の offset の位置がタグの中か（属性値の中も含む）。
+	 *
+	 * @param string $template ひな形。
+	 * @param int    $offset   位置（バイト）。
+	 */
+	private static function in_tag( $template, $offset ) {
+		return null !== self::quote_at( $template, $offset );
+	}
+
+	/**
+	 * ひな形の offset の位置が、タグの中のどの引用符の中か。
+	 * タグの外なら null、タグの中で引用符の外（引用符のない属性値・属性名の位置）なら空文字。
+	 *
+	 * @param string $template ひな形。
+	 * @param int    $offset   位置（バイト）。
+	 */
+	private static function quote_at( $template, $offset ) {
+		$before = substr( $template, 0, $offset );
+		$open   = strrpos( $before, '<' );
+		$close  = strrpos( $before, '>' );
+		if ( false === $open || ( false !== $close && $close > $open ) ) {
+			return null;
+		}
+		$quote = '';
+		$tag   = substr( $before, $open );
+		$len   = strlen( $tag );
+		for ( $i = 0; $i < $len; $i++ ) {
+			$c = $tag[ $i ];
+			if ( '' === $quote ) {
+				if ( '"' === $c || "'" === $c ) {
+					$quote = $c;
+				}
+			} elseif ( $c === $quote ) {
+				$quote = '';
+			}
+		}
+		return $quote;
+	}
+
+	/**
+	 * タグの中で引用符に囲まれていない位置（<li data-x={title}>・<li {title}>）に差し込むときは、
+	 * 空白・= などを文字参照にして、値が属性の区切りを越えて別の属性（onclick など）を作れないようにする。
+	 * 空の値は "" にする（後ろの属性が値として読まれないように）。
+	 *
+	 * @param string $escaped  エスケープ済みの値。
+	 * @param string $template ひな形。
+	 * @param int    $offset   位置（バイト）。
+	 */
+	private static function guard_unquoted( $escaped, $template, $offset ) {
+		if ( '' !== self::quote_at( $template, $offset ) ) {
+			// タグの外（null）・引用符の中は、そのままで安全
+			return $escaped;
+		}
+		if ( '' === $escaped ) {
+			return '""';
+		}
+		return preg_replace_callback(
+			'/[\s=`\/]/',
+			function ( $c ) {
+				return '&#' . ord( $c[0] ) . ';';
+			},
+			$escaped
+		);
 	}
 
 	/**
@@ -222,6 +288,7 @@ class Custom_Shortcodes {
 	 *   - イベント属性（onclick など）・<script> の中: JavaScript の文字列としてエスケープ
 	 *   - style 属性・<style> の中: CSS の区切りになる文字を除いてからエスケープ
 	 *   - そのほか（本文・ふつうの属性）: esc_attr
+	 *   - 引用符のない属性値・タグの中: さらに空白・= などを文字参照にする（guard_unquoted）
 	 * $html の値（組み立て済みの HTML。子のメニューや項目の並び）だけは、タグの外ならそのまま差し込む。
 	 * 値が空で {名前|既定値} の既定値があれば、既定値を使う。知らない名前は空にする。
 	 *
@@ -239,7 +306,7 @@ class Custom_Shortcodes {
 				$attribute = self::attribute_at( $template, $offset );
 				$element   = self::raw_text_element_at( $template, $offset );
 				if ( isset( $html[ $name ] ) ) {
-					if ( '' === $attribute && '' === $element ) {
+					if ( '' === $attribute && '' === $element && ! self::in_tag( $template, $offset ) ) {
 						return $html[ $name ];
 					}
 					$value = wp_strip_all_tags( (string) $html[ $name ] );
@@ -254,9 +321,9 @@ class Custom_Shortcodes {
 					return esc_js( $value );
 				}
 				if ( 'style' === $element || 'style' === $attribute ) {
-					return esc_attr( preg_replace( '/[\x00-\x1f"\'()\\\\;{}<>]/', '', $value ) );
+					return self::guard_unquoted( esc_attr( preg_replace( '/[\x00-\x1f"\'()\\\\;{}<>]/', '', $value ) ), $template, $offset );
 				}
-				return self::escape_for_context( $value, $attribute );
+				return self::guard_unquoted( self::escape_for_context( $value, $attribute ), $template, $offset );
 			},
 			$template,
 			-1,
