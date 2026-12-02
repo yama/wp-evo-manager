@@ -338,7 +338,9 @@ export function toPayload(form, modified, confirmRename) {
     modified: modified || '',
     location: form.location.map((and) => and.map(({ param, operator, value }) => ({ param, operator, value }))).filter((and) => and.length),
     fields: form.fields.map((f) =>
-      f.supported ? { key: f.key, ref: f.uid, label: f.label, name: f.name, type: f.type, instructions: f.instructions, required: f.required, settings: f.settings } : { key: f.key }
+      f.supported
+        ? { key: f.key, ref: f.uid, label: f.label, name: f.name, type: f.type, instructions: f.instructions, required: f.required, settings: f.settings, ...(!f.key && f.copyOf ? { copy_of: f.copyOf } : {}) }
+        : { key: f.key }
     ),
     delete: form.deleted,
     confirm_rename: confirmRename || [],

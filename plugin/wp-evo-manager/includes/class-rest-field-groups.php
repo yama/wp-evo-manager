@@ -904,6 +904,11 @@ class Rest_Field_Groups {
 				$seen[ $key ] = true;
 				$old          = $stored[ $key ];
 			}
+			// 複製した項目（新しい項目）: 元の項目の、当画面が扱わない設定（条件付きの表示・幅・前後に付ける文字など）を引き継ぐ
+			$source = null;
+			if ( ! $old && isset( $entry['copy_of'] ) && is_string( $entry['copy_of'] ) && isset( $stored[ $entry['copy_of'] ] ) && in_array( (string) $stored[ $entry['copy_of'] ]['type'], $types, true ) ) {
+				$source = array_diff_key( $stored[ $entry['copy_of'] ], array_flip( array( 'ID', 'key', 'parent', 'menu_order', 'label', 'name', '_name', '_valid', 'id', 'class', 'prefix', 'value' ) ) );
+			}
 			// 当画面で編集できない種類の項目は、設定を見ない（並び順だけを保存する）
 			if ( $old && ! in_array( (string) $old['type'], $types, true ) ) {
 				$plan[] = array( 'ref' => $ref, 'old' => $old, 'keep' => true ); // 名前は先に押さえてある
@@ -918,7 +923,8 @@ class Rest_Field_Groups {
 			$layout   = self::is_layout( $type );
 			$input_settings = isset( $entry['settings'] ) && is_array( $entry['settings'] ) ? $entry['settings'] : array();
 			// グループのある選択肢は、当画面の形では書けないので、送られてきた選択肢を使わずに保存されているものを残す
-			if ( $old && (string) $old['type'] === $type && isset( $old['choices'] ) && self::has_grouped_choices( $old['choices'] ) ) {
+			$base = $old ? $old : $source;
+			if ( $base && (string) $base['type'] === $type && isset( $base['choices'] ) && self::has_grouped_choices( $base['choices'] ) ) {
 				unset( $input_settings['choices'] );
 			}
 			$settings = self::sanitize_settings( $type, $input_settings, $err );
@@ -959,12 +965,13 @@ class Rest_Field_Groups {
 			) + $settings;
 
 			// 種類が同じなら保存されている設定に重ね、種類を変えたら、種類によらない設定（条件付きの表示・幅）だけを引き継ぐ
-			if ( $old && (string) $old['type'] === $type ) {
-				$field = array_merge( $old, $managed );
+			// 複製した項目は、元の項目の設定（キー・親・名前などを除く）を同じように引き継ぐ
+			if ( $base && (string) $base['type'] === $type ) {
+				$field = array_merge( $base, $managed );
 			} else {
 				$field = $managed;
-				if ( $old ) {
-					$field += array_intersect_key( $old, array( 'ID' => 1, 'key' => 1, 'parent' => 1, 'conditional_logic' => 1, 'wrapper' => 1 ) );
+				if ( $base ) {
+					$field += array_intersect_key( $base, array( 'ID' => 1, 'key' => 1, 'parent' => 1, 'conditional_logic' => 1, 'wrapper' => 1 ) );
 				} elseif ( isset( self::DATE_FORMATS[ $type ] ) ) {
 					$field += array( 'display_format' => self::DATE_FORMATS[ $type ], 'return_format' => self::DATE_FORMATS[ $type ] );
 				}

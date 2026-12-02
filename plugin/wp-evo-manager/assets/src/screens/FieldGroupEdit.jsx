@@ -544,7 +544,10 @@ export default function FieldGroupEdit({ groupKey }) {
       settings: { ...field.settings },
       originalName: '',
       valueCount: 0,
-      groupedChoices: false, // 写しは新しい項目なので、選択肢をグループなしで作る
+      // 保存されている項目の写しは、サーバーで元の項目の設定（当画面が扱わない条件付きの表示・幅なども）を引き継ぐ
+      copyOf: field.key || field.copyOf || '',
+      // グループのある選択肢も、元の項目から引き継ぐ（元が保存されている項目のときだけ）
+      groupedChoices: !!(field.key || field.copyOf) && field.groupedChoices,
     };
     setFields((list) => {
       const i = list.findIndex((f) => f.uid === field.uid);

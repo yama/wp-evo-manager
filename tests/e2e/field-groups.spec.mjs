@@ -586,6 +586,44 @@ test.describe('フィールドグループの作成・編集', () => {
     expect(snapshot(key).fields.field_wpeme2e_og.settings.choices).toEqual(grouped);
   });
 
+  test('項目を複製すると、当画面が扱わない設定（条件付きの表示・幅・前に付ける文字）とグループのある選択肢も引き継ぐ', async ({ page }) => {
+    const key = 'group_wpeme2e_dupfield';
+    const groupTitle = title();
+    wpEval(
+      `acf_import_field_group( array( 'key' => '${key}', 'title' => '${groupTitle}', 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ) ), 'fields' => array( ` +
+        `array( 'key' => 'field_wpeme2e_d_text', 'label' => '金額', 'name' => 'wpeme2e_d_text', 'type' => 'text', 'prepend' => '¥', 'wrapper' => array( 'width' => '50', 'class' => 'k', 'id' => '' ), 'conditional_logic' => array( array( array( 'field' => 'field_wpeme2e_d_flag', 'operator' => '==', 'value' => '1' ) ) ) ), ` +
+        `array( 'key' => 'field_wpeme2e_d_sel', 'label' => '色', 'name' => 'wpeme2e_d_sel', 'type' => 'select', 'choices' => array( '暖色' => array( 'red' => '赤' ), 'blue' => '青' ) ), ` +
+        `array( 'key' => 'field_wpeme2e_d_flag', 'label' => '切り替え', 'name' => 'wpeme2e_d_flag', 'type' => 'true_false' ) ) ) );`
+    );
+    await openManager(page, `elements/fields/${key}`);
+    await cardByName(page, 'wpeme2e_d_text').locator('[data-action="duplicate"]').click();
+    await cardByName(page, 'wpeme2e_d_sel').locator('[data-action="duplicate"]').click();
+    const selCopy = cardByName(page, 'wpeme2e_d_sel_copy');
+    // グループのある選択肢は、写しでも読み取り専用のまま
+    await expect(input(selCopy, 'choices')).toHaveAttribute('readonly', '');
+    await input(cardByName(page, 'wpeme2e_d_text_copy'), 'placeholder').fill('円');
+    await saveButton(page).click();
+    await expect(toast(page, 'を保存しました。')).toBeVisible();
+
+    const after = snapshot(key);
+    const byName = (name) => Object.values(after.fields).find((f) => f.name === name);
+    const copy = byName('wpeme2e_d_text_copy');
+    expect(copy.label).toContain('金額');
+    expect(copy.settings).toMatchObject({
+      type: 'text',
+      placeholder: '円',
+      prepend: '¥',
+      wrapper: { width: '50', class: 'k', id: '' },
+      conditional_logic: [[{ field: 'field_wpeme2e_d_flag', operator: '==', value: '1' }]],
+    });
+    // 元の項目とは別の項目（キーが違う）
+    expect(Object.keys(after.fields).filter((k) => after.fields[k].name === 'wpeme2e_d_text_copy')[0]).not.toBe('field_wpeme2e_d_text');
+    expect(byName('wpeme2e_d_sel_copy').settings.choices).toEqual({ 暖色: { red: '赤' }, blue: '青' });
+    // 元の項目は変わらない
+    expect(after.fields.field_wpeme2e_d_text.settings.prepend).toBe('¥');
+    expect(after.fields.field_wpeme2e_d_text.settings.placeholder || '').toBe('');
+  });
+
   test('一覧から複製でき、ゴミ箱へ移動したグループは「元に戻す」で戻せる', async ({ page }) => {
     const name = fname('dup');
     const created = await saveGroup(page, '', { title: title(), active: false, location: PAGE_RULE, fields: [{ ref: 'a', label: '複製する項目', name, type: 'text' }] });
