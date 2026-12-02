@@ -243,6 +243,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'gmtOffset'  => (float) get_option( 'gmt_offset' ),
 				// サイトを停止中か（上部の「サイト停止中」の表示。class-maintenance.php）
 				'offline'    => Maintenance::is_offline(),
+				// マルチサイトか（ユーザーの削除はコアの REST ではできず、サイトの管理者はほかのユーザーを編集できない）
+				'multisite'  => is_multisite(),
 			),
 			'user'       => array(
 				'id'          => $user->ID,
@@ -263,6 +265,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 					'create_users'     => current_user_can( 'create_users' ),
 					'delete_users'     => current_user_can( 'delete_users' ),
 					'promote_users'    => current_user_can( 'promote_users' ),
+					// マルチサイトで、ほかのユーザーを編集できるか（特権管理者。単一サイトでは管理者も true）
+					'manage_network_users' => ! is_multisite() || current_user_can( 'manage_network_users' ),
 					'upload_files'     => current_user_can( 'upload_files' ),
 					'manage_categories' => current_user_can( 'manage_categories' ),
 					'unfiltered_html'  => current_user_can( 'unfiltered_html' ),
@@ -274,7 +278,11 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'logout'    => html_entity_decode( wp_logout_url( admin_url() ), ENT_QUOTES, 'UTF-8' ),
 				'profile'   => admin_url( 'profile.php' ),
 				'customize' => current_user_can( 'customize' ) ? admin_url( 'customize.php' ) : '',
+				// マルチサイトのネットワーク管理（特権管理者だけ）
+				'network'   => is_multisite() && current_user_can( 'manage_network' ) ? network_admin_url() : '',
 			),
+			// マルチサイトで、ユーザーが属するサイト（Evo 管理画面では管理バーを隠すので、「参加サイト」の代わりに右上のメニューに出す）
+			'sites'      => self::user_sites( $user->ID ),
 			'postTypes'  => self::post_types(),
 			'taxonomies' => self::taxonomies(),
 			'roles'      => current_user_can( 'list_users' ) ? wp_roles()->get_names() : array(),
@@ -390,6 +398,32 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			);
 		}
 		return $out;
+	}
+
+	/** 右上のメニューに出す参加サイトの数（超えたら「すべての参加サイト」で標準の画面を開く） */
+	const SITES_LIMIT = 20;
+
+	/**
+	 * ユーザーが属するサイト（マルチサイトだけ。単一サイトでは空）。
+	 *
+	 * @param int $user_id ユーザー ID。
+	 * @return array{items: array<int,array{id:int,name:string,admin:string,current:bool}>, more: bool}
+	 */
+	public static function user_sites( $user_id ) {
+		if ( ! is_multisite() ) {
+			return array( 'items' => array(), 'more' => false );
+		}
+		$blogs = array_values( get_blogs_of_user( $user_id ) );
+		$items = array();
+		foreach ( array_slice( $blogs, 0, self::SITES_LIMIT ) as $blog ) {
+			$items[] = array(
+				'id'      => (int) $blog->userblog_id,
+				'name'    => '' !== (string) $blog->blogname ? (string) $blog->blogname : (string) $blog->domain . (string) $blog->path,
+				'admin'   => get_admin_url( (int) $blog->userblog_id ),
+				'current' => (int) $blog->userblog_id === get_current_blog_id(),
+			);
+		}
+		return array( 'items' => $items, 'more' => count( $blogs ) > self::SITES_LIMIT );
 	}
 
 	/**
