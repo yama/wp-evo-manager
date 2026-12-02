@@ -161,7 +161,7 @@ dist/                          配布用 ZIP の出力先（./bin/zip.sh。コ�
 3. ワークフローが次を行い、リリースを作る
    - ビルド済みの `assets/build/app.js` がソースと合っていること、タグとヘッダーの `Version`・`WPEM_VERSION`・`Stable tag` が一致することを確かめる
    - `./bin/zip.sh` で ZIP を作り、中身（`wp-evo-manager/wp-evo-manager.php`・`assets/build/app.js`・翻訳の `.mo`）を確かめる
-   - リリースを作り、ZIP を添付する（リリースノートはマージされたプルリクエストから自動で作る）
+   - リリースを作り、ZIP を添付する（リリースノートはマージされたプルリクエストから自動で作る）。1.0 より前の版（`v0.x`）と、`-beta` などの付いたタグ（例: `v1.0.0-beta.1`）はプレリリースにする
 
 手元で ZIP を作るには `npm run zip`（出力は `dist/wp-evo-manager.zip`）。リリースを作らずにワークフローを試すときは、Actions の画面か `gh workflow run release.yml --ref <ブランチ> -f dry_run=true` で手動実行します（ZIP は成果物 `wp-evo-manager-zip` として残ります）。`release.yml` や `bin/zip.sh` を変えるプルリクエストでも、同じ確認が自動で走ります（リリースは作りません）。
 
