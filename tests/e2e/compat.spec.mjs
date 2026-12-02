@@ -1,7 +1,6 @@
 // 他プラグインとの共存（./bin/install-plugins.sh で導入した場合のみ実行。未導入ならスキップ）
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { openManager, rest } from './helpers.mjs';
+import { openManager, rest, wp } from './helpers.mjs';
 
 async function activePlugins(page) {
   const list = await rest(page, { path: '/wp/v2/plugins?_fields=plugin,status' });
@@ -32,7 +31,7 @@ test.describe('他プラグインとの共存', () => {
     const p = await rest(page, { path: '/wp/v2/pages', method: 'POST', data: { title: 'Ctx-elementor', status: 'draft', content: '<p>表示用</p>' } });
     try {
       // Elementor 管理のページにする（Elementor の判定に使うメタ）
-      execFileSync('./bin/wp', ['post', 'meta', 'update', String(p.id), '_elementor_edit_mode', 'builder'], { stdio: 'ignore' });
+      wp('post', 'meta', 'update', String(p.id), '_elementor_edit_mode', 'builder');
       await openManager(page, `resource/${p.id}`);
       await expect(page.locator('.wpem-builder-notice')).toContainText('Elementor');
       await expect(page.locator('.wpem-builder-notice a', { hasText: 'Elementor で編集' })).toHaveAttribute('href', /action=elementor/);
