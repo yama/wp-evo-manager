@@ -9,21 +9,19 @@
  *   選択中はツリーの上に一括操作の帯（公開・下書きへ・ゴミ箱へ・移動）を出す。選択は 1 つの種類（投稿タイプ）の中だけ
  * - 状態の色分けは MODX の tree.css（unpublishedNode / deletedNode など）にならう
  */
-import { api, boot, qs, typePath, errorMessage, STATUS_LABELS } from '../lib/api';
+import { api, boot, qs, errorMessage, STATUS_LABELS } from '../lib/api';
 import { storageGetJSON, storageSetJSON } from '../lib/storage';
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
-import { trashWithUndo, trashManyWithUndo, restore, deletePermanently } from '../lib/resource-actions';
-import { setStatusManyWithUndo, moveManyWithUndo } from '../lib/bulk-actions';
+import { trashWithUndo, trashManyWithUndo, restore, deletePermanently, setStatus, setStatusManyWithUndo, moveWithUndo, moveManyWithUndo } from '../lib/content-actions';
+import { keyOf, nodesOfType, parentOf, ancestorsOf, isUnder, orderedNodes } from '../lib/tree-cache';
 import { useEscapeLayer } from '../lib/keys';
 
 const { useState, useEffect, useRef, useCallback } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const EXPANDED_KEY = 'wpem.tree.expanded';
-
-const keyOf = (type, parent) => `${type}:${parent}`;
 
 function loadExpanded() {
   const v = storageGetJSON(EXPANDED_KEY, null);
@@ -204,20 +202,7 @@ export default function Tree() {
   };
 
   /** そのノードの祖先（見出しを含む）の展開キー。読み込み済みの子の一覧をたどって求める。 */
-  const ancestorKeys = (type, id) => {
-    const keys = [keyOf(type, 0)];
-    const c = cacheRef.current;
-    let cur = id;
-    for (let guard = 0; cur && guard < 100; guard++) {
-      const holder = Object.keys(c).find((k) => k.startsWith(`${type}:`) && c[k].nodes.some((n) => n.id === cur));
-      if (!holder) break;
-      const parent = parseInt(holder.split(':')[1], 10) || 0;
-      if (!parent) break;
-      keys.push(holder);
-      cur = parent;
-    }
-    return keys;
-  };
+  const ancestorKeys = (type, id) => [0, ...ancestorsOf(cacheRef.current, type, id)].map((p) => keyOf(type, p));
 
   const toggle = (type, id) => {
     const key = keyOf(type, id);
@@ -297,35 +282,34 @@ export default function Tree() {
   }, [search]);
 
   // ---- 操作 ----
-  const open = (node) => {
-    if (app.pick) {
-      if (app.pick.type && app.pick.type !== node.type) {
-        app.toast(__('Select content of the same type.', 'wp-evo-manager'), 'error');
-        return;
-      }
-      // onPick が false を返したら、選び直せるよう選択モードを続ける（移動できない移動先を選んだときなど）
-      if (app.pick.onPick(node) !== false) app.cancelPick();
-      return;
+  /**
+   * 値を選ぶモード（親の選択・一括移動の移動先）なら、そのノードを選んで true を返す（選べないノードでも true。画面は移らない）。
+   * 見出し（id が 0）は、選ぶ種類の、階層のある見出しだけを「ルート直下」として選べる
+   */
+  const tryPick = (node) => {
+    const pick = app.pick;
+    if (!pick) return false;
+    if (!node.id) {
+      const t = types.find((x) => x.name === node.type);
+      if (pick.type !== node.type || !t || !t.hierarchical) return true;
+    } else if (pick.type && pick.type !== node.type) {
+      app.toast(__('Select content of the same type.', 'wp-evo-manager'), 'error');
+      return true;
     }
-    app.navigate(href(`resource/${node.id}`));
+    // onPick が false を返したら、選び直せるよう選択モードを続ける（移動できない移動先を選んだときなど）
+    if (pick.onPick(node) !== false) app.cancelPick();
+    return true;
+  };
+
+  const open = (node) => {
+    if (!tryPick(node)) app.navigate(href(`resource/${node.id}`));
   };
 
   const openRoot = (t) => {
-    if (app.pick) {
-      if (app.pick.type === t.name && t.hierarchical) {
-        if (app.pick.onPick({ id: 0, title: __('(Root)', 'wp-evo-manager'), type: t.name }) !== false) app.cancelPick();
-      }
-      return;
-    }
-    app.navigate(href(`list/${t.name}`));
+    if (!tryPick({ id: 0, title: __('(Root)', 'wp-evo-manager'), type: t.name })) app.navigate(href(`list/${t.name}`));
   };
 
   const refreshParents = (type, parents) => app.refreshTree({ type, parents: [...new Set(parents)] });
-
-  /** 編集画面で開いているコンテンツなら、読み込み直す */
-  const reloadIfEditing = (node) => () => {
-    if (currentRef.current && currentRef.current.id === node.id) app.navigate(href(`resource/${node.id}`), { force: true });
-  };
 
   // ---- 複数選択と一括操作 ----
   const selType = sel.size ? sel.values().next().value.type : null;
@@ -345,12 +329,11 @@ export default function Tree() {
     anchorRef.current = null;
     cancelBulkPick();
   };
-  const clearSelection = resetSelection;
 
   // Esc: 移動先を選んでいる途中ならそれをやめ、そうでなければ選択を解除する
   useEscapeLayer(() => {
     if (app.pick && app.pick.bulk) app.cancelPick();
-    else clearSelection();
+    else resetSelection();
   }, sel.size > 0 || selMode);
 
   // 選択がなくなったら（右クリックメニューでゴミ箱へ移した・再読み込みでなくなったなど）、移動先の選択もやめる
@@ -363,8 +346,7 @@ export default function Tree() {
   // 再読み込みでツリーからなくなったもの・ゴミ箱へ移ったものは選択から外し、残りは新しい内容（状態など）に差し替える
   useEffect(() => {
     if (!sel.size) return;
-    const live = new Map();
-    Object.keys(cache).forEach((k) => cache[k].nodes.forEach((n) => live.set(n.id, n)));
+    const live = nodesOfType(cache, selType);
     let changed = false;
     const next = new Map();
     sel.forEach((n, id) => {
@@ -374,30 +356,6 @@ export default function Tree() {
     });
     if (changed) setSel(next);
   }, [cache]);
-
-  /** その種類の読み込み済みのノード（id → ノード） */
-  const loadedNodes = (type) => {
-    const map = new Map();
-    Object.keys(cacheRef.current).forEach((k) => {
-      if (k.startsWith(`${type}:`)) cacheRef.current[k].nodes.forEach((n) => map.set(n.id, n));
-    });
-    return map;
-  };
-
-  /** ツリーの上から順のノード。visibleOnly: 開いている枝だけ（画面に見えているもの） */
-  const orderedNodes = (type, visibleOnly) => {
-    const out = [];
-    const walk = (parent, guard) => {
-      const c = cacheRef.current[keyOf(type, parent)];
-      if (!c || guard > 100) return;
-      c.nodes.forEach((n) => {
-        out.push(n);
-        if (!visibleOnly || expanded.has(keyOf(type, n.id))) walk(n.id, guard + 1);
-      });
-    };
-    if (!visibleOnly || expanded.has(keyOf(type, 0))) walk(0, 0);
-    return out;
-  };
 
   const toggleSelect = (node) => {
     if (node.status === 'trash') return;
@@ -416,7 +374,7 @@ export default function Tree() {
   const selectRange = (node) => {
     if (node.status === 'trash') return;
     const anchor = anchorRef.current;
-    const visible = orderedNodes(node.type, true);
+    const visible = orderedNodes(cacheRef.current, node.type, (key) => expanded.has(key));
     const from = anchor && anchor.type === node.type ? visible.findIndex((n) => n.id === anchor.id) : -1;
     const to = visible.findIndex((n) => n.id === node.id);
     if (from < 0 || to < 0) {
@@ -439,41 +397,21 @@ export default function Tree() {
   /** 選択中のノードを、ツリーの上から順に並べたもの */
   const selectedItems = () => {
     if (!selType) return [];
-    const order = new Map(orderedNodes(selType, false).map((n, i) => [n.id, i]));
+    const order = new Map(orderedNodes(cacheRef.current, selType).map((n, i) => [n.id, i]));
     const at = (n) => (order.has(n.id) ? order.get(n.id) : Infinity);
     return [...sel.values()].sort((a, b) => at(a) - at(b));
   };
 
   /** 祖先も選ばれているものを除く（ゴミ箱・移動は、いちばん上のものだけを対象にする。子は親に付いていく） */
-  const topMost = (items) => {
-    const nodes = loadedNodes(selType);
-    return items.filter((item) => {
-      let p = item.parent;
-      for (let guard = 0; p && guard < 100; guard++) {
-        if (sel.has(p)) return false;
-        p = nodes.has(p) ? nodes.get(p).parent : 0;
-      }
-      return true;
-    });
-  };
+  const topMost = (items) => items.filter((item) => !isUnder(cacheRef.current, selType, item.parent, sel));
 
-  /**
-   * 編集画面で開いているコンテンツが含まれていれば、読み込み直す（古い状態のまま保存されないように）。
-   * 未保存の変更があるときは入力を残し、その一括操作が変えた項目（fields。状態、または親と並び順）だけを編集画面に取り込んでもらう
-   * （編集画面の保存はこれらの項目も送るので、古い値のままだと、保存したときに一括操作を黙って打ち消してしまう。
-   * 一括操作が変えていない項目は取り込まない。未保存の状態の変更が、移動で消える、といったことがないように）
-   */
-  const reloadEditing = (items, { force = false, fields = [] } = {}) => {
-    const cur = currentRef.current;
-    if (!cur || !items.some((i) => i.id === cur.id)) return;
-    if (force || !app.isDirty()) app.navigate(href(`resource/${cur.id}`), { force: true });
-    else app.treeBus.emit({ kind: 'sync-editing', id: cur.id, fields });
-  };
+  // 一括操作が変えたコンテンツを編集画面で開いていたときの追従（読み込み直す・変えた項目だけを取り込む）は、
+  // 操作の側（lib/content-actions.js の contentChanged）が編集画面へ知らせて行う
 
   const bulkStatus = async (status) => {
     cancelBulkPick();
     setBulkBusy(true);
-    const n = await setStatusManyWithUndo(app, selectedItems(), status, { onChanged: (done) => reloadEditing(done, { fields: ['status'] }) });
+    const n = await setStatusManyWithUndo(app, selectedItems(), status);
     setBulkBusy(false);
     if (n) resetSelection();
   };
@@ -482,12 +420,7 @@ export default function Tree() {
     const t = types.find((x) => x.name === selType) || {};
     cancelBulkPick();
     setBulkBusy(true);
-    // 確認の文で、編集中の未保存の変更が破棄されることを伝えている（trashManyWithUndo）ので、読み込み直してよい
-    const n = await trashManyWithUndo(app, topMost(selectedItems()), {
-      extraMessage: t.hierarchical ? __('Child pages will be kept as they are.', 'wp-evo-manager') : '',
-      onTrashed: (done) => reloadEditing(done, { force: true }),
-      onRestored: (done) => reloadEditing(done, { force: true }),
-    });
+    const n = await trashManyWithUndo(app, topMost(selectedItems()), { extraMessage: t.hierarchical ? __('Child pages will be kept as they are.', 'wp-evo-manager') : '' });
     setBulkBusy(false);
     if (n) resetSelection();
   };
@@ -507,14 +440,9 @@ export default function Tree() {
           return false;
         }
         // 自分自身・自分の子孫の下へは移せない（サーバーも断るが、選び直せるようここで知らせる）
-        const nodes = loadedNodes(type);
-        let p = dest.id;
-        for (let guard = 0; p && guard < 100; guard++) {
-          if (ids.has(p)) {
-            app.toast(__('An item cannot be moved under itself or its descendants.', 'wp-evo-manager'), 'error');
-            return false;
-          }
-          p = nodes.has(p) ? nodes.get(p).parent : 0;
+        if (isUnder(cacheRef.current, type, dest.id, ids)) {
+          app.toast(__('An item cannot be moved under itself or its descendants.', 'wp-evo-manager'), 'error');
+          return false;
         }
         // 移動先を選んでいる間に選択から外れたもの（右クリックメニューでゴミ箱へ移したものなど）は移さない
         const targets = items.filter((i) => selRef.current.has(i.id));
@@ -522,17 +450,12 @@ export default function Tree() {
         (async () => {
           setBulkBusy(true);
           const n = await moveManyWithUndo(app, targets, dest, {
-            onMoved: (moved, affectedIds = []) => {
+            onMoved: () => {
               // 移動先を開いて、移したものが見えるようにする
               if (dest.id) {
                 setExpand(keyOf(type, dest.id), true);
                 load(type, dest.id);
               }
-              reloadEditing(moved, { fields: ['parent', 'menu_order'] });
-              // 移していないが並び順が変わった兄弟ページ（編集中なら並び順だけを取り込む。親は変わっていない）
-              const movedIds = new Set(moved.map((i) => i.id));
-              const siblings = affectedIds.filter((id) => !movedIds.has(id)).map((id) => ({ id }));
-              if (siblings.length) reloadEditing(siblings, { fields: ['menu_order'] });
             },
           });
           setBulkBusy(false);
@@ -545,9 +468,6 @@ export default function Tree() {
 
   const action = async (kind, node, t) => {
     setMenu(null);
-    // 見出し（固定ページ・ブログなど）のメニューは node が空なので、投稿の REST パスは作らない
-    // （作ると例外になり、見出しのメニューの操作がすべて動かなかった）
-    const path = node.type ? `${typePath(node.type)}/${node.id}` : '';
     try {
       switch (kind) {
         case 'edit':
@@ -591,19 +511,17 @@ export default function Tree() {
         }
         case 'publish':
         case 'unpublish':
-          await api({ path, method: 'POST', data: { status: kind === 'publish' ? 'publish' : 'draft' } });
+          await setStatus(app, node, kind === 'publish' ? 'publish' : 'draft');
           app.toast(kind === 'publish' ? __('Published.', 'wp-evo-manager') : __('Unpublished (changed to draft).', 'wp-evo-manager'), 'success');
           return refreshParents(node.type, [node.parent]);
         case 'trash':
-          // 編集中のコンテンツなら、ゴミ箱にある状態・戻した状態で読み込み直す（古い状態のまま保存されないように）
-          return trashWithUndo(app, node, { extraMessage: __('Child pages will be kept as they are.', 'wp-evo-manager'), onTrashed: reloadIfEditing(node), onRestored: reloadIfEditing(node) });
+          // 編集中のコンテンツなら、編集画面がゴミ箱にある状態・戻した状態で読み込み直す。完全に削除したら一覧へ移る
+          // （古い状態のまま保存されないように。lib/content-actions.js の contentChanged）
+          return trashWithUndo(app, node, { extraMessage: __('Child pages will be kept as they are.', 'wp-evo-manager') });
         case 'untrash':
-          return restore(app, node, { onRestored: reloadIfEditing(node) });
+          return restore(app, node);
         case 'delete':
-          // 編集中のコンテンツなら一覧へ移る
-          return deletePermanently(app, node, {
-            onDeleted: () => currentRef.current && currentRef.current.id === node.id && app.navigate(href(`list/${node.type}`), { force: true }),
-          });
+          return deletePermanently(app, node);
         case 'front':
           await api({ path: '/wpem/v1/settings', method: 'POST', data: { show_on_front: 'page', page_on_front: node.id } });
           boot.site.frontPage = node.id;
@@ -735,48 +653,24 @@ export default function Tree() {
     onDragEnd();
     if (!src || !d) return;
     const newParent = d.pos === 'inside' ? d.id : target.parent;
-    try {
-      // 「元に戻す」の戻し先はサーバーが返す（表示の並び順ではなく保存されている順序で求め、元の親も確かめる）
-      const moved = await api({ path: '/wpem/v1/tree/move', method: 'POST', data: { id: src.id, target: d.id, position: d.pos } });
-      const back = moved.undo;
-      if (d.pos === 'inside' && d.id) {
-        // 子にした場合は移動先を展開して子を読み込む
-        setExpand(keyOf(src.type, d.id), true);
-        load(src.type, d.id);
-      }
-      // 移動元・移動先の親と、子の数が変わる祖父母を再読み込み
-      const parents = [src.parent, newParent];
-      const findParentOf = (id) => {
-        for (const k of Object.keys(cacheRef.current)) {
-          const n = cacheRef.current[k].nodes.find((x) => x.id === id);
-          if (n) return n.parent;
-        }
-        return null;
-      };
-      [src.parent, newParent].forEach((p) => {
-        if (p) {
-          const gp = findParentOf(p);
+    // 移動元・移動先の親と、子の数が変わる祖父母を再読み込みする（移したあとと、元に戻したあと）
+    let parents;
+    const refreshMoved = () => {
+      if (!parents) {
+        parents = [src.parent, newParent];
+        [src.parent, newParent].forEach((p) => {
+          const gp = p ? parentOf(cacheRef.current, src.type, p) : null;
           if (gp !== null) parents.push(gp);
-        }
-      });
+        });
+      }
       refreshParents(src.type, parents);
-      /* translators: %s: content title */
-      app.toast(sprintf(__('“%s” was moved.', 'wp-evo-manager'), src.title), 'success', {
-        action: {
-          label: __('Undo', 'wp-evo-manager'),
-          onClick: async () => {
-            try {
-              await api({ path: '/wpem/v1/tree/move', method: 'POST', data: { id: src.id, ...back } });
-              refreshParents(src.type, parents);
-              app.toast(__('The move was undone.', 'wp-evo-manager'), 'info');
-            } catch (e2) {
-              app.toast(errorMessage(e2), 'error');
-            }
-          },
-        },
-      });
-    } catch (err) {
-      app.toast(errorMessage(err), 'error');
+    };
+    // 編集画面で開いているコンテンツ（移したもの・並び順が振り直された兄弟）への追従は moveWithUndo が知らせる
+    const moved = await moveWithUndo(app, src, { target: d.id, position: d.pos }, { onMoved: refreshMoved });
+    if (moved && d.pos === 'inside' && d.id) {
+      // 子にした場合は移動先を展開して子を読み込む
+      setExpand(keyOf(src.type, d.id), true);
+      load(src.type, d.id);
     }
   };
 
@@ -967,7 +861,7 @@ export default function Tree() {
             <span className="wpem-tree-bulk__count" role="status">
               {sprintf(/* translators: %d: number of selected items */ _n('%d item selected', '%d items selected', sel.size, 'wp-evo-manager'), sel.size)}
             </span>
-            <button type="button" className="wpem-link-btn" onClick={clearSelection}>
+            <button type="button" className="wpem-link-btn" onClick={resetSelection}>
               {__('Clear selection', 'wp-evo-manager')}
             </button>
           </div>
