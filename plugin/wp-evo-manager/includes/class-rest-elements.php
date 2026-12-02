@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Rest_Elements {
 
-	const NS = 'wpem/v1';
+	const NS = Rest_Util::NS;
 
 	/** 使用箇所として返す件数の上限（本文の全文検索のため） */
 	const USAGE_LIMIT = 50;

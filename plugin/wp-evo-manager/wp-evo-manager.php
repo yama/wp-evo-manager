@@ -29,6 +29,8 @@ define( 'WPEM_URL', plugin_dir_url( __FILE__ ) );
 define( 'WPEM_SLUG', 'wp-evo-manager' );
 
 require_once WPEM_DIR . 'includes/class-mode.php';
+require_once WPEM_DIR . 'includes/class-rest-util.php';
+require_once WPEM_DIR . 'includes/class-acf.php';
 require_once WPEM_DIR . 'includes/class-welcome.php';
 require_once WPEM_DIR . 'includes/class-admin-page.php';
 require_once WPEM_DIR . 'includes/class-rest-tree.php';
