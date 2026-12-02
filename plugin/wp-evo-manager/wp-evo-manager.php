@@ -36,6 +36,7 @@ require_once WPEM_DIR . 'includes/class-rest-system.php';
 require_once WPEM_DIR . 'includes/class-rest-revisions.php';
 require_once WPEM_DIR . 'includes/class-rest-elements.php';
 require_once WPEM_DIR . 'includes/class-rest-fields.php';
+require_once WPEM_DIR . 'includes/class-rest-fields-overview.php';
 require_once WPEM_DIR . 'includes/class-quick-edit.php';
 require_once WPEM_DIR . 'includes/class-custom-shortcodes.php';
 require_once WPEM_DIR . 'includes/class-unpublish.php';
@@ -69,4 +70,5 @@ add_action( 'plugins_loaded', function () {
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Revisions', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Elements', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Fields', 'register_routes' ) );
+	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Fields_Overview', 'register_routes' ) );
 } );

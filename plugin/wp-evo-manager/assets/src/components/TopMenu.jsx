@@ -6,6 +6,7 @@ import { boot } from '../lib/api';
 import { Icon } from './ui';
 import { isNarrow } from '../lib/viewport';
 import { useEscapeLayer } from '../lib/keys';
+import { splitAcfMenu } from '../lib/acf-menu';
 
 const { useState, useEffect, useRef } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
@@ -14,6 +15,9 @@ function buildMenus() {
   const caps = boot.user.caps;
   const types = boot.postTypes || [];
   const menus = [];
+  // ACF の管理メニューは、目的ごとの場所へ振り分ける（lib/acf-menu.js）。フィールドグループは「部品 → カスタムフィールド」、
+  // 残りは「設定 → カスタムフィールド（ACF）」。設定メニューを出さないユーザーでは、元の場所（WordPress メニュー）のままにする
+  const acf = caps.manage_options ? splitAcfMenu(boot.menu) : { menu: boot.menu || [], items: [] };
 
   menus.push({
     id: 'site',
@@ -61,6 +65,12 @@ function buildMenus() {
       { label: __('Shortcodes', 'wp-evo-manager'), icon: 'shortcode', href: href('elements/shortcodes') },
       { label: __('Patterns', 'wp-evo-manager'), icon: 'block-default', href: href('elements/patterns') },
       { label: __('Forms', 'wp-evo-manager'), icon: 'feedback', href: href('elements/forms') },
+      {
+        label: __('Custom fields', 'wp-evo-manager'),
+        icon: 'forms',
+        href: href('elements/fields'),
+        desc: __('Extra input fields added to the edit screen (field groups).', 'wp-evo-manager'),
+      },
     ],
   });
 
@@ -99,6 +109,13 @@ function buildMenus() {
         { label: _x('Permalinks', 'settings section', 'wp-evo-manager'), href: href('settings/permalink') },
         { sep: true },
         { label: __('Evo Manager settings', 'wp-evo-manager'), icon: 'networking', href: href('settings/manager') },
+        ...(acf.items.length
+          ? [
+              { sep: true },
+              { heading: __('Custom fields (ACF)', 'wp-evo-manager') },
+              ...acf.items.map((it) => ({ label: it.label, desc: it.desc, icon: it.icon, href: classicHref(it.url, `ACF › ${it.title}`), id: `acf-${it.kind}` })),
+            ]
+          : []),
       ],
     });
   }
@@ -108,7 +125,7 @@ function buildMenus() {
     id: 'wp',
     label: 'WordPress',
     wide: true,
-    items: (boot.menu || []).map((m) => ({
+    items: acf.menu.map((m) => ({
       label: m.title,
       icon: m.icon,
       // 外部サイトへのリンク（プラグインの宣伝ページなど）は iframe ではなく新しいタブで開く
@@ -122,15 +139,23 @@ function buildMenus() {
 
 function MenuItem({ item, onDone }) {
   if (item.sep) return <li className="wpem-menu__sep" role="separator" />;
+  if (item.heading) return <li className="wpem-menu__heading">{item.heading}</li>;
   const content = (
     <>
       {item.icon && <Icon name={item.icon} />}
-      <span>{item.label}</span>
+      {item.desc ? (
+        <span className="wpem-menu__text">
+          <span>{item.label}</span>
+          <small className="wpem-menu__desc">{item.desc}</small>
+        </span>
+      ) : (
+        <span>{item.label}</span>
+      )}
       {item.external && <Icon name="external" className="wpem-menu__ext" />}
     </>
   );
   return (
-    <li className={item.children && item.children.length ? 'has-children' : ''}>
+    <li className={item.children && item.children.length ? 'has-children' : ''} data-menu-item={item.id}>
       {item.url ? (
         <a href={item.url} target={item.external ? '_blank' : undefined} rel="noreferrer" onClick={onDone}>
           {content}

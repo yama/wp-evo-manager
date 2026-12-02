@@ -4,12 +4,14 @@
  * WordPress に既にある部品を、MODX のスニペット・チャンクのように一覧する。
  * 他のプラグイン等のショートコード（中身は PHP）は閲覧と挿入のみ。パターン・フォームの編集は WordPress 標準の画面で行う。
  * この管理画面で作る HTML の断片のショートコード（MODX のチャンクにあたる）だけは、ここで追加・編集できる。
+ * 「カスタムフィールド」のタブ（MODX のテンプレート変数の一覧にあたる）は ElementsFields.jsx。定義の一覧だけで、取得も別の API。
  */
 import { api, boot, qs, errorMessage, formatDate } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { loadElements, groupByProvider, copyText, FILTER_THRESHOLD } from '../lib/elements';
 import { Button, Icon, ScreenHeader, Tabs, Spinner, EmptyState, StatusBadge, Modal, Field, TextInput } from '../components/ui';
 import { HtmlEditor } from '../components/ContentEditor';
+import FieldsOverview, { canManageAcf, fieldsCount } from './ElementsFields';
 
 const { useState, useEffect, useRef, Fragment, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
@@ -131,6 +133,12 @@ const TABS = [
     icon: 'feedback',
     hint: __('These are similar to MODX “snippet calls”. You can insert them at the cursor position from “Insert element” in the content editor.', 'wp-evo-manager'),
   },
+  {
+    id: 'fields',
+    label: __('Custom fields', 'wp-evo-manager'),
+    icon: 'forms',
+    hint: __('These are similar to MODX “template variables”. This is a list of the definitions; the values are edited on the “Custom fields” tab of each edit screen.', 'wp-evo-manager'),
+  },
 ];
 
 /** 使用箇所（クリックで開く） */
@@ -176,6 +184,7 @@ function CopyButton({ text }) {
 export default function Elements({ tab: initialTab }) {
   const app = useApp();
   const [data, setData] = useState(null);
+  const [fields, setFields] = useState(null); // カスタムフィールドの定義（そのタブを開いたときだけ読む）
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('');
   const [open, setOpen] = useState(null); // 使用箇所を開いている要素
@@ -188,6 +197,11 @@ export default function Elements({ tab: initialTab }) {
       .catch((e) => setError(errorMessage(e)));
   useEffect(() => {
     reload();
+    if (tab === 'fields') {
+      api('/wpem/v1/elements/fields')
+        .then(setFields)
+        .catch((e) => setError(errorMessage(e)));
+    }
   }, []);
 
   const editShortcode = async (id) => {
@@ -221,10 +235,16 @@ export default function Elements({ tab: initialTab }) {
   const q = filter.trim().toLowerCase();
   const match = (...texts) => !q || texts.some((t) => String(t || '').toLowerCase().includes(q));
   const current = TABS.find((t) => t.id === tab);
+  const badge = (id) => {
+    if (id === 'fields') return fields ? fieldsCount(fields) : undefined;
+    return data ? data[id].length : undefined;
+  };
+  // 絞り込み欄を出すか（数件なら一覧を見たほうが早い）
+  const filterable = tab === 'fields' ? fields && fieldsCount(fields) > FILTER_THRESHOLD : data && data[tab].length > FILTER_THRESHOLD;
 
   return (
     <div className="wpem-screen wpem-elements">
-      <ScreenHeader title={__('Elements', 'wp-evo-manager')} icon="screenoptions" sub={__('Shortcodes, patterns, and forms (the MODX equivalent of elements)', 'wp-evo-manager')}>
+      <ScreenHeader title={__('Elements', 'wp-evo-manager')} icon="screenoptions" sub={__('Shortcodes, patterns, forms, and custom fields (the MODX equivalent of elements)', 'wp-evo-manager')}>
         {tab === 'shortcodes' && canEditShortcodes() && (
           <Button variant="primary" icon="plus-alt2" onClick={() => setEditing('new')}>
             {__('Create shortcode', 'wp-evo-manager')}
@@ -242,6 +262,14 @@ export default function Elements({ tab: initialTab }) {
             </a>
           </>
         )}
+        {tab === 'fields' && canManageAcf(fields) && (
+          <>
+            <a className="wpem-btn wpem-btn--primary" href={href('elements/fields/new')}>
+              <Icon name="plus-alt2" />
+              <span>{__('Create field group', 'wp-evo-manager')}</span>
+            </a>
+          </>
+        )}
       </ScreenHeader>
       {editing && (
         <ShortcodeEditor
@@ -254,7 +282,7 @@ export default function Elements({ tab: initialTab }) {
         />
       )}
       <Tabs
-        tabs={TABS.map((t) => ({ id: t.id, label: t.label, badge: data ? data[t.id].length : undefined }))}
+        tabs={TABS.map((t) => ({ id: t.id, label: t.label, badge: badge(t.id) }))}
         active={tab}
         onChange={(id) => {
           setFilter('');
@@ -264,12 +292,14 @@ export default function Elements({ tab: initialTab }) {
       <div className="wpem-panel wpem-panel--flush">
         <div className="wpem-elements__head">
           <span className="wpem-muted">{current.hint}</span>
-          {data && data[tab].length > FILTER_THRESHOLD && (
+          {filterable && (
             <input type="search" className="wpem-input wpem-elements__filter" placeholder={__('Filter', 'wp-evo-manager')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={__('Filter', 'wp-evo-manager')} />
           )}
         </div>
         {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
-        {!data && !error && <Spinner />}
+        {!(tab === 'fields' ? fields : data) && !error && <Spinner />}
+
+        {tab === 'fields' && fields && <FieldsOverview fields={fields} filter={filter} />}
 
         {data && tab === 'shortcodes' && (
           <table className="wpem-table">

@@ -1,12 +1,15 @@
-# Japanese translation for WP Evo Manager.
-# This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
 "Project-Id-Version: WP Evo Manager\n"
-"Language: ja\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-02T03:44:51+00:00\n"
+"PO-Revision-Date: 2026-12-02T03:44:51+00:00\n"
+"Language: ja\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Domain: wp-evo-manager\n"
 
@@ -135,7 +138,7 @@ msgstr "他のプラグインの JavaScript との競合や、通信の問題が
 #: includes/class-admin-page.php:160
 #: includes/class-mode.php:338
 #: assets/src/components/ErrorBoundary.jsx:48
-#: assets/src/components/TopMenu.jsx:347
+#: assets/src/components/TopMenu.jsx:372
 #: assets/src/screens/Settings.jsx:390
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替える"
@@ -188,13 +191,13 @@ msgid "The site is under maintenance. Please check back soon."
 msgstr "ただいまメンテナンス中です。しばらくお待ちください。"
 
 #: includes/class-maintenance.php:269
-#: assets/src/components/TopMenu.jsx:316
-#: assets/src/components/TopMenu.jsx:321
+#: assets/src/components/TopMenu.jsx:341
+#: assets/src/components/TopMenu.jsx:346
 msgid "Site offline"
 msgstr "サイト停止中"
 
 #: includes/class-maintenance.php:271
-#: assets/src/components/TopMenu.jsx:319
+#: assets/src/components/TopMenu.jsx:344
 msgid "Visitors see the maintenance page (HTTP 503)."
 msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。"
 
@@ -631,7 +634,8 @@ msgstr "ブロックエディタで作成された本文です。リッチテキ
 
 #: assets/src/components/CustomFields.jsx:36
 #: assets/src/components/CustomFields.jsx:467
-#: assets/src/screens/Elements.jsx:85
+#: assets/src/screens/Elements.jsx:87
+#: assets/src/screens/ElementsFields.jsx:182
 #: assets/src/screens/Terms.jsx:199
 #: assets/src/screens/Terms.jsx:238
 #: assets/src/screens/UserEdit.jsx:312
@@ -659,17 +663,17 @@ msgid "These changes could not be saved because the field no longer applies:"
 msgstr "次の変更は、項目がこのコンテンツに当てはまらなくなったため保存できませんでした:"
 
 #: assets/src/components/CustomFields.jsx:211
-#: assets/src/screens/Elements.jsx:169
+#: assets/src/screens/Elements.jsx:177
 msgid "Copied."
 msgstr "コピーしました。"
 
 #: assets/src/components/CustomFields.jsx:211
-#: assets/src/screens/Elements.jsx:169
+#: assets/src/screens/Elements.jsx:177
 msgid "Could not copy."
 msgstr "コピーできませんでした。"
 
 #: assets/src/components/CustomFields.jsx:212
-#: assets/src/screens/Elements.jsx:171
+#: assets/src/screens/Elements.jsx:179
 msgid "Copy"
 msgstr "コピー"
 
@@ -725,6 +729,7 @@ msgid "Remove"
 msgstr "削除"
 
 #: assets/src/components/CustomFields.jsx:352
+#: assets/src/screens/ElementsFields.jsx:202
 msgid "Required"
 msgstr "必須"
 
@@ -758,6 +763,8 @@ msgid "Registered fields"
 msgstr "登録済みの項目"
 
 #: assets/src/components/CustomFields.jsx:462
+#: assets/src/components/TopMenu.jsx:69
+#: assets/src/screens/Elements.jsx:138
 #: assets/src/screens/ResourceEdit.jsx:587
 msgid "Custom fields"
 msgstr "カスタムフィールド"
@@ -775,11 +782,11 @@ msgstr "元に戻す"
 
 #: assets/src/components/CustomFields.jsx:489
 #: assets/src/components/CustomFields.jsx:510
-#: assets/src/screens/Elements.jsx:207
-#: assets/src/screens/Elements.jsx:299
+#: assets/src/screens/Elements.jsx:221
+#: assets/src/screens/Elements.jsx:329
 #: assets/src/screens/Media.jsx:200
-#: assets/src/screens/Plugins.jsx:92
-#: assets/src/screens/Plugins.jsx:227
+#: assets/src/screens/Plugins.jsx:93
+#: assets/src/screens/Plugins.jsx:228
 #: assets/src/screens/ResourceEdit.jsx:647
 #: assets/src/screens/ResourceList.jsx:154
 #: assets/src/screens/Terms.jsx:153
@@ -797,27 +804,27 @@ msgid "Add field"
 msgstr "項目を追加"
 
 #: assets/src/components/ElementPicker.jsx:46
-#: assets/src/components/TopMenu.jsx:61
-#: assets/src/screens/Elements.jsx:118
+#: assets/src/components/TopMenu.jsx:65
+#: assets/src/screens/Elements.jsx:120
 #: assets/src/screens/Log.jsx:88
 msgid "Shortcodes"
 msgstr "ショートコード"
 
 #: assets/src/components/ElementPicker.jsx:47
-#: assets/src/components/TopMenu.jsx:62
-#: assets/src/screens/Elements.jsx:124
-#: assets/src/screens/Elements.jsx:239
+#: assets/src/components/TopMenu.jsx:66
+#: assets/src/screens/Elements.jsx:126
+#: assets/src/screens/Elements.jsx:259
 msgid "Patterns"
 msgstr "パターン"
 
 #: assets/src/components/ElementPicker.jsx:48
-#: assets/src/components/TopMenu.jsx:63
-#: assets/src/screens/Elements.jsx:130
+#: assets/src/components/TopMenu.jsx:67
+#: assets/src/screens/Elements.jsx:132
 msgid "Forms"
 msgstr "フォーム"
 
 #: assets/src/components/ElementPicker.jsx:60
-#: assets/src/screens/Elements.jsx:268
+#: assets/src/screens/Elements.jsx:296
 #: assets/src/screens/Terms.jsx:227
 msgid "Filter"
 msgstr "絞り込み"
@@ -834,8 +841,10 @@ msgstr "フォームはありません。"
 #: assets/src/lib/content-actions.js:16
 #: assets/src/screens/Dashboard.jsx:28
 #: assets/src/screens/Dashboard.jsx:59
-#: assets/src/screens/Elements.jsx:153
-#: assets/src/screens/Elements.jsx:346
+#: assets/src/screens/Elements.jsx:161
+#: assets/src/screens/Elements.jsx:376
+#: assets/src/screens/ElementsFields.jsx:160
+#: assets/src/screens/ElementsFields.jsx:226
 #: assets/src/screens/Log.jsx:93
 #: assets/src/screens/Log.jsx:176
 #: assets/src/screens/Log.jsx:179
@@ -971,7 +980,9 @@ msgid "Author"
 msgstr "作成者"
 
 #: assets/src/components/RevisionsPanel.jsx:117
-#: assets/src/screens/Elements.jsx:334
+#: assets/src/screens/Elements.jsx:364
+#: assets/src/screens/ElementsFields.jsx:184
+#: assets/src/screens/ElementsFields.jsx:344
 #: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:146
 msgid "Type"
@@ -1049,201 +1060,209 @@ msgstr "%sを入力"
 msgid "Press Enter or type a comma to add."
 msgstr "Enter またはカンマで追加します。"
 
-#: assets/src/components/TopMenu.jsx:20
+#: assets/src/components/TopMenu.jsx:24
 msgid "Site"
 msgstr "サイト"
 
-#: assets/src/components/TopMenu.jsx:22
-#: assets/src/components/TopMenu.jsx:274
+#: assets/src/components/TopMenu.jsx:26
+#: assets/src/components/TopMenu.jsx:299
 #: assets/src/screens/Dashboard.jsx:113
 msgid "Home"
 msgstr "ホーム"
 
-#: assets/src/components/TopMenu.jsx:23
-#: assets/src/components/TopMenu.jsx:324
-#: assets/src/components/TopMenu.jsx:326
+#: assets/src/components/TopMenu.jsx:27
+#: assets/src/components/TopMenu.jsx:349
+#: assets/src/components/TopMenu.jsx:351
 #: assets/src/screens/Dashboard.jsx:108
 msgid "View site"
 msgstr "サイトを表示"
 
 #. translators: %s: post type name (singular)
-#: assets/src/components/TopMenu.jsx:29
+#: assets/src/components/TopMenu.jsx:33
 #, js-format
 msgid "New: %s"
 msgstr "新規作成: %s"
 
-#: assets/src/components/TopMenu.jsx:34
+#: assets/src/components/TopMenu.jsx:38
 msgid "Scheduled posts (site schedule)"
 msgstr "予約投稿（サイトスケジュール）"
 
-#: assets/src/components/TopMenu.jsx:36
+#: assets/src/components/TopMenu.jsx:40
 #: assets/src/screens/Log.jsx:103
 msgid "Activity"
 msgstr "操作の記録"
 
-#: assets/src/components/TopMenu.jsx:38
+#: assets/src/components/TopMenu.jsx:42
 #: assets/src/screens/Welcome.jsx:44
 msgid "Getting started & help"
 msgstr "はじめに・困ったとき"
 
-#: assets/src/components/TopMenu.jsx:44
+#: assets/src/components/TopMenu.jsx:48
 #: assets/src/screens/Dashboard.jsx:154
 msgid "Content"
 msgstr "コンテンツ"
 
 #. translators: %s: post type label
-#: assets/src/components/TopMenu.jsx:48
+#: assets/src/components/TopMenu.jsx:52
 #: assets/src/screens/ResourceList.jsx:178
 #, js-format
 msgid "%s list"
 msgstr "%s 一覧"
 
-#: assets/src/components/TopMenu.jsx:52
+#: assets/src/components/TopMenu.jsx:56
 #: assets/src/screens/Dashboard.jsx:103
 #: assets/src/screens/Media.jsx:291
 #: assets/src/screens/Settings.jsx:100
 msgid "Media"
 msgstr "メディア"
 
-#: assets/src/components/TopMenu.jsx:59
-#: assets/src/screens/Elements.jsx:227
+#: assets/src/components/TopMenu.jsx:63
+#: assets/src/screens/Elements.jsx:247
 msgid "Elements"
 msgstr "部品"
 
 #: assets/src/components/TopMenu.jsx:72
+msgid "Extra input fields added to the edit screen (field groups)."
+msgstr "編集画面に足す入力欄（フィールドグループ）の一覧です。"
+
+#: assets/src/components/TopMenu.jsx:82
 #: assets/src/screens/ResourceEdit.jsx:585
 msgid "Taxonomies"
 msgstr "分類"
 
-#: assets/src/components/TopMenu.jsx:78
+#: assets/src/components/TopMenu.jsx:88
 msgid "All users"
 msgstr "ユーザー一覧"
 
-#: assets/src/components/TopMenu.jsx:79
+#: assets/src/components/TopMenu.jsx:89
 #: assets/src/screens/UserEdit.jsx:203
 #: assets/src/screens/UserEdit.jsx:211
 #: assets/src/screens/Users.jsx:59
 msgid "New user"
 msgstr "新規ユーザー"
 
-#: assets/src/components/TopMenu.jsx:80
-#: assets/src/components/TopMenu.jsx:336
+#: assets/src/components/TopMenu.jsx:90
+#: assets/src/components/TopMenu.jsx:361
 #: assets/src/screens/UserEdit.jsx:213
 #: assets/src/screens/UserEdit.jsx:326
 msgid "Profile"
 msgstr "プロフィール"
 
-#: assets/src/components/TopMenu.jsx:81
+#: assets/src/components/TopMenu.jsx:91
 #: assets/src/screens/Dashboard.jsx:104
 #: assets/src/screens/Users.jsx:41
 #: assets/src/screens/Users.jsx:56
 msgid "Users"
 msgstr "ユーザー"
 
-#: assets/src/components/TopMenu.jsx:84
+#: assets/src/components/TopMenu.jsx:94
 #: assets/src/screens/Dashboard.jsx:106
 #: assets/src/screens/Themes.jsx:65
 #: assets/src/screens/Themes.jsx:76
 msgid "Themes"
 msgstr "テーマ"
 
-#: assets/src/components/TopMenu.jsx:85
+#: assets/src/components/TopMenu.jsx:95
 #: assets/src/screens/Dashboard.jsx:105
-#: assets/src/screens/Plugins.jsx:128
-#: assets/src/screens/Plugins.jsx:139
+#: assets/src/screens/Plugins.jsx:129
+#: assets/src/screens/Plugins.jsx:140
 msgid "Plugins"
 msgstr "プラグイン"
 
-#: assets/src/components/TopMenu.jsx:86
+#: assets/src/components/TopMenu.jsx:96
 msgid "Customize (standard admin)"
 msgstr "カスタマイズ（標準画面）"
 
-#: assets/src/components/TopMenu.jsx:87
+#: assets/src/components/TopMenu.jsx:97
 msgid "Appearance & extensions"
 msgstr "外観・拡張"
 
-#: assets/src/components/TopMenu.jsx:92
+#: assets/src/components/TopMenu.jsx:102
 #: assets/src/screens/Dashboard.jsx:107
 msgid "Settings"
 msgstr "設定"
 
-#: assets/src/components/TopMenu.jsx:94
+#: assets/src/components/TopMenu.jsx:104
 msgctxt "settings section"
 msgid "General"
 msgstr "一般"
 
-#: assets/src/components/TopMenu.jsx:95
+#: assets/src/components/TopMenu.jsx:105
 msgctxt "settings section"
 msgid "Writing"
 msgstr "投稿"
 
-#: assets/src/components/TopMenu.jsx:96
+#: assets/src/components/TopMenu.jsx:106
 msgctxt "settings section"
 msgid "Reading"
 msgstr "表示"
 
-#: assets/src/components/TopMenu.jsx:97
+#: assets/src/components/TopMenu.jsx:107
 msgctxt "settings section"
 msgid "Discussion"
 msgstr "ディスカッション"
 
-#: assets/src/components/TopMenu.jsx:98
+#: assets/src/components/TopMenu.jsx:108
 msgctxt "settings section"
 msgid "Media"
 msgstr "メディア"
 
-#: assets/src/components/TopMenu.jsx:99
+#: assets/src/components/TopMenu.jsx:109
 msgctxt "settings section"
 msgid "Permalinks"
 msgstr "パーマリンク"
 
-#: assets/src/components/TopMenu.jsx:101
+#: assets/src/components/TopMenu.jsx:111
 #: assets/src/screens/Log.jsx:112
 msgid "Evo Manager settings"
 msgstr "Evo 管理画面の設定"
 
-#: assets/src/components/TopMenu.jsx:262
+#: assets/src/components/TopMenu.jsx:115
+msgid "Custom fields (ACF)"
+msgstr "カスタムフィールド（ACF）"
+
+#: assets/src/components/TopMenu.jsx:287
 #: assets/src/screens/Settings.jsx:376
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替え"
 
-#: assets/src/components/TopMenu.jsx:263
+#: assets/src/components/TopMenu.jsx:288
 msgid "This switches to the standard WordPress admin. You can come back at any time from “Switch to Evo Manager” in the admin bar."
 msgstr "WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。"
 
-#: assets/src/components/TopMenu.jsx:264
+#: assets/src/components/TopMenu.jsx:289
 #: assets/src/screens/Settings.jsx:376
 msgid "Switch"
 msgstr "切り替える"
 
-#: assets/src/components/TopMenu.jsx:271
+#: assets/src/components/TopMenu.jsx:296
 #: assets/src/index.jsx:278
 msgid "Hide tree"
 msgstr "ツリーを隠す"
 
-#: assets/src/components/TopMenu.jsx:271
+#: assets/src/components/TopMenu.jsx:296
 #: assets/src/index.jsx:278
 msgid "Show tree"
 msgstr "ツリーを表示"
 
-#: assets/src/components/TopMenu.jsx:271
+#: assets/src/components/TopMenu.jsx:296
 msgid "Toggle tree"
 msgstr "ツリーの表示切替"
 
-#: assets/src/components/TopMenu.jsx:289
+#: assets/src/components/TopMenu.jsx:314
 msgid "Menu"
 msgstr "メニュー"
 
-#: assets/src/components/TopMenu.jsx:291
+#: assets/src/components/TopMenu.jsx:316
 msgid "Main menu"
 msgstr "メインメニュー"
 
-#: assets/src/components/TopMenu.jsx:314
+#: assets/src/components/TopMenu.jsx:339
 msgid "Visitors see the maintenance page (HTTP 503). Click to change the site status."
 msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。クリックでサイトの状態の設定を開きます。"
 
-#: assets/src/components/TopMenu.jsx:351
+#: assets/src/components/TopMenu.jsx:376
 msgid "Log out"
 msgstr "ログアウト"
 
@@ -1391,9 +1410,10 @@ msgid_plural "%d items were deleted."
 msgstr[0] "%d 件を削除しました。"
 
 #: assets/src/components/Tree.jsx:579
-#: assets/src/screens/Elements.jsx:296
-#: assets/src/screens/Elements.jsx:359
-#: assets/src/screens/Elements.jsx:400
+#: assets/src/screens/Elements.jsx:326
+#: assets/src/screens/Elements.jsx:389
+#: assets/src/screens/Elements.jsx:430
+#: assets/src/screens/ElementsFields.jsx:234
 #: assets/src/screens/ResourceList.jsx:332
 #: assets/src/screens/Terms.jsx:261
 #: assets/src/screens/Users.jsx:99
@@ -1690,8 +1710,10 @@ msgid "Content tree"
 msgstr "コンテンツツリー"
 
 #. translators: %d: number of items
+#. translators: %d: number of posts
 #: assets/src/components/ui.jsx:183
 #: assets/src/screens/Dashboard.jsx:200
+#: assets/src/screens/ElementsFields.jsx:134
 #: assets/src/screens/Media.jsx:274
 #: assets/src/screens/Terms.jsx:181
 #: assets/src/screens/Themes.jsx:72
@@ -1723,7 +1745,7 @@ msgid "Confirm"
 msgstr "確認"
 
 #: assets/src/components/ui.jsx:288
-#: assets/src/screens/Elements.jsx:76
+#: assets/src/screens/Elements.jsx:78
 #: assets/src/screens/ResourceEdit.jsx:662
 #: assets/src/screens/Terms.jsx:217
 #: assets/src/screens/UserEdit.jsx:78
@@ -1741,6 +1763,54 @@ msgstr "ツリーの幅を変更"
 #: assets/src/index.jsx:271
 msgid "Drag to resize, double-click to restore the width, click to collapse"
 msgstr "ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
+
+#: assets/src/lib/acf-menu.js:41
+msgid "Post types (ACF)"
+msgstr "投稿タイプ（ACF）"
+
+#: assets/src/lib/acf-menu.js:42
+msgid "Create a new kind of content, such as Products or News. It then appears in the tree."
+msgstr "「製品」「お知らせ」のような、新しい種類のコンテンツを作ります。作るとツリーに出ます。"
+
+#: assets/src/lib/acf-menu.js:48
+msgid "Taxonomies (ACF)"
+msgstr "タクソノミー（ACF）"
+
+#: assets/src/lib/acf-menu.js:49
+msgid "Create a new way to classify content, such as Genres or Areas."
+msgstr "「ジャンル」「地域」のような、コンテンツの新しい分類を作ります。"
+
+#: assets/src/lib/acf-menu.js:55
+msgid "Options pages (ACF)"
+msgstr "設定ページ（ACF）"
+
+#: assets/src/lib/acf-menu.js:56
+msgid "Create a settings page for values shared by the whole site, such as a phone number or footer text."
+msgstr "電話番号やフッターの文言など、サイト全体で使う値の設定ページを作ります。"
+
+#: assets/src/lib/acf-menu.js:62
+msgid "Import and export (ACF)"
+msgstr "インポートとエクスポート（ACF）"
+
+#: assets/src/lib/acf-menu.js:63
+msgid "Move field groups to another site, or generate PHP code for them."
+msgstr "フィールドグループを別のサイトへ移したり、PHP のコードとして書き出したりします。"
+
+#: assets/src/lib/acf-menu.js:69
+msgid "ACF settings"
+msgstr "ACF の設定"
+
+#: assets/src/lib/acf-menu.js:70
+msgid "Settings of the ACF plugin itself."
+msgstr "ACF プラグイン自体の設定です。"
+
+#: assets/src/lib/acf-menu.js:76
+msgid "ACF updates and license"
+msgstr "ACF の更新とライセンス"
+
+#: assets/src/lib/acf-menu.js:77
+msgid "License key and updates of ACF PRO."
+msgstr "ACF PRO のライセンスキーと更新です。"
 
 #. translators: %s: post type name
 #: assets/src/lib/api.js:47
@@ -2062,29 +2132,29 @@ msgstr "インデックスしないよう要求中"
 msgid "If something goes wrong, you can <a>switch to the standard admin</a> (URL: <code>/wp-admin/?wpem=classic</code>)."
 msgstr "不具合時は <a>標準の管理画面に切り替え</a> できます（URL: <code>/wp-admin/?wpem=classic</code>）。"
 
-#: assets/src/screens/Elements.jsx:18
+#: assets/src/screens/Elements.jsx:20
 msgctxt "shortcode name placeholder"
 msgid "name"
 msgstr "名前"
 
 #. translators: %s: shortcode tag
-#: assets/src/screens/Elements.jsx:55
+#: assets/src/screens/Elements.jsx:57
 #, js-format
 msgid "[%s] was saved."
 msgstr "[%s] を保存しました。"
 
 #. translators: %s: shortcode tag
-#: assets/src/screens/Elements.jsx:69
+#: assets/src/screens/Elements.jsx:71
 #, js-format
 msgid "Edit shortcode — [%s]"
 msgstr "ショートコードの編集 — [%s]"
 
-#: assets/src/screens/Elements.jsx:70
-#: assets/src/screens/Elements.jsx:230
+#: assets/src/screens/Elements.jsx:72
+#: assets/src/screens/Elements.jsx:250
 msgid "Create shortcode"
 msgstr "ショートコードを作成"
 
-#: assets/src/screens/Elements.jsx:78
+#: assets/src/screens/Elements.jsx:80
 #: assets/src/screens/Media.jsx:191
 #: assets/src/screens/ResourceEdit.jsx:619
 #: assets/src/screens/Settings.jsx:338
@@ -2092,134 +2162,465 @@ msgstr "ショートコードを作成"
 msgid "Save"
 msgstr "保存"
 
-#: assets/src/screens/Elements.jsx:85
+#: assets/src/screens/Elements.jsx:87
 msgid "Lowercase letters, digits, hyphens, and underscores. You cannot use the name of an existing shortcode."
 msgstr "半角の英小文字・数字・ハイフン・アンダースコア。既にあるショートコードと同じ名前は使えません。"
 
-#: assets/src/screens/Elements.jsx:92
+#: assets/src/screens/Elements.jsx:94
+#: assets/src/screens/ElementsFields.jsx:347
 #: assets/src/screens/Media.jsx:184
-#: assets/src/screens/Plugins.jsx:184
+#: assets/src/screens/Plugins.jsx:185
 #: assets/src/screens/Terms.jsx:210
 #: assets/src/screens/Terms.jsx:241
 msgid "Description"
 msgstr "説明"
 
-#: assets/src/screens/Elements.jsx:93
+#: assets/src/screens/Elements.jsx:95
 msgid "e.g. A button linking to the contact page"
 msgstr "例: お問い合わせへのボタン"
 
-#: assets/src/screens/Elements.jsx:96
+#: assets/src/screens/Elements.jsx:98
 msgid "Content (HTML)"
 msgstr "中身（HTML）"
 
-#: assets/src/screens/Elements.jsx:98
+#: assets/src/screens/Elements.jsx:100
 msgid "<code>{attribute}</code> is replaced with the value of the attribute. Use <code>{attribute|default}</code> to set the value used when it is omitted, and <code>{content}</code> to insert the content enclosed in [name]…[/name]. PHP and other code is not executed."
 msgstr "<code>{属性名}</code> の位置に属性の値が入ります。<code>{属性名|既定値}</code> で省略したときの値、<code>{content}</code> で [名前]…[/名前] で囲んだ中身を入れられます。PHP などのコードは実行されません。"
 
-#: assets/src/screens/Elements.jsx:104
+#: assets/src/screens/Elements.jsx:106
 msgid "How to use"
 msgstr "使い方"
 
 #. translators: %s: shortcode tag
-#: assets/src/screens/Elements.jsx:108
+#: assets/src/screens/Elements.jsx:110
 #, js-format
 msgid "If this plugin is deactivated or deleted, [%s] in your content will not be expanded and will be displayed as is."
 msgstr "このプラグインを停止・削除すると、本文中の [%s] は展開されず、そのまま表示されます。"
 
-#: assets/src/screens/Elements.jsx:120
+#: assets/src/screens/Elements.jsx:122
 msgid "These are similar to MODX “snippets” and “chunks”. Use “Create shortcode” to make an HTML fragment that accepts attributes. You can insert them at the cursor position from “Insert element” in the content editor."
 msgstr "MODX の「スニペット」「チャンク」に近いものです。「ショートコードを作成」で、属性を差し込める HTML の断片を作れます。本文エディタの「部品を挿入」から、カーソル位置に差し込めます。"
 
-#: assets/src/screens/Elements.jsx:126
+#: assets/src/screens/Elements.jsx:128
 msgid "These are similar to MODX “chunks”. You can insert them at the cursor position from “Insert element” in the content editor."
 msgstr "MODX の「チャンク」に近いものです。本文エディタの「部品を挿入」から、カーソル位置に差し込めます。"
 
-#: assets/src/screens/Elements.jsx:132
+#: assets/src/screens/Elements.jsx:134
 msgid "These are similar to MODX “snippet calls”. You can insert them at the cursor position from “Insert element” in the content editor."
 msgstr "MODX の「スニペットの呼び出し」に近いものです。本文エディタの「部品を挿入」から、カーソル位置に差し込めます。"
 
-#: assets/src/screens/Elements.jsx:146
+#: assets/src/screens/Elements.jsx:140
+msgid "These are similar to MODX “template variables”. This is a list of the definitions; the values are edited on the “Custom fields” tab of each edit screen."
+msgstr "MODX の「テンプレート変数」にあたります。ここは定義の一覧で、値は各編集画面の「カスタムフィールド」タブで編集します。"
+
+#: assets/src/screens/Elements.jsx:154
 msgid "Searching…"
 msgstr "検索中…"
 
-#: assets/src/screens/Elements.jsx:147
+#: assets/src/screens/Elements.jsx:155
 msgid "No content uses this."
 msgstr "使用しているコンテンツはありません。"
 
-#: assets/src/screens/Elements.jsx:158
+#: assets/src/screens/Elements.jsx:166
 msgid "There are more (only the latest 50 are shown)."
 msgstr "ほかにもあります（最新の 50 件まで表示）"
 
-#: assets/src/screens/Elements.jsx:204
+#: assets/src/screens/Elements.jsx:218
 msgid "Delete shortcode"
 msgstr "ショートコードを削除"
 
 #. translators: %1$s: shortcode tag (used twice)
-#: assets/src/screens/Elements.jsx:206
+#: assets/src/screens/Elements.jsx:220
 #, js-format
 msgid "Delete [%1$s]? Where it is used in content, it will no longer be expanded and [%1$s] will be displayed as is. Check “Where used” first."
 msgstr "[%1$s] を削除しますか？ 本文で使っている箇所は展開されず、[%1$s] がそのまま表示されるようになります。先に「使用箇所」を確認してください。"
 
 #. translators: %s: shortcode tag
-#: assets/src/screens/Elements.jsx:214
+#: assets/src/screens/Elements.jsx:228
 #, js-format
 msgid "[%s] was deleted."
 msgstr "[%s] を削除しました。"
 
-#: assets/src/screens/Elements.jsx:227
-msgid "Shortcodes, patterns, and forms (the MODX equivalent of elements)"
-msgstr "ショートコード・パターン・フォーム（MODX のエレメントにあたります）"
+#: assets/src/screens/Elements.jsx:247
+msgid "Shortcodes, patterns, forms, and custom fields (the MODX equivalent of elements)"
+msgstr "ショートコード・パターン・フォーム・カスタムフィールド（MODX のエレメントにあたります）"
 
-#: assets/src/screens/Elements.jsx:235
-#: assets/src/screens/Elements.jsx:237
+#: assets/src/screens/Elements.jsx:255
+#: assets/src/screens/Elements.jsx:257
 msgid "Create pattern"
 msgstr "パターンを作成"
 
-#: assets/src/screens/Elements.jsx:241
+#: assets/src/screens/Elements.jsx:261
 msgid "Manage patterns (standard admin)"
 msgstr "パターンの管理（標準画面）"
 
-#: assets/src/screens/Elements.jsx:291
+#: assets/src/screens/Elements.jsx:269
+#: assets/src/screens/FieldGroupEdit.jsx:28
+msgid "Create field group"
+msgstr "フィールドグループを作成"
+
+#: assets/src/screens/Elements.jsx:321
 msgid "(no description)"
 msgstr "（説明なし）"
 
-#: assets/src/screens/Elements.jsx:291
+#: assets/src/screens/Elements.jsx:321
 msgid "WordPress built-in"
 msgstr "WordPress 標準"
 
-#: assets/src/screens/Elements.jsx:304
-#: assets/src/screens/Elements.jsx:354
-#: assets/src/screens/Elements.jsx:396
+#: assets/src/screens/Elements.jsx:334
+#: assets/src/screens/Elements.jsx:384
+#: assets/src/screens/Elements.jsx:426
 msgid "Where used"
 msgstr "使用箇所"
 
-#: assets/src/screens/Elements.jsx:327
+#: assets/src/screens/Elements.jsx:357
 msgid "There are no patterns yet. “Patterns” (formerly reusable blocks) created in the block editor are listed here."
 msgstr "パターンはまだありません。ブロックエディターで作成した「パターン」（旧: 再利用ブロック）がここに表示されます。"
 
-#: assets/src/screens/Elements.jsx:333
+#: assets/src/screens/Elements.jsx:363
 msgid "Pattern"
 msgstr "パターン"
 
-#: assets/src/screens/Elements.jsx:335
+#: assets/src/screens/Elements.jsx:365
 msgid "Updated"
 msgstr "更新"
 
-#: assets/src/screens/Elements.jsx:349
+#: assets/src/screens/Elements.jsx:379
 msgid "Editing it in one place updates every page that uses it"
 msgstr "1 か所直すと、使っているすべてのページに反映されます"
 
-#: assets/src/screens/Elements.jsx:349
+#: assets/src/screens/Elements.jsx:379
 msgid "Synced (like a chunk)"
 msgstr "同期（チャンク相当）"
 
-#: assets/src/screens/Elements.jsx:349
+#: assets/src/screens/Elements.jsx:379
 msgid "Not synced (template)"
 msgstr "非同期（ひな形）"
 
-#: assets/src/screens/Elements.jsx:379
+#: assets/src/screens/Elements.jsx:409
 msgid "There are no forms (Contact Form 7 forms are listed here)."
 msgstr "フォームはありません（Contact Form 7 のフォームがここに表示されます）。"
+
+#: assets/src/screens/ElementsFields.jsx:35
+msgid "Field group: a set of input fields that are added to the edit screen together."
+msgstr "フィールドグループ: 編集画面にまとめて足す、入力欄の組です。"
+
+#: assets/src/screens/ElementsFields.jsx:36
+msgid "Called “location rules” in ACF: the conditions that decide which content gets this group, for example “pages only”."
+msgstr "ACF では「ロケーションルール」と呼びます。「固定ページだけ」のように、このグループをどのコンテンツに出すかを決める条件です。"
+
+#: assets/src/screens/ElementsFields.jsx:37
+msgid "Field type: the kind of input, such as one line of text, an image, or a date."
+msgstr "フィールドタイプ: 1 行のテキスト・画像・日付など、入力欄の種類です。"
+
+#. translators: %s: post type name (e.g. Page). Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:48
+#, js-format
+msgid "the post type is %s"
+msgstr "投稿タイプが%s"
+
+#: assets/src/screens/ElementsFields.jsx:48
+#, js-format
+msgid "the post type is not %s"
+msgstr "投稿タイプが%s以外"
+
+#. translators: %s: post status (e.g. Draft). Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:51
+#, js-format
+msgid "the status is %s"
+msgstr "状態が%s"
+
+#: assets/src/screens/ElementsFields.jsx:51
+#, js-format
+msgid "the status is not %s"
+msgstr "状態が%s以外"
+
+#. translators: %s: template name. Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:55
+#, js-format
+msgid "the template is %s"
+msgstr "テンプレートが%s"
+
+#: assets/src/screens/ElementsFields.jsx:55
+#, js-format
+msgid "the template is not %s"
+msgstr "テンプレートが%s以外"
+
+#. translators: %s: title of the parent page. Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:58
+#, js-format
+msgid "the parent page is “%s”"
+msgstr "親ページが「%s」"
+
+#: assets/src/screens/ElementsFields.jsx:58
+#, js-format
+msgid "the parent page is not “%s”"
+msgstr "親ページが「%s」以外"
+
+#. translators: %s: term name (category, tag…). Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:62
+#, js-format
+msgid "it has the term “%s”"
+msgstr "分類が「%s」"
+
+#: assets/src/screens/ElementsFields.jsx:62
+#, js-format
+msgid "it does not have the term “%s”"
+msgstr "分類が「%s」以外"
+
+#. translators: 1: name of the condition (e.g. Page Type), 2: value. Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:65
+#, js-format
+msgid "%1$s is %2$s"
+msgstr "%1$s が %2$s"
+
+#: assets/src/screens/ElementsFields.jsx:65
+#, js-format
+msgid "%1$s is not %2$s"
+msgstr "%1$s が %2$s 以外"
+
+#: assets/src/screens/ElementsFields.jsx:79
+msgctxt "between two conditions of a sentence"
+msgid ", and "
+msgstr "、かつ"
+
+#. translators: %s: post type name (e.g. Page)
+#: assets/src/screens/ElementsFields.jsx:82
+#, js-format
+msgid "On every “%s”"
+msgstr "すべての%s"
+
+#. translators: 1: post type name (e.g. Page), 2: conditions (e.g. "the status is Draft")
+#: assets/src/screens/ElementsFields.jsx:86
+#, js-format
+msgid "On “%1$s”, when %2$s"
+msgstr "%1$sで、%2$sのとき"
+
+#. translators: %s: conditions (e.g. "the status is Draft")
+#: assets/src/screens/ElementsFields.jsx:89
+#, js-format
+msgid "When %s"
+msgstr "%sのとき"
+
+#: assets/src/screens/ElementsFields.jsx:94
+msgid "No conditions are set, so it is not shown anywhere."
+msgstr "条件が設定されていないので、どこにも表示されません。"
+
+#: assets/src/screens/ElementsFields.jsx:99
+msgctxt "between two sets of conditions"
+msgid "or"
+msgstr "または"
+
+#: assets/src/screens/ElementsFields.jsx:110
+msgid "Registered with PHP code by a plugin or the theme. It cannot be edited from the admin screen."
+msgstr "プラグインやテーマが PHP のコードで登録しています。管理画面からは編集できません。"
+
+#: assets/src/screens/ElementsFields.jsx:111
+msgid "Defined in code"
+msgstr "コードで定義"
+
+#: assets/src/screens/ElementsFields.jsx:117
+msgid "Loaded from a JSON file (acf-json) in the theme. It can be edited after syncing it in ACF."
+msgstr "テーマの JSON ファイル（acf-json）から読み込まれています。ACF で同期すると編集できます。"
+
+#: assets/src/screens/ElementsFields.jsx:118
+msgid "Defined in JSON (sync available)"
+msgstr "JSON で定義（同期できます）"
+
+#: assets/src/screens/ElementsFields.jsx:127
+msgid "Inactive, so it is not shown on any content now."
+msgstr "無効なので、いまはどのコンテンツにも表示されません。"
+
+#: assets/src/screens/ElementsFields.jsx:129
+msgid "Decided by more complex conditions, so the matching content is not listed here."
+msgstr "より複雑な条件で決まるため、当てはまるコンテンツはここには出しません。"
+
+#: assets/src/screens/ElementsFields.jsx:135
+msgid "No content matches now."
+msgstr "いま当てはまるコンテンツはありません。"
+
+#: assets/src/screens/ElementsFields.jsx:139
+msgid "Number of items that match the conditions, among the content you can edit here (trash excluded)."
+msgstr "ここで編集できるコンテンツのうち、条件に当てはまる件数です（ゴミ箱を除く）。"
+
+#: assets/src/screens/ElementsFields.jsx:147
+msgid "Not counted: some of this content belongs to other users or is otherwise not editable by you."
+msgstr "数えていません: ほかのユーザーのコンテンツなど、あなたが編集できないものが含まれるためです。"
+
+#: assets/src/screens/ElementsFields.jsx:148
+msgid "Not counted: there are several sets of conditions that may overlap."
+msgstr "数えていません: 条件の組が複数あり、重なりうるためです。"
+
+#: assets/src/screens/ElementsFields.jsx:156
+msgctxt "before a list of example posts"
+msgid "e.g."
+msgstr "例:"
+
+#: assets/src/screens/ElementsFields.jsx:181
+msgid "Label"
+msgstr "ラベル"
+
+#: assets/src/screens/ElementsFields.jsx:200
+msgid "(no label)"
+msgstr "（ラベルなし）"
+
+#. translators: %d: number of fields
+#: assets/src/screens/ElementsFields.jsx:221
+#, js-format
+msgid "%d field"
+msgid_plural "%d fields"
+msgstr[0] "%d 個の項目"
+
+#: assets/src/screens/ElementsFields.jsx:227
+#: assets/src/screens/Plugins.jsx:166
+#: assets/src/screens/Themes.jsx:98
+msgid "Active"
+msgstr "有効"
+
+#: assets/src/screens/ElementsFields.jsx:227
+#: assets/src/screens/Plugins.jsx:167
+msgid "Inactive"
+msgstr "無効"
+
+#: assets/src/screens/ElementsFields.jsx:241
+msgid "Shown when"
+msgstr "表示する条件"
+
+#: assets/src/screens/ElementsFields.jsx:246
+msgid "Appears on"
+msgstr "表示されるコンテンツ"
+
+#: assets/src/screens/ElementsFields.jsx:252
+msgid "This group has no fields."
+msgstr "このグループには項目がありません。"
+
+#: assets/src/screens/ElementsFields.jsx:268
+msgid "Field groups are defined with the Advanced Custom Fields (ACF) plugin, or in code with register_post_meta(). ACF is not active on this site."
+msgstr "項目の定義は、Advanced Custom Fields（ACF）プラグイン、またはコード（register_post_meta()）で行います。このサイトでは ACF が有効になっていません。"
+
+#: assets/src/screens/ElementsFields.jsx:272
+msgid "Activate ACF on the Plugins screen"
+msgstr "プラグイン画面で ACF を有効化"
+
+#: assets/src/screens/ElementsFields.jsx:278
+msgid "Install ACF on the Plugins screen"
+msgstr "プラグイン画面で ACF をインストール"
+
+#: assets/src/screens/ElementsFields.jsx:289
+msgid "(empty)"
+msgstr "（空）"
+
+#: assets/src/screens/ElementsFields.jsx:302
+msgid "What is a field group?"
+msgstr "フィールドグループとは"
+
+#: assets/src/screens/ElementsFields.jsx:303
+msgid "A set of extra input fields, such as a subtitle, a price, or an image, that is added to the edit screen."
+msgstr "サブタイトル・価格・画像のような入力欄をまとめて、編集画面に足すものです。"
+
+#: assets/src/screens/ElementsFields.jsx:306
+msgid "Where do the fields appear?"
+msgstr "入力欄はどこに出るか"
+
+#: assets/src/screens/ElementsFields.jsx:307
+msgid "Each group has conditions (“pages only”, “only while a draft”, and so on). On content that matches, the fields appear on the “Custom fields” tab of the edit screen."
+msgstr "グループごとに条件（「固定ページだけ」「下書きの間だけ」など）があります。条件に当てはまるコンテンツでは、編集画面の「カスタムフィールド」タブに入力欄が出ます。"
+
+#: assets/src/screens/ElementsFields.jsx:310
+msgid "Coming from MODX?"
+msgstr "MODX との対応"
+
+#: assets/src/screens/ElementsFields.jsx:311
+msgid "A field is a template variable. A field group does what assigning template variables to a template does: it decides which content gets them."
+msgstr "1 つの項目がテンプレート変数にあたります。フィールドグループは、テンプレート変数をテンプレートに割り当てる操作にあたり、どのコンテンツに出すかを決めます。"
+
+#: assets/src/screens/ElementsFields.jsx:317
+#: assets/src/screens/ElementsFields.jsx:319
+msgid "Field groups"
+msgstr "フィールドグループ"
+
+#: assets/src/screens/ElementsFields.jsx:320
+#: assets/src/screens/FieldGroupEdit.jsx:61
+msgid "Open in ACF’s screen"
+msgstr "ACF の画面で開く"
+
+#: assets/src/screens/ElementsFields.jsx:327
+msgid "No field groups match."
+msgstr "当てはまるフィールドグループがありません。"
+
+#: assets/src/screens/ElementsFields.jsx:327
+msgid "There are no field groups yet."
+msgstr "フィールドグループはまだありません。"
+
+#: assets/src/screens/ElementsFields.jsx:333
+msgid "Registered meta"
+msgstr "登録済みのメタ"
+
+#: assets/src/screens/ElementsFields.jsx:335
+msgid "Meta keys registered in code with register_post_meta() and exposed to the REST API. They are defined by a plugin or the theme and cannot be changed here."
+msgstr "コード（register_post_meta()）で登録され、REST API に公開されているメタです。プラグインやテーマが定義するもので、ここでは変更できません。"
+
+#: assets/src/screens/ElementsFields.jsx:337
+msgid "No registered meta matches."
+msgstr "当てはまる登録済みのメタがありません。"
+
+#: assets/src/screens/ElementsFields.jsx:337
+msgid "There is no registered meta."
+msgstr "登録済みのメタはありません。"
+
+#: assets/src/screens/ElementsFields.jsx:342
+msgid "Key"
+msgstr "キー"
+
+#: assets/src/screens/ElementsFields.jsx:343
+msgid "Post type"
+msgstr "投稿タイプ"
+
+#: assets/src/screens/ElementsFields.jsx:345
+msgid "Values"
+msgstr "値の数"
+
+#: assets/src/screens/ElementsFields.jsx:346
+msgid "Default"
+msgstr "既定値"
+
+#: assets/src/screens/ElementsFields.jsx:356
+msgid "All post types"
+msgstr "すべての投稿タイプ"
+
+#: assets/src/screens/ElementsFields.jsx:358
+msgctxt "meta value"
+msgid "Single"
+msgstr "単一"
+
+#: assets/src/screens/ElementsFields.jsx:358
+msgctxt "meta value"
+msgid "Multiple"
+msgstr "複数"
+
+#: assets/src/screens/FieldGroupEdit.jsx:28
+msgid "Edit field group"
+msgstr "フィールドグループを編集"
+
+#: assets/src/screens/FieldGroupEdit.jsx:32
+msgid "Back to the list"
+msgstr "一覧へ戻る"
+
+#: assets/src/screens/FieldGroupEdit.jsx:39
+msgid "You do not have permission to manage field groups."
+msgstr "フィールドグループを管理する権限がありません。"
+
+#: assets/src/screens/FieldGroupEdit.jsx:40
+msgid "Field group not found."
+msgstr "フィールドグループが見つかりません。"
+
+#: assets/src/screens/FieldGroupEdit.jsx:56
+msgid "The field group editor is coming in the next update."
+msgstr "フィールドグループの編集画面は、次の更新で追加します。"
+
+#: assets/src/screens/FieldGroupEdit.jsx:57
+msgid "This group is defined in code or a JSON file, so it is changed where it is defined."
+msgstr "このグループはコードまたは JSON ファイルで定義されているので、定義している場所で変更します。"
 
 #: assets/src/screens/Log.jsx:22
 msgid "Shortcode"
@@ -2462,126 +2863,117 @@ msgstr "ここにファイルをドロップしてアップロード（または
 msgid "No media found."
 msgstr "メディアがありません。"
 
-#: assets/src/screens/Plugins.jsx:62
+#: assets/src/screens/Plugins.jsx:63
 msgid "Deactivate plugin"
 msgstr "プラグインを無効化"
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:64
+#: assets/src/screens/Plugins.jsx:65
 #, js-format
 msgid "“%s” will be deactivated. Its features will also stop working on the public site (its settings are kept)."
 msgstr "「%s」を無効化します。このプラグインの機能は公開サイトでも止まります（設定は残ります）。"
 
-#: assets/src/screens/Plugins.jsx:65
+#: assets/src/screens/Plugins.jsx:66
 msgctxt "confirm button"
 msgid "Deactivate"
 msgstr "無効化する"
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:76
+#: assets/src/screens/Plugins.jsx:77
 #, js-format
 msgid "“%s” was activated."
 msgstr "「%s」を有効化しました。"
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:77
+#: assets/src/screens/Plugins.jsx:78
 #, js-format
 msgid "“%s” was deactivated."
 msgstr "「%s」を無効化しました。"
 
-#: assets/src/screens/Plugins.jsx:89
+#: assets/src/screens/Plugins.jsx:90
 msgid "Delete plugin"
 msgstr "プラグインを削除"
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:91
+#: assets/src/screens/Plugins.jsx:92
 #, js-format
 msgid "The files of “%s” will be deleted from the server. Depending on the plugin, its settings and data may also be deleted. This action cannot be undone."
 msgstr "「%s」のファイルをサーバーから削除します。プラグインによっては設定やデータも削除されます。この操作は取り消せません。"
 
-#: assets/src/screens/Plugins.jsx:99
+#: assets/src/screens/Plugins.jsx:100
 msgid "Plugin deleted."
 msgstr "プラグインを削除しました。"
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:115
+#: assets/src/screens/Plugins.jsx:116
 #, js-format
 msgid "“%s” was installed (it is currently inactive)."
 msgstr "「%s」をインストールしました（無効の状態です）。"
 
-#: assets/src/screens/Plugins.jsx:129
+#: assets/src/screens/Plugins.jsx:130
 msgid "You do not have permission to manage plugins."
 msgstr "プラグインを管理する権限がありません。"
 
 #. translators: %d: number of active plugins
-#: assets/src/screens/Plugins.jsx:135
+#: assets/src/screens/Plugins.jsx:136
 #, js-format
 msgid "%d active"
 msgid_plural "%d active"
 msgstr[0] "%d 件が有効"
 
-#: assets/src/screens/Plugins.jsx:145
+#: assets/src/screens/Plugins.jsx:146
 msgid "Install from WordPress.org"
 msgstr "WordPress.org からインストール"
 
-#: assets/src/screens/Plugins.jsx:151
+#: assets/src/screens/Plugins.jsx:152
 msgid "Slug (e.g. classic-editor)"
 msgstr "スラッグ（例: classic-editor）"
 
-#: assets/src/screens/Plugins.jsx:157
+#: assets/src/screens/Plugins.jsx:158
 msgid "Install"
 msgstr "インストール"
 
-#: assets/src/screens/Plugins.jsx:164
+#: assets/src/screens/Plugins.jsx:165
 #: assets/src/screens/ResourceList.jsx:14
 msgid "All"
 msgstr "すべて"
 
-#: assets/src/screens/Plugins.jsx:165
-#: assets/src/screens/Themes.jsx:98
-msgid "Active"
-msgstr "有効"
-
-#: assets/src/screens/Plugins.jsx:166
-msgid "Inactive"
-msgstr "無効"
-
-#: assets/src/screens/Plugins.jsx:178
+#: assets/src/screens/Plugins.jsx:179
 msgid "No plugins found."
 msgstr "該当するプラグインはありません。"
 
-#: assets/src/screens/Plugins.jsx:183
+#: assets/src/screens/Plugins.jsx:184
 msgid "Plugin"
 msgstr "プラグイン"
 
-#: assets/src/screens/Plugins.jsx:185
+#: assets/src/screens/Plugins.jsx:186
 #: assets/src/screens/ResourceList.jsx:290
 msgid "Status"
 msgstr "状態"
 
-#: assets/src/screens/Plugins.jsx:186
+#: assets/src/screens/Plugins.jsx:187
 msgid "Actions"
 msgstr "操作"
 
 #. translators: %s: plugin version
-#: assets/src/screens/Plugins.jsx:199
+#: assets/src/screens/Plugins.jsx:200
 #, js-format
 msgid "Version %s"
 msgstr "バージョン %s"
 
-#: assets/src/screens/Plugins.jsx:210
+#: assets/src/screens/Plugins.jsx:211
 msgid "To stop using this plugin, go to <a>Evo Manager settings</a>."
 msgstr "利用を終了する場合は <a>Evo 管理画面の設定</a> から"
 
-#: assets/src/screens/Plugins.jsx:213
+#: assets/src/screens/Plugins.jsx:214
 msgid "Network active"
 msgstr "ネットワークで有効"
 
-#: assets/src/screens/Plugins.jsx:218
+#: assets/src/screens/Plugins.jsx:219
 msgid "Deactivate"
 msgstr "無効化"
 
-#: assets/src/screens/Plugins.jsx:222
+#: assets/src/screens/Plugins.jsx:223
 #: assets/src/screens/Themes.jsx:46
 #: assets/src/screens/Themes.jsx:135
 msgid "Activate"
@@ -3135,7 +3527,7 @@ msgstr "子ページ"
 msgid "Updated %s"
 msgstr "更新 %s"
 
-#: assets/src/screens/Router.jsx:82
+#: assets/src/screens/Router.jsx:85
 msgid "Screen not found."
 msgstr "画面が見つかりません。"
 
