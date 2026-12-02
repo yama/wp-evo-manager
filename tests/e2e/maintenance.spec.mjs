@@ -123,6 +123,22 @@ test.describe('サイトの停止', () => {
     expect(r.errors.wpem_offline_page).toBeTruthy();
     expect(r.values.wpem_offline_page).toBe(p.id);
 
+    // 投稿ページ（WordPress が投稿の一覧として表示するページ）は選べない
+    const blog = await createPage(page, unique('ブログ'));
+    created.push(blog.id);
+    const core = await rest(page, { path: '/wp/v2/settings' });
+    try {
+      await rest(page, { path: '/wp/v2/settings', method: 'POST', data: { show_on_front: 'page', page_on_front: core.page_on_front || p.id, page_for_posts: blog.id } });
+      const s = await rest(page, { path: '/wpem/v1/settings' });
+      expect(s.choices.publishedPages.map((c) => c.value)).not.toContain(blog.id);
+      expect(s.choices.publishedPages.map((c) => c.value)).toContain(p.id);
+      const rb = await saveSettings(page, { wpem_offline_page: blog.id });
+      expect(rb.errors.wpem_offline_page).toBeTruthy();
+      expect(rb.values.wpem_offline_page).toBe(p.id);
+    } finally {
+      await rest(page, { path: '/wp/v2/settings', method: 'POST', data: { show_on_front: core.show_on_front, page_on_front: core.page_on_front, page_for_posts: core.page_for_posts } });
+    }
+
     // ページが公開されなくなったら、メッセージに切り替わる
     await rest(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { status: 'draft' } });
     const fallback = await anon(playwright, '/');

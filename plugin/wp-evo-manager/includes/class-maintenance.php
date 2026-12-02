@@ -116,12 +116,16 @@ class Maintenance {
 
 	/**
 	 * 停止中のページとして使えるか（公開中・パスワードなしの固定ページ）。
+	 * 投稿ページ（設定 > 表示の「投稿ページ」）は、WordPress が投稿の一覧として表示する（is_page にならない）ので使えない。
 	 *
 	 * @param int $id 投稿 ID。
 	 */
 	public static function is_valid_page( $id ) {
 		$post = get_post( $id );
-		return $post && 'page' === $post->post_type && 'publish' === $post->post_status && '' === $post->post_password;
+		if ( ! $post || 'page' !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password ) {
+			return false;
+		}
+		return ! ( 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_for_posts' ) === (int) $post->ID );
 	}
 
 	/**

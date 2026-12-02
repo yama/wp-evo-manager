@@ -249,10 +249,10 @@ class Rest_System {
 		foreach ( get_pages( array( 'post_status' => 'publish,private,draft' ) ) as $p ) {
 			$pages[] = array( 'value' => $p->ID, 'label' => str_repeat( '— ', count( get_post_ancestors( $p ) ) ) . $p->post_title );
 		}
-		// サイトの停止中に出せるページ（公開中・パスワードなし）
+		// サイトの停止中に出せるページ（公開中・パスワードなし。投稿ページを除く）
 		$published = array();
 		foreach ( get_pages( array( 'post_status' => 'publish' ) ) as $p ) {
-			if ( '' === $p->post_password ) {
+			if ( Maintenance::is_valid_page( $p->ID ) ) {
 				$published[] = array( 'value' => $p->ID, 'label' => str_repeat( '— ', count( get_post_ancestors( $p ) ) ) . $p->post_title );
 			}
 		}
@@ -367,7 +367,7 @@ class Rest_System {
 			}
 			if ( Maintenance::OPTION_PAGE === $key ) {
 				if ( $value && ! Maintenance::is_valid_page( $value ) ) {
-					$errors[ $key ] = __( 'Please choose a published page without a password.', 'wp-evo-manager' );
+					$errors[ $key ] = __( 'Please choose a published page without a password (the posts page cannot be used).', 'wp-evo-manager' );
 					continue;
 				}
 				update_option( $key, $value );
