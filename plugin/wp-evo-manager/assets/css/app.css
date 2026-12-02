@@ -855,6 +855,11 @@ body.wpem-resizing iframe {
   color: var(--wpem-warning);
   opacity: 1;
 }
+/* ほかのユーザーが編集中のノード（鍵）。パスワード保護の鍵（薄い文字色）と区別して、注意の色で目立たせる */
+#wpem-root .wpem-node__flag--locked.dashicons {
+  color: var(--wpem-warning);
+  opacity: 1;
+}
 .wpem-node__count {
   margin-left: auto;
   padding: 0 6px;
@@ -1665,6 +1670,16 @@ fieldset.wpem-form:not(.wpem-panel) {
 tr:hover .wpem-row-actions,
 tr:focus-within .wpem-row-actions {
   visibility: visible;
+}
+
+/* 一覧: ほかのユーザーが編集中の行の印（鍵。ツリーの .wpem-node__flag--locked と同じ色） */
+#wpem-root .wpem-lock-mark.dashicons {
+  margin-left: 4px;
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  color: var(--wpem-warning);
+  vertical-align: text-bottom;
 }
 
 /* 一覧の日付の 2 行目（更新日時） */

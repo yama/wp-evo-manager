@@ -1,5 +1,6 @@
 // 編集ロック（同時編集の保護）: 別のユーザーが編集中の表示・閲覧だけ・引き継ぎ・引き継がれたときの保存の阻止・離れたときの解除・
-// ツリーや一覧の操作での扱い。ロックは WordPress 標準の _edit_lock なので、標準の画面（wp_set_post_lock）で付けたものにも効く
+// ツリーや一覧の操作での扱い・ツリーと一覧の「編集中」の印・操作のない状態が続いたときの解除と再開。
+// 時間のかかる確認（印の定期的な確かめ直し・60 分の無操作）は、Playwright の page.clock で時計を進める。ロックは WordPress 標準の _edit_lock なので、標準の画面（wp_set_post_lock）で付けたものにも効く
 import { test, expect } from '@playwright/test';
 import { openManager, rest, restError, createPage, deletePages, unique, getPage, toast, asRole, wpPhp, pageStatus, treeNode, ensurePagesExpanded } from './helpers.mjs';
 
@@ -17,6 +18,7 @@ function lockOwner(id) {
 
 const lockDialog = (page) => page.locator('.wpem-modal', { hasText: 'このコンテンツは編集中です' });
 const takenDialog = (page) => page.locator('.wpem-modal', { hasText: 'ほかのユーザーが編集を引き継ぎました' });
+const idleDialog = (page) => page.locator('.wpem-modal', { hasText: 'しばらく操作がなかったため編集のロックを解除しました。' });
 const lockBar = (page) => page.locator('.wpem-edit-lock-bar');
 const updateButton = (page) => page.locator('.wpem-save-group .wpem-btn--primary');
 
@@ -291,5 +293,111 @@ test.describe('編集ロック', () => {
     wpPhp(`update_post_meta( ${a.id}, '_edit_lock', ( time() - 200 ) . ':' . get_user_by( 'login', 'editor' )->ID );`);
     const locks = await rest(page, { path: `/wpem/v1/locks?ids=${a.id},${b.id}` });
     expect(locks.locks).toEqual({});
+  });
+  test('ほかのユーザーが編集中の項目に、ツリーと一覧で鍵の印を出し、定期的に確かめ直す（自分のロックには出さない）', async ({ page }) => {
+    await openManager(page);
+    const tag = unique('Lock');
+    const a = await createPage(page, `${tag} A`);
+    const b = await createPage(page, `${tag} B`);
+    created.push(a.id, b.id);
+    lockAs(a.id, 'editor');
+    // 自分（admin）が別のタブなどで編集中のものには、印を出さない
+    lockAs(b.id, 'admin');
+    await page.clock.install();
+
+    // 一覧: タイトルの横に鍵の印。名前は title と読み上げ（aria-label）で伝える
+    await openManager(page, `list/page?s=${encodeURIComponent(tag)}`);
+    const row = (name) => page.locator('.wpem-table tbody tr', { hasText: name });
+    await expect(page.locator('.wpem-table tbody tr')).toHaveCount(2);
+    const markA = row(`${tag} A`).locator('.wpem-lock-mark');
+    await expect(markA).toHaveAttribute('title', 'editor さんが編集中です。');
+    await expect(markA).toHaveAttribute('aria-label', 'editor さんが編集中です。');
+    await expect(row(`${tag} B`).locator('.wpem-lock-mark')).toHaveCount(0);
+
+    // ツリー: ノードの印（.wpem-node__flag）と、項目の読み上げ名
+    await ensurePagesExpanded(page);
+    const flagA = treeNode(page, `${tag} A`).locator('.wpem-node__flag--locked');
+    await expect(flagA).toHaveAttribute('title', 'editor さんが編集中です。');
+    await expect(treeNode(page, `${tag} A`).locator('xpath=..')).toHaveAttribute('aria-label', `${tag} A editor さんが編集中です。`);
+    await expect(treeNode(page, `${tag} B`).locator('.wpem-node__flag--locked')).toHaveCount(0);
+    // ツリーの検索結果にも出す
+    await page.locator('.wpem-tree-search input').fill(tag);
+    const result = (name) => page.locator('.wpem-tree--results .wpem-node', { hasText: name });
+    await expect(result(`${tag} A`).locator('.wpem-node__flag--locked')).toBeVisible();
+    await page.locator('.wpem-tree-search input').fill('');
+
+    // editor の編集が終わり（ロックが切れた）、B を editor が開いた: 次の確かめ直し（既定 60 秒ごと）で印が入れ替わる
+    wpPhp(`update_post_meta( ${a.id}, '_edit_lock', ( time() - 200 ) . ':' . get_user_by( 'login', 'editor' )->ID );`);
+    lockAs(b.id, 'editor');
+    await page.clock.fastForward(61_000);
+    await expect(row(`${tag} A`).locator('.wpem-lock-mark')).toHaveCount(0);
+    await expect(row(`${tag} B`).locator('.wpem-lock-mark')).toHaveAttribute('title', 'editor さんが編集中です。');
+    await expect(treeNode(page, `${tag} A`).locator('.wpem-node__flag--locked')).toHaveCount(0);
+    await expect(treeNode(page, `${tag} B`).locator('.wpem-node__flag--locked')).toBeVisible();
+  });
+
+  test('操作のない状態が 60 分続いたらロックを外して閲覧だけにし、入力は残す。再開すると最新の内容で編集できる', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Lock'));
+    created.push(p.id);
+    // 無操作で外すまでの時間（フィルター wpem_edit_lock_idle。既定 60 分）は、ロックの応答で画面に渡す
+    expect((await rest(page, { path: `/wpem/v1/lock/${p.id}` })).idle).toBe(3600);
+    await page.clock.install();
+    await openManager(page, `resource/${p.id}`);
+    await expect.poll(() => lockOwner(p.id)).toBe('admin');
+    await page.locator('#wpem-title').fill(`${p.title.raw} 入力`);
+
+    // 59 分ではまだ外さない（その間もロックを更新する）
+    await page.clock.fastForward('59:00');
+    await expect.poll(() => lockOwner(p.id)).toBe('admin');
+    await expect(idleDialog(page)).toBeHidden();
+    // 60 分を過ぎた: 更新をやめてロックを外し、知らせる。入力は画面に残し、保存はできない
+    await page.clock.fastForward('02:00');
+    await expect(idleDialog(page)).toContainText('保存していない変更は画面に残っています');
+    await expect.poll(() => lockOwner(p.id)).toBe('');
+    await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} 入力`);
+    await idleDialog(page).locator('.wpem-btn', { hasText: '閲覧を続ける' }).click();
+    await expect(lockBar(page)).toContainText('しばらく操作がなかったため編集のロックを解除しました。閲覧だけのため、保存できません。');
+    await expect(updateButton(page)).toBeDisabled();
+    await page.locator('#wpem-title').press('Control+s');
+    await expect(toast(page, '保存していません: 先に編集を再開してください。')).toBeVisible();
+    expect(lockOwner(p.id)).toBe('');
+
+    // その間に editor が保存した。再開: 未保存の入力の破棄を確かめ（やめたら何もしない）、ロックを取って最新の内容で開き直す
+    await asRole(page.context().browser(), 'editor', (ep) => rest(ep, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { title: `${p.title.raw} editor` } }));
+    const discard = page.locator('.wpem-modal', { hasText: '保存していない変更を破棄しますか' });
+    await lockBar(page).locator('.wpem-btn', { hasText: '編集を再開する' }).click();
+    await discard.locator('.wpem-btn', { hasText: 'キャンセル' }).click();
+    await expect(lockBar(page)).toBeVisible();
+    expect(lockOwner(p.id)).toBe('');
+    await lockBar(page).locator('.wpem-btn', { hasText: '編集を再開する' }).click();
+    await discard.locator('.wpem-btn--danger', { hasText: '破棄して再開する' }).click();
+    await expect(toast(page, '編集を再開しました。')).toBeVisible();
+    await expect(lockBar(page)).toBeHidden();
+    await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} editor`);
+    expect(lockOwner(p.id)).toBe('admin');
+    await expect(updateButton(page)).toBeEnabled();
+  });
+
+  test('操作がなくて外したあと、ほかのユーザーが編集を始めていたら、再開せずに開いたときと同じダイアログを出す', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Lock'));
+    created.push(p.id);
+    await page.clock.install();
+    await openManager(page, `resource/${p.id}`);
+    await expect.poll(() => lockOwner(p.id)).toBe('admin');
+    // 入力がなければ、知らせのダイアログは「再開すると最新の内容を読み込む」とだけ伝える
+    await page.clock.fastForward('01:01:00');
+    await expect(idleDialog(page)).toContainText('続けるには、編集を再開してください');
+    await expect.poll(() => lockOwner(p.id)).toBe('');
+
+    lockAs(p.id, 'editor');
+    await idleDialog(page).locator('.wpem-btn--primary', { hasText: '編集を再開する' }).click();
+    await expect(lockDialog(page)).toContainText('editor さんが編集中です。');
+    // 再開では引き継がない（引き継ぐかは、このダイアログで選ぶ）
+    expect(lockOwner(p.id)).toBe('editor');
+    await lockDialog(page).locator('.wpem-btn', { hasText: '閲覧だけ' }).click();
+    await expect(lockBar(page)).toContainText('editor さんが編集中です。');
+    await expect(updateButton(page)).toBeDisabled();
   });
 });

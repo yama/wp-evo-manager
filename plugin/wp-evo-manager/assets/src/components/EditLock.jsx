@@ -8,6 +8,9 @@
  * 引き継ぐ順序: (1) 未保存の入力があれば、破棄してよいかを確かめる（やめたら何もしない。閲覧だけのまま）
  *              (2) ロックを取る (3) 開き直す。開き直した画面が読み込みに成功するまで、保存などの書き込みはできない（lib/edit-lock.js の takeOver）。
  * onReload は引き継がれたあとの「読み込み直す」。
+ *   - idle: 操作のない状態が続いたので、ロックを外した。知らせのダイアログと、閉じたあとの帯（閲覧だけ）。入力は画面に残す。
+ *     「編集を再開する」は引き継ぎと同じ順序: (1) 未保存の入力があれば、破棄してよいかを確かめる (2) ロックを取る（引き継ぎはしない）
+ *     (3) 取れたら最新の内容で開き直す（onTakenOver）。ほかのユーザーが編集中なら、開いたときと同じダイアログ（locked）にする
  */
 import { Button, Modal, Icon } from './ui';
 import { errorMessage } from '../lib/api';
@@ -25,20 +28,24 @@ function Avatar({ user }) {
 export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
   const app = useApp();
   const [busy, setBusy] = useState(false);
+  // 再開のときに未保存の入力の破棄を確かめ済み（続けて引き継ぐときに、もう一度は聞かない）
+  const [discardOk, setDiscardOk] = useState(false);
   const backLabel = isQuick ? __('Close', 'wp-evo-manager') : __('Back to list', 'wp-evo-manager');
   const name = lock.user ? lock.user.name : '';
 
+  /** 未保存の入力があれば、破棄してよいかを確かめる。続けてよければ true */
+  const confirmDiscard = async (okLabel) =>
+    discardOk ||
+    !app.isDirty() ||
+    app.confirm({
+      title: __('Discard unsaved changes?', 'wp-evo-manager'),
+      message: __('Your unsaved changes will be discarded, and the latest content will be loaded.', 'wp-evo-manager'),
+      okLabel,
+      danger: true,
+    });
+
   const takeOver = async (after) => {
-    if (
-      app.isDirty() &&
-      !(await app.confirm({
-        title: __('Discard unsaved changes?', 'wp-evo-manager'),
-        message: __('Your unsaved changes will be discarded, and the latest content will be loaded.', 'wp-evo-manager'),
-        okLabel: __('Discard and take over', 'wp-evo-manager'),
-        danger: true,
-      }))
-    )
-      return;
+    if (!(await confirmDiscard(__('Discard and take over', 'wp-evo-manager')))) return;
     setBusy(true);
     try {
       if (await lock.takeOver()) {
@@ -46,6 +53,24 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
         if (after) after();
       } else {
         app.toast(__('You cannot take over editing of this content.', 'wp-evo-manager'), 'error');
+      }
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resume = async () => {
+    if (!(await confirmDiscard(__('Discard and resume', 'wp-evo-manager')))) return;
+    setDiscardOk(true);
+    setBusy(true);
+    try {
+      const r = await lock.resume();
+      // ほかのユーザーが編集中なら、開いたときと同じダイアログ（locked）に変わる
+      if (r !== 'locked') {
+        app.toast(__('You resumed editing.', 'wp-evo-manager'), 'success');
+        onTakenOver();
       }
     } catch (e) {
       app.toast(errorMessage(e), 'error');
@@ -111,6 +136,47 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
           </div>
         </div>
       </Modal>
+    );
+  }
+
+  const idleText = __('The editing lock was released because there was no activity for a while.', 'wp-evo-manager');
+  if (lock.status === 'idle' && !lock.acknowledged) {
+    return (
+      <Modal
+        title={__('Editing paused', 'wp-evo-manager')}
+        footer={
+          <>
+            <Button onClick={lock.keepViewing}>{__('Keep viewing', 'wp-evo-manager')}</Button>
+            <Button variant="primary" busy={busy} onClick={resume}>
+              {__('Resume editing', 'wp-evo-manager')}
+            </Button>
+          </>
+        }
+      >
+        <div className="wpem-edit-lock">
+          <div>
+            <p>
+              <strong>{idleText}</strong>
+            </p>
+            <p>
+              {app.isDirty()
+                ? __('Other users can now edit it. Your unsaved changes remain on the screen, but they cannot be saved here. Resuming loads the latest content, so copy anything you need first.', 'wp-evo-manager')
+                : __('Other users can now edit it. Resume editing to continue (the latest content is loaded).', 'wp-evo-manager')}
+            </p>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
+  if (lock.status === 'idle') {
+    return (
+      <div className="wpem-notice wpem-notice--warning wpem-edit-lock-bar" role="status">
+        <Icon name="lock" />
+        <span className="wpem-edit-lock-bar__message">{__('The editing lock was released because there was no activity for a while. You are only viewing it, and saving is disabled.', 'wp-evo-manager')}</span>
+        <Button busy={busy} onClick={resume}>
+          {__('Resume editing', 'wp-evo-manager')}
+        </Button>
+      </div>
     );
   }
 
