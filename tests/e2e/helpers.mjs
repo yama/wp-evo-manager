@@ -78,14 +78,21 @@ export async function asRole(browser, role, fn) {
   }
 }
 
-/** WP-CLI を実行する（出力は捨てる。失敗は例外）。例: wp('plugin', 'deactivate', 'advanced-custom-fields') */
+/**
+ * WP-CLI を実行し、標準出力を返す（失敗は例外）。例: wp('plugin', 'deactivate', 'advanced-custom-fields')。
+ * 呼ぶたびに WP-CLI のコンテナを作るため 1 回に数秒かかる。PHP を実行して値を確かめるだけなら wpPhp を使う
+ */
 export function wp(...args) {
-  execFileSync('./bin/wp', args, { stdio: 'ignore' });
+  return execFileSync('./bin/wp', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 }
 
-/** WP-CLI で PHP を実行し、出力を返す（REST では作れないデータを用意する・内部の状態を確かめるため） */
-export function wpEval(code) {
-  return execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+/** WP-CLI を実行し、失敗しても止めない（WP-Cron の予定の実行など、先に済んでいて失敗することがあるもの） */
+export function wpTry(...args) {
+  try {
+    wp(...args);
+  } catch (e) {
+    /* 失敗は無視する */
+  }
 }
 
 // wpPhp が PHP に渡す前置き: WP-CLI の wp eval と同じく、リクエストの変数を補ってから WordPress を読み込み、標準入力のコードを実行する。
@@ -99,9 +106,9 @@ const WP_PHP_BOOT = [
 let wpContainer = '';
 
 /**
- * wordpress コンテナの中で PHP を実行し、出力を返す（wpEval と同じ用途で、速い版）。
- * wpEval（./bin/wp）は呼ぶたびに WP-CLI のコンテナを作るため 1 回に数秒かかる。こちらは動いているコンテナで実行する（1 秒ほど）。
- * WP-CLI としての動き（WP_CLI 定数・wp の各コマンド）が要る確認には、wpEval・wp を使う
+ * wordpress コンテナの中で PHP を実行し、出力を返す（REST では作れないデータを用意する・内部の状態を確かめるため）。
+ * ./bin/wp eval は呼ぶたびに WP-CLI のコンテナを作るため 1 回に数秒かかる。こちらは動いているコンテナで実行する（1 秒ほど）。
+ * WP-CLI としての動き（WP_CLI 定数・wp の各コマンド）が要る確認には、wp を使う
  */
 export function wpPhp(code) {
   if (!wpContainer) {
@@ -145,6 +152,60 @@ export async function failRequests(page, url, { status = 500, code = 'e2e_fail',
     if (route.request().method() !== method || !when()) return route.continue();
     return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ code, message, data: { status } }) });
   });
+}
+
+/** 固定ページを編集用の形（context=edit）で取得する */
+export function getPage(page, id) {
+  return rest(page, { path: `/wp/v2/pages/${id}?context=edit` });
+}
+
+/** 固定ページの状態（publish・draft・trash など） */
+export async function pageStatus(page, id) {
+  return (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=status` })).status;
+}
+
+/** Evo 管理画面の設定（/wpem/v1/settings）を保存する */
+export function saveSettings(page, data) {
+  return rest(page, { path: '/wpem/v1/settings', method: 'POST', data });
+}
+
+/** 編集画面の URL（#/resource/ID）から ID を取り出す */
+export function resourceIdFromUrl(page) {
+  return parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+}
+
+/** ツリーの項目（li[role=treeitem]）。ID で選ぶ */
+export function treeItem(page, id) {
+  return page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${id}"])`);
+}
+
+/** ツリーの行（.wpem-node）。ID で選ぶ */
+export function treeRow(page, id) {
+  return page.locator(`.wpem-tree .wpem-node[data-node-id="${id}"]`);
+}
+
+/** ツリーの一括操作の帯と、その「n 件を選択中」 */
+export const bulkBar = (page) => page.locator('.wpem-tree-bulk');
+export const bulkCount = (page) => page.locator('.wpem-tree-bulk__count');
+
+/** 標準画面（iframe）の中身 */
+export const classicFrame = (page) => page.frameLocator('.wpem-classic__frame');
+
+/** テストの WordPress の URL（ログインしていない要求の送り先） */
+export const BASE_URL = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 8088}`;
+
+/**
+ * ログインしていない訪問者として GET する（転送は追わない）。
+ * 戻り値: { status, location, headers, body, url }
+ */
+export async function anonGet(playwright, path, options = {}) {
+  const ctx = await playwright.request.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } });
+  try {
+    const res = await ctx.get(path, { maxRedirects: 0, ...options });
+    return { status: res.status(), location: res.headers().location, headers: res.headers(), body: await res.text(), url: res.url() };
+  } finally {
+    await ctx.dispose();
+  }
 }
 
 /** スラッグから固定ページの ID を引く（環境によって ID が変わるため） */

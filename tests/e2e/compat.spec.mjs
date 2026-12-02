@@ -1,6 +1,6 @@
 // 他プラグインとの共存（./bin/install-plugins.sh で導入した場合のみ実行。未導入ならスキップ）
 import { test, expect } from '@playwright/test';
-import { openManager, rest, wp } from './helpers.mjs';
+import { openManager, rest, wp, getPage, classicFrame } from './helpers.mjs';
 
 async function activePlugins(page) {
   const list = await rest(page, { path: '/wp/v2/plugins?_fields=plugin,status' });
@@ -22,7 +22,7 @@ test.describe('他プラグインとの共存', () => {
     // Evo 管理画面から開くと、右ペインに WooCommerce の編集画面を表示する
     await openManager(page, `resource/${id}`);
     await expect(page).toHaveURL(/#\/classic\?url=/);
-    await expect(page.frameLocator('.wpem-classic__frame').locator('#woocommerce-product-data')).toBeVisible();
+    await expect(classicFrame(page).locator('#woocommerce-product-data')).toBeVisible();
   });
 
   test('Elementor で作ったページは本文を編集させず、Elementor への導線を出す', async ({ page }) => {
@@ -40,7 +40,7 @@ test.describe('他プラグインとの共存', () => {
       await page.locator('#wpem-title').fill('Ctx-elementor 改');
       await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
       await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
-      const saved = await rest(page, { path: `/wp/v2/pages/${p.id}?context=edit` });
+      const saved = await getPage(page, p.id);
       expect(saved.title.raw).toBe('Ctx-elementor 改');
       expect(saved.content.raw).toBe('<p>表示用</p>');
     } finally {

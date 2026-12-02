@@ -1,7 +1,7 @@
 // キーボード操作: ツリー（矢印キー・Home/End・文字の入力・Enter・Space・Shift+矢印・右クリックメニュー・Delete）、
 // 画面全体のショートカット（/・Alt+T・Alt+M・Alt+N・?）、上部メニュー、ツリーから選ぶモード、スマホ幅
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, rest, createPage, deletePages, ensurePagesExpanded, unique } from './helpers.mjs';
+import { MANAGER, openManager, rest, createPage, deletePages, ensurePagesExpanded, unique, treeItem as item, treeRow as row, bulkBar as bar, bulkCount as count, pageStatus as statusOf } from './helpers.mjs';
 
 test.describe('キーボード操作', () => {
   const created = [];
@@ -9,14 +9,9 @@ test.describe('キーボード操作', () => {
     await deletePages(page, created.splice(0));
   });
 
-  const item = (page, id) => page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${id}"])`);
-  const row = (page, id) => page.locator(`.wpem-tree .wpem-node[data-node-id="${id}"]`);
   const rootItem = (page, label) => page.locator('.wpem-tree > li.wpem-tree__root', { has: page.locator('> .wpem-node .wpem-node__title', { hasText: new RegExp(`^${label}$`) }) });
   const items = (page) => page.locator('.wpem-tree li[role=treeitem]');
   const tabStop = (page) => page.locator('.wpem-tree li[role=treeitem][tabindex="0"]');
-  const bar = (page) => page.locator('.wpem-tree-bulk');
-  const count = (page) => page.locator('.wpem-tree-bulk__count');
-  const statusOf = async (page, id) => (await rest(page, { path: `/wp/v2/pages/${id}?context=edit&_fields=status` })).status;
 
   /**
    * ルート直下に P と Q、P の下に子 A・B・C を作る（タイトルは「Zk」で始まる。文字の入力で探せるように）。

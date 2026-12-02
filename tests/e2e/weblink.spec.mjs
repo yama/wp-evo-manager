@@ -1,25 +1,7 @@
 // リンクだけのページ（MODX のウェブリンク）: 作成・転送・メニュー向けの URL・ツリーの表示・検証・解除
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, pageIdBySlug, unique } from './helpers.mjs';
-import { execFileSync } from 'node:child_process';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, pageIdBySlug, unique, wpPhp, anonGet, getPage, resourceIdFromUrl, BASE_URL } from './helpers.mjs';
 
-/** WP-CLI で PHP を実行し、出力を返す（フィルターで投稿をリンクにできる種類に足した状態を確かめるため） */
-const wpEval = (code) => execFileSync('./bin/wp', ['eval', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-
-const BASE = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 8088}`;
-
-/** ログインしていない訪問者としての要求（転送は追わない） */
-async function anon(playwright, url, options = {}) {
-  const ctx = await playwright.request.newContext({ baseURL: BASE, storageState: { cookies: [], origins: [] } });
-  try {
-    const res = await ctx.get(url, { maxRedirects: 0, ...options });
-    return { status: res.status(), location: res.headers().location, body: await res.text(), url: res.url() };
-  } finally {
-    await ctx.dispose();
-  }
-}
-
-const getPage = (page, id) => rest(page, { path: `/wp/v2/pages/${id}?context=edit` });
 const setLink = (page, id, link) => rest(page, { path: `/wp/v2/pages/${id}`, method: 'POST', data: { wpem_link: link } });
 const saved = (page) => expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
 
@@ -45,7 +27,7 @@ test.describe('リンクだけのページ', () => {
     await page.locator('#wpem-link-url').fill(target);
     await page.locator('.wpem-save-group .wpem-btn--primary', { hasText: '公開' }).click();
     await expect(page).toHaveURL(/#\/resource\/\d+/);
-    const id = parseInt(page.url().match(/resource\/(\d+)/)[1], 10);
+    const id = resourceIdFromUrl(page);
     created.push(id);
 
     const p = await getPage(page, id);
@@ -56,11 +38,11 @@ test.describe('リンクだけのページ', () => {
     expect(p.link).toBe(target);
     expect(p.wpem_link.target).toBe(target);
     // ページ自身の URL は別に分かる
-    expect(p.wpem_link.permalink).toContain(BASE);
+    expect(p.wpem_link.permalink).toContain(BASE_URL);
     expect(p.wpem_link.permalink).not.toBe(target);
 
     // ページ自身の URL への要求は 302 でリンク先へ
-    const res = await anon(playwright, p.wpem_link.permalink);
+    const res = await anonGet(playwright, p.wpem_link.permalink);
     expect(res.status).toBe(302);
     expect(res.location).toBe(target);
 
@@ -80,7 +62,7 @@ test.describe('リンクだけのページ', () => {
     await page.locator('#wpem-link-status').selectOption('301');
     await page.locator('.wpem-save-group .wpem-btn--primary', { hasText: '更新' }).click();
     await saved(page);
-    const res301 = await anon(playwright, p.wpem_link.permalink);
+    const res301 = await anonGet(playwright, p.wpem_link.permalink);
     expect(res301.status).toBe(301);
     expect(res301.location).toBe(target);
   });
@@ -112,7 +94,7 @@ test.describe('リンクだけのページ', () => {
     expect(after.link).toBe(contact.link);
     // 本文はデータベースに残る
     expect(after.content.raw).toBe('<p>元の本文</p>');
-    const res = await anon(playwright, after.wpem_link.permalink);
+    const res = await anonGet(playwright, after.wpem_link.permalink);
     expect(res.status).toBe(302);
     expect(res.location).toBe(contact.link);
 
@@ -126,10 +108,10 @@ test.describe('リンクだけのページ', () => {
     const p = await createPage(page, unique('パスのリンク'));
     created.push(p.id);
     const r = await setLink(page, p.id, { enabled: true, url: '/contact/?ref=link', post_id: 0, status: 302 });
-    expect(r.link).toBe(`${BASE}/contact/?ref=link`);
-    const res = await anon(playwright, r.wpem_link.permalink);
+    expect(r.link).toBe(`${BASE_URL}/contact/?ref=link`);
+    const res = await anonGet(playwright, r.wpem_link.permalink);
     expect(res.status).toBe(302);
-    expect(res.location).toBe(`${BASE}/contact/?ref=link`);
+    expect(res.location).toBe(`${BASE_URL}/contact/?ref=link`);
   });
 
   test('不正な URL は保存できない（javascript: など）', async ({ page, playwright }) => {
@@ -159,7 +141,7 @@ test.describe('リンクだけのページ', () => {
     expect(after.title.raw).toBe(p.title.raw);
     expect(after.wpem_link.enabled).toBe(false);
     expect(after.link).toBe(p.link);
-    expect((await anon(playwright, p.link)).status).toBe(200);
+    expect((await anonGet(playwright, p.link)).status).toBe(200);
 
     // 新規作成でも、不正なリンクならページを作らない
     const title = unique('作らない');
@@ -183,7 +165,7 @@ test.describe('リンクだけのページ', () => {
     created.push(p.id);
     const linked = await setLink(page, p.id, { enabled: true, url: 'https://example.org/', post_id: 0, status: 302 });
     expect(linked.link).toBe('https://example.org/');
-    expect((await anon(playwright, p.link)).status).toBe(302);
+    expect((await anonGet(playwright, p.link)).status).toBe(302);
 
     await openManager(page, `resource/${p.id}`);
     await expect(page.locator('#wpem-link-enabled')).toBeChecked();
@@ -198,7 +180,7 @@ test.describe('リンクだけのページ', () => {
     expect(after.wpem_link.enabled).toBe(false);
     expect(after.link).toBe(p.link);
     expect(after.content.raw).toContain('解除後に見える本文');
-    const res = await anon(playwright, p.link);
+    const res = await anonGet(playwright, p.link);
     expect(res.status).toBe(200);
     expect(res.body).toContain('解除後に見える本文');
     // ツリーのアイコンも戻る
@@ -232,12 +214,12 @@ test.describe('リンクだけのページ', () => {
     // 編集する人には出る
     expect((await getPage(page, p.id)).wpem_link.post_title).toBe(title);
     // 訪問者には出さない（リンクをやめた後も）
-    const view = await anon(playwright, `/?rest_route=/wp/v2/pages/${p.id}`);
+    const view = await anonGet(playwright, `/?rest_route=/wp/v2/pages/${p.id}`);
     expect(view.status).toBe(200);
     expect(JSON.parse(view.body).wpem_link.post_title).toBe('');
     expect(view.body).not.toContain(title);
     await setLink(page, p.id, { enabled: false });
-    expect(JSON.parse((await anon(playwright, `/?rest_route=/wp/v2/pages/${p.id}`)).body).wpem_link.post_title).toBe('');
+    expect(JSON.parse((await anonGet(playwright, `/?rest_route=/wp/v2/pages/${p.id}`)).body).wpem_link.post_title).toBe('');
   });
 
   test('投稿ページ（ブログの一覧）に割り当てたページをリンクにしても、転送する', async ({ page, playwright }) => {
@@ -248,11 +230,11 @@ test.describe('リンクだけのページ', () => {
     try {
       await rest(page, { path: '/wp/v2/settings', method: 'POST', data: { show_on_front: 'page', page_on_front: core.page_on_front || (await pageIdBySlug(page, 'contact')), page_for_posts: blog.id } });
       // リンクにする前は、投稿の一覧として表示される
-      expect((await anon(playwright, blog.link)).status).toBe(200);
+      expect((await anonGet(playwright, blog.link)).status).toBe(200);
       const r = await setLink(page, blog.id, { enabled: true, url: 'https://example.com/blog', post_id: 0, status: 302 });
       expect(r.link).toBe('https://example.com/blog');
       // パーマリンクと同じく、ページの URL への要求もリンク先へ転送する
-      const res = await anon(playwright, r.wpem_link.permalink);
+      const res = await anonGet(playwright, r.wpem_link.permalink);
       expect(res.status).toBe(302);
       expect(res.location).toBe('https://example.com/blog');
     } finally {
@@ -266,7 +248,7 @@ test.describe('リンクだけのページ', () => {
     const b = await rest(page, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('Post'), status: 'publish' } });
     try {
       // 投稿のパーマリンクは post_link を通る。A → B → A と互いを指すリンクにして、転送をたどる（5 回で終わらなければ循環）
-      const [hops, linked] = wpEval(
+      const [hops, linked] = wpPhp(
         `add_filter("wpem_link_post_types", function () { return array("page", "post"); });
         foreach (array(array(${a.id}, ${b.id}), array(${b.id}, ${a.id})) as $p) { update_post_meta($p[0], "_wpem_link", "1"); update_post_meta($p[0], "_wpem_link_post", $p[1]); }
         $id = ${a.id}; $hops = 0;
@@ -295,7 +277,7 @@ test.describe('リンクだけのページ', () => {
     await setLink(page, b.id, { enabled: true, url: '', post_id: a.id, status: 302 });
     for (const url of [a.link, b.link]) {
       // eslint-disable-next-line no-await-in-loop
-      const res = await anon(playwright, url, { maxRedirects: 5 });
+      const res = await anonGet(playwright, url, { maxRedirects: 5 });
       expect(res.status, url).toBe(200);
     }
   });
@@ -312,7 +294,7 @@ test.describe('リンクだけのページ', () => {
     await setLink(page, c.id, { enabled: true, url: path(a), post_id: 0, status: 302 });
     for (const url of [a.link, b.link, c.link]) {
       // eslint-disable-next-line no-await-in-loop
-      const res = await anon(playwright, url, { maxRedirects: 5 });
+      const res = await anonGet(playwright, url, { maxRedirects: 5 });
       expect(res.status, url).toBe(200);
     }
   });
@@ -325,7 +307,7 @@ test.describe('リンクだけのページ', () => {
     await setLink(page, b.id, { enabled: true, url: 'https://example.com/via', post_id: 0, status: 302 });
     const r = await setLink(page, a.id, { enabled: true, url: new URL(b.link).pathname, post_id: 0, status: 302 });
     expect(r.link).toBe('https://example.com/via');
-    const res = await anon(playwright, r.wpem_link.permalink);
+    const res = await anonGet(playwright, r.wpem_link.permalink);
     expect(res.status).toBe(302);
     expect(res.location).toBe('https://example.com/via');
   });

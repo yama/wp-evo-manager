@@ -1,6 +1,6 @@
 // WordPress 標準画面との共存: リダイレクト・標準画面への切替と復帰・iframe 表示・権限
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, authFile } from './helpers.mjs';
+import { MANAGER, openManager, authFile, classicFrame } from './helpers.mjs';
 import { pageIdBySlug } from './helpers.mjs';
 
 test.describe('標準管理画面との共存', () => {
@@ -43,7 +43,7 @@ test.describe('標準管理画面との共存', () => {
     await page.locator('.wpem-menu__top > button', { hasText: 'WordPress' }).click();
     await page.locator('.wpem-menu__drop a', { hasText: /^ツール$/ }).first().click();
     await expect(page).toHaveURL(/#\/classic\?url=/);
-    const frame = page.frameLocator('.wpem-classic__frame');
+    const frame = classicFrame(page);
     await expect(frame.locator('#wpbody-content')).toBeVisible();
     // iframe 内では管理メニュー・管理バーを隠す
     await expect(frame.locator('#adminmenumain')).toBeHidden();

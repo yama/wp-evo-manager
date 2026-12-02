@@ -3,15 +3,13 @@
 // 開発用テーマ（dev/themes/wpem-dev-theme）の editor-style.css（add_editor_style() で登録。.note の文字色）と、
 // editor-extra.css（登録しない。設定で足す確認用。.extra-note の背景色）を使う。
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, unique } from './helpers.mjs';
-import { execFileSync } from 'node:child_process';
+import { openManager, rest, createPage, deletePages, unique, wp, saveSettings, getPage, authFile } from './helpers.mjs';
 
 const NOTE_COLOR = 'rgb(1, 102, 153)'; // editor-style.css の .note
 const EXTRA_BG = 'rgb(255, 238, 170)'; // editor-extra.css の .extra-note
 const CONTENT = '<p class="note">テーマのスタイル</p><p class="extra-note">追加のスタイル</p><p id="plain">ふつうの段落</p>';
 const DEFAULTS = { wpem_editor_css: '', wpem_editor_css_mode: 'theme', wpem_editor_style_formats: '' };
 
-const saveSettings = (page, data) => rest(page, { path: '/wpem/v1/settings', method: 'POST', data });
 const getSettings = async (page) => (await rest(page, { path: '/wpem/v1/settings' })).values;
 const css = (locator, prop) => locator.evaluate((el, p) => window.getComputedStyle(el)[p], prop);
 
@@ -73,7 +71,6 @@ test.describe('本文エディタのスタイル', () => {
   });
 
   test('テーマを替えると、再読み込みしなくても、次に開くエディタから新しいテーマのスタイルになる', async ({ page }) => {
-    const wp = (...args) => execFileSync('./bin/wp', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     const original = wp('option', 'get', 'stylesheet');
     try {
       await openManager(page, 'themes');
@@ -226,7 +223,7 @@ test.describe('本文エディタのスタイル', () => {
     // 保存すると本文に残る
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
     await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
-    const saved = await rest(page, { path: `/wp/v2/pages/${pageId}?context=edit` });
+    const saved = await getPage(page, pageId);
     expect(saved.content.raw).toContain('<span class="note">ふつうの段落</span>');
     expect(saved.content.raw).toMatch(/<p[^>]*class="lead"/);
   });
@@ -249,7 +246,7 @@ test.describe('本文エディタのスタイル', () => {
 });
 
 test.describe('本文エディタのスタイル（編集者）', () => {
-  test.use({ storageState: 'test-results/.auth/editor.json' });
+  test.use({ storageState: authFile('editor') });
 
   test('設定は変えられないが、エディタにはスタイルが当たる', async ({ page }) => {
     await openManager(page);

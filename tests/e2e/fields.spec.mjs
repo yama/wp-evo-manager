@@ -3,7 +3,7 @@
 // ACF が入っていない環境（./bin/install-plugins.sh を実行していない）では、ACF の項目のテストは飛ばす。
 // 登録済みのメタは、開発用の wpemdev_layout（enum）・wpemdev_priority（0〜10 の整数）を使う（dev/mu-plugins/wpem-dev-sample-types.php）。
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, unique, toast, asRole, wp, wpEval, holdRequests, failRequests } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, unique, toast, asRole, wp, holdRequests, failRequests, wpPhp } from './helpers.mjs';
 
 const fieldsPath = (id) => `/wpem/v1/fields/${id}`;
 const getFields = (page, id) => rest(page, { path: fieldsPath(id) });
@@ -389,7 +389,7 @@ test.describe('カスタムフィールド', () => {
     test.setTimeout(120_000);
     const id = created[0];
     // 配列のメタ（標準の「カスタムフィールド」欄にも出ない）と、シリアライズした形の文字列のメタ（WordPress がもう一度シリアライズして保存し、標準の欄と同じく元の文字列として出る）
-    const [arrayMid, stringMid] = wpEval(`echo add_post_meta(${id}, 'e2e_array', array('a' => 1)) . ',' . add_post_meta(${id}, 'e2e_sstring', wp_slash(serialize('abc')));`).split(',').map(Number);
+    const [arrayMid, stringMid] = wpPhp(`echo add_post_meta(${id}, 'e2e_array', array('a' => 1)) . ',' . add_post_meta(${id}, 'e2e_sstring', wp_slash(serialize('abc')));`).split(',').map(Number);
     expect(arrayMid).toBeGreaterThan(0);
     // ブロックエディタの脚注（登録済みのメタだが、この画面には出さない）
     await rest(page, { path: `/wp/v2/pages/${id}`, method: 'POST', data: { meta: { footnotes: '[{"id":"e2e","content":"脚注"}]' } } });
@@ -408,7 +408,7 @@ test.describe('カスタムフィールド', () => {
     expect(r.errors.custom.map((e) => `${e.op}:${e.index ?? e.meta_id}`).sort()).toEqual([`add:0`, `delete:${arrayMid}`, `update:${arrayMid}`, `update:${stringMid}`].sort());
     expect(r.saved).toBe(0);
     // 配列のメタと脚注はそのまま
-    expect(JSON.parse(wpEval(`echo wp_json_encode(array(get_post_meta(${id}, 'e2e_array'), get_post_meta(${id}, 'footnotes')));`))).toEqual([[{ a: 1 }], ['[{"id":"e2e","content":"脚注"}]']]);
+    expect(JSON.parse(wpPhp(`echo wp_json_encode(array(get_post_meta(${id}, 'e2e_array'), get_post_meta(${id}, 'footnotes')));`))).toEqual([[{ a: 1 }], ['[{"id":"e2e","content":"脚注"}]']]);
   });
 
   test('行の名前だけの変更はいまの値を保ち、変わらない更新は失敗にしない', async ({ page }) => {
@@ -431,7 +431,7 @@ test.describe('カスタムフィールド', () => {
     const otherRow = (await postFields(page, other.id, { custom: { add: [{ key: 'e2e_other', value: '他のページの値' }] } })).custom.rows[0];
     const row = (await postFields(page, id, { custom: { add: [{ key: 'e2e_gone', value: '消す行' }] } })).custom.rows[0];
     // この画面で扱わない行（配列のメタ）
-    const arrayMid = Number(wpEval(`echo add_post_meta(${id}, 'e2e_array', array('a' => 1));`));
+    const arrayMid = Number(wpPhp(`echo add_post_meta(${id}, 'e2e_array', array('a' => 1));`));
     expect(arrayMid).toBeGreaterThan(0);
 
     let r = await postFields(page, id, { custom: { delete: [row.meta_id] } });
@@ -446,7 +446,7 @@ test.describe('カスタムフィールド', () => {
     r = await postFields(page, id, { custom: { delete: [otherRow.meta_id, arrayMid, 0] } });
     expect(r.errors.custom.map((e) => `${e.op}:${e.meta_id}`).sort()).toEqual([`delete:${otherRow.meta_id}`, `delete:${arrayMid}`, 'delete:0'].sort());
     expect((await getFields(page, other.id)).custom.rows.map((x) => x.key)).toEqual(['e2e_other']);
-    expect(wpEval(`echo count(get_post_meta(${id}, 'e2e_array'));`)).toBe('1');
+    expect(wpPhp(`echo count(get_post_meta(${id}, 'e2e_array'));`)).toBe('1');
   });
 
   test('名前だけの変更は、保存済みの値に HTML の無害化をかけない（送った値にだけかける）', async ({ page, browser }) => {
@@ -487,7 +487,7 @@ test.describe('カスタムフィールド', () => {
       "$m->invoke(null, 'number', '1.5', 1.6)",
       '));',
     ].join(' ');
-    expect(JSON.parse(wpEval(code))).toEqual([false, true, true, false, true, false]);
+    expect(JSON.parse(wpPhp(code))).toEqual([false, true, true, false, true, false]);
   });
 
   test('登録済みのメタは、登録時のスキーマ（enum・範囲）で検証する', async ({ page }) => {
