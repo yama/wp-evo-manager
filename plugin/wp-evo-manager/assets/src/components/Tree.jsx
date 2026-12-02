@@ -72,7 +72,7 @@ function nodeTooltip(node) {
 function nodeLabel(node) {
   const title = node.title || __('(no title)', 'wp-evo-manager');
   if (!node.status || node.status === 'publish' || !STATUS_LABELS[node.status]) return title;
-  /* translators: 1: title, 2: status */
+  /* translators: 1: name, 2: detail shown in parentheses (status, username…) */
   return sprintf(__('%1$s (%2$s)', 'wp-evo-manager'), title, STATUS_LABELS[node.status]);
 }
 

@@ -271,7 +271,7 @@ export default function Media({ query = {} }) {
   };
 
   /* translators: %d: number of items */
-  const totalLabel = data ? sprintf(_n('%d item', '%d items', data.total, 'wp-evo-manager'), data.total) : '';
+  const totalLabel = data ? sprintf(/* translators: %d: number of items */ _n('%d item', '%d items', data.total, 'wp-evo-manager'), data.total) : '';
 
   return (
     <div

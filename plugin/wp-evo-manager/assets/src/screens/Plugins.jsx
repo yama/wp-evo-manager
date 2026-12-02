@@ -4,7 +4,7 @@
  */
 import { api, boot, errorMessage, decodeEntities } from '../lib/api';
 import { useApp, href } from '../lib/app-context';
-import { Icon, Button, ScreenHeader, Tabs, StatusBadge, EmptyState, Spinner } from '../components/ui';
+import { Button, ScreenHeader, Tabs, StatusBadge, EmptyState, Spinner } from '../components/ui';
 
 const { useState, useEffect, useMemo, createInterpolateElement } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;

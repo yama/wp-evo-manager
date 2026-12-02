@@ -1,15 +1,12 @@
+# Japanese translation for WP Evo Manager.
+# This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
 "Project-Id-Version: WP Evo Manager\n"
-"Report-Msgid-Bugs-To: \n"
-"Last-Translator: \n"
-"Language-Team: \n"
+"Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T06:23:22+00:00\n"
-"PO-Revision-Date: 2026-12-02T06:23:22+00:00\n"
-"Language: ja\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Domain: wp-evo-manager\n"
 
@@ -647,10 +644,9 @@ msgstr "並び順を保存できませんでした（データベースの処理
 msgid "Could not save the order. The changes were rolled back."
 msgstr "並び順を保存できませんでした。変更は取り消しました。"
 
-#. translators: %s: title of the original post
-#. translators: %s: field label
+#. translators: %s: name of the original item (post title, field label…)
 #: includes/class-rest-tree.php:577
-#: assets/src/screens/FieldGroupEdit.jsx:556
+#: assets/src/screens/FieldGroupEdit.jsx:560
 #, php-format,js-format
 msgid "%s (copy)"
 msgstr "%s（コピー）"
@@ -680,8 +676,8 @@ msgstr "この項目を編集する権限がありません。"
 #: assets/src/screens/Dashboard.jsx:59
 #: assets/src/screens/Elements.jsx:161
 #: assets/src/screens/Elements.jsx:430
-#: assets/src/screens/ElementsFields.jsx:162
-#: assets/src/screens/ElementsFields.jsx:243
+#: assets/src/screens/ElementsFields.jsx:168
+#: assets/src/screens/ElementsFields.jsx:249
 #: assets/src/screens/Log.jsx:93
 #: assets/src/screens/Log.jsx:176
 #: assets/src/screens/Log.jsx:179
@@ -991,7 +987,7 @@ msgstr "ブロックエディタで作成された本文です。リッチテキ
 #: assets/src/components/CustomFields.jsx:36
 #: assets/src/components/CustomFields.jsx:467
 #: assets/src/screens/Elements.jsx:87
-#: assets/src/screens/ElementsFields.jsx:184
+#: assets/src/screens/ElementsFields.jsx:190
 #: assets/src/screens/FieldGroupEdit.jsx:277
 #: assets/src/screens/Terms.jsx:199
 #: assets/src/screens/Terms.jsx:238
@@ -1087,7 +1083,7 @@ msgid "Remove"
 msgstr "削除"
 
 #: assets/src/components/CustomFields.jsx:352
-#: assets/src/screens/ElementsFields.jsx:204
+#: assets/src/screens/ElementsFields.jsx:210
 #: assets/src/screens/FieldGroupEdit.jsx:218
 msgid "Required"
 msgstr "必須"
@@ -1124,7 +1120,7 @@ msgstr "登録済みの項目"
 #: assets/src/components/CustomFields.jsx:462
 #: assets/src/components/TopMenu.jsx:74
 #: assets/src/screens/Elements.jsx:138
-#: assets/src/screens/FieldGroupEdit.jsx:654
+#: assets/src/screens/FieldGroupEdit.jsx:658
 #: assets/src/screens/ResourceEdit.jsx:610
 msgid "Custom fields"
 msgstr "カスタムフィールド"
@@ -1137,7 +1133,7 @@ msgstr "このコンテンツに保存する名前と値の組です（標準の
 #: assets/src/lib/content-actions.js:123
 #: assets/src/lib/content-actions.js:184
 #: assets/src/lib/content-actions.js:344
-#: assets/src/screens/FieldGroupEdit.jsx:491
+#: assets/src/screens/FieldGroupEdit.jsx:495
 msgid "Undo"
 msgstr "元に戻す"
 
@@ -1146,7 +1142,7 @@ msgstr "元に戻す"
 #: assets/src/screens/Elements.jsx:263
 #: assets/src/screens/Elements.jsx:371
 #: assets/src/screens/FieldGroupEdit.jsx:258
-#: assets/src/screens/FieldGroupEdit.jsx:593
+#: assets/src/screens/FieldGroupEdit.jsx:597
 #: assets/src/screens/Media.jsx:200
 #: assets/src/screens/Plugins.jsx:93
 #: assets/src/screens/Plugins.jsx:228
@@ -1163,7 +1159,7 @@ msgid "This field will be deleted when you save."
 msgstr "保存すると、この項目は削除されます。"
 
 #: assets/src/components/CustomFields.jsx:519
-#: assets/src/screens/FieldGroupEdit.jsx:736
+#: assets/src/screens/FieldGroupEdit.jsx:740
 msgid "Add field"
 msgstr "項目を追加"
 
@@ -1188,8 +1184,8 @@ msgstr "%1$s（ID: %2$s）"
 #: assets/src/components/ElementPicker.jsx:45
 #: assets/src/components/RevisionsPanel.jsx:117
 #: assets/src/screens/Elements.jsx:418
-#: assets/src/screens/ElementsFields.jsx:186
-#: assets/src/screens/ElementsFields.jsx:373
+#: assets/src/screens/ElementsFields.jsx:192
+#: assets/src/screens/ElementsFields.jsx:379
 #: assets/src/screens/FieldGroupEdit.jsx:301
 #: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:146
@@ -1633,7 +1629,7 @@ msgstr "メディア"
 
 #: assets/src/components/TopMenu.jsx:68
 #: assets/src/screens/Elements.jsx:289
-#: assets/src/screens/FieldGroupEdit.jsx:652
+#: assets/src/screens/FieldGroupEdit.jsx:656
 msgid "Elements"
 msgstr "部品"
 
@@ -1839,8 +1835,7 @@ msgstr "投稿ページ"
 msgid "Link to: %s"
 msgstr "リンク先: %s"
 
-#. translators: 1: title, 2: status
-#. translators: 1: display name, 2: username
+#. translators: 1: name, 2: detail shown in parentheses (status, username…)
 #: assets/src/components/Tree.jsx:76
 #: assets/src/screens/UserEdit.jsx:69
 #, js-format
@@ -1948,7 +1943,7 @@ msgstr[0] "%d 件を削除しました。"
 #: assets/src/screens/Elements.jsx:368
 #: assets/src/screens/Elements.jsx:443
 #: assets/src/screens/Elements.jsx:484
-#: assets/src/screens/ElementsFields.jsx:252
+#: assets/src/screens/ElementsFields.jsx:258
 #: assets/src/screens/ResourceList.jsx:332
 #: assets/src/screens/Terms.jsx:261
 #: assets/src/screens/Users.jsx:99
@@ -1974,7 +1969,7 @@ msgid "Create a link here"
 msgstr "ここにリンクを作成"
 
 #: assets/src/components/Tree.jsx:628
-#: assets/src/screens/ElementsFields.jsx:255
+#: assets/src/screens/ElementsFields.jsx:261
 #: assets/src/screens/FieldGroupEdit.jsx:257
 #: assets/src/screens/ResourceEdit.jsx:665
 msgid "Duplicate"
@@ -1998,8 +1993,8 @@ msgstr "公開する"
 #: assets/src/lib/content-actions.js:171
 #: assets/src/lib/content-actions.js:200
 #: assets/src/lib/content-actions.js:208
-#: assets/src/screens/FieldGroupEdit.jsx:479
-#: assets/src/screens/FieldGroupEdit.jsx:640
+#: assets/src/screens/FieldGroupEdit.jsx:483
+#: assets/src/screens/FieldGroupEdit.jsx:644
 #: assets/src/screens/ResourceEdit.jsx:587
 msgid "Move to trash"
 msgstr "ゴミ箱へ移動"
@@ -2159,14 +2154,14 @@ msgstr "ゴミ箱の中身を表示"
 
 #: assets/src/components/Tree.jsx:1180
 #: assets/src/components/Tree.jsx:1181
-#: assets/src/screens/FieldGroupEdit.jsx:761
+#: assets/src/screens/FieldGroupEdit.jsx:765
 #: assets/src/screens/ResourceEdit.jsx:812
 #: assets/src/screens/ResourceList.jsx:291
 msgid "Order"
 msgstr "並び順"
 
 #: assets/src/components/Tree.jsx:1182
-#: assets/src/screens/FieldGroupEdit.jsx:675
+#: assets/src/screens/FieldGroupEdit.jsx:679
 #: assets/src/screens/Log.jsx:145
 #: assets/src/screens/Media.jsx:173
 #: assets/src/screens/ResourceEdit.jsx:726
@@ -2255,10 +2250,9 @@ msgid "Content tree"
 msgstr "コンテンツツリー"
 
 #. translators: %d: number of items
-#. translators: %d: number of posts
 #: assets/src/components/ui.jsx:183
 #: assets/src/screens/Dashboard.jsx:200
-#: assets/src/screens/ElementsFields.jsx:136
+#: assets/src/screens/ElementsFields.jsx:142
 #: assets/src/screens/Media.jsx:274
 #: assets/src/screens/Terms.jsx:181
 #: assets/src/screens/Themes.jsx:78
@@ -2287,7 +2281,7 @@ msgstr "確認"
 
 #: assets/src/components/ui.jsx:313
 #: assets/src/screens/Elements.jsx:78
-#: assets/src/screens/FieldGroupEdit.jsx:647
+#: assets/src/screens/FieldGroupEdit.jsx:651
 #: assets/src/screens/ResourceEdit.jsx:685
 #: assets/src/screens/Terms.jsx:217
 #: assets/src/screens/UserEdit.jsx:78
@@ -2467,16 +2461,15 @@ msgstr[0] "%2$d 件中 %1$d 件を元に戻せませんでした: %3$s"
 msgid "Move “%s” to the trash?"
 msgstr "「%s」をゴミ箱へ移動しますか？"
 
-#. translators: %s: content title
-#. translators: %s: field group title
+#. translators: %s: title of the item (content, field group…)
 #: assets/src/lib/content-actions.js:183
-#: assets/src/screens/FieldGroupEdit.jsx:489
+#: assets/src/screens/FieldGroupEdit.jsx:493
 #, js-format
 msgid "“%s” was moved to the trash."
 msgstr "「%s」をゴミ箱へ移動しました。"
 
 #: assets/src/lib/content-actions.js:184
-#: assets/src/screens/FieldGroupEdit.jsx:495
+#: assets/src/screens/FieldGroupEdit.jsx:499
 msgid "Restored from the trash."
 msgstr "ゴミ箱から戻しました。"
 
@@ -2766,7 +2759,7 @@ msgid "Shown on the edit screen as an explanation. It does not save any value."
 msgstr "編集画面に説明として表示します。値は保存しません。"
 
 #: assets/src/lib/hooks.js:106
-#: assets/src/screens/FieldGroupEdit.jsx:630
+#: assets/src/screens/FieldGroupEdit.jsx:634
 #: assets/src/screens/Media.jsx:232
 #: assets/src/screens/ResourceEdit.jsx:625
 msgid "You have unsaved changes"
@@ -2887,7 +2880,7 @@ msgid "Create shortcode"
 msgstr "ショートコードを作成"
 
 #: assets/src/screens/Elements.jsx:80
-#: assets/src/screens/FieldGroupEdit.jsx:635
+#: assets/src/screens/FieldGroupEdit.jsx:639
 #: assets/src/screens/Media.jsx:191
 #: assets/src/screens/ResourceEdit.jsx:642
 #: assets/src/screens/Settings.jsx:392
@@ -2901,8 +2894,8 @@ msgstr "半角の英小文字・数字・ハイフン・アンダースコア。
 
 #: assets/src/screens/Elements.jsx:94
 #: assets/src/screens/Elements.jsx:180
-#: assets/src/screens/ElementsFields.jsx:376
-#: assets/src/screens/FieldGroupEdit.jsx:749
+#: assets/src/screens/ElementsFields.jsx:382
+#: assets/src/screens/FieldGroupEdit.jsx:753
 #: assets/src/screens/Media.jsx:184
 #: assets/src/screens/Plugins.jsx:185
 #: assets/src/screens/Terms.jsx:210
@@ -2966,7 +2959,7 @@ msgid "Attribute"
 msgstr "属性"
 
 #: assets/src/screens/Elements.jsx:179
-#: assets/src/screens/ElementsFields.jsx:375
+#: assets/src/screens/ElementsFields.jsx:381
 msgid "Default"
 msgstr "既定値"
 
@@ -3004,8 +2997,8 @@ msgid "Manage patterns (standard admin)"
 msgstr "パターンの管理（標準画面）"
 
 #: assets/src/screens/Elements.jsx:311
-#: assets/src/screens/FieldGroupEdit.jsx:516
-#: assets/src/screens/FieldGroupEdit.jsx:656
+#: assets/src/screens/FieldGroupEdit.jsx:520
+#: assets/src/screens/FieldGroupEdit.jsx:660
 msgid "Create field group"
 msgstr "フィールドグループを作成"
 
@@ -3069,150 +3062,156 @@ msgstr "フィールドタイプ: 1 行のテキスト・画像・日付など�
 msgid "the post type is %s"
 msgstr "投稿タイプが%s"
 
-#: assets/src/screens/ElementsFields.jsx:50
+#. translators: %s: post type name (e.g. Page). Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:51
 #, js-format
 msgid "the post type is not %s"
 msgstr "投稿タイプが%s以外"
 
 #. translators: %s: post status (e.g. Draft). Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:53
+#: assets/src/screens/ElementsFields.jsx:54
 #, js-format
 msgid "the status is %s"
 msgstr "状態が%s"
 
-#: assets/src/screens/ElementsFields.jsx:53
+#. translators: %s: post status (e.g. Draft). Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:55
 #, js-format
 msgid "the status is not %s"
 msgstr "状態が%s以外"
 
 #. translators: %s: template name. Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:57
+#: assets/src/screens/ElementsFields.jsx:59
 #, js-format
 msgid "the template is %s"
 msgstr "テンプレートが%s"
 
-#: assets/src/screens/ElementsFields.jsx:57
+#. translators: %s: template name. Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:60
 #, js-format
 msgid "the template is not %s"
 msgstr "テンプレートが%s以外"
 
 #. translators: %s: title of the parent page. Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:60
+#: assets/src/screens/ElementsFields.jsx:63
 #, js-format
 msgid "the parent page is “%s”"
 msgstr "親ページが「%s」"
 
-#: assets/src/screens/ElementsFields.jsx:60
+#. translators: %s: title of the parent page. Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:64
 #, js-format
 msgid "the parent page is not “%s”"
 msgstr "親ページが「%s」以外"
 
 #. translators: %s: term name (category, tag…). Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:64
+#: assets/src/screens/ElementsFields.jsx:68
 #, js-format
 msgid "it has the term “%s”"
 msgstr "分類が「%s」"
 
-#: assets/src/screens/ElementsFields.jsx:64
+#. translators: %s: term name (category, tag…). Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:69
 #, js-format
 msgid "it does not have the term “%s”"
 msgstr "分類が「%s」以外"
 
 #. translators: 1: name of the condition (e.g. Page Type), 2: value. Part of a sentence: "When <this>"
-#: assets/src/screens/ElementsFields.jsx:67
+#: assets/src/screens/ElementsFields.jsx:72
 #, js-format
 msgid "%1$s is %2$s"
 msgstr "%1$s が %2$s"
 
-#: assets/src/screens/ElementsFields.jsx:67
+#. translators: 1: name of the condition (e.g. Page Type), 2: value. Part of a sentence: "When <this>"
+#: assets/src/screens/ElementsFields.jsx:73
 #, js-format
 msgid "%1$s is not %2$s"
 msgstr "%1$s が %2$s 以外"
 
-#: assets/src/screens/ElementsFields.jsx:81
+#: assets/src/screens/ElementsFields.jsx:87
 msgctxt "between two conditions of a sentence"
 msgid ", and "
 msgstr "、かつ"
 
 #. translators: %s: post type name (e.g. Page)
-#: assets/src/screens/ElementsFields.jsx:84
+#: assets/src/screens/ElementsFields.jsx:90
 #, js-format
 msgid "On every “%s”"
 msgstr "すべての%s"
 
 #. translators: 1: post type name (e.g. Page), 2: conditions (e.g. "the status is Draft")
-#: assets/src/screens/ElementsFields.jsx:88
+#: assets/src/screens/ElementsFields.jsx:94
 #, js-format
 msgid "On “%1$s”, when %2$s"
 msgstr "%1$sで、%2$sのとき"
 
 #. translators: %s: conditions (e.g. "the status is Draft")
-#: assets/src/screens/ElementsFields.jsx:91
+#: assets/src/screens/ElementsFields.jsx:97
 #, js-format
 msgid "When %s"
 msgstr "%sのとき"
 
-#: assets/src/screens/ElementsFields.jsx:96
+#: assets/src/screens/ElementsFields.jsx:102
 msgid "No conditions are set, so it is not shown anywhere."
 msgstr "条件が設定されていないので、どこにも表示されません。"
 
-#: assets/src/screens/ElementsFields.jsx:101
+#: assets/src/screens/ElementsFields.jsx:107
 #: assets/src/screens/FieldGroupEdit.jsx:72
 msgctxt "between two sets of conditions"
 msgid "or"
 msgstr "または"
 
-#: assets/src/screens/ElementsFields.jsx:112
+#: assets/src/screens/ElementsFields.jsx:118
 msgid "Registered with PHP code by a plugin or the theme. It cannot be edited from the admin screen."
 msgstr "プラグインやテーマが PHP のコードで登録しています。管理画面からは編集できません。"
 
-#: assets/src/screens/ElementsFields.jsx:113
+#: assets/src/screens/ElementsFields.jsx:119
 msgid "Defined in code"
 msgstr "コードで定義"
 
-#: assets/src/screens/ElementsFields.jsx:119
+#: assets/src/screens/ElementsFields.jsx:125
 msgid "Loaded from a JSON file (acf-json) in the theme. It can be edited after syncing it in ACF."
 msgstr "テーマの JSON ファイル（acf-json）から読み込まれています。ACF で同期すると編集できます。"
 
-#: assets/src/screens/ElementsFields.jsx:120
+#: assets/src/screens/ElementsFields.jsx:126
 msgid "Defined in JSON (sync available)"
 msgstr "JSON で定義（同期できます）"
 
-#: assets/src/screens/ElementsFields.jsx:129
+#: assets/src/screens/ElementsFields.jsx:135
 msgid "Inactive, so it is not shown on any content now."
 msgstr "無効なので、いまはどのコンテンツにも表示されません。"
 
-#: assets/src/screens/ElementsFields.jsx:131
+#: assets/src/screens/ElementsFields.jsx:137
 msgid "Decided by more complex conditions, so the matching content is not listed here."
 msgstr "より複雑な条件で決まるため、当てはまるコンテンツはここには出しません。"
 
-#: assets/src/screens/ElementsFields.jsx:137
+#: assets/src/screens/ElementsFields.jsx:143
 msgid "No content matches now."
 msgstr "いま当てはまるコンテンツはありません。"
 
-#: assets/src/screens/ElementsFields.jsx:141
+#: assets/src/screens/ElementsFields.jsx:147
 msgid "Number of items that match the conditions, among the content you can edit here (trash excluded)."
 msgstr "ここで編集できるコンテンツのうち、条件に当てはまる件数です（ゴミ箱を除く）。"
 
-#: assets/src/screens/ElementsFields.jsx:149
+#: assets/src/screens/ElementsFields.jsx:155
 msgid "Not counted: some of this content belongs to other users or is otherwise not editable by you."
 msgstr "数えていません: ほかのユーザーのコンテンツなど、あなたが編集できないものが含まれるためです。"
 
-#: assets/src/screens/ElementsFields.jsx:150
+#: assets/src/screens/ElementsFields.jsx:156
 msgid "Not counted: there are several sets of conditions that may overlap."
 msgstr "数えていません: 条件の組が複数あり、重なりうるためです。"
 
-#: assets/src/screens/ElementsFields.jsx:158
+#: assets/src/screens/ElementsFields.jsx:164
 msgctxt "before a list of example posts"
 msgid "e.g."
 msgstr "例:"
 
-#: assets/src/screens/ElementsFields.jsx:183
+#: assets/src/screens/ElementsFields.jsx:189
 #: assets/src/screens/FieldGroupEdit.jsx:266
 msgid "Label"
 msgstr "ラベル"
 
-#: assets/src/screens/ElementsFields.jsx:202
+#: assets/src/screens/ElementsFields.jsx:208
 #: assets/src/screens/FieldGroupEdit.jsx:216
 #: assets/src/screens/FieldGroupEdit.jsx:226
 #: assets/src/screens/FieldGroupEdit.jsx:396
@@ -3220,146 +3219,146 @@ msgid "(no label)"
 msgstr "（ラベルなし）"
 
 #. translators: %d: number of fields
-#: assets/src/screens/ElementsFields.jsx:225
-#: assets/src/screens/FieldGroupEdit.jsx:704
+#: assets/src/screens/ElementsFields.jsx:231
+#: assets/src/screens/FieldGroupEdit.jsx:708
 #, js-format
 msgid "%d field"
 msgid_plural "%d fields"
 msgstr[0] "%d 個の項目"
 
 #. translators: %s: title of the new field group
-#: assets/src/screens/ElementsFields.jsx:231
+#: assets/src/screens/ElementsFields.jsx:237
 #, js-format
 msgid "Duplicated as “%s”."
 msgstr "「%s」として複製しました。"
 
-#: assets/src/screens/ElementsFields.jsx:244
+#: assets/src/screens/ElementsFields.jsx:250
 #: assets/src/screens/Plugins.jsx:166
 #: assets/src/screens/Themes.jsx:104
 msgid "Active"
 msgstr "有効"
 
-#: assets/src/screens/ElementsFields.jsx:244
+#: assets/src/screens/ElementsFields.jsx:250
 #: assets/src/screens/Plugins.jsx:167
 msgid "Inactive"
 msgstr "無効"
 
-#: assets/src/screens/ElementsFields.jsx:254
+#: assets/src/screens/ElementsFields.jsx:260
 msgid "Make a copy of this field group, with all its fields"
 msgstr "このフィールドグループを、項目ごと複製します"
 
-#: assets/src/screens/ElementsFields.jsx:263
+#: assets/src/screens/ElementsFields.jsx:269
 msgid "View definition"
 msgstr "定義を見る"
 
-#: assets/src/screens/ElementsFields.jsx:270
+#: assets/src/screens/ElementsFields.jsx:276
 msgid "Shown when"
 msgstr "表示する条件"
 
-#: assets/src/screens/ElementsFields.jsx:275
+#: assets/src/screens/ElementsFields.jsx:281
 msgid "Appears on"
 msgstr "表示されるコンテンツ"
 
-#: assets/src/screens/ElementsFields.jsx:281
-#: assets/src/screens/FieldGroupEdit.jsx:709
+#: assets/src/screens/ElementsFields.jsx:287
+#: assets/src/screens/FieldGroupEdit.jsx:713
 msgid "This group has no fields."
 msgstr "このグループには項目がありません。"
 
-#: assets/src/screens/ElementsFields.jsx:297
+#: assets/src/screens/ElementsFields.jsx:303
 msgid "Field groups are defined with the Advanced Custom Fields (ACF) plugin, or in code with register_post_meta(). ACF is not active on this site."
 msgstr "項目の定義は、Advanced Custom Fields（ACF）プラグイン、またはコード（register_post_meta()）で行います。このサイトでは ACF が有効になっていません。"
 
-#: assets/src/screens/ElementsFields.jsx:301
+#: assets/src/screens/ElementsFields.jsx:307
 msgid "Activate ACF on the Plugins screen"
 msgstr "プラグイン画面で ACF を有効化"
 
-#: assets/src/screens/ElementsFields.jsx:307
+#: assets/src/screens/ElementsFields.jsx:313
 msgid "Install ACF on the Plugins screen"
 msgstr "プラグイン画面で ACF をインストール"
 
-#: assets/src/screens/ElementsFields.jsx:318
+#: assets/src/screens/ElementsFields.jsx:324
 msgid "(empty)"
 msgstr "（空）"
 
-#: assets/src/screens/ElementsFields.jsx:331
+#: assets/src/screens/ElementsFields.jsx:337
 msgid "What is a field group?"
 msgstr "フィールドグループとは"
 
-#: assets/src/screens/ElementsFields.jsx:332
+#: assets/src/screens/ElementsFields.jsx:338
 msgid "A set of extra input fields, such as a subtitle, a price, or an image, that is added to the edit screen."
 msgstr "サブタイトル・価格・画像のような入力欄をまとめて、編集画面に足すものです。"
 
-#: assets/src/screens/ElementsFields.jsx:335
+#: assets/src/screens/ElementsFields.jsx:341
 msgid "Where do the fields appear?"
 msgstr "入力欄はどこに出るか"
 
-#: assets/src/screens/ElementsFields.jsx:336
+#: assets/src/screens/ElementsFields.jsx:342
 msgid "Each group has conditions (“pages only”, “only while a draft”, and so on). On content that matches, the fields appear on the “Custom fields” tab of the edit screen."
 msgstr "グループごとに条件（「固定ページだけ」「下書きの間だけ」など）があります。条件に当てはまるコンテンツでは、編集画面の「カスタムフィールド」タブに入力欄が出ます。"
 
-#: assets/src/screens/ElementsFields.jsx:339
+#: assets/src/screens/ElementsFields.jsx:345
 msgid "Coming from MODX?"
 msgstr "MODX との対応"
 
-#: assets/src/screens/ElementsFields.jsx:340
+#: assets/src/screens/ElementsFields.jsx:346
 msgid "A field is a template variable. A field group does what assigning template variables to a template does: it decides which content gets them."
 msgstr "1 つの項目がテンプレート変数にあたります。フィールドグループは、テンプレート変数をテンプレートに割り当てる操作にあたり、どのコンテンツに出すかを決めます。"
 
-#: assets/src/screens/ElementsFields.jsx:346
-#: assets/src/screens/ElementsFields.jsx:348
+#: assets/src/screens/ElementsFields.jsx:352
+#: assets/src/screens/ElementsFields.jsx:354
 msgid "Field groups"
 msgstr "フィールドグループ"
 
-#: assets/src/screens/ElementsFields.jsx:349
+#: assets/src/screens/ElementsFields.jsx:355
 msgid "Open in ACF’s screen"
 msgstr "ACF の画面で開く"
 
-#: assets/src/screens/ElementsFields.jsx:356
+#: assets/src/screens/ElementsFields.jsx:362
 msgid "No field groups match."
 msgstr "当てはまるフィールドグループがありません。"
 
-#: assets/src/screens/ElementsFields.jsx:356
+#: assets/src/screens/ElementsFields.jsx:362
 msgid "There are no field groups yet."
 msgstr "フィールドグループはまだありません。"
 
-#: assets/src/screens/ElementsFields.jsx:362
+#: assets/src/screens/ElementsFields.jsx:368
 msgid "Registered meta"
 msgstr "登録済みのメタ"
 
-#: assets/src/screens/ElementsFields.jsx:364
+#: assets/src/screens/ElementsFields.jsx:370
 msgid "Meta keys registered in code with register_post_meta() and exposed to the REST API. They are defined by a plugin or the theme and cannot be changed here."
 msgstr "コード（register_post_meta()）で登録され、REST API に公開されているメタです。プラグインやテーマが定義するもので、ここでは変更できません。"
 
-#: assets/src/screens/ElementsFields.jsx:366
+#: assets/src/screens/ElementsFields.jsx:372
 msgid "No registered meta matches."
 msgstr "当てはまる登録済みのメタがありません。"
 
-#: assets/src/screens/ElementsFields.jsx:366
+#: assets/src/screens/ElementsFields.jsx:372
 msgid "There is no registered meta."
 msgstr "登録済みのメタはありません。"
 
-#: assets/src/screens/ElementsFields.jsx:371
+#: assets/src/screens/ElementsFields.jsx:377
 msgid "Key"
 msgstr "キー"
 
-#: assets/src/screens/ElementsFields.jsx:372
+#: assets/src/screens/ElementsFields.jsx:378
 msgid "Post type"
 msgstr "投稿タイプ"
 
-#: assets/src/screens/ElementsFields.jsx:374
+#: assets/src/screens/ElementsFields.jsx:380
 msgid "Values"
 msgstr "値の数"
 
-#: assets/src/screens/ElementsFields.jsx:385
+#: assets/src/screens/ElementsFields.jsx:391
 msgid "All post types"
 msgstr "すべての投稿タイプ"
 
-#: assets/src/screens/ElementsFields.jsx:387
+#: assets/src/screens/ElementsFields.jsx:393
 msgctxt "meta value"
 msgid "Single"
 msgstr "単一"
 
-#: assets/src/screens/ElementsFields.jsx:387
+#: assets/src/screens/ElementsFields.jsx:393
 msgctxt "meta value"
 msgid "Multiple"
 msgstr "複数"
@@ -3482,210 +3481,211 @@ msgid "Required (the content cannot be saved while this is empty)"
 msgstr "必須にする（空のままでは保存できなくなります）"
 
 #. translators: %s: field group title
-#: assets/src/screens/FieldGroupEdit.jsx:413
+#: assets/src/screens/FieldGroupEdit.jsx:414
 #, js-format
 msgid "Field group “%s” was created."
 msgstr "フィールドグループ「%s」を作成しました。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:413
+#. translators: %s: field group title
+#: assets/src/screens/FieldGroupEdit.jsx:415
 #, js-format
 msgid "Field group “%s” was saved."
 msgstr "フィールドグループ「%s」を保存しました。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:432
+#: assets/src/screens/FieldGroupEdit.jsx:436
 msgid "Rename fields that have saved values?"
 msgstr "値が保存されている項目の名前を変えますか？"
 
-#: assets/src/screens/FieldGroupEdit.jsx:435
+#: assets/src/screens/FieldGroupEdit.jsx:439
 msgid "The values are saved under the old name. They are not moved to the new name: they stay in the database, but no longer appear in the field, and the theme no longer gets them with the new name."
 msgstr "値は古い名前で保存されています。新しい名前へは移りません。データベースには残りますが、項目には表示されなくなり、テーマも新しい名前では取り出せません。"
 
 #. translators: %d: number of saved values
-#: assets/src/screens/FieldGroupEdit.jsx:443
+#: assets/src/screens/FieldGroupEdit.jsx:447
 #, js-format
 msgid "(%d saved value)"
 msgid_plural "(%d saved values)"
 msgstr[0] "（保存されている値: %d 件）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:451
+#: assets/src/screens/FieldGroupEdit.jsx:455
 msgid "Rename and save"
 msgstr "名前を変えて保存"
 
-#: assets/src/screens/FieldGroupEdit.jsx:473
+#: assets/src/screens/FieldGroupEdit.jsx:477
 msgid "Move field group to trash"
 msgstr "フィールドグループをゴミ箱へ移動"
 
 #. translators: %s: field group title
-#: assets/src/screens/FieldGroupEdit.jsx:476
+#: assets/src/screens/FieldGroupEdit.jsx:480
 #, js-format
 msgid "Move “%s” to the trash? Its fields disappear from the edit screens. The values already saved stay in the database, and appear again if you restore the group."
 msgstr "「%s」をゴミ箱へ移動しますか？ このグループの項目は、編集画面に表示されなくなります。保存済みの値はデータベースに残り、グループを復元すればまた表示されます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:513
+#: assets/src/screens/FieldGroupEdit.jsx:517
 msgid "Back to the list"
 msgstr "一覧へ戻る"
 
-#: assets/src/screens/FieldGroupEdit.jsx:516
+#: assets/src/screens/FieldGroupEdit.jsx:520
 msgid "Field group (read-only)"
 msgstr "フィールドグループ（読み取り専用）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:516
+#: assets/src/screens/FieldGroupEdit.jsx:520
 msgid "Edit field group"
 msgstr "フィールドグループを編集"
 
-#: assets/src/screens/FieldGroupEdit.jsx:522
+#: assets/src/screens/FieldGroupEdit.jsx:526
 msgid "You do not have permission to manage field groups."
 msgstr "フィールドグループを管理する権限がありません。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:578
+#: assets/src/screens/FieldGroupEdit.jsx:582
 msgid "Delete field"
 msgstr "項目を削除"
 
 #. translators: %s: field label
-#: assets/src/screens/FieldGroupEdit.jsx:582
+#: assets/src/screens/FieldGroupEdit.jsx:586
 #, js-format
 msgid "Delete the field “%s”? It disappears from the edit screens when you save this group."
 msgstr "項目「%s」を削除しますか？ このグループを保存すると、編集画面に表示されなくなります。"
 
 #. translators: %d: number of saved values
-#: assets/src/screens/FieldGroupEdit.jsx:589
+#: assets/src/screens/FieldGroupEdit.jsx:593
 #, js-format
 msgid "%d value already saved for it stays in the database (it is not deleted), but can no longer be seen or edited here."
 msgid_plural "%d values already saved for it stay in the database (they are not deleted), but can no longer be seen or edited here."
 msgstr[0] "この項目に保存済みの %d 件の値は、データベースに残ります（削除されません）が、ここでは見ることも編集することもできなくなります。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:592
+#: assets/src/screens/FieldGroupEdit.jsx:596
 msgid "Values already saved for it stay in the database (they are not deleted)."
 msgstr "この項目に保存済みの値は、データベースに残ります（削除されません）。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:619
+#: assets/src/screens/FieldGroupEdit.jsx:623
 msgid "Below the content (standard)"
 msgstr "本文の下（標準）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:620
+#: assets/src/screens/FieldGroupEdit.jsx:624
 msgid "Right below the title"
 msgstr "タイトルのすぐ下"
 
-#: assets/src/screens/FieldGroupEdit.jsx:621
+#: assets/src/screens/FieldGroupEdit.jsx:625
 msgid "In the side column"
 msgstr "横の欄（サイド）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:634
+#: assets/src/screens/FieldGroupEdit.jsx:638
 #: assets/src/screens/ResourceEdit.jsx:640
 msgid "Save (Ctrl+S)"
 msgstr "保存（Ctrl+S）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:635
+#: assets/src/screens/FieldGroupEdit.jsx:639
 #: assets/src/screens/UserEdit.jsx:226
 msgid "Create"
 msgstr "作成"
 
-#: assets/src/screens/FieldGroupEdit.jsx:651
+#: assets/src/screens/FieldGroupEdit.jsx:655
 msgid "Breadcrumb"
 msgstr "パンくずリスト"
 
-#: assets/src/screens/FieldGroupEdit.jsx:662
+#: assets/src/screens/FieldGroupEdit.jsx:666
 msgid "This field group is defined in a JSON file (acf-json) of the theme, so it cannot be changed here. This is its definition. To change it, edit the file, or sync it on ACF’s screen first."
 msgstr "このフィールドグループは、テーマの JSON ファイル（acf-json）で定義されているため、ここでは変更できません。表示しているのは、その定義です。変更するには、ファイルを直すか、先に ACF の画面で同期してください。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:663
+#: assets/src/screens/FieldGroupEdit.jsx:667
 msgid "This field group is defined in PHP code by a plugin or the theme, so it cannot be changed here. This is its definition. To change it, edit the code that registers it."
 msgstr "このフィールドグループは、プラグインまたはテーマの PHP のコードで定義されているため、ここでは変更できません。表示しているのは、その定義です。変更するには、登録しているコードを直してください。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:674
+#: assets/src/screens/FieldGroupEdit.jsx:678
 msgid "Field group"
 msgstr "フィールドグループ"
 
-#: assets/src/screens/FieldGroupEdit.jsx:675
+#: assets/src/screens/FieldGroupEdit.jsx:679
 msgid "The heading shown above these fields on the edit screen, for example “Product details”."
 msgstr "編集画面で、これらの項目の上に出る見出しです（例: 「商品の詳細」）。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:680
+#: assets/src/screens/FieldGroupEdit.jsx:684
 msgid "Active (show these fields on the edit screens)"
 msgstr "有効（これらの項目を編集画面に表示する）"
 
-#: assets/src/screens/FieldGroupEdit.jsx:681
+#: assets/src/screens/FieldGroupEdit.jsx:685
 msgid "Turn this off to hide the fields without deleting anything. The saved values stay."
 msgstr "外すと、何も削除せずに項目を隠せます。保存済みの値は残ります。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:686
+#: assets/src/screens/FieldGroupEdit.jsx:690
 msgid "Where to show"
 msgstr "表示する条件"
 
-#: assets/src/screens/FieldGroupEdit.jsx:688
+#: assets/src/screens/FieldGroupEdit.jsx:692
 msgid "Choose which content gets these fields. Conditions joined by “and” must all match; if there are several sets, matching any one set is enough. ACF calls these “location rules”."
 msgstr "これらの項目を、どのコンテンツに表示するかを選びます。「かつ」でつないだ条件は、すべて当てはまる必要があります。組が複数あるときは、どれか 1 組に当てはまれば表示します。ACF では「ロケーションルール」と呼びます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:693
+#: assets/src/screens/FieldGroupEdit.jsx:697
 msgid "Shown:"
 msgstr "表示されるのは:"
 
-#: assets/src/screens/FieldGroupEdit.jsx:700
+#: assets/src/screens/FieldGroupEdit.jsx:704
 msgid "Fields"
 msgstr "項目"
 
-#: assets/src/screens/FieldGroupEdit.jsx:709
+#: assets/src/screens/FieldGroupEdit.jsx:713
 msgid "There are no fields yet. Add the inputs you want on the edit screen."
 msgstr "項目はまだありません。編集画面に出したい入力欄を追加してください。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:741
+#: assets/src/screens/FieldGroupEdit.jsx:745
 msgid "Fields marked “Kept as it is” are of a type this screen cannot edit (such as a repeater or a link to other content). They stay exactly as they are when you save; only their position can be changed here."
 msgstr "「そのまま残します」と付いた項目は、この画面では編集できない種類です（繰り返しや、ほかのコンテンツへのリンクなど）。保存してもそのまま残り、ここでは並び順だけを変えられます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:747
+#: assets/src/screens/FieldGroupEdit.jsx:751
 msgid "Advanced settings"
 msgstr "詳細設定"
 
-#: assets/src/screens/FieldGroupEdit.jsx:747
+#: assets/src/screens/FieldGroupEdit.jsx:751
 msgid "Description, position, order, and label placement"
 msgstr "説明・位置・並び順・ラベルの配置"
 
-#: assets/src/screens/FieldGroupEdit.jsx:749
+#: assets/src/screens/FieldGroupEdit.jsx:753
 msgid "A note for yourself, shown in the list of field groups."
 msgstr "自分用のメモです。フィールドグループの一覧に表示されます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:754
+#: assets/src/screens/FieldGroupEdit.jsx:758
 msgid "Position"
 msgstr "位置"
 
-#: assets/src/screens/FieldGroupEdit.jsx:756
+#: assets/src/screens/FieldGroupEdit.jsx:760
 msgid "Where the fields go on WordPress’s standard edit screen. In this admin screen they are always on the “Custom fields” tab."
 msgstr "WordPress 標準の編集画面での、項目の位置です。この管理画面では、いつも「カスタムフィールド」タブに表示します。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:761
+#: assets/src/screens/FieldGroupEdit.jsx:765
 msgid "When several field groups are shown on the same content, the group with the smaller number comes first."
 msgstr "同じコンテンツに複数のフィールドグループが表示されるとき、数字の小さいグループが先に並びます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:765
+#: assets/src/screens/FieldGroupEdit.jsx:769
 msgid "Label placement"
 msgstr "ラベルの配置"
 
-#: assets/src/screens/FieldGroupEdit.jsx:765
-#: assets/src/screens/FieldGroupEdit.jsx:777
+#: assets/src/screens/FieldGroupEdit.jsx:769
+#: assets/src/screens/FieldGroupEdit.jsx:781
 msgid "Used on WordPress’s standard edit screen."
 msgstr "WordPress 標準の編集画面で使われます。"
 
-#: assets/src/screens/FieldGroupEdit.jsx:771
+#: assets/src/screens/FieldGroupEdit.jsx:775
 msgid "Above the input"
 msgstr "入力欄の上"
 
-#: assets/src/screens/FieldGroupEdit.jsx:772
+#: assets/src/screens/FieldGroupEdit.jsx:776
 msgid "To the left of the input"
 msgstr "入力欄の左"
 
-#: assets/src/screens/FieldGroupEdit.jsx:777
+#: assets/src/screens/FieldGroupEdit.jsx:781
 msgid "Help text placement"
 msgstr "説明の配置"
 
-#: assets/src/screens/FieldGroupEdit.jsx:783
+#: assets/src/screens/FieldGroupEdit.jsx:787
 msgid "Below the label"
 msgstr "ラベルの下"
 
-#: assets/src/screens/FieldGroupEdit.jsx:784
+#: assets/src/screens/FieldGroupEdit.jsx:788
 msgid "Below the input"
 msgstr "入力欄の下"
 
-#: assets/src/screens/FieldGroupEdit.jsx:790
+#: assets/src/screens/FieldGroupEdit.jsx:794
 msgid "Other settings of ACF (hiding parts of the standard edit screen, conditional display of a field, the width of a field, and so on) cannot be changed here. They are kept as they are when you save."
 msgstr "ACF のそのほかの設定（標準の編集画面の一部を隠す・項目の条件付きの表示・項目の幅など）は、ここでは変更できません。保存しても、そのまま残ります。"
 
