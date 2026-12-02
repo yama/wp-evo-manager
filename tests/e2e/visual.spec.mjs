@@ -5,7 +5,8 @@
 //   gh run download <実行の ID> -n visual-snapshots -D tests/e2e/visual.spec.mjs-snapshots
 // 差分を目で確かめてからコミットする。CI では一致しなければジョブを失敗にする。
 // ツリーや表の中身は開発環境のサンプルデータ（./bin/setup.sh）なので比べる。テストを流すたびに変わる部分
-// （日付・件数・リビジョン数・最近の編集など）だけを隠して比べる。
+// （日付・件数・リビジョン数・最近の編集など）だけを隠して比べる。隠す部分の数字は撮る前に 0 にそろえ、
+// 表の列の幅がその文字列で変わらないようにする（freezeVolatileText）。
 import { test, expect } from '@playwright/test';
 import { MANAGER, pageIdBySlug, openManager, wp } from './helpers.mjs';
 
@@ -20,24 +21,49 @@ async function show(page, route, ready) {
   await page.waitForTimeout(600);
 }
 
-// 流すたびに変わる部分
+// 流すたびに変わる部分（CSS セレクター）
+const VOLATILE = [
+  '.wpem-node__count', // ツリーの件数
+  '.wpem-table:not(.wpem-table--compact) tbody td:last-child', // 一覧の日付
+  '.wpem-table tbody td.wpem-col-num', // 並び順（ツリーの移動のテストで振り直される。前後関係は変わらない）
+  '.wpem-collapsible__summary', // 編集画面の「ページ属性」の要約（並び順を含む）
+  '.wpem-table--compact', // ホームの最近の編集など
+  '.wpem-screen-sub', // 見出しの件数
+  '.wpem-pagination', // 件数
+  '.wpem-media-grid', // アップロードされたファイル
+  '.wpem-tab .wpem-badge, .wpem-tab__badge', // リビジョン数
+  '.wpem-edit-meta', // 最終更新日時
+  '.wpem-elements .wpem-table td > strong + .wpem-muted', // 部品のパターンの ID（サンプルを入れ直すたびに変わる）
+  '.wpem-elements .wpem-table td.wpem-nowrap', // 部品のパターンの更新日時
+];
+
 const volatile = (page) => [
-  page.locator('.wpem-node__count'), // ツリーの件数
-  page.locator('.wpem-table:not(.wpem-table--compact) tbody td:last-child'), // 一覧の日付
-  page.locator('.wpem-table tbody td.wpem-col-num'), // 並び順（ツリーの移動のテストで振り直される。前後関係は変わらない）
-  page.locator('.wpem-collapsible__summary'), // 編集画面の「ページ属性」の要約（並び順を含む）
-  page.locator('.wpem-table--compact'), // ホームの最近の編集など
-  page.locator('.wpem-screen-sub'), // 見出しの件数
-  page.locator('.wpem-pagination'), // 件数
-  page.locator('.wpem-media-grid'), // アップロードされたファイル
-  page.locator('.wpem-tab .wpem-badge, .wpem-tab__badge'), // リビジョン数
-  page.locator('.wpem-edit-meta'), // 最終更新日時
-  page.locator('.wpem-elements .wpem-table td > strong + .wpem-muted'), // 部品のパターンの ID（サンプルを入れ直すたびに変わる）
-  page.locator('.wpem-elements .wpem-table td.wpem-nowrap'), // 部品のパターンの更新日時
+  ...VOLATILE.map((sel) => page.locator(sel)),
   // 本文の HTML のうち、画像の行（アップロード先の年月 /uploads/YYYY/MM/ と添付ファイルの ID を含む）。
   // サンプルを入れた月で変わるため。行の長さは変わらないので、折り返しの位置はそろう
   page.locator('.wpem-content-editor .CodeMirror-line', { hasText: '/wp-content/uploads/' }),
 ];
+
+// 隠す部分の文字列の数字を、すべて 0 にそろえる。
+// 表は列の幅を中身に合わせて決めるため、隠した列（日付・並び順など）の文字列が実行ごとに違うと、
+// 列の幅の配分が小数点以下で変わり、隠していない列（作成者など）が 1px ずれることがある。
+// 日本語のページでは数字がプロポーショナルなフォントで描かれることもあり、同じ桁数でも幅が変わる。
+// 書式（桁数・区切り）はそのままなので、隠していない部分の見た目は変わらない
+async function freezeVolatileText(page) {
+  await page.evaluate((selectors) => {
+    for (const el of document.querySelectorAll(selectors.join(','))) {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        n.nodeValue = n.nodeValue.replace(/\d/g, '0');
+      }
+    }
+  }, VOLATILE);
+}
+
+async function snap(page, name) {
+  await freezeVolatileText(page);
+  await expect(page).toHaveScreenshot(name, { ...OPTIONS, mask: volatile(page) });
+}
 
 test.describe('見た目の比較', () => {
   test.beforeAll(() => {
@@ -68,12 +94,12 @@ test.describe('見た目の比較', () => {
     // 見出しはデータの取得より先に出るため、取得後に描かれる本体を待つ
     await show(page, '', '.wpem-dash-grid');
     await expect(page.locator('.wpem-my-recent .wpem-muted').first()).toBeVisible();
-    await expect(page).toHaveScreenshot('home.png', { ...OPTIONS, mask: volatile(page) });
+    await snap(page, 'home.png');
   });
 
   test('固定ページの一覧', async ({ page }) => {
     await show(page, 'list/page', '.wpem-table tbody tr');
-    await expect(page).toHaveScreenshot('list-page.png', { ...OPTIONS, mask: volatile(page) });
+    await snap(page, 'list-page.png');
   });
 
   test('編集画面', async ({ page }) => {
@@ -81,31 +107,31 @@ test.describe('見た目の比較', () => {
     const id = await pageIdBySlug(page, 'about');
     await show(page, `resource/${id}`, '#wpem-title');
     await expect(page.locator('.wpem-content-editor .CodeMirror')).toBeVisible();
-    await expect(page).toHaveScreenshot('edit.png', { ...OPTIONS, mask: volatile(page) });
+    await snap(page, 'edit.png');
   });
 
   test('部品', async ({ page }) => {
     await show(page, 'elements/patterns', '.wpem-elements .wpem-table, .wpem-elements .wpem-empty');
-    await expect(page).toHaveScreenshot('elements.png', { ...OPTIONS, mask: volatile(page) });
+    await snap(page, 'elements.png');
   });
 
   test('設定', async ({ page }) => {
     await show(page, 'settings/reading', '.wpem-form');
-    await expect(page).toHaveScreenshot('settings.png', { ...OPTIONS, mask: volatile(page) });
+    await snap(page, 'settings.png');
   });
 
   test('メディア', async ({ page }) => {
     // 一覧は取得後に描かれる（メディアがなければ「ありません」の案内）
     await show(page, 'media', '.wpem-media-grid, .wpem-empty');
-    await expect(page).toHaveScreenshot('media.png', { ...OPTIONS, mask: volatile(page) });
+    await snap(page, 'media.png');
   });
 
   test('スマホ幅: 一覧とメニュー', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await show(page, 'list/page', '.wpem-table tbody tr');
-    await expect(page).toHaveScreenshot('mobile-list.png', { ...OPTIONS, mask: volatile(page) });
+    await snap(page, 'mobile-list.png');
     await page.locator('.wpem-topbar__menu-toggle').click();
     await page.locator('.wpem-menu__top > button', { hasText: 'コンテンツ' }).click();
-    await expect(page).toHaveScreenshot('mobile-menu.png', { ...OPTIONS, mask: volatile(page) });
+    await snap(page, 'mobile-menu.png');
   });
 });
