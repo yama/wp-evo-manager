@@ -46,25 +46,31 @@ function conditionText(rule) {
   if (!eq && rule.operator !== '!=') return `${rule.param_label} ${rule.operator_label} ${v}`;
   switch (rule.param) {
     case 'post_type':
-      /* translators: %s: post type name (e.g. Page). Part of a sentence: "When <this>" */
-      return eq ? sprintf(__('the post type is %s', 'wp-evo-manager'), v) : sprintf(__('the post type is not %s', 'wp-evo-manager'), v);
+      return eq
+        ? sprintf(/* translators: %s: post type name (e.g. Page). Part of a sentence: "When <this>" */ __('the post type is %s', 'wp-evo-manager'), v)
+        : sprintf(/* translators: %s: post type name (e.g. Page). Part of a sentence: "When <this>" */ __('the post type is not %s', 'wp-evo-manager'), v);
     case 'post_status':
-      /* translators: %s: post status (e.g. Draft). Part of a sentence: "When <this>" */
-      return eq ? sprintf(__('the status is %s', 'wp-evo-manager'), v) : sprintf(__('the status is not %s', 'wp-evo-manager'), v);
+      return eq
+        ? sprintf(/* translators: %s: post status (e.g. Draft). Part of a sentence: "When <this>" */ __('the status is %s', 'wp-evo-manager'), v)
+        : sprintf(/* translators: %s: post status (e.g. Draft). Part of a sentence: "When <this>" */ __('the status is not %s', 'wp-evo-manager'), v);
     case 'page_template':
     case 'post_template':
-      /* translators: %s: template name. Part of a sentence: "When <this>" */
-      return eq ? sprintf(__('the template is %s', 'wp-evo-manager'), v) : sprintf(__('the template is not %s', 'wp-evo-manager'), v);
+      return eq
+        ? sprintf(/* translators: %s: template name. Part of a sentence: "When <this>" */ __('the template is %s', 'wp-evo-manager'), v)
+        : sprintf(/* translators: %s: template name. Part of a sentence: "When <this>" */ __('the template is not %s', 'wp-evo-manager'), v);
     case 'page_parent':
-      /* translators: %s: title of the parent page. Part of a sentence: "When <this>" */
-      return eq ? sprintf(__('the parent page is “%s”', 'wp-evo-manager'), v) : sprintf(__('the parent page is not “%s”', 'wp-evo-manager'), v);
+      return eq
+        ? sprintf(/* translators: %s: title of the parent page. Part of a sentence: "When <this>" */ __('the parent page is “%s”', 'wp-evo-manager'), v)
+        : sprintf(/* translators: %s: title of the parent page. Part of a sentence: "When <this>" */ __('the parent page is not “%s”', 'wp-evo-manager'), v);
     case 'post_taxonomy':
     case 'post_category':
-      /* translators: %s: term name (category, tag…). Part of a sentence: "When <this>" */
-      return eq ? sprintf(__('it has the term “%s”', 'wp-evo-manager'), v) : sprintf(__('it does not have the term “%s”', 'wp-evo-manager'), v);
+      return eq
+        ? sprintf(/* translators: %s: term name (category, tag…). Part of a sentence: "When <this>" */ __('it has the term “%s”', 'wp-evo-manager'), v)
+        : sprintf(/* translators: %s: term name (category, tag…). Part of a sentence: "When <this>" */ __('it does not have the term “%s”', 'wp-evo-manager'), v);
     default:
-      /* translators: 1: name of the condition (e.g. Page Type), 2: value. Part of a sentence: "When <this>" */
-      return eq ? sprintf(__('%1$s is %2$s', 'wp-evo-manager'), rule.param_label, v) : sprintf(__('%1$s is not %2$s', 'wp-evo-manager'), rule.param_label, v);
+      return eq
+        ? sprintf(/* translators: 1: name of the condition (e.g. Page Type), 2: value. Part of a sentence: "When <this>" */ __('%1$s is %2$s', 'wp-evo-manager'), rule.param_label, v)
+        : sprintf(/* translators: 1: name of the condition (e.g. Page Type), 2: value. Part of a sentence: "When <this>" */ __('%1$s is not %2$s', 'wp-evo-manager'), rule.param_label, v);
   }
 }
 
@@ -132,7 +138,7 @@ function AppearsOn({ group }) {
   }
   const { usage } = group;
   const counted = usage !== null && usage !== undefined;
-  /* translators: %d: number of posts */
+  /* translators: %d: number of items */
   const count = counted ? sprintf(_n('%d item', '%d items', usage, 'wp-evo-manager'), usage) : '';
   if (counted && usage === 0) return <span className="wpem-muted wpem-fields__usage">{__('No content matches now.', 'wp-evo-manager')}</span>;
   return (

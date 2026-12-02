@@ -178,7 +178,7 @@ export default function Terms({ taxonomy: taxName }) {
   const canManage = tax.caps.manage;
 
   /* translators: %d: number of items */
-  const totalLabel = terms ? sprintf(_n('%d item', '%d items', terms.length, 'wp-evo-manager'), terms.length) : '';
+  const totalLabel = terms ? sprintf(/* translators: %d: number of items */ _n('%d item', '%d items', terms.length, 'wp-evo-manager'), terms.length) : '';
 
   return (
     <div className="wpem-screen">

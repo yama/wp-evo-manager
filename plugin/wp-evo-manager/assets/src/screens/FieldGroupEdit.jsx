@@ -409,8 +409,12 @@ export default function FieldGroupEdit({ groupKey }) {
     setBusy(true);
     try {
       const saved = await api({ path: isNew ? '/wpem/v1/elements/fields' : `/wpem/v1/elements/fields/${encodeURIComponent(key)}`, method: 'POST', data: toPayload(form, group ? group.modified : '', confirmRename) });
-      /* translators: %s: field group title */
-      app.toast(sprintf(isNew ? __('Field group “%s” was created.', 'wp-evo-manager') : __('Field group “%s” was saved.', 'wp-evo-manager'), saved.title), 'success');
+      app.toast(
+        isNew
+          ? sprintf(/* translators: %s: field group title */ __('Field group “%s” was created.', 'wp-evo-manager'), saved.title)
+          : sprintf(/* translators: %s: field group title */ __('Field group “%s” was saved.', 'wp-evo-manager'), saved.title),
+        'success',
+      );
       // 応答を待つ間に別の画面へ移っていたら、その画面の未保存の状態や URL は変えない（保存できたことだけ知らせる）
       if (!aliveRef.current) return;
       applySaved(saved);
@@ -485,7 +489,7 @@ export default function FieldGroupEdit({ groupKey }) {
       const res = await api({ path: `/wpem/v1/elements/fields/${encodeURIComponent(key)}`, method: 'DELETE' });
       const stay = aliveRef.current; // 応答を待つ間に別の画面へ移っていたら、その画面の状態と URL は変えない
       if (stay) editForm.markSaved();
-      /* translators: %s: field group title */
+      /* translators: %s: title of the item (content, field group…) */
       app.toast(sprintf(__('“%s” was moved to the trash.', 'wp-evo-manager'), res.title), 'success', {
         action: {
           label: __('Undo', 'wp-evo-manager'),
@@ -552,7 +556,7 @@ export default function FieldGroupEdit({ groupKey }) {
       ...field,
       uid: nextId('new'),
       key: '',
-      /* translators: %s: field label */
+      /* translators: %s: name of the original item (post title, field label…) */
       label: field.label ? sprintf(__('%s (copy)', 'wp-evo-manager'), field.label) : '',
       name: copyName(field.name, form.fields),
       autoName: false,

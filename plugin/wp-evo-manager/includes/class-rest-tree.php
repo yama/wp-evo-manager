@@ -573,7 +573,7 @@ class Rest_Tree {
 	 */
 	public static function duplicate( $req ) {
 		$src = get_post( (int) $req['id'] );
-		/* translators: %s: title of the original post */
+		/* translators: %s: name of the original item (post title, field label…) */
 		$new = self::copy_post( $src, (int) $src->post_parent, sprintf( __( '%s (copy)', 'wp-evo-manager' ), $src->post_title ), (int) $src->menu_order + 1 );
 		if ( is_wp_error( $new ) ) {
 			return $new;
