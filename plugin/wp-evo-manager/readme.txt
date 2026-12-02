@@ -25,6 +25,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * Reusable HTML snippets as shortcodes, with attributes (no PHP code is executed)
 * Quick edit from the front end without leaving the page
 * An activity log: who created, edited, published, trashed, restored, deleted or moved content and when, with filters, a per-item history and a "recently edited by you" list
+* Take the site offline for maintenance: visitors get an HTTP 503 response with a message or a page of your choice, while editors keep seeing the site
 * Link pages (like MODX weblinks): a page in the tree that redirects to an external URL or another page, so menus point to the target
 * Switch back to the standard WordPress admin at any time
 
@@ -39,6 +40,10 @@ The user interface is in English and comes with a Japanese translation. This is 
 3. If you cannot reach the admin at all, rename or delete the folder wp-content/plugins/wp-evo-manager. The plugin does not change your content or other plugins' settings, so only its display settings are lost (the activity log table stays in the database until you delete the plugin from the Plugins screen).
 
 If the Evo admin screen fails to start, a link back to the standard admin is shown automatically.
+
+= What does "Site status: Offline" do? =
+
+Visitors who are not logged in (and logged-in users who cannot edit posts) get an HTTP 503 response with a `Retry-After` header and either a short message or a page you choose, shown with your theme. Feeds, sitemaps and the REST API return 503 as well. The admin screens, the login screen, admin-ajax, WP-Cron, XML-RPC and robots.txt are not blocked. If you use a page cache, clear it when you change the status. Adding `define( 'WPEM_DISABLE', true );` to wp-config.php also brings the site back online.
 
 = What is a link page? =
 

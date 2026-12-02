@@ -239,6 +239,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'timeFormat' => get_option( 'time_format' ),
 				// サイトの時刻と UTC の差（時間）。公開終了日時が「いまより後」かを、ブラウザの時刻帯によらず確かめるため
 				'gmtOffset'  => (float) get_option( 'gmt_offset' ),
+				// サイトを停止中か（上部の「サイト停止中」の表示。class-maintenance.php）
+				'offline'    => Maintenance::is_offline(),
 			),
 			'user'       => array(
 				'id'          => $user->ID,

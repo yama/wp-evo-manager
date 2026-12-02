@@ -478,6 +478,24 @@ body.wpem-resizing iframe {
 .wpem-topbar__link:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+/* サイトを停止中の表示（上部メニュー） */
+#wpem-root .wpem-offline-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--wpem-danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+#wpem-root a.wpem-offline-badge:is(:hover, :focus, :active) {
+  background: #d92d20;
+  color: #fff;
+}
 .wpem-avatar {
   width: 22px;
   height: 22px;
