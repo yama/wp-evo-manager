@@ -110,6 +110,8 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | 一覧の取得 | 一部済。`useList` / `useDebounced`（`lib/hooks.js`）をメディア・ユーザーで使う。コンテンツの一覧は独自の処理（選択の解除・URL への記録）があるため個別の実装のまま |
 | URL との同期・未保存の判定 | 済。`useHashQuery`（一覧の条件を URL に残す。コンテンツ・メディア・ユーザーの一覧）と `useDirtyForm`（入力で未保存にし、読み込み・保存で消す。分類・メディアの詳細・ユーザー・設定）を `lib/hooks.js` に。独自の表示を持つ編集画面と、標準画面（iframe）の見張りは個別のまま |
 | 保存と Esc の経路 | 済。`lib/keys.js`（`useSaveShortcut` / `requestSave`、`useEscapeLayer` / `onUnhandledEscape`） |
+| カスタムフィールドの保存（PHP の `save()` が 1 つの長い関数、画面は状態と ref の組・保存後の入力の整理が部品の中） | 済（2026-12-02）。PHP は `save_acf()` / `save_meta()` / `save_rows()` に分け、繰り返しの文言は `message()`、「書き込みの false は変更なしかもしれない」の確認は `wrote()` に。画面は `lib/fields-draft.js`（送信内容・エラーの対応・保存後に残す入力。状態を持たない関数）と、`useRefState` / `useRequestTracker`（`lib/hooks.js`） |
+| E2E テストの補助（通信を止める・失敗させる、WP-CLI、別の権限のユーザー、通知の取得が各ファイルに重複） | 済（2026-12-02）。`tests/e2e/helpers.mjs` の `holdRequests` / `failRequests` / `wp` / `wpEval` / `asRole` / `authFile` / `toast`。`unique()` は通し番号付きで重ならない |
 | ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 済。切り替え点の一覧と意味を app.css の先頭に記載（メディアクエリでは変数を使えないため値は直接書く）。PHP の埋め込みの判定は `Mode::embed_context()` にまとめ、手がかり（Sec-Fetch-Dest・`wpem_classic`・`wpem_embed`・JS）の使い分けを 1 か所に記載 |
 
 ## 7. カスタムフィールド（2026-12-01）
@@ -129,7 +131,20 @@ MODX のテンプレート変数にあたる。編集画面の「カスタムフ
 | カスタムフィールドの行 | 保護されたメタ・ACF の項目（未対応の種類の子の値を含む）・登録済みのメタを除いて出す。シリアライズされた値（配列など）は読み取り専用。同じ名前の行を複数持てる（標準の欄と同じ） |
 | 新規作成 | 投稿がまだ無いので、タブには「一度保存すると編集できます」とだけ出す |
 
-## 8. 公開終了日時（2026-12-02）
+## 8. CI（2026-12-02）
+
+GitHub Actions（`.github/workflows/ci.yml`）で、プルリクエストと main への push のたびに lint・E2E・Plugin Check を実行する。見方は README の「CI」。
+
+| 論点 | 判断 | 理由 |
+| --- | --- | --- |
+| 環境 | 開発と同じ Docker Compose（`./bin/setup.sh`）をランナーで動かす | 手元と同じ手順・同じサンプルデータで確かめる。CI 専用の環境を別に持たない |
+| 互換性検証用のプラグイン | E2E では 13 個すべてを毎回入れる（WordPress.org からの取得は 3 回までやり直す）。キャッシュ・マトリクスにはしない | ツリーの表示と見た目の基準画像が、導入済みの状態（WooCommerce の固定ページ・商品、Elementor の投稿タイプ）を前提にしている。未導入なら該当のテストは飛ばされるだけで、確かめたことにならない。版は固定していないため、プラグイン側の更新でテストが落ちることはありうる（互換性の検証としては早く気づけるほうがよい） |
+| 見た目の比較 | 別のステップに分け、一致しなくてもジョブは失敗にしない（Summary・警告・成果物に結果を出す）。しきい値やマスクは変えない | 基準画像は開発環境で作ったもので、フォントの描画やサンプルデータの ID の違いでも差が出る。テストを緩めると手元での検出力が落ちる。CI で安定して一致することを確かめられたら、失敗の扱いを戻す |
+| フォント | Playwright の `--with-deps` が入れるもの（WenQuanYi Zen Hei・IPA ゴシックなど）と DejaVu だけにする。Noto Sans CJK は足さない | 基準画像を作った開発環境と同じ組み合わせ。日本語フォントを足すと描画が基準画像から離れる |
+| Plugin Check | JSON の出力を読み、エラーがあるときだけ失敗にする | `wp plugin check` の終了コードは結果を表さない。残している警告（README 参照）で止めない |
+| 翻訳 | `.po` の未翻訳・fuzzy・`.pot` との食い違いを Node.js のスクリプトで確かめる。`./bin/i18n.sh` の作り直しとの比較はしない | 作り直すと日時や WP-CLI の版が書き込まれ、内容が同じでも差分が出る |
+
+## 9. 公開終了日時（2026-12-02）
 
 MODX の公開終了日時（unpub_date）にあたる。指定した日時に、公開中のコンテンツを自動で公開終了にする（`includes/class-unpublish.php`）。
 
