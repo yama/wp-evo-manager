@@ -532,6 +532,18 @@ test.describe('フィールドグループの作成・編集', () => {
     const stale = await saveGroupError(page, key, { title: 'E2E-FG-古い画面', location: current.location, modified: current.modified, fields: [] });
     expect(stale.code).toBe('wpem_conflict');
     expect(stale.data.status).toBe(409);
+    // 編集できない項目と同じ名前は、送る順によらず使えない（前に置いても後ろに置いても、編集できる項目のエラー）
+    const latest = await getGroup(page, key);
+    const keepEntries = latest.fields.map((f) => ({ key: f.key }));
+    for (const fields of [
+      [{ ref: 'dup', label: '重複', name: 'wpeme2e_k_post', type: 'text' }, ...keepEntries],
+      [...keepEntries, { ref: 'dup', label: '重複', name: 'wpeme2e_k_post', type: 'text' }],
+    ]) {
+      const dup = await saveGroupError(page, key, { title: latest.title, location: latest.location, modified: latest.modified, fields });
+      expect(dup.code).toBe('wpem_invalid_field_group');
+      expect(dup.data.errors.fields.dup.name).toContain('ほかの項目で使われています');
+    }
+    expect(Object.keys(snapshot(key).fields).length).toBe(6);
   });
 
   test('グループに分かれた選択肢（optgroup）は、ほかの設定を変えて保存しても消えない', async ({ page }) => {

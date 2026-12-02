@@ -879,6 +879,13 @@ class Rest_Field_Groups {
 		$plan      = array();
 		$seen      = array();
 		$names     = array(); // 名前 => 最初に使った項目の参照
+		// 当画面で編集できない種類の項目は、そのまま残るので、送られてきた順によらず先に名前を押さえる
+		// （編集できる項目を前へ動かしても、同じ名前を使えないように）
+		foreach ( $stored as $key => $old ) {
+			if ( ! isset( $delete[ $key ] ) && ! in_array( (string) $old['type'], $types, true ) && ! self::is_layout( (string) $old['type'] ) && '' !== (string) $old['name'] && ! isset( $names[ (string) $old['name'] ] ) ) {
+				$names[ (string) $old['name'] ] = $key;
+			}
+		}
 		$renames   = array();
 		foreach ( $entries as $i => $entry ) {
 			$entry = is_array( $entry ) ? $entry : array();
@@ -899,10 +906,7 @@ class Rest_Field_Groups {
 			}
 			// 当画面で編集できない種類の項目は、設定を見ない（並び順だけを保存する）
 			if ( $old && ! in_array( (string) $old['type'], $types, true ) ) {
-				$plan[] = array( 'ref' => $ref, 'old' => $old, 'keep' => true );
-				if ( '' !== (string) $old['name'] ) {
-					$names[ (string) $old['name'] ] = isset( $names[ (string) $old['name'] ] ) ? $names[ (string) $old['name'] ] : $ref;
-				}
+				$plan[] = array( 'ref' => $ref, 'old' => $old, 'keep' => true ); // 名前は先に押さえてある
 				continue;
 			}
 
@@ -1002,7 +1006,7 @@ class Rest_Field_Groups {
 				continue;
 			}
 			$name = self::is_layout( (string) $old['type'] ) ? '' : (string) $old['name'];
-			if ( '' !== $name && isset( $names[ $name ] ) ) {
+			if ( '' !== $name && isset( $names[ $name ] ) && $names[ $name ] !== $key ) {
 				$errors[ $names[ $name ] ]['name'] = __( 'This name is already used by another field in this group.', 'wp-evo-manager' );
 			}
 			$plan[] = array( 'ref' => $key, 'old' => $old, 'keep' => true );
