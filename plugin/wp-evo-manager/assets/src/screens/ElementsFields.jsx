@@ -189,6 +189,7 @@ function FieldRows({ fields }) {
           ) : (
             <tr key={f.key || i} data-field={f.key}>
               <td style={f.depth ? { paddingLeft: 16 + f.depth * 18 } : undefined}>
+                {f.flex && <span className="wpem-muted wpem-fields__flex">{f.flex} › </span>}
                 {f.label || <span className="wpem-muted">{__('(no label)', 'wp-evo-manager')}</span>}
                 {f.required && (
                   <span className="wpem-fields__required" title={__('Required', 'wp-evo-manager')}>
