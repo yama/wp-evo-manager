@@ -36,6 +36,8 @@ function buildMenus() {
         })),
       { sep: true },
       { label: __('Scheduled posts (site schedule)', 'wp-evo-manager'), icon: 'clock', href: href('', { focus: 'schedule' }) },
+      // 操作の記録（Evo 管理画面を使えるユーザーは全員 edit_posts を持つ。見られる範囲はサーバーが決める）
+      { label: __('Activity', 'wp-evo-manager'), icon: 'backup', href: href('log') },
       { sep: true },
       { label: __('Getting started & help', 'wp-evo-manager'), icon: 'sos', href: href('welcome') },
       { label: __('Keyboard shortcuts', 'wp-evo-manager'), icon: 'editor-help', action: () => runShortcut('help') },
