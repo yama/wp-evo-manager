@@ -217,6 +217,17 @@ test.describe('キーボード操作', () => {
     await expect(menu).toHaveCount(0);
     await expect(item(page, p.id)).toBeFocused();
 
+    // 開いたまま「?」: メニューを閉じて一覧を開く。一覧を閉じるとノードへ戻る（消えた項目へは戻せないため）
+    await page.keyboard.press('Shift+F10');
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('?');
+    const help = page.locator('.wpem-modal[aria-label="キーボード操作"]');
+    await expect(help).toBeVisible();
+    await expect(menu).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(help).toHaveCount(0);
+    await expect(item(page, p.id)).toBeFocused();
+
     // 選ぶ: 「下書きへ」→ 状態が変わる
     await page.keyboard.press('Shift+F10');
     await expect(menu).toBeVisible();

@@ -3,9 +3,10 @@
  *
  * キーボード: 開くと最初の項目にフォーカスを移す。↑↓（端で反対側へ）・Home・End で項目を移り、Enter・Space で選ぶ。
  * Esc・Tab で閉じる。閉じたら、開く前にフォーカスがあった場所（ツリーのノードなど）へ戻す。
+ * 画面全体のショートカット（? など）を押したら、先に閉じて開く前の場所へフォーカスを戻してから、ショートカットを動かす。
  */
 import { Icon } from './ui';
-import { useEscapeLayer } from '../lib/keys';
+import { useEscapeLayer, isShortcutKey } from '../lib/keys';
 
 const { useEffect, useRef, useState, useLayoutEffect } = window.wp.element;
 
@@ -41,6 +42,20 @@ export default function ContextMenu({ x, y, items, onSelect, onClose }) {
 
   useEscapeLayer(onClose);
 
+  /** 開く前の場所へフォーカスを戻す */
+  const restoreFocus = () => {
+    if (opener && opener !== document.body && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
+  };
+
+  // 画面全体のショートカット（? など）: ショートカットが動く前（document で受ける前。lib/keys.js）に閉じて、フォーカスを開く前の場所へ戻す。
+  // メニューの項目にフォーカスがあるままだと、キーボード操作の一覧がその項目を戻し先として覚え、
+  // 項目はメニューと一緒に消えるため、一覧を閉じたときにフォーカスの行き場がなくなる
+  const onKeyDown = (e) => {
+    if (!isShortcutKey(e)) return;
+    restoreFocus();
+    onClose();
+  };
+
   useEffect(() => {
     const close = (e) => {
       if (ref.current && !ref.current.contains(e.target)) onClose();
@@ -75,7 +90,7 @@ export default function ContextMenu({ x, y, items, onSelect, onClose }) {
   return (
     // メニューの上では、ブラウザの右クリックメニューを出さない（キーボードで開いたとき、キーを離すと項目の上に出てしまう）。
     // フォーカスがほかへ移ったら（「/」で検索欄へ移ったときなど）閉じる
-    <div className="wpem-ctx" ref={ref} style={{ left: pos.left, top: pos.top }} role="menu" onContextMenu={(e) => e.preventDefault()} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && onClose()}>
+    <div className="wpem-ctx" ref={ref} style={{ left: pos.left, top: pos.top }} role="menu" onContextMenu={(e) => e.preventDefault()} onKeyDown={onKeyDown} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && onClose()}>
       {items.map((it, i) => {
         if (it.header) return <div key={i} className="wpem-ctx__header">{it.header}</div>;
         if (it.sep) return <div key={i} className="wpem-ctx__sep" role="separator" />;
