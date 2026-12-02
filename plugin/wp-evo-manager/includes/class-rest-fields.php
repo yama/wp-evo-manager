@@ -42,6 +42,21 @@ class Rest_Fields {
 	const ACF_LAYOUT_TYPES = array( 'tab', 'accordion', 'message' );
 
 	/**
+	 * 選択肢（choices）を持つ ACF のフィールドタイプ。
+	 */
+	const CHOICE_TYPES = array( 'select', 'checkbox', 'radio', 'button_group' );
+
+	/**
+	 * 値が添付ファイルの ID の ACF のフィールドタイプ。
+	 */
+	const MEDIA_TYPES = array( 'image', 'file' );
+
+	/**
+	 * sanitize_meta() の戻り値: 値を保存せず、メタを消す（数値を空にしたとき）。保存する値はスカラーか null なので、配列は値と重ならない。
+	 */
+	const DELETE_META = array( 'wpem_delete_meta' => true );
+
+	/**
 	 * 登録済みのメタのうち、この画面に出さないキー（ブロックエディタが内部で使うもの）。
 	 */
 	const EXCLUDED_META = array( 'footnotes' );
@@ -171,14 +186,22 @@ class Rest_Fields {
 	}
 
 	/**
+	 * 複数の値を持つ ACF のフィールドか（チェックボックスと、複数選択のセレクト）。
+	 *
+	 * @param array $field ACF のフィールド。
+	 */
+	private static function acf_is_multiple( $field ) {
+		return 'checkbox' === $field['type'] || ( 'select' === $field['type'] && ! empty( $field['multiple'] ) );
+	}
+
+	/**
 	 * ACF の値（未整形）を画面用にそろえる。
 	 *
 	 * @param array $field ACF のフィールド。
 	 * @param mixed $value get_field( key, id, false ) の値。
 	 */
 	private static function acf_output_value( $field, $value ) {
-		$multiple = 'checkbox' === $field['type'] || ( 'select' === $field['type'] && ! empty( $field['multiple'] ) );
-		if ( $multiple ) {
+		if ( self::acf_is_multiple( $field ) ) {
 			$list = array();
 			foreach ( (array) $value as $v ) {
 				if ( is_scalar( $v ) && '' !== (string) $v ) {
@@ -269,9 +292,8 @@ class Rest_Fields {
 					if ( $supported ) {
 						$value            = get_field( $field['key'], $id, false );
 						$item['value']    = self::acf_output_value( $field, $value );
-						$item['default']  = isset( $field['default_value'] ) ? $field['default_value'] : '';
-						$item['multiple'] = 'checkbox' === $type || ( 'select' === $type && ! empty( $field['multiple'] ) );
-						if ( in_array( $type, array( 'select', 'checkbox', 'radio', 'button_group' ), true ) ) {
+						$item['multiple'] = self::acf_is_multiple( $field );
+						if ( in_array( $type, self::CHOICE_TYPES, true ) ) {
 							$item['choices']    = self::acf_choices( isset( $field['choices'] ) ? $field['choices'] : array() );
 							$item['allow_null'] = ! empty( $field['allow_null'] );
 						}
@@ -288,7 +310,7 @@ class Rest_Fields {
 						if ( in_array( $type, array( 'text', 'textarea' ), true ) && ! empty( $field['maxlength'] ) ) {
 							$item['maxlength'] = (int) $field['maxlength'];
 						}
-						if ( in_array( $type, array( 'image', 'file' ), true ) ) {
+						if ( in_array( $type, self::MEDIA_TYPES, true ) ) {
 							$item['media'] = self::media_info( $item['value'] );
 						}
 						if ( $editable ) {
@@ -438,12 +460,50 @@ class Rest_Fields {
 	}
 
 	/**
+	 * 複数の場所で使う、項目ごとのエラーの文言。
+	 *
+	 * @param string $code 文言の名前。
+	 */
+	private static function message( $code ) {
+		switch ( $code ) {
+			case 'forbidden':
+				return __( 'This field cannot be edited on this screen.', 'wp-evo-manager' );
+			case 'bad_type':
+				return __( 'The value has an invalid format.', 'wp-evo-manager' );
+			case 'not_choice':
+				return __( 'The value is not one of the available choices.', 'wp-evo-manager' );
+			case 'number':
+				return __( 'Enter a number.', 'wp-evo-manager' );
+			case 'not_saved':
+				return __( 'Could not save this field.', 'wp-evo-manager' );
+			case 'not_found':
+				return __( 'This custom field was not found. It may have been deleted.', 'wp-evo-manager' );
+			case 'bad_key':
+				return __( 'This name cannot be used for a custom field.', 'wp-evo-manager' );
+			case 'no_key':
+				return __( 'Enter a name for the custom field.', 'wp-evo-manager' );
+		}
+		return '';
+	}
+
+	/**
 	 * 検証のエラー。
 	 *
 	 * @param string $message メッセージ。
 	 */
 	private static function invalid( $message ) {
 		return new \WP_Error( 'wpem_invalid_value', $message );
+	}
+
+	/**
+	 * 書き込みができたか。update_post_meta() などは「値が変わっていない」ときにも false を返すので、
+	 * false のときは $verify で読み直し、求めた状態になっていれば成功として扱う（変わっていないのは失敗ではない）。
+	 *
+	 * @param mixed    $result 書き込みの戻り値。
+	 * @param callable $verify 求めた状態になっているかを返す関数（$result が false のときだけ呼ぶ）。
+	 */
+	private static function wrote( $result, callable $verify ) {
+		return $result || $verify();
 	}
 
 	/**
@@ -464,8 +524,8 @@ class Rest_Fields {
 	 */
 	private static function sanitize_acf( $field, $value ) {
 		$type     = $field['type'];
-		$multiple = 'checkbox' === $type || ( 'select' === $type && ! empty( $field['multiple'] ) );
-		$bad_type = self::invalid( __( 'The value has an invalid format.', 'wp-evo-manager' ) );
+		$multiple = self::acf_is_multiple( $field );
+		$bad_type = self::invalid( self::message( 'bad_type' ) );
 
 		if ( $multiple ) {
 			if ( null === $value || '' === $value ) {
@@ -485,10 +545,10 @@ class Rest_Fields {
 		}
 
 		$choices = array();
-		if ( in_array( $type, array( 'select', 'checkbox', 'radio', 'button_group' ), true ) ) {
+		if ( in_array( $type, self::CHOICE_TYPES, true ) ) {
 			$choices = wp_list_pluck( self::acf_choices( isset( $field['choices'] ) ? $field['choices'] : array() ), 'value' );
 		}
-		$not_choice = self::invalid( __( 'The value is not one of the available choices.', 'wp-evo-manager' ) );
+		$not_choice = self::invalid( self::message( 'not_choice' ) );
 
 		switch ( $type ) {
 			case 'text':
@@ -504,7 +564,7 @@ class Rest_Fields {
 				$value = trim( $value );
 				if ( '' !== $value ) {
 					if ( ! is_numeric( $value ) ) {
-						return self::invalid( __( 'Enter a number.', 'wp-evo-manager' ) );
+						return self::invalid( self::message( 'number' ) );
 					}
 					if ( isset( $field['min'] ) && '' !== $field['min'] && is_numeric( $field['min'] ) && (float) $value < (float) $field['min'] ) {
 						/* translators: %s: minimum value */
@@ -615,10 +675,10 @@ class Rest_Fields {
 				}
 				break;
 			default:
-				return self::invalid( __( 'This field cannot be edited on this screen.', 'wp-evo-manager' ) );
+				return self::invalid( self::message( 'forbidden' ) );
 		}
 
-		$empty = is_array( $value ) ? ! $value : ( in_array( $type, array( 'image', 'file' ), true ) ? ! $value : '' === $value );
+		$empty = is_array( $value ) ? ! $value : ( in_array( $type, self::MEDIA_TYPES, true ) ? ! $value : '' === $value );
 		if ( $empty && ! empty( $field['required'] ) && 'true_false' !== $type ) {
 			return self::invalid( __( 'This field is required.', 'wp-evo-manager' ) );
 		}
@@ -672,6 +732,312 @@ class Rest_Fields {
 	}
 
 	/**
+	 * 登録済みのメタの値を、型と登録時のスキーマで検証・無害化する。
+	 *
+	 * @param string $key   メタキー（スキーマの検証のメッセージに使う）。
+	 * @param array  $args  register_meta() の引数。
+	 * @param mixed  $value 送られた値。
+	 * @return mixed|\WP_Error 保存する値。数値を空にしたときは self::DELETE_META（メタを消して既定値に戻す）。
+	 */
+	private static function sanitize_meta( $key, $args, $value ) {
+		$type = $args['type'];
+		if ( ( is_bool( $value ) && 'boolean' !== $type ) || ( null !== $value && ! is_scalar( $value ) ) ) {
+			return self::invalid( self::message( 'bad_type' ) );
+		}
+		if ( 'boolean' === $type ) {
+			$clean = rest_sanitize_boolean( $value );
+		} elseif ( 'string' === $type ) {
+			$clean = self::filter_html( (string) $value );
+		} else {
+			$clean = trim( (string) $value );
+			if ( '' === $clean ) {
+				return self::DELETE_META;
+			}
+			if ( ! is_numeric( $clean ) || ( 'integer' === $type && (string) (int) $clean !== $clean ) ) {
+				return self::invalid( 'integer' === $type ? __( 'Enter a whole number.', 'wp-evo-manager' ) : self::message( 'number' ) );
+			}
+			$clean = 'integer' === $type ? (int) $clean : (float) $clean;
+		}
+		// 登録時の REST のスキーマ（enum・範囲・書式など）で確かめる。コアの REST API（meta）と同じ規則
+		$schema = self::meta_schema( $args );
+		$valid  = rest_validate_value_from_schema( $clean, $schema, $key );
+		if ( is_wp_error( $valid ) ) {
+			return $valid;
+		}
+		$clean = rest_sanitize_value_from_schema( $clean, $schema, $key );
+		if ( ! is_wp_error( $clean ) && null !== $clean && ! is_scalar( $clean ) ) {
+			return self::invalid( self::message( 'bad_type' ) );
+		}
+		return $clean;
+	}
+
+	/**
+	 * ACF の項目を保存する。
+	 *
+	 * @param int   $id     投稿 ID。
+	 * @param array $info   describe() の結果。
+	 * @param mixed $values 送られた値（フィールドのキー => 値）。
+	 * @return array [ エラー（キー => メッセージ）, 保存した数 ]
+	 */
+	private static function save_acf( $id, $info, $values ) {
+		$errors = array();
+		$saved  = 0;
+		foreach ( is_array( $values ) ? $values : array() as $key => $value ) {
+			$key = (string) $key;
+			if ( ! isset( $info['acf'][ $key ] ) ) {
+				$errors[ $key ] = self::message( 'forbidden' );
+				continue;
+			}
+			$field = $info['acf'][ $key ];
+			$clean = self::sanitize_acf( $field, $value );
+			if ( is_wp_error( $clean ) ) {
+				$errors[ $key ] = $clean->get_error_message();
+				continue;
+			}
+			// 画像・ファイル: ACF は、どこにも添付されていないファイルをこの投稿に添付する（post_parent を書き換える）。
+			// そのファイルを編集できないユーザーの操作では書き換えさせない（項目の値としては選べる。ACF の標準の画面と同じ）
+			$keep_parent = in_array( $field['type'], self::MEDIA_TYPES, true ) && $clean && ! current_user_can( 'edit_post', $clean );
+			if ( $keep_parent ) {
+				add_filter( 'acf/connect_attachment_to_post', '__return_false', 99 );
+			}
+			// ACF は update_metadata() へそのまま渡す（そこでスラッシュが外される）ため、付けてから渡す
+			$result = update_field( $key, wp_slash( $clean ), $id );
+			if ( $keep_parent ) {
+				remove_filter( 'acf/connect_attachment_to_post', '__return_false', 99 );
+			}
+			$stored = static function () use ( $field, $key, $id, $clean ) {
+				return self::acf_output_value( $field, get_field( $key, $id, false ) ) === self::acf_output_value( $field, $clean );
+			};
+			if ( ! self::wrote( $result, $stored ) ) {
+				$errors[ $key ] = self::message( 'not_saved' );
+				continue;
+			}
+			++$saved;
+		}
+		return array( $errors, $saved );
+	}
+
+	/**
+	 * 登録済みのメタを保存する。
+	 *
+	 * @param int   $id     投稿 ID。
+	 * @param array $info   describe() の結果。
+	 * @param mixed $values 送られた値（メタキー => 値）。
+	 * @return array [ エラー（キー => メッセージ）, 保存した数 ]
+	 */
+	private static function save_meta( $id, $info, $values ) {
+		$errors = array();
+		$saved  = 0;
+		foreach ( is_array( $values ) ? $values : array() as $key => $value ) {
+			$key = (string) $key;
+			if ( ! isset( $info['meta'][ $key ] ) ) {
+				$errors[ $key ] = self::message( 'forbidden' );
+				continue;
+			}
+			$type  = $info['meta'][ $key ]['type'];
+			$clean = self::sanitize_meta( $key, $info['meta'][ $key ], $value );
+			if ( is_wp_error( $clean ) ) {
+				$errors[ $key ] = $clean->get_error_message();
+				continue;
+			}
+			if ( self::DELETE_META === $clean ) {
+				if ( ! current_user_can( 'delete_post_meta', $id, $key ) ) {
+					$errors[ $key ] = self::message( 'forbidden' );
+					continue;
+				}
+				// 値がもともと無いときも false が返るので、消したあとに残っているかで判断する
+				$stored = static function () use ( $id, $key ) {
+					return ! metadata_exists( 'post', $id, $key );
+				};
+				$result = delete_post_meta( $id, wp_slash( $key ) );
+			} else {
+				$stored = static function () use ( $id, $key, $type, $clean ) {
+					return self::meta_equals( $type, get_post_meta( $id, $key, true ), $clean );
+				};
+				$result = update_post_meta( $id, wp_slash( $key ), is_string( $clean ) ? wp_slash( $clean ) : $clean );
+			}
+			if ( ! self::wrote( $result, $stored ) ) {
+				$errors[ $key ] = self::message( 'not_saved' );
+				continue;
+			}
+			++$saved;
+		}
+		return array( $errors, $saved );
+	}
+
+	/**
+	 * 行が、この投稿の、この画面で扱える行かを確かめて返す（describe() が返した行だけ。ほかの投稿の meta_id は通らない）。
+	 *
+	 * @param int   $id   投稿 ID。
+	 * @param array $info describe() の結果。
+	 * @param int   $mid  meta_id。
+	 * @return object|null メタの行。
+	 */
+	private static function own_row( $id, $info, $mid ) {
+		if ( ! isset( $info['rows'][ $mid ] ) ) {
+			return null;
+		}
+		$row = get_metadata_by_mid( 'post', $mid );
+		return ( $row && (int) $row->post_id === $id && $row->meta_key === $info['rows'][ $mid ]['key'] ) ? $row : null;
+	}
+
+	/**
+	 * カスタムフィールドの行を 1 つ削除する。
+	 *
+	 * @param int    $id  投稿 ID。
+	 * @param int    $mid meta_id。
+	 * @param object $row own_row() が返した行。
+	 * @return string エラーのメッセージ（できたら空）。
+	 */
+	private static function delete_row( $id, $mid, $row ) {
+		if ( ! current_user_can( 'delete_post_meta', $id, $row->meta_key ) ) {
+			return self::message( 'forbidden' );
+		}
+		$gone = static function () use ( $mid ) {
+			return ! get_metadata_by_mid( 'post', $mid );
+		};
+		if ( ! self::wrote( delete_metadata_by_mid( 'post', $mid ), $gone ) ) {
+			return __( 'Could not delete the custom field.', 'wp-evo-manager' );
+		}
+		return '';
+	}
+
+	/**
+	 * カスタムフィールドの行を 1 つ更新する（名前・値）。
+	 *
+	 * @param int   $id   投稿 ID。
+	 * @param array $info describe() の結果。
+	 * @param int   $mid  meta_id。
+	 * @param mixed $item 送られた行（meta_id・key・value）。
+	 * @return string エラーのメッセージ（できたら空）。
+	 */
+	private static function update_row( $id, $info, $mid, $item ) {
+		$row = self::own_row( $id, $info, $mid );
+		if ( ! $row ) {
+			return self::message( 'not_found' );
+		}
+		if ( ! $info['rows'][ $mid ]['editable'] ) {
+			return self::message( 'forbidden' );
+		}
+		$key = array_key_exists( 'key', $item ) ? self::clean_key( $item['key'] ) : $row->meta_key;
+		// 値を省いたとき（名前だけの変更）は、いまの行の値を使う（get_metadata_by_mid() はシリアライズした文字列を元に戻して返す）
+		$has_value = array_key_exists( 'value', $item );
+		$value     = $has_value ? $item['value'] : $row->meta_value;
+		if ( ! is_scalar( $value ) && null !== $value ) {
+			return self::message( 'bad_type' );
+		}
+		if ( '' === $key ) {
+			return self::message( 'no_key' );
+		}
+		if ( $key !== $row->meta_key && ! self::is_custom_key( $key, $info['owned'] ) ) {
+			return self::message( 'bad_key' );
+		}
+		if ( ! current_user_can( 'edit_post_meta', $id, $row->meta_key ) || ! current_user_can( 'edit_post_meta', $id, $key ) ) {
+			return self::message( 'forbidden' );
+		}
+		// HTML の無害化は、送られた値にだけ行う（名前だけの変更で、保存済みの値を書き換えない）。
+		// update_metadata_by_mid() はスラッシュを外さないので、そのまま渡す
+		$value = $has_value ? self::filter_html( (string) $value ) : (string) $value;
+		// 行が求めた名前と値になっていなければ失敗
+		$stored = static function () use ( $mid, $key, $value ) {
+			$now = get_metadata_by_mid( 'post', $mid );
+			return $now && $now->meta_key === $key && is_scalar( $now->meta_value ) && (string) $now->meta_value === $value;
+		};
+		if ( ! self::wrote( update_metadata_by_mid( 'post', $mid, $value, $key ), $stored ) ) {
+			return __( 'Could not update the custom field.', 'wp-evo-manager' );
+		}
+		return '';
+	}
+
+	/**
+	 * カスタムフィールドの行を 1 つ追加する。
+	 *
+	 * @param int   $id   投稿 ID。
+	 * @param array $info describe() の結果。
+	 * @param mixed $item 送られた行（key・value）。
+	 * @return int|string 追加した行の meta_id。できなければエラーのメッセージ。
+	 */
+	private static function add_row( $id, $info, $item ) {
+		$key   = is_array( $item ) && isset( $item['key'] ) ? self::clean_key( $item['key'] ) : '';
+		$value = is_array( $item ) && isset( $item['value'] ) ? $item['value'] : '';
+		if ( ! is_scalar( $value ) ) {
+			return self::message( 'bad_type' );
+		}
+		if ( '' === $key ) {
+			return self::message( 'no_key' );
+		}
+		if ( strlen( $key ) > 255 || ! self::is_custom_key( $key, $info['owned'] ) ) {
+			return self::message( 'bad_key' );
+		}
+		if ( ! current_user_can( 'add_post_meta', $id, $key ) ) {
+			return self::message( 'forbidden' );
+		}
+		$mid = add_post_meta( $id, wp_slash( $key ), wp_slash( self::filter_html( (string) $value ) ) );
+		return $mid ? (int) $mid : __( 'Could not add the custom field.', 'wp-evo-manager' );
+	}
+
+	/**
+	 * カスタムフィールドの行を保存する（削除 → 更新 → 追加の順）。
+	 *
+	 * @param int   $id     投稿 ID。
+	 * @param array $info   describe() の結果。
+	 * @param mixed $custom 送られた内容（delete: meta_id の配列, update: 行の配列, add: 行の配列）。
+	 * @return array [ エラー（{ op, message, meta_id または index } の配列）, 保存した数, 追加した行（{ index, meta_id } の配列） ]
+	 */
+	private static function save_rows( $id, $info, $custom ) {
+		$errors = array();
+		$saved  = 0;
+		$added  = array();
+		$custom = is_array( $custom ) ? $custom : array();
+		if ( $custom && ! $info['response']['custom']['supported'] ) {
+			$errors[] = array( 'op' => 'custom', 'message' => __( 'This post type does not support custom fields.', 'wp-evo-manager' ) );
+			$custom   = array();
+		}
+		$list = static function ( $op ) use ( $custom ) {
+			return isset( $custom[ $op ] ) && is_array( $custom[ $op ] ) ? $custom[ $op ] : array();
+		};
+
+		foreach ( $list( 'delete' ) as $mid ) {
+			$mid = is_scalar( $mid ) ? (int) $mid : 0;
+			$row = self::own_row( $id, $info, $mid );
+			// 行そのものがもう無いなら、削除済みとして成功にする（削除の応答が届かなかったあとの、同じ削除の再試行。
+			// エラーにすると、画面は削除待ちを残して保存のたびに失敗し続ける）。
+			// 行が残っている場合（ほかの投稿の行・この画面で扱わない行）は、これまでどおり拒否する
+			if ( ! $row && $mid > 0 && ! get_metadata_by_mid( 'post', $mid ) ) {
+				continue;
+			}
+			$error = $row ? self::delete_row( $id, $mid, $row ) : self::message( 'not_found' );
+			if ( '' !== $error ) {
+				$errors[] = array( 'op' => 'delete', 'message' => $error, 'meta_id' => $mid );
+				continue;
+			}
+			++$saved;
+		}
+
+		foreach ( $list( 'update' ) as $item ) {
+			$mid   = is_array( $item ) && isset( $item['meta_id'] ) && is_scalar( $item['meta_id'] ) ? (int) $item['meta_id'] : 0;
+			$error = self::update_row( $id, $info, $mid, $item );
+			if ( '' !== $error ) {
+				$errors[] = array( 'op' => 'update', 'message' => $error, 'meta_id' => $mid );
+				continue;
+			}
+			++$saved;
+		}
+
+		foreach ( array_values( $list( 'add' ) ) as $index => $item ) {
+			$mid = self::add_row( $id, $info, $item );
+			if ( ! is_int( $mid ) ) {
+				$errors[] = array( 'op' => 'add', 'message' => $mid, 'index' => $index );
+				continue;
+			}
+			// 追加した行の meta_id（画面側で、保存中にさらに編集された追加行を、この行の更新として扱うため）
+			$added[] = array( 'index' => $index, 'meta_id' => $mid );
+			++$saved;
+		}
+		return array( $errors, $saved, $added );
+	}
+
+	/**
 	 * 保存。項目ごとに検証し、不正な値はその項目のエラーとして返す（ほかの項目は保存する）。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
@@ -681,245 +1047,21 @@ class Rest_Fields {
 		$id   = $post->ID;
 		$info = self::describe( $post );
 
-		$errors    = array( 'acf' => array(), 'meta' => array(), 'custom' => array() );
-		$saved     = 0;
-		$forbidden = __( 'This field cannot be edited on this screen.', 'wp-evo-manager' );
-		$bad_type  = __( 'The value has an invalid format.', 'wp-evo-manager' );
-		$not_saved = __( 'Could not save this field.', 'wp-evo-manager' );
-
-		// ACF
-		$acf = $req['acf'];
-		foreach ( is_array( $acf ) ? $acf : array() as $key => $value ) {
-			$key = (string) $key;
-			if ( ! isset( $info['acf'][ $key ] ) ) {
-				$errors['acf'][ $key ] = $forbidden;
-				continue;
-			}
-			$field = $info['acf'][ $key ];
-			$clean = self::sanitize_acf( $field, $value );
-			if ( is_wp_error( $clean ) ) {
-				$errors['acf'][ $key ] = $clean->get_error_message();
-				continue;
-			}
-			// 画像・ファイル: ACF は、どこにも添付されていないファイルをこの投稿に添付する（post_parent を書き換える）。
-			// そのファイルを編集できないユーザーの操作では書き換えさせない（項目の値としては選べる。ACF の標準の画面と同じ）
-			$keep_parent = in_array( $field['type'], array( 'image', 'file' ), true ) && $clean && ! current_user_can( 'edit_post', $clean );
-			if ( $keep_parent ) {
-				add_filter( 'acf/connect_attachment_to_post', '__return_false', 99 );
-			}
-			// ACF は update_metadata() へそのまま渡す（そこでスラッシュが外される）ため、付けてから渡す
-			$result = update_field( $key, wp_slash( $clean ), $id );
-			if ( $keep_parent ) {
-				remove_filter( 'acf/connect_attachment_to_post', '__return_false', 99 );
-			}
-			// false は「値が変わっていない」ときにも返る。保存後の値が送った値と違うときだけ失敗として扱う
-			if ( ! $result && self::acf_output_value( $field, get_field( $key, $id, false ) ) !== self::acf_output_value( $field, $clean ) ) {
-				$errors['acf'][ $key ] = $not_saved;
-				continue;
-			}
-			++$saved;
-		}
-
-		// 登録済みのメタ
-		$meta = $req['meta'];
-		foreach ( is_array( $meta ) ? $meta : array() as $key => $value ) {
-			$key = (string) $key;
-			if ( ! isset( $info['meta'][ $key ] ) ) {
-				$errors['meta'][ $key ] = $forbidden;
-				continue;
-			}
-			$type = $info['meta'][ $key ]['type'];
-			if ( is_bool( $value ) && 'boolean' !== $type ) {
-				$errors['meta'][ $key ] = $bad_type;
-				continue;
-			}
-			if ( null !== $value && ! is_scalar( $value ) ) {
-				$errors['meta'][ $key ] = $bad_type;
-				continue;
-			}
-			if ( 'boolean' === $type ) {
-				$clean = rest_sanitize_boolean( $value );
-			} elseif ( 'string' === $type ) {
-				$clean = self::filter_html( (string) $value );
-			} else {
-				$clean = trim( (string) $value );
-				if ( '' === $clean ) {
-					// 数値を空にしたら、メタを消して既定値に戻す
-					if ( ! current_user_can( 'delete_post_meta', $id, $key ) ) {
-						$errors['meta'][ $key ] = $forbidden;
-						continue;
-					}
-					// 値がもともと無いときも false が返るので、消したあとに残っているかで判断する
-					if ( ! delete_post_meta( $id, wp_slash( $key ) ) && metadata_exists( 'post', $id, $key ) ) {
-						$errors['meta'][ $key ] = $not_saved;
-						continue;
-					}
-					++$saved;
-					continue;
-				}
-				if ( ! is_numeric( $clean ) || ( 'integer' === $type && (string) (int) $clean !== $clean ) ) {
-					$errors['meta'][ $key ] = 'integer' === $type ? __( 'Enter a whole number.', 'wp-evo-manager' ) : __( 'Enter a number.', 'wp-evo-manager' );
-					continue;
-				}
-				$clean = 'integer' === $type ? (int) $clean : (float) $clean;
-			}
-			// 登録時の REST のスキーマ（enum・範囲・書式など）で確かめる。コアの REST API（meta）と同じ規則
-			$schema = self::meta_schema( $info['meta'][ $key ] );
-			$valid  = rest_validate_value_from_schema( $clean, $schema, $key );
-			if ( is_wp_error( $valid ) ) {
-				$errors['meta'][ $key ] = $valid->get_error_message();
-				continue;
-			}
-			$clean = rest_sanitize_value_from_schema( $clean, $schema, $key );
-			if ( is_wp_error( $clean ) ) {
-				$errors['meta'][ $key ] = $clean->get_error_message();
-				continue;
-			}
-			if ( null !== $clean && ! is_scalar( $clean ) ) {
-				$errors['meta'][ $key ] = $bad_type;
-				continue;
-			}
-			// false は「値が変わっていない」ときにも返る。保存後の値が送った値と違うときだけ失敗として扱う
-			if ( ! update_post_meta( $id, wp_slash( $key ), is_string( $clean ) ? wp_slash( $clean ) : $clean ) && ! self::meta_equals( $type, get_post_meta( $id, $key, true ), $clean ) ) {
-				$errors['meta'][ $key ] = $not_saved;
-				continue;
-			}
-			++$saved;
-		}
-
-		// カスタムフィールド（行）
-		$custom = $req['custom'];
-		$custom = is_array( $custom ) ? $custom : array();
-		$fail   = function ( $op, $ref, $message ) use ( &$errors ) {
-			$errors['custom'][] = array_merge( array( 'op' => $op, 'message' => $message ), $ref );
-		};
-		// 行が、この投稿の、この画面で扱える行かを確かめる（describe() が返した行だけ。ほかの投稿の meta_id は通らない）
-		$own_row = function ( $mid ) use ( $info, $id ) {
-			if ( ! isset( $info['rows'][ $mid ] ) ) {
-				return null;
-			}
-			$row = get_metadata_by_mid( 'post', $mid );
-			return ( $row && (int) $row->post_id === $id && $row->meta_key === $info['rows'][ $mid ]['key'] ) ? $row : null;
-		};
-		if ( $custom && ! $info['response']['custom']['supported'] ) {
-			$fail( 'custom', array(), __( 'This post type does not support custom fields.', 'wp-evo-manager' ) );
-			$custom = array();
-		}
-		$not_found = __( 'This custom field was not found. It may have been deleted.', 'wp-evo-manager' );
-		$bad_key   = __( 'This name cannot be used for a custom field.', 'wp-evo-manager' );
-
-		foreach ( isset( $custom['delete'] ) && is_array( $custom['delete'] ) ? $custom['delete'] : array() as $mid ) {
-			$mid = is_scalar( $mid ) ? (int) $mid : 0;
-			$row = $own_row( $mid );
-			if ( ! $row ) {
-				// 行そのものがもう無いなら、削除済みとして成功にする（削除の応答が届かなかったあとの、同じ削除の再試行。
-				// エラーにすると、画面は削除待ちを残して保存のたびに失敗し続ける）。
-				// 行が残っている場合（ほかの投稿の行・この画面で扱わない行）は、これまでどおり拒否する
-				if ( $mid > 0 && ! get_metadata_by_mid( 'post', $mid ) ) {
-					unset( $info['rows'][ $mid ] );
-					continue;
-				}
-				$fail( 'delete', array( 'meta_id' => $mid ), $not_found );
-			} elseif ( ! current_user_can( 'delete_post_meta', $id, $row->meta_key ) ) {
-				$fail( 'delete', array( 'meta_id' => $mid ), $forbidden );
-			} else {
-				if ( ! delete_metadata_by_mid( 'post', $mid ) && get_metadata_by_mid( 'post', $mid ) ) {
-					$fail( 'delete', array( 'meta_id' => $mid ), __( 'Could not delete the custom field.', 'wp-evo-manager' ) );
-					continue;
-				}
-				unset( $info['rows'][ $mid ] );
-				++$saved;
-			}
-		}
-
-		foreach ( isset( $custom['update'] ) && is_array( $custom['update'] ) ? $custom['update'] : array() as $item ) {
-			$mid = is_array( $item ) && isset( $item['meta_id'] ) && is_scalar( $item['meta_id'] ) ? (int) $item['meta_id'] : 0;
-			$ref = array( 'meta_id' => $mid );
-			$row = $own_row( $mid );
-			if ( ! $row ) {
-				$fail( 'update', $ref, $not_found );
-				continue;
-			}
-			if ( ! $info['rows'][ $mid ]['editable'] ) {
-				$fail( 'update', $ref, $forbidden );
-				continue;
-			}
-			$key   = array_key_exists( 'key', $item ) ? self::clean_key( $item['key'] ) : $row->meta_key;
-			// 値を省いたとき（名前だけの変更）は、いまの行の値を使う（get_metadata_by_mid() はシリアライズした文字列を元に戻して返す）
-			$has_value = array_key_exists( 'value', $item );
-			$value     = $has_value ? $item['value'] : $row->meta_value;
-			if ( ! is_scalar( $value ) && null !== $value ) {
-				$fail( 'update', $ref, $bad_type );
-				continue;
-			}
-			if ( '' === $key ) {
-				$fail( 'update', $ref, __( 'Enter a name for the custom field.', 'wp-evo-manager' ) );
-				continue;
-			}
-			if ( $key !== $row->meta_key && ! self::is_custom_key( $key, $info['owned'] ) ) {
-				$fail( 'update', $ref, $bad_key );
-				continue;
-			}
-			if ( ! current_user_can( 'edit_post_meta', $id, $row->meta_key ) || ! current_user_can( 'edit_post_meta', $id, $key ) ) {
-				$fail( 'update', $ref, $forbidden );
-				continue;
-			}
-			// HTML の無害化は、送られた値にだけ行う（名前だけの変更で、保存済みの値を書き換えない）。
-			// update_metadata_by_mid() はスラッシュを外さないので、そのまま渡す
-			$value = $has_value ? self::filter_html( (string) $value ) : (string) $value;
-			if ( ! update_metadata_by_mid( 'post', $mid, $value, $key ) ) {
-				// false は「何も変わっていない」ときにも返る。行が求めた名前と値になっていなければ失敗
-				$now = get_metadata_by_mid( 'post', $mid );
-				if ( ! $now || $now->meta_key !== $key || ! is_scalar( $now->meta_value ) || (string) $now->meta_value !== $value ) {
-					$fail( 'update', $ref, __( 'Could not update the custom field.', 'wp-evo-manager' ) );
-					continue;
-				}
-			}
-			++$saved;
-		}
-
-		$added = array();
-		foreach ( isset( $custom['add'] ) && is_array( $custom['add'] ) ? array_values( $custom['add'] ) : array() as $index => $item ) {
-			$ref   = array( 'index' => $index );
-			$key   = is_array( $item ) && isset( $item['key'] ) ? self::clean_key( $item['key'] ) : '';
-			$value = is_array( $item ) && isset( $item['value'] ) ? $item['value'] : '';
-			if ( ! is_scalar( $value ) ) {
-				$fail( 'add', $ref, $bad_type );
-				continue;
-			}
-			if ( '' === $key ) {
-				$fail( 'add', $ref, __( 'Enter a name for the custom field.', 'wp-evo-manager' ) );
-				continue;
-			}
-			if ( strlen( $key ) > 255 || ! self::is_custom_key( $key, $info['owned'] ) ) {
-				$fail( 'add', $ref, $bad_key );
-				continue;
-			}
-			if ( ! current_user_can( 'add_post_meta', $id, $key ) ) {
-				$fail( 'add', $ref, $forbidden );
-				continue;
-			}
-			$mid = add_post_meta( $id, wp_slash( $key ), wp_slash( self::filter_html( (string) $value ) ) );
-			if ( ! $mid ) {
-				$fail( 'add', $ref, __( 'Could not add the custom field.', 'wp-evo-manager' ) );
-				continue;
-			}
-			// 追加した行の meta_id（画面側で、保存中にさらに編集された追加行を、この行の更新として扱うため）
-			$added[] = array( 'index' => $index, 'meta_id' => (int) $mid );
-			++$saved;
-		}
+		list( $acf_errors, $acf_saved )          = self::save_acf( $id, $info, $req['acf'] );
+		list( $meta_errors, $meta_saved )        = self::save_meta( $id, $info, $req['meta'] );
+		list( $row_errors, $rows_saved, $added ) = self::save_rows( $id, $info, $req['custom'] );
 
 		// 保存後の値を読み直して返す
-		$fresh           = self::describe( get_post( $id ) );
-		$out             = $fresh['response'];
-		$out['saved']    = $saved;
-		$out['added']    = $added;
-		$out['errors']   = array(
-			'acf'    => (object) $errors['acf'],
-			'meta'   => (object) $errors['meta'],
-			'custom' => $errors['custom'],
+		$fresh             = self::describe( get_post( $id ) );
+		$out               = $fresh['response'];
+		$out['saved']      = $acf_saved + $meta_saved + $rows_saved;
+		$out['added']      = $added;
+		$out['errors']     = array(
+			'acf'    => (object) $acf_errors,
+			'meta'   => (object) $meta_errors,
+			'custom' => $row_errors,
 		);
-		$out['has_errors'] = (bool) ( $errors['acf'] || $errors['meta'] || $errors['custom'] );
+		$out['has_errors'] = (bool) ( $acf_errors || $meta_errors || $row_errors );
 		return rest_ensure_response( $out );
 	}
 }
