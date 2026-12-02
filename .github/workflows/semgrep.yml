@@ -1,0 +1,44 @@
+# PHP のセキュリティ静的解析。JavaScript / TypeScript と GitHub Actions は CodeQL の既定のセットアップで検査する。
+name: Semgrep PHP
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  semgrep:
+    name: PHP のセキュリティ静的解析
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # 検出だけでは失敗にしない。解析・アップロード自体の失敗は通常どおり扱う。
+      - name: Semgrep で PHP を検査する
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.179.0 \
+            semgrep scan --config p/php --metrics=off --sarif \
+            --output semgrep.sarif plugin dev
+
+      # pull_request での code scanning へのアップロードは読み取り専用トークンでも許可される。
+      - name: Code scanning に SARIF を送る
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep-php
