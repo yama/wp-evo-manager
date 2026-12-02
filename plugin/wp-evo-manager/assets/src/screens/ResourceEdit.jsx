@@ -838,6 +838,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               }}
               mode={editorMode}
               apiRef={editorApi}
+              bodyClass={`post-type-${res.type || t.name} post-status-${res.status || 'auto-draft'}`}
               onModeChange={(m) => {
                 setEditorMode(m);
                 rememberEditorMode(res.id, m, { asDefault: true });

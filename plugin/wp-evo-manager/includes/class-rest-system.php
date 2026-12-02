@@ -76,6 +76,10 @@ class Rest_System {
 			'tag_base'               => array( 'section' => 'permalink', 'type' => 'string' ),
 			// 当プラグイン。
 			Mode::OPTION             => array( 'section' => 'manager', 'type' => 'string' ),
+			// 本文エディタのスタイル（class-editor-styles.php）。
+			Editor_Styles::OPTION_CSS     => array( 'section' => 'manager', 'type' => 'string' ),
+			Editor_Styles::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
+			Editor_Styles::OPTION_FORMATS => array( 'section' => 'manager', 'type' => 'string' ),
 			// 操作の記録（class-activity-log.php）。
 			Activity_Log::OPTION     => array( 'section' => 'manager', 'type' => 'bool' ),
 			// サイトの停止（class-maintenance.php）。
@@ -122,6 +126,18 @@ class Rest_System {
 				'callback'            => array( __CLASS__, 'update_settings' ),
 				'permission_callback' => $admin,
 			),
+		) );
+
+		// 本文エディタの設定（スタイルシート・スタイルの選択肢）。テーマを替えたあとに、再読み込みなしで画面に反映するために使う
+		// （有効化の要求の中では、前のテーマが登録したエディタ用スタイルのままなので、別の要求で取り直す）
+		register_rest_route( self::NS, '/editor-styles', array(
+			'methods'             => 'GET',
+			'callback'            => function () {
+				return rest_ensure_response( Editor_Styles::config() );
+			},
+			'permission_callback' => function () {
+				return current_user_can( 'edit_posts' );
+			},
 		) );
 
 		register_rest_route( self::NS, '/themes/activate', array(
@@ -236,6 +252,8 @@ class Rest_System {
 			$v = get_option( $key );
 			if ( Mode::OPTION === $key ) {
 				$v = Mode::get_default_mode();
+			} elseif ( Editor_Styles::OPTION_MODE === $key ) {
+				$v = Editor_Styles::mode();
 			} elseif ( Maintenance::OPTION_STATUS === $key ) {
 				$v = Maintenance::is_offline() ? 'offline' : 'online';
 			} elseif ( Maintenance::OPTION_MODE === $key ) {
@@ -369,6 +387,26 @@ class Rest_System {
 				$updated[] = $key;
 				continue;
 			}
+			// 本文エディタのスタイル。同じサイトのスタイルシートだけ・クラス名の形だけを通す（不正なら保存せず、その項目のエラーにする）
+			if ( Editor_Styles::OPTION_MODE === $key ) {
+				if ( ! in_array( $value, Editor_Styles::MODES, true ) ) {
+					$errors[ $key ] = __( 'Invalid value.', 'wp-evo-manager' );
+					continue;
+				}
+				update_option( $key, $value );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Editor_Styles::OPTION_CSS === $key || Editor_Styles::OPTION_FORMATS === $key ) {
+				$clean = Editor_Styles::OPTION_CSS === $key ? Editor_Styles::sanitize_css( $value ) : Editor_Styles::parse_formats( $value );
+				if ( is_wp_error( $clean ) ) {
+					$errors[ $key ] = $clean->get_error_message();
+					continue;
+				}
+				update_option( $key, $clean['value'] );
+				$updated[] = $key;
+				continue;
+			}
 			if ( Activity_Log::OPTION === $key ) {
 				update_option( Activity_Log::OPTION, $value ? 1 : 0 );
 				$updated[] = $key;
@@ -474,6 +512,8 @@ class Rest_System {
 		$settings['updated'] = $updated;
 		$settings['errors']  = $errors;
 		$settings['notice']  = $notice;
+		// 本文エディタの設定を、再読み込みなしで画面に反映できるように返す
+		$settings['editor']  = Editor_Styles::config();
 		return rest_ensure_response( $settings );
 	}
 

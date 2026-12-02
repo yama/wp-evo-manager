@@ -109,6 +109,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		wp_set_script_translations( 'wpem-app', 'wp-evo-manager', WPEM_DIR . 'languages' );
 		$boot                = self::boot_data();
 		$boot['codeEditor']  = $code_editor ? $code_editor : null;
+		// リッチテキストエディタの本文に当てるスタイルシートと、スタイルの選択肢（class-editor-styles.php）
+		$boot['editor']      = Editor_Styles::config();
 		wp_add_inline_script( 'wpem-app', 'window.wpemManager = true; window.wpemBoot = ' . wp_json_encode( $boot ) . ';', 'before' );
 	}
 
