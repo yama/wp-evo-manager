@@ -10,7 +10,7 @@
  *   自作のショートコード: e2e_○○（elements.spec.mjs）
  *   ACF のフィールドグループ: キーが group_wpeme2e_○○（fields-overview.spec.mjs）
  */
-$wpem_title = '/^(?:(?:DnD(?:-[AB])?|Bulk-[A-Z]|Rich|HTML|Parent|Child|Cycle(?:-[A-Z])?|Ctx|After|Post|Field(?:Author|-[a-z]+[0-9]*)?)-[a-z0-9]{8,}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
+$wpem_title = '/^(?:(?:DnD(?:-[AB])?|Bulk-[A-Z]|Rich|HTML|Parent|Child|Cycle(?:-[A-Z])?|Ctx|After|Post|Field(?:Author|-[a-z]+[0-9]*)?|Unpub|Log)-[a-z0-9]{8,}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
 $wpem_count = 0;
 
 $wpem_types = array( 'page', 'post', 'wp_block' );
