@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Rest_System {
 
-	const NS = 'wpem/v1';
+	const NS = Rest_Util::NS;
 
 	/**
 	 * 設定画面で扱うオプション。

@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Rest_Revisions {
 
-	const NS = 'wpem/v1';
+	const NS = Rest_Util::NS;
 
 	/**
 	 * ルート登録。
@@ -66,7 +66,7 @@ class Rest_Revisions {
 	public static function index( $req ) {
 		$post = get_post( (int) $req['post'] );
 		if ( ! $post ) {
-			return new \WP_Error( 'wpem_not_found', __( 'Content not found.', 'wp-evo-manager' ), array( 'status' => 404 ) );
+			return Rest_Util::content_not_found();
 		}
 		if ( ! post_type_supports( $post->post_type, 'revisions' ) ) {
 			return rest_ensure_response( array( 'supported' => false, 'revisions' => array() ) );

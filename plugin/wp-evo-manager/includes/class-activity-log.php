@@ -30,7 +30,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Activity_Log {
 
-	const NS = 'wpem/v1';
+	const NS = Rest_Util::NS;
 
 	/** テーブルの定義の版（変えたら maybe_install() が dbDelta をやり直す） */
 	const DB_VERSION = '1';

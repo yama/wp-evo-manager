@@ -335,6 +335,8 @@ dev/                           開発用 mu-plugin（サンプル CPT・ACF の�
 plugin/wp-evo-manager/         プラグイン本体（このディレクトリを wp-content/plugins に配置）
   wp-evo-manager.php           エントリーポイント
   includes/class-mode.php      表示モード（Evo/標準）、標準画面からの振り替え、復帰手段
+  includes/class-rest-util.php REST API の共通処理（名前空間・エラーの応答）
+  includes/class-acf.php       ACF を扱う共通処理（使えるかの確認・管理の権限・種類の表示名・区切りの項目）
   includes/class-admin-page.php 管理画面ページ、アセット、起動データ
   includes/class-rest-tree.php ツリー API（子の取得・移動・複製・復元・検索）
   includes/class-rest-system.php ダッシュボード・設定・テーマ・はじめに API
