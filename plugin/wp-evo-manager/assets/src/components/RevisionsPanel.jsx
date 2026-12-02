@@ -11,7 +11,11 @@ import { Button, Icon, Modal, Spinner, EmptyState } from './ui';
 const { useState, useEffect, createInterpolateElement } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
-export default function RevisionsPanel({ resource, onRestored, onCount }) {
+/**
+ * readOnly: 戻す操作を出さない（編集ロックを持っていない間。閲覧だけ・ほかのユーザーに引き継がれた）。
+ * beforeWrite: 戻す直前の確認（編集ロックをまだ持っているか。false なら送らない。知らせるのは呼び出し側）
+ */
+export default function RevisionsPanel({ resource, onRestored, onCount, readOnly = false, beforeWrite }) {
   const app = useApp();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -50,6 +54,7 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
     if (!ok) return;
     setBusy(rev.id);
     try {
+      if (beforeWrite && !(await beforeWrite())) return;
       await api({ path: '/wpem/v1/revisions/restore', method: 'POST', data: { id: rev.id } });
       app.toast(__('Reverted to the revision.', 'wp-evo-manager'), 'success');
       onRestored();
@@ -142,7 +147,7 @@ export default function RevisionsPanel({ resource, onRestored, onCount }) {
                   <Button variant="ghost" icon="image-flip-horizontal" onClick={() => setCompare(rev)}>
                     {__('Compare', 'wp-evo-manager')}
                   </Button>
-                  {!rev.current && (
+                  {!rev.current && !readOnly && (
                     <Button icon="undo" onClick={() => restore(rev)} busy={busy === rev.id} disabled={!!busy} title={__('Revert to this revision', 'wp-evo-manager')}>
                       {createInterpolateElement(__('Revert<span> to this revision</span>', 'wp-evo-manager'), { span: <span className="wpem-hide-sm" /> })}
                     </Button>

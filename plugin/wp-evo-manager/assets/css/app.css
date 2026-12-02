@@ -2113,6 +2113,28 @@ tr:focus-within .wpem-row-actions {
   width: 13px;
   height: 13px;
 }
+/* 編集ロック（components/EditLock.jsx）: ダイアログの中身と、閲覧だけ・引き継がれたあとの帯 */
+.wpem-edit-lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.wpem-edit-lock p {
+  margin: 0 0 8px;
+}
+.wpem-edit-lock__avatar {
+  flex: none;
+  border-radius: 50%;
+}
+.wpem-edit-lock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.wpem-edit-lock-bar__message {
+  flex: 1 1 240px;
+}
 .wpem-parent-field {
   display: flex;
   flex-wrap: wrap;
