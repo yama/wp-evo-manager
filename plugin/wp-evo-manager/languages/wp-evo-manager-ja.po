@@ -105,8 +105,8 @@ msgstr "Evo 管理画面"
 
 #: includes/class-admin-page.php:131
 #: assets/src/components/TermsField.jsx:95
-#: assets/src/components/Tree.jsx:1103
-#: assets/src/components/Tree.jsx:1398
+#: assets/src/components/Tree.jsx:1209
+#: assets/src/components/Tree.jsx:1536
 #: assets/src/components/ui.jsx:26
 #: assets/src/screens/Classic.jsx:183
 msgid "Loading…"
@@ -152,7 +152,7 @@ msgstr "今回だけ標準画面で開く"
 #: includes/class-admin-page.php:164
 #: assets/src/components/EditLock.jsx:219
 #: assets/src/components/ErrorBoundary.jsx:42
-#: assets/src/components/Tree.jsx:770
+#: assets/src/components/Tree.jsx:876
 #: assets/src/screens/Classic.jsx:193
 #: assets/src/screens/Log.jsx:106
 msgid "Reload"
@@ -254,7 +254,7 @@ msgid "Edit this %s"
 msgstr "この%sを編集"
 
 #: includes/class-quick-edit.php:103
-#: assets/src/components/Tree.jsx:736
+#: assets/src/components/Tree.jsx:842
 msgid "Create a child page here"
 msgstr "ここに子ページを作成"
 
@@ -610,7 +610,7 @@ msgstr "テーマが見つかりません。"
 #: includes/class-rest-tree.php:486
 #: includes/class-rest-tree.php:489
 #: includes/class-rest-tree.php:506
-#: assets/src/components/Tree.jsx:584
+#: assets/src/components/Tree.jsx:622
 msgid "Invalid destination."
 msgstr "移動先が不正です。"
 
@@ -627,7 +627,7 @@ msgid "This post type is not hierarchical."
 msgstr "この投稿タイプは階層を持ちません。"
 
 #: includes/class-rest-tree.php:509
-#: assets/src/components/Tree.jsx:589
+#: assets/src/components/Tree.jsx:627
 msgid "An item cannot be moved under itself or its descendants."
 msgstr "自分自身または子孫の下には移動できません。"
 
@@ -670,9 +670,9 @@ msgstr "この項目を編集する権限がありません。"
 #: assets/src/components/ElementPicker.jsx:166
 #: assets/src/components/RevisionsPanel.jsx:89
 #: assets/src/components/Tree.jsx:82
-#: assets/src/components/Tree.jsx:724
-#: assets/src/components/Tree.jsx:1182
-#: assets/src/components/Tree.jsx:1389
+#: assets/src/components/Tree.jsx:830
+#: assets/src/components/Tree.jsx:1288
+#: assets/src/components/Tree.jsx:1527
 #: assets/src/lib/content-actions.js:22
 #: assets/src/screens/Dashboard.jsx:36
 #: assets/src/screens/Dashboard.jsx:67
@@ -1811,7 +1811,7 @@ msgid "Protected by a password"
 msgstr "パスワード保護あり"
 
 #: assets/src/components/Tree.jsx:67
-#: assets/src/components/Tree.jsx:1192
+#: assets/src/components/Tree.jsx:1298
 msgid "Hidden from menus"
 msgstr "メニューに表示しない"
 
@@ -1846,56 +1846,56 @@ msgstr "リンク先: %s"
 msgid "%1$s (%2$s)"
 msgstr "%1$s（%2$s）"
 
-#: assets/src/components/Tree.jsx:441
+#: assets/src/components/Tree.jsx:479
 msgid "Select content of the same type."
 msgstr "同じ種類のコンテンツを選んでください。"
 
-#: assets/src/components/Tree.jsx:454
+#: assets/src/components/Tree.jsx:492
 #: assets/src/screens/ResourceEdit.jsx:267
 msgid "(Root)"
 msgstr "（ルート）"
 
-#: assets/src/components/Tree.jsx:508
+#: assets/src/components/Tree.jsx:546
 msgid "Only content of the same type can be selected together. The selection was started again."
 msgstr "まとめて選べるのは同じ種類のコンテンツだけです。選択をやり直しました。"
 
-#: assets/src/components/Tree.jsx:568
-#: assets/src/components/Tree.jsx:670
+#: assets/src/components/Tree.jsx:606
+#: assets/src/components/Tree.jsx:708
 msgid "Child pages will be kept as they are."
 msgstr "子ページはそのまま残ります。"
 
-#: assets/src/components/Tree.jsx:581
+#: assets/src/components/Tree.jsx:619
 msgid "Choose a destination: click the page to move under in the tree (click the heading to move to the top level)"
 msgstr "移動先を選択: 移動先にするページをツリーでクリックしてください（最上位へ移す場合は見出しをクリック）"
 
 #. translators: 1: page title, 2: reason
-#: assets/src/components/Tree.jsx:635
+#: assets/src/components/Tree.jsx:673
 #: assets/src/lib/content-actions.js:35
 #, js-format
 msgid "“%1$s” (%2$s)"
 msgstr "「%1$s」（%2$s）"
 
 #. translators: %s: page title
-#: assets/src/components/Tree.jsx:637
+#: assets/src/components/Tree.jsx:675
 #, js-format
 msgid "“%s” (no permission to edit)"
 msgstr "「%s」（編集する権限がない）"
 
 #. translators: %d: number of child pages
-#: assets/src/components/Tree.jsx:640
+#: assets/src/components/Tree.jsx:678
 #, js-format
 msgid "%d child page that you cannot view"
 msgid_plural "%d child pages that you cannot view"
 msgstr[0] "閲覧できない子ページ %d 件"
 
 #. translators: 1: page title, 2: list of child pages
-#: assets/src/components/Tree.jsx:645
+#: assets/src/components/Tree.jsx:683
 #, js-format
 msgid "“%1$s” was duplicated, but the following child pages could not be duplicated: %2$s"
 msgstr "「%1$s」を複製しましたが、次の子ページは複製できませんでした: %2$s"
 
 #. translators: used between list items, there is a space after the comma
-#: assets/src/components/Tree.jsx:648
+#: assets/src/components/Tree.jsx:686
 #: assets/src/lib/content-actions.js:37
 #: assets/src/screens/ResourceList.jsx:309
 #: assets/src/screens/UserEdit.jsx:13
@@ -1904,46 +1904,49 @@ msgid ", "
 msgstr "、"
 
 #. translators: %s: page title
-#: assets/src/components/Tree.jsx:654
+#: assets/src/components/Tree.jsx:692
 #, js-format
 msgid "“%s” was duplicated (as a draft)."
 msgstr "「%s」を複製しました（下書き）。"
 
-#: assets/src/components/Tree.jsx:665
+#: assets/src/components/Tree.jsx:703
 msgid "Published."
 msgstr "公開しました。"
 
-#: assets/src/components/Tree.jsx:665
+#: assets/src/components/Tree.jsx:703
 msgid "Unpublished (changed to draft)."
 msgstr "非公開（下書き）にしました。"
 
-#: assets/src/components/Tree.jsx:678
+#: assets/src/components/Tree.jsx:716
 msgid "Set as the front page."
 msgstr "フロントページに設定しました。"
 
-#: assets/src/components/Tree.jsx:700
-#: assets/src/components/Tree.jsx:775
+#: assets/src/components/Tree.jsx:738
+#: assets/src/components/Tree.jsx:809
+#: assets/src/components/Tree.jsx:881
+#: assets/src/components/Tree.jsx:1444
 msgid "Empty trash"
 msgstr "ゴミ箱を空にする"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:702
+#: assets/src/components/Tree.jsx:740
 #, js-format
 msgid "Everything in the trash for %s will be permanently deleted. This action cannot be undone."
 msgstr "%s のゴミ箱の中身をすべて完全に削除します。この操作は取り消せません。"
 
-#: assets/src/components/Tree.jsx:703
+#: assets/src/components/Tree.jsx:741
+#: assets/src/components/Tree.jsx:820
 msgid "Empty"
 msgstr "空にする"
 
 #. translators: %d: number of items
-#: assets/src/components/Tree.jsx:709
+#: assets/src/components/Tree.jsx:779
 #, js-format
 msgid "%d item was deleted."
 msgid_plural "%d items were deleted."
 msgstr[0] "%d 件を削除しました。"
 
-#: assets/src/components/Tree.jsx:726
+#: assets/src/components/Tree.jsx:832
 #: assets/src/screens/Elements.jsx:368
 #: assets/src/screens/Elements.jsx:443
 #: assets/src/screens/Elements.jsx:484
@@ -1954,45 +1957,45 @@ msgstr[0] "%d 件を削除しました。"
 msgid "Edit"
 msgstr "編集"
 
-#: assets/src/components/Tree.jsx:730
+#: assets/src/components/Tree.jsx:836
 msgctxt "remove the item from the selection in the tree"
 msgid "Deselect"
 msgstr "選択を解除"
 
-#: assets/src/components/Tree.jsx:730
+#: assets/src/components/Tree.jsx:836
 msgctxt "add the item to the selection in the tree"
 msgid "Select"
 msgstr "選択"
 
-#: assets/src/components/Tree.jsx:735
+#: assets/src/components/Tree.jsx:841
 msgid "List child pages"
 msgstr "子ページの一覧"
 
-#: assets/src/components/Tree.jsx:737
+#: assets/src/components/Tree.jsx:843
 msgid "Create a link here"
 msgstr "ここにリンクを作成"
 
-#: assets/src/components/Tree.jsx:739
+#: assets/src/components/Tree.jsx:845
 #: assets/src/screens/ElementsFields.jsx:261
 #: assets/src/screens/FieldGroupEdit.jsx:257
 #: assets/src/screens/ResourceEdit.jsx:745
 msgid "Duplicate"
 msgstr "複製"
 
-#: assets/src/components/Tree.jsx:740
+#: assets/src/components/Tree.jsx:846
 msgid "Duplicate including child pages"
 msgstr "子ページも含めて複製"
 
-#: assets/src/components/Tree.jsx:743
+#: assets/src/components/Tree.jsx:849
 msgid "Unpublish (back to draft)"
 msgstr "公開を取り消す（下書きへ）"
 
-#: assets/src/components/Tree.jsx:745
+#: assets/src/components/Tree.jsx:851
 #: assets/src/screens/ResourceEdit.jsx:720
 msgid "Publish"
 msgstr "公開する"
 
-#: assets/src/components/Tree.jsx:747
+#: assets/src/components/Tree.jsx:853
 #: assets/src/lib/content-actions.js:200
 #: assets/src/lib/content-actions.js:207
 #: assets/src/lib/content-actions.js:243
@@ -2003,23 +2006,23 @@ msgstr "公開する"
 msgid "Move to trash"
 msgstr "ゴミ箱へ移動"
 
-#: assets/src/components/Tree.jsx:749
+#: assets/src/components/Tree.jsx:855
 msgid "View on site"
 msgstr "サイトで表示"
 
-#: assets/src/components/Tree.jsx:751
+#: assets/src/components/Tree.jsx:857
 msgid "Set as front page"
 msgstr "フロントページに設定"
 
-#: assets/src/components/Tree.jsx:753
+#: assets/src/components/Tree.jsx:859
 msgid "Reload children"
 msgstr "子を再読み込み"
 
-#: assets/src/components/Tree.jsx:755
+#: assets/src/components/Tree.jsx:861
 msgid "Restore from trash"
 msgstr "ゴミ箱から復元"
 
-#: assets/src/components/Tree.jsx:756
+#: assets/src/components/Tree.jsx:862
 #: assets/src/lib/content-actions.js:306
 #: assets/src/lib/content-actions.js:309
 #: assets/src/screens/Media.jsx:96
@@ -2028,143 +2031,143 @@ msgstr "ゴミ箱から復元"
 msgid "Delete permanently"
 msgstr "完全に削除"
 
-#: assets/src/components/Tree.jsx:765
+#: assets/src/components/Tree.jsx:871
 #: assets/src/screens/ResourceEdit.jsx:737
 #: assets/src/screens/ResourceList.jsx:187
 msgid "Create new"
 msgstr "新規作成"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:766
-#: assets/src/components/Tree.jsx:1292
+#: assets/src/components/Tree.jsx:872
+#: assets/src/components/Tree.jsx:1399
 #: assets/src/screens/ResourceEdit.jsx:697
 msgid "New link"
 msgstr "リンクを新規作成"
 
-#: assets/src/components/Tree.jsx:767
+#: assets/src/components/Tree.jsx:873
 msgid "Show list"
 msgstr "一覧を表示"
 
 #. translators: %s: number of items in the trash
-#: assets/src/components/Tree.jsx:775
+#: assets/src/components/Tree.jsx:881
 #, js-format
 msgid "Empty trash (%s)"
 msgstr "ゴミ箱を空にする（%s）"
 
-#: assets/src/components/Tree.jsx:952
+#: assets/src/components/Tree.jsx:1058
 msgid "You do not have permission to move this to the trash."
 msgstr "これをゴミ箱へ移動する権限がありません。"
 
-#: assets/src/components/Tree.jsx:1105
+#: assets/src/components/Tree.jsx:1211
 msgid "(None)"
 msgstr "（なし）"
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:1114
+#: assets/src/components/Tree.jsx:1220
 #, js-format
 msgid "Show %d more item"
 msgid_plural "Show %d more items"
 msgstr[0] "残り %d 件を表示"
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:1116
+#: assets/src/components/Tree.jsx:1222
 #, js-format
 msgid "Show more (%d item remaining)"
 msgid_plural "Show more (%d items remaining)"
 msgstr[0] "さらに表示（残り %d 件）"
 
 #. translators: %d: total number of items
-#: assets/src/components/Tree.jsx:1119
+#: assets/src/components/Tree.jsx:1225
 #, js-format
 msgid "View as a list (%d item in total)"
 msgid_plural "View as a list (%d items in total)"
 msgstr[0] "一覧で見る（全 %d 件）"
 
-#: assets/src/components/Tree.jsx:1166
-#: assets/src/components/Tree.jsx:1244
+#: assets/src/components/Tree.jsx:1272
+#: assets/src/components/Tree.jsx:1350
 msgid "Collapse"
 msgstr "折りたたむ"
 
-#: assets/src/components/Tree.jsx:1166
-#: assets/src/components/Tree.jsx:1244
+#: assets/src/components/Tree.jsx:1272
+#: assets/src/components/Tree.jsx:1350
 msgid "Expand"
 msgstr "展開する"
 
-#: assets/src/components/Tree.jsx:1185
+#: assets/src/components/Tree.jsx:1291
 #: assets/src/screens/ResourceEdit.jsx:646
 msgid "Draft"
 msgstr "下書き"
 
-#: assets/src/components/Tree.jsx:1186
+#: assets/src/components/Tree.jsx:1292
 #: assets/src/screens/ResourceEdit.jsx:647
 msgid "Pending review"
 msgstr "レビュー待ち"
 
-#: assets/src/components/Tree.jsx:1187
+#: assets/src/components/Tree.jsx:1293
 msgid "Scheduled"
 msgstr "予約"
 
-#: assets/src/components/Tree.jsx:1188
+#: assets/src/components/Tree.jsx:1294
 msgid "Private"
 msgstr "非公開"
 
 #. translators: %s: date and time
-#: assets/src/components/Tree.jsx:1189
+#: assets/src/components/Tree.jsx:1295
 #: assets/src/screens/ResourceEdit.jsx:778
 #, js-format
 msgid "Unpublishes on %s"
 msgstr "%s に公開終了"
 
-#: assets/src/components/Tree.jsx:1190
+#: assets/src/components/Tree.jsx:1296
 #: assets/src/screens/ResourceEdit.jsx:772
 #: assets/src/screens/ResourceList.jsx:346
 msgid "Password protected"
 msgstr "パスワード保護"
 
-#: assets/src/components/Tree.jsx:1191
+#: assets/src/components/Tree.jsx:1297
 #: assets/src/screens/ResourceEdit.jsx:1039
 msgid "Sticky"
 msgstr "先頭に固定"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:1232
+#: assets/src/components/Tree.jsx:1338
 #, js-format
 msgid "%s (drop here to move to the top level)"
 msgstr "%s（ドロップでルート直下へ移動）"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:1234
+#: assets/src/components/Tree.jsx:1340
 #, js-format
 msgid "%s (click to show the list)"
 msgstr "%s（クリックで一覧を表示）"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:1274
+#: assets/src/components/Tree.jsx:1381
 #, js-format
 msgid "Create new %s"
 msgstr "%sを新規作成"
 
-#: assets/src/components/Tree.jsx:1278
+#: assets/src/components/Tree.jsx:1385
 msgid "Tree actions"
 msgstr "ツリーの操作"
 
-#: assets/src/components/Tree.jsx:1296
+#: assets/src/components/Tree.jsx:1407
 msgid "Reload tree"
 msgstr "ツリーを再読み込み"
 
-#: assets/src/components/Tree.jsx:1299
+#: assets/src/components/Tree.jsx:1410
 msgid "Show items in the trash"
 msgstr "ゴミ箱の中身を表示"
 
-#: assets/src/components/Tree.jsx:1302
-#: assets/src/components/Tree.jsx:1303
+#: assets/src/components/Tree.jsx:1413
+#: assets/src/components/Tree.jsx:1414
 #: assets/src/screens/FieldGroupEdit.jsx:755
 #: assets/src/screens/ResourceEdit.jsx:898
 #: assets/src/screens/ResourceList.jsx:292
 msgid "Order"
 msgstr "並び順"
 
-#: assets/src/components/Tree.jsx:1304
+#: assets/src/components/Tree.jsx:1415
 #: assets/src/screens/FieldGroupEdit.jsx:669
 #: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:169
@@ -2173,82 +2176,82 @@ msgstr "並び順"
 msgid "Title"
 msgstr "タイトル"
 
-#: assets/src/components/Tree.jsx:1305
+#: assets/src/components/Tree.jsx:1416
 msgid "Publish date"
 msgstr "公開日"
 
-#: assets/src/components/Tree.jsx:1306
+#: assets/src/components/Tree.jsx:1417
 msgid "Modified date"
 msgstr "更新日"
 
-#: assets/src/components/Tree.jsx:1312
+#: assets/src/components/Tree.jsx:1450
 msgid "Search by title or ID"
 msgstr "タイトル・ID で検索"
 
-#: assets/src/components/Tree.jsx:1312
+#: assets/src/components/Tree.jsx:1450
 msgid "Search content"
 msgstr "コンテンツを検索"
 
-#: assets/src/components/Tree.jsx:1315
+#: assets/src/components/Tree.jsx:1453
 msgid "Bulk actions"
 msgstr "一括操作"
 
 #. translators: %d: number of selected items
-#: assets/src/components/Tree.jsx:1318
+#: assets/src/components/Tree.jsx:1456
 #: assets/src/screens/ResourceList.jsx:247
 #, js-format
 msgid "%d item selected"
 msgid_plural "%d items selected"
 msgstr[0] "%d 件を選択中"
 
-#: assets/src/components/Tree.jsx:1321
+#: assets/src/components/Tree.jsx:1459
 #: assets/src/screens/ResourceList.jsx:273
 msgid "Clear selection"
 msgstr "選択解除"
 
-#: assets/src/components/Tree.jsx:1328
+#: assets/src/components/Tree.jsx:1466
 #: assets/src/screens/ResourceList.jsx:261
 msgctxt "bulk action"
 msgid "Publish"
 msgstr "公開"
 
-#: assets/src/components/Tree.jsx:1333
+#: assets/src/components/Tree.jsx:1471
 #: assets/src/screens/ResourceList.jsx:265
 msgid "Move to draft"
 msgstr "下書きへ"
 
-#: assets/src/components/Tree.jsx:1338
+#: assets/src/components/Tree.jsx:1476
 #: assets/src/screens/ResourceList.jsx:268
 msgctxt "bulk action"
 msgid "Move to trash"
 msgstr "ゴミ箱へ"
 
-#: assets/src/components/Tree.jsx:1345
+#: assets/src/components/Tree.jsx:1483
 msgid "This type of content has no parent and child structure, so it cannot be moved."
 msgstr "この種類のコンテンツには親子関係がないため、移動できません。"
 
-#: assets/src/components/Tree.jsx:1349
+#: assets/src/components/Tree.jsx:1487
 msgid "Move to…"
 msgstr "移動…"
 
-#: assets/src/components/Tree.jsx:1357
+#: assets/src/components/Tree.jsx:1495
 msgid "Click an item in the tree to select it"
 msgstr "ツリーで項目をクリックして選択してください"
 
-#: assets/src/components/Tree.jsx:1359
+#: assets/src/components/Tree.jsx:1497
 msgctxt "picking in the tree"
 msgid "Cancel"
 msgstr "取消"
 
-#: assets/src/components/Tree.jsx:1365
+#: assets/src/components/Tree.jsx:1503
 msgid "Search results"
 msgstr "検索結果"
 
-#: assets/src/components/Tree.jsx:1366
+#: assets/src/components/Tree.jsx:1504
 msgid "No matches"
 msgstr "該当なし"
 
-#: assets/src/components/Tree.jsx:1416
+#: assets/src/components/Tree.jsx:1554
 #: assets/src/index.jsx:302
 msgid "Content tree"
 msgstr "コンテンツツリー"
@@ -4163,6 +4166,7 @@ msgstr "公開"
 msgid "Private (logged-in users only)"
 msgstr "非公開（ログインユーザーのみ）"
 
+#: assets/src/components/Tree.jsx:1422
 #: assets/src/screens/ResourceEdit.jsx:654
 msgid "Trash"
 msgstr "ゴミ箱"
@@ -5713,23 +5717,23 @@ msgstr "タイトルが一致するものはありません。"
 msgid "Searching the body text…"
 msgstr "本文を検索しています…"
 
-#: assets/src/components/Tree.jsx:1373
+#: assets/src/components/Tree.jsx:1511
 msgid "Matches in the body text"
 msgstr "本文に一致"
 
-#: assets/src/components/Tree.jsx:1403
+#: assets/src/components/Tree.jsx:1541
 msgid "Show more"
 msgstr "さらに表示"
 
 #. translators: %d: number of remaining items whose title matches
-#: assets/src/components/Tree.jsx:1405
+#: assets/src/components/Tree.jsx:1543
 #, js-format
 msgid "Show more (%d title match remaining)"
 msgid_plural "Show more (%d title matches remaining)"
 msgstr[0] "さらに表示（タイトルの一致 残り %d 件）"
 
 #. translators: %s: content type name (plural)
-#: assets/src/components/Tree.jsx:1409
+#: assets/src/components/Tree.jsx:1547
 #, js-format
 msgid "Search %s in the list"
 msgstr "一覧で%sを検索"
@@ -5832,12 +5836,42 @@ msgid "Could not place it last because the order values of its siblings are too 
 msgstr "兄弟の並び順の値が大きすぎるため、末尾に置けませんでした。「順序」を指定するか、ツリーで兄弟を並べ替えてください。"
 
 #. translators: %s: reason
-#: assets/src/components/Tree.jsx:658
+#: assets/src/components/Tree.jsx:696
 #: assets/src/screens/ResourceEdit.jsx:559
 #, js-format
 msgid "The copy could not be placed right after the original: %s"
 msgstr "複製を元のすぐ後ろに並べられませんでした: %s"
 
-#: assets/src/components/Tree.jsx:769
+#: assets/src/components/Tree.jsx:875
 msgid "View public page"
 msgstr "公開ページを表示"
+
+#. translators: %d: number of items
+#: assets/src/components/Tree.jsx:782
+#, js-format
+msgid "%d item could not be deleted because you do not have permission."
+msgid_plural "%d items could not be deleted because you do not have permission."
+msgstr[0] "権限がないため %d 件は削除できませんでした。"
+
+#. translators: 1: post type name, 2: number of items in the trash
+#: assets/src/components/Tree.jsx:805
+#, js-format
+msgid "%1$s: %2$d item"
+msgid_plural "%1$s: %2$d items"
+msgstr[0] "%1$s: %2$d 件"
+
+#: assets/src/components/Tree.jsx:812
+msgid "Everything in the trash below will be permanently deleted. This action cannot be undone."
+msgstr "次のゴミ箱の中身をすべて完全に削除します。この操作は元に戻せません。"
+
+#: assets/src/components/Tree.jsx:1379
+msgid "Show the open item in the tree (collapse others)"
+msgstr "開いている項目までを開く（ほかは閉じる）"
+
+#: assets/src/components/Tree.jsx:1433
+msgid "The trash is empty."
+msgstr "ゴミ箱は空です。"
+
+#: assets/src/components/Tree.jsx:1440
+msgid "You do not have permission to delete these items."
+msgstr "これらを削除する権限がありません。"

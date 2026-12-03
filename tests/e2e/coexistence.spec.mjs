@@ -1,7 +1,7 @@
 // WordPress 標準画面との共存: リダイレクト・標準画面への切替と復帰・iframe 表示・権限
 import { test, expect } from '@playwright/test';
 import { MANAGER, openManager, authFile, classicFrame } from './helpers.mjs';
-import { pageIdBySlug } from './helpers.mjs';
+import { pageIdBySlug, wpPhp } from './helpers.mjs';
 
 test.describe('標準管理画面との共存', () => {
   test('標準画面の URL を Evo 管理画面の対応画面へ振り替える', async ({ page }) => {
@@ -63,6 +63,12 @@ test.describe('標準管理画面との共存', () => {
 
 test.describe('編集者の権限', () => {
   test.use({ storageState: authFile('editor') });
+
+  // 編集者が開いた「会社案内」のロック（_edit_lock）は、ページを閉じただけでは外れず、しばらく残る。
+  // 続けて流れるほかのファイルのテストが同じページを admin で開くと「編集中です」の確認が出て操作を妨げるので、外しておく
+  test.afterEach(() => {
+    wpPhp(`$p = get_page_by_path( 'about' ); if ( $p ) { delete_post_meta( $p->ID, '_edit_lock' ); }`);
+  });
 
   test('編集者もツリーで編集でき、管理者向けメニューは表示しない', async ({ page }) => {
     await openManager(page);

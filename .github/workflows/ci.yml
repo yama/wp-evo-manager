@@ -55,17 +55,66 @@ jobs:
       - name: 配布用 ZIP を作れるか（./bin/zip.sh）
         run: ./bin/zip.sh
 
-  # E2E テストは 4 つに分けて並行して流す（それぞれが自分の WordPress を用意する）。
-  # Playwright の --shard は、ファイル単位でテストの件数がほぼ等しくなるよう、ファイル名の順に区切る。
+  # 変更がドキュメントだけ（docs/ の下と .md のファイル）のプルリクエストでは、E2E（分けて流すもの・見た目の比較・マルチサイト）を省く。
+  # 必須のチェック（e2e（Playwright））が「待ち」のまま残らないよう、ワークフロー全体の paths-ignore ではなく、ここで見分けて
+  # 各ジョブを skipped にし、まとめのジョブを成功にする。main への push と手動の実行では、いつもすべて流す。
+  # 見分けられなかったとき（差分が取れない・空）も、すべて流す
+  changes:
+    name: 変更の種類を調べる
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      e2e: ${{ steps.check.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: ${{ github.event_name == 'pull_request' }}
+        with:
+          # 差分を取るのに履歴が要る（ファイルの中身は要らないので、取らない）
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: E2E を流すかどうか
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "プルリクエストではない（${EVENT}）ので、すべて流します"
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! files=$(git diff --name-only "$BASE...$HEAD"); then
+            echo "::warning::差分を取れなかったので、すべて流します"
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "変更したファイル:"
+          printf '  %s\n' $files
+          # ドキュメントとみなすもの: docs/ の下、どこかの .md。それ以外が 1 つでもあれば（差分が空でも）すべて流す
+          others=$(printf '%s\n' "$files" | grep -v -E '^(docs/.*|.*\.md)$' || true)
+          if [ -n "$files" ] && [ -z "$others" ]; then
+            echo "ドキュメントだけの変更なので、E2E を省きます"
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # E2E テストは 6 つに分けて並行して流す（それぞれが自分の WordPress を用意する。テストは同じデータベースを使うので、1 つのジョブの中では 1 つずつ流す）。
+  # どのジョブでどのファイルを流すかは scripts/e2e-shard.mjs が、ファイルごとにかかった時間（tests/e2e/shard-durations.json）から決める
+  # （Playwright の --shard はテストの件数で区切るので、1 件が長いファイルが集まったジョブだけが長くなる）。
   # 結果はまとめのジョブ（e2e（Playwright））で 1 つにする
   e2e-shard:
-    name: e2e（${{ matrix.shard }}/4）
+    name: e2e（${{ matrix.shard }}/6）
+    needs: changes
+    if: ${{ needs.changes.outputs.e2e == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -73,11 +122,21 @@ jobs:
         uses: ./.github/actions/setup-e2e
 
       # 見た目の比較は、別のジョブ（visual）で流す。
-      # blob のレポートは、まとめのジョブで 1 つの HTML のレポートにする
+      # blob のレポートは、まとめのジョブで 1 つの HTML のレポートにする（ジョブごとにファイル名を分ける）
       - name: E2E テスト（見た目の比較を除く）
         env:
           E2E_SKIP_VISUAL: '1'
-        run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=list,github,blob
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
+        run: |
+          filters=$(node scripts/e2e-shard.mjs ${{ matrix.shard }} 6)
+          if [ -z "$filters" ]; then
+            echo "::error::流すファイルがありません（scripts/e2e-shard.mjs）"
+            exit 1
+          fi
+          echo "このジョブで流すファイル:"
+          printf '  %s\n' $filters
+          # shellcheck disable=SC2086 # 1 行に 1 つのファイル（空白を含まない）
+          npx playwright test --reporter=list,github,blob $filters
 
       - name: レポートの素（blob）を残す
         if: ${{ !cancelled() }}
@@ -98,6 +157,8 @@ jobs:
   # 一致しなければ失敗にする。作り直すときは、CI を手動で実行し（update_snapshots）、成果物 visual-snapshots を取り込む
   visual:
     name: 見た目の比較
+    needs: changes
+    if: ${{ needs.changes.outputs.e2e == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -165,6 +226,8 @@ jobs:
   # 分けて流した E2E と並行して流し、結果はまとめのジョブ（e2e（Playwright））に含める
   e2e-multisite:
     name: e2e（マルチサイト）
+    needs: changes
+    if: ${{ needs.changes.outputs.e2e == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -200,10 +263,11 @@ jobs:
           docker compose exec -T wordpress sh -c 'tail -n 200 /var/www/html/wp-content/debug.log' || true
 
   # 分けて流した E2E・マルチサイトの E2E と見た目の比較の結果を 1 つにする（チェックはこのジョブを見ればよい）。
-  # E2E が失敗していれば、各ジョブの blob を 1 つの HTML のレポート（成果物 e2e-report）にまとめる
+  # E2E が失敗していれば、各ジョブの blob を 1 つの HTML のレポート（成果物 e2e-report）にまとめる。
+  # ドキュメントだけの変更で E2E を省いたとき（changes の e2e が false）は、各ジョブが skipped なら成功にする
   e2e:
     name: e2e（Playwright）
-    needs: [e2e-shard, e2e-multisite, visual]
+    needs: [changes, e2e-shard, e2e-multisite, visual]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -242,11 +306,25 @@ jobs:
 
       - name: 結果
         env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN_E2E: ${{ needs.changes.outputs.e2e }}
           SHARDS: ${{ needs.e2e-shard.result }}
           MULTISITE: ${{ needs.e2e-multisite.result }}
           VISUAL: ${{ needs.visual.result }}
         run: |
+          echo "変更の種類: $CHANGES（E2E を流す: $RUN_E2E）"
           echo "E2E テスト: $SHARDS / マルチサイト: $MULTISITE / 見た目の比較: $VISUAL"
+          if [ "$CHANGES" != "success" ]; then
+            exit 1
+          fi
+          if [ "$RUN_E2E" = "false" ]; then
+            echo "ドキュメントだけの変更なので、E2E は省きました"
+            echo "ドキュメントだけの変更なので、E2E（分けて流すもの・見た目の比較・マルチサイト）は省きました。" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$SHARDS" != "skipped" ] || [ "$MULTISITE" != "skipped" ] || [ "$VISUAL" != "skipped" ]; then
+              exit 1
+            fi
+            exit 0
+          fi
           if [ "$SHARDS" != "success" ] || [ "$MULTISITE" != "success" ] || [ "$VISUAL" != "success" ]; then
             exit 1
           fi
