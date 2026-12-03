@@ -653,6 +653,9 @@ export default function Tree() {
             /* translators: %s: page title */
             app.toast(sprintf(__('“%s” was duplicated (as a draft).', 'wp-evo-manager'), node.title), 'success');
           }
+          // 複製はできたが、元のすぐ後ろに並べられなかった（並び順の書き込みの失敗。間隔のある値の設定のとき）
+          /* translators: %s: reason */
+          if (r.order_error) app.toast(sprintf(__('The copy could not be placed right after the original: %s', 'wp-evo-manager'), r.order_error), 'error');
           refreshParents(node.type, [node.parent]);
           return app.navigate(href(`resource/${r.id}`));
         }

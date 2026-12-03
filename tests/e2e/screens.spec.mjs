@@ -1,6 +1,6 @@
 // その他の管理画面: 表示確認とエラーがないこと、代表的な操作
 import { test, expect } from '@playwright/test';
-import { openManager, rest, unique, pageIdBySlug } from './helpers.mjs';
+import { openManager, rest, unique, pageIdBySlug, createPage, treeNode, ensurePagesExpanded, wpPhp } from './helpers.mjs';
 
 const SCREENS = [
   ['', 'ホーム'],
@@ -49,6 +49,60 @@ test.describe('各管理画面', () => {
     await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
     const s = await rest(page, { path: '/wpem/v1/settings' });
     expect(s.values.blogdescription).toBe(value);
+  });
+
+  test('フロントページ・投稿ページはツリーから選ぶ（選択肢を全件並べない）', async ({ page }) => {
+    await openManager(page);
+    const before = await rest(page, { path: '/wpem/v1/settings' });
+    const posts = await createPage(page, unique('投稿ページ'));
+    try {
+      await openManager(page, 'settings/reading');
+      await page.locator('.wpem-field', { hasText: 'ホームページの表示' }).locator('label', { hasText: '固定ページ' }).click();
+      // いまの値はタイトルと ID で出る
+      const front = page.locator('[data-setting="page_on_front"] .wpem-parent-field__value');
+      await expect(front).toHaveText(`${before.page_titles[before.values.page_on_front]} (${before.values.page_on_front})`);
+      const field = page.locator('[data-setting="page_for_posts"]');
+      await field.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+      await ensurePagesExpanded(page);
+      // 見出し（ルート）は選べない
+      await page.locator('.wpem-node--root', { hasText: '固定ページ' }).locator('.wpem-node__label').click();
+      await expect(page.locator('.wpem-toast', { hasText: 'ページを選んでください' })).toBeVisible();
+      await treeNode(page, posts.title.raw).locator('.wpem-node__label').click();
+      await expect(field.locator('.wpem-parent-field__value')).toHaveText(`${posts.title.raw} (${posts.id})`);
+      await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+      await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+      let s = await rest(page, { path: '/wpem/v1/settings' });
+      expect([s.values.show_on_front, s.values.page_for_posts]).toEqual(['page', posts.id]);
+      expect(s.page_titles[posts.id]).toBe(posts.title.raw);
+
+      // 選んだページがなくなったら ID と「見つからない」を出す。「解除」で未選択にする
+      // （ゴミ箱へ移すとコアが設定を外すので、ゴミ箱の中のページを直接設定する）
+      await rest(page, { path: `/wp/v2/pages/${posts.id}`, method: 'DELETE' });
+      wpPhp(`update_option( 'page_for_posts', ${posts.id} );`);
+      await openManager(page, 'settings/reading');
+      await expect(field.locator('.wpem-parent-field__value')).toHaveText(`ページが見つかりません（ID ${posts.id}）`);
+      await field.locator('.wpem-btn', { hasText: '解除' }).click();
+      await expect(field.locator('.wpem-parent-field__value')).toHaveText(/未選択/);
+      await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+      await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+      s = await rest(page, { path: '/wpem/v1/settings' });
+      expect(s.values.page_for_posts).toBe(0);
+    } finally {
+      await rest(page, { path: '/wp/v2/settings', method: 'POST', data: { show_on_front: before.values.show_on_front, page_on_front: before.values.page_on_front, page_for_posts: before.values.page_for_posts } });
+      await rest(page, { path: `/wp/v2/pages/${posts.id}?force=true`, method: 'DELETE' });
+    }
+  });
+
+  test('ツリーからページを選んでいる途中で保存すると、選ぶモードを終える', async ({ page }) => {
+    await openManager(page, 'settings/reading');
+    const field = page.locator('[data-setting="page_on_front"]');
+    await expect(field).toBeVisible();
+    await field.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+    await expect(page.locator('.wpem-tree-pick')).toBeVisible();
+    await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+    // 応答を待つ間にツリーで選んだ値が、保存の応答で消えないように
+    await expect(page.locator('.wpem-tree-pick')).toHaveCount(0);
+    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
   });
 
   test('カテゴリーを追加・削除できる', async ({ page }) => {
