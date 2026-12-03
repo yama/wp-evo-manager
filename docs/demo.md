@@ -20,6 +20,7 @@ cd wp-evo-manager
 - WordPress（7.x / PHP 8.3）と MySQL 8.0 のコンテナを起動し、WordPress をインストール（日本語化・パーマリンク設定）
 - このプラグインと開発用テーマ（Twenty Twenty-Five の子テーマ。`dev/themes/wpem-dev-theme`。本文の中身のスタイル `editor-style.css` をエディタ用スタイルとしても登録し、設定で足す確認用の `editor-extra.css` を含む）を有効化し、架空の Web 制作会社「みなとウェブワークス」のサンプルサイトを投入（下記）
 - ACF を導入済み（`./bin/install-plugins.sh`）なら、`dev/mu-plugins/wpem-dev-acf-fields.php` が固定ページと投稿にサンプルのフィールドグループをコードで登録する（DB には保存しない。固定ページのグループは対応する種類を 1 つずつと、見出し・説明・未対応の種類を含む）
+- `dev/mu-plugins/wpem-dev-dashboard.php` が、ホームにサンプルのカード（編集者以上に表示）とお知らせのバナーを足す（[ホームのカード](dashboard.md) の例）
 
 ### サンプルサイトの内容
 

@@ -1879,18 +1879,22 @@ tr:focus-within .wpem-row-actions {
 .wpem-split .wpem-field__label {
   padding-top: 0;
 }
-/* ダッシュボードの 2 列（1 列にする @media を .wpem-split と共有しているので、ここに置く） */
-.wpem-dash-grid {
+/*
+ * ホームの部品のグリッド（Dashboard.jsx）。左右の 2 列（.wpem-dash-col）は、それぞれ縦に積む（列どうしで高さはそろえない）。
+ * 2 列ぶんの幅の部品（.wpem-dash-wide）は、前後の 2 列を区切る。1 列にする @media を .wpem-split と共有しているので、ここに置く
+ */
+.wpem-dash-cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 16px;
+  align-items: start;
 }
-.wpem-dash-wide {
-  grid-column: 1 / -1;
+.wpem-dash-col {
+  min-width: 0;
 }
-/* 狭い PC 幅では 2 列の配置を 1 列にする */
+/* 狭い PC 幅では 2 列の配置を 1 列にする（左の列の下に右の列が続く） */
 @media (max-width: 960px) {
-  .wpem-dash-grid,
+  .wpem-dash-cols,
   .wpem-split {
     grid-template-columns: 1fr;
   }
@@ -2428,6 +2432,214 @@ tr:focus-within .wpem-row-actions {
 }
 .wpem-dl dd {
   margin: 0;
+}
+
+/* お知らせのバナー（ショートカットと部品のグリッドの間） */
+.wpem-dash-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.wpem-dash-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #c8d9ea;
+  border-left-width: 4px;
+  border-radius: var(--wpem-radius);
+  background: #f2f7fc;
+}
+.wpem-dash-notice > .dashicons {
+  flex: none;
+  margin-top: 1px;
+  color: var(--wpem-accent);
+}
+.wpem-dash-notice.is-warn {
+  border-color: var(--wpem-warning-border);
+  background: var(--wpem-warning-bg);
+}
+.wpem-dash-notice.is-warn > .dashicons {
+  color: var(--wpem-warning);
+}
+.wpem-dash-notice.is-urgent {
+  border-color: var(--wpem-danger-border);
+  background: var(--wpem-danger-bg);
+}
+.wpem-dash-notice.is-urgent > .dashicons,
+.wpem-dash-notice.is-urgent .wpem-dash-notice__title {
+  color: var(--wpem-danger);
+}
+.wpem-dash-notice__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.wpem-dash-notice__title a {
+  color: inherit;
+}
+
+/* 部品（カード）の見出し: 左に題名、右に範囲などの注記（components/dashboard/WidgetCard.jsx） */
+.wpem-widget__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+}
+.wpem-widget__head .wpem-panel__title {
+  margin: 0;
+}
+.wpem-widget__note {
+  margin-left: auto;
+  color: var(--wpem-muted);
+  font-size: 12px;
+}
+
+/* 部品の中身（型ごとの表示。components/dashboard/renderers.jsx） */
+.wpem-widget-block + .wpem-widget-block {
+  margin-top: 16px;
+}
+.wpem-widget-block__title {
+  margin: 0 0 8px;
+  color: var(--wpem-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* 状態の印（ok・warn・ng） */
+.wpem-state {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.wpem-state--ok {
+  background: var(--wpem-success);
+}
+.wpem-state--warn {
+  background: #d98a00;
+}
+.wpem-state--ng {
+  background: var(--wpem-danger);
+}
+.wpem-badge--ok {
+  background: var(--wpem-success-bg);
+  color: var(--wpem-success);
+}
+.wpem-badge--warn {
+  background: var(--wpem-warning-bg);
+  color: var(--wpem-warning);
+}
+.wpem-badge--ng {
+  background: var(--wpem-danger-bg);
+  color: var(--wpem-danger);
+}
+/* 大きな数字 */
+.wpem-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+.wpem-kpi {
+  padding: 10px 12px;
+  border: 1px solid var(--wpem-border);
+  border-radius: var(--wpem-radius);
+}
+.wpem-kpi.is-warn {
+  border-color: var(--wpem-warning-border);
+  background: var(--wpem-warning-bg);
+}
+.wpem-kpi.is-ng {
+  border-color: var(--wpem-danger-border);
+  background: var(--wpem-danger-bg);
+}
+.wpem-kpi__label {
+  color: var(--wpem-muted);
+  font-size: 12px;
+}
+.wpem-kpi__value {
+  display: block;
+  margin-top: 2px;
+  color: var(--wpem-heading);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.wpem-kpi.is-ng .wpem-kpi__value {
+  color: var(--wpem-danger);
+}
+.wpem-kpi__unit {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--wpem-muted);
+}
+/* 棒の一覧（ラベル・棒・値） */
+.wpem-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wpem-bars__row {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.wpem-bars__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wpem-bars__track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--wpem-bg);
+}
+.wpem-bars__fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--wpem-accent);
+}
+.wpem-bars__value {
+  min-width: 3em;
+  color: var(--wpem-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* 項目の一覧 */
+.wpem-widget-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wpem-widget-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--wpem-border);
+}
+.wpem-widget-list__item:last-child {
+  border-bottom: 0;
+}
+.wpem-widget-list__meta {
+  margin-left: auto;
+  font-size: 12px;
+}
+.wpem-widget-html > :first-child {
+  margin-top: 0;
+}
+.wpem-widget-html > :last-child {
+  margin-bottom: 0;
 }
 
 /* ===== 標準画面（iframe） ===== */

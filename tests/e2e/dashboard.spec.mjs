@@ -1,0 +1,196 @@
+// ホームの部品（includes/class-dashboard.php・screens/Dashboard.jsx）: 登録した部品の表示、権限、空の部品、キャッシュ、
+// 失敗した部品、型ごとの表示と検証、バナー、組み込みの部品の並び、予定へのスクロール。
+// 確かめ用の部品は dev/mu-plugins/wpem-dev-dashboard.php が、クッキー wpem_e2e_dashboard があるときだけ登録する
+import { test, expect } from '@playwright/test';
+import { MANAGER, openManager, rest, restError, asRole, authFile } from './helpers.mjs';
+
+const COOKIE = 'wpem_e2e_dashboard';
+const card = (page, id) => page.locator(`.wpem-widget[data-widget="${id}"]`);
+
+/** 確かめ用の部品を登録させるクッキーを付ける */
+async function withTestWidgets(context, baseURL) {
+  await context.addCookies([{ name: COOKIE, value: '1', url: baseURL }]);
+}
+
+/** 別の権限のユーザーで、確かめ用の部品を付けてホームを開く */
+async function asRoleWithTestWidgets(browser, baseURL, role, fn) {
+  const context = await browser.newContext({ storageState: authFile(role) });
+  try {
+    await withTestWidgets(context, baseURL);
+    const page = await context.newPage();
+    await page.goto(`${MANAGER}#/`);
+    await page.waitForFunction(() => window.wp && window.wp.apiFetch);
+    return await fn(page);
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
+test.describe('ホームの部品', () => {
+  test('サンプルのカードとバナーが、ショートカット → バナー → 部品の順に出る', async ({ page }) => {
+    await openManager(page);
+    const sample = card(page, 'wpem-dev-sample');
+    await expect(sample.locator('.wpem-panel__title')).toHaveText(/サンプルのカード/);
+    await expect(sample.locator('.wpem-widget__note')).toHaveText('編集者以上・この 30 日');
+    // 大きな数字（状態の印つき）と棒の一覧
+    const kpis = sample.locator('.wpem-kpi');
+    await expect(kpis).toHaveCount(3);
+    await expect(kpis.nth(0).locator('.wpem-kpi__value')).toHaveText('128件');
+    await expect(kpis.nth(1)).toHaveClass(/is-warn/);
+    await expect(kpis.nth(2)).toHaveClass(/is-ng/);
+    await expect(sample.locator('.wpem-widget-block__title')).toHaveText('よく見られているページ');
+    await expect(sample.locator('.wpem-bars__row')).toHaveCount(3);
+    await expect(sample.locator('.wpem-bars__value').first()).toHaveText('1,520');
+    // 右の列（side）に積まれる
+    await expect(page.locator('.wpem-dash-col--side [data-widget="wpem-dev-sample"]')).toBeVisible();
+
+    const notice = page.locator('.wpem-dash-notice', { hasText: 'サンプルのお知らせ' });
+    await expect(notice).toHaveClass(/is-info/);
+    // 並び: ショートカット → バナー → 部品のグリッド
+    const order = await page.evaluate(() => {
+      const els = ['.wpem-shortcuts', '.wpem-dash-notices', '.wpem-dash-grid'].map((s) => document.querySelector(s));
+      return els.every((el, i) => i === 0 || (els[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+    });
+    expect(order).toBe(true);
+  });
+
+  test('組み込みの部品も一覧に並び、これまでの位置（最近の編集は 2 列ぶん、予定と件数は右の列）に出る', async ({ page }) => {
+    await openManager(page);
+    const list = await rest(page, { path: '/wpem/v1/dashboard/widgets' });
+    const ids = list.widgets.map((w) => w.id);
+    expect(ids.slice(0, 6)).toEqual(['recent', 'my-recent', 'schedule', 'drafts', 'counts', 'system']);
+    // 一覧は見出しなどだけで、データは含めない
+    expect(Object.keys(list.widgets[0]).sort()).toEqual(['client', 'column', 'icon', 'id', 'note', 'title']);
+
+    await expect(page.locator('.wpem-dash-wide [data-widget="recent"] .wpem-panel__title')).toHaveText(/最近編集したコンテンツ/);
+    await expect(page.locator('.wpem-dash-col--main [data-widget="my-recent"]')).toHaveClass(/wpem-my-recent/);
+    await expect(page.locator('.wpem-dash-col--side [data-widget="schedule"] .wpem-panel__title')).toHaveText(/サイトスケジュール/);
+    await expect(page.locator('.wpem-dash-col--main [data-widget="drafts"]')).toBeVisible();
+    await expect(page.locator('.wpem-dash-col--side [data-widget="counts"] table')).toBeVisible();
+    await expect(page.locator('.wpem-dash-col--main [data-widget="system"] .wpem-dl')).toContainText('WordPress');
+
+    // 列ごとに縦に積む（左の 2 つ目は、右の 1 つ目の高さに引きずられず、左の 1 つ目のすぐ下に来る）
+    const myRecent = await card(page, 'my-recent').boundingBox();
+    const drafts = await card(page, 'drafts').boundingBox();
+    expect(Math.abs(drafts.y - (myRecent.y + myRecent.height + 16))).toBeLessThan(2);
+
+    // 960px 未満では 1 列（右の列は左の列の下に続く）
+    await page.setViewportSize({ width: 900, height: 900 });
+    await expect
+      .poll(async () => {
+        const a = await card(page, 'my-recent').boundingBox();
+        const b = await card(page, 'schedule').boundingBox();
+        return Math.abs(a.x - b.x) < 2 && b.y > a.y;
+      })
+      .toBe(true);
+  });
+
+  test('?focus=schedule では、予定の部品までスクロールする', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 500 });
+    await openManager(page, '?focus=schedule');
+    await expect(card(page, 'schedule').locator('.wpem-panel__title')).toBeInViewport();
+  });
+
+  test('権限のないユーザー（投稿者）には、部品を出さない', async ({ browser, baseURL }) => {
+    await asRoleWithTestWidgets(browser, baseURL, 'author', async (page) => {
+      const ids = (await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id);
+      expect(ids).toContain('recent');
+      expect(ids).not.toContain('wpem-dev-sample'); // edit_others_posts
+      expect(ids).not.toContain('wpem-e2e-admin'); // 関数で決める権限
+      expect((await restError(page, { path: '/wpem/v1/dashboard/widgets/wpem-dev-sample' })).status).toBe(403);
+      await expect(card(page, 'recent')).toBeVisible();
+      await expect(card(page, 'wpem-e2e-cache').locator('.wpem-kpi')).toBeVisible();
+      await expect(card(page, 'wpem-dev-sample')).toHaveCount(0);
+    });
+    // 編集者には出す（関数で決める部品は管理者だけ）
+    await asRoleWithTestWidgets(browser, baseURL, 'editor', async (page) => {
+      const ids = (await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id);
+      expect(ids).toContain('wpem-dev-sample');
+      expect(ids).not.toContain('wpem-e2e-admin');
+    });
+  });
+
+  test.describe('確かめ用の部品', () => {
+    test.beforeEach(async ({ context, baseURL }) => {
+      await withTestWidgets(context, baseURL);
+    });
+
+    test('null を返す部品は出さない', async ({ page }) => {
+      await openManager(page);
+      expect((await rest(page, { path: '/wpem/v1/dashboard/widgets/wpem-e2e-null' })).blocks).toEqual([]);
+      // 一覧に載っていても、中身がないとわかったらカードを消す
+      expect((await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id)).toContain('wpem-e2e-null');
+      await expect(card(page, 'wpem-e2e-cache').locator('.wpem-kpi')).toBeVisible();
+      await expect(card(page, 'wpem-e2e-null')).toHaveCount(0);
+      await expect(card(page, 'wpem-e2e-admin').locator('.wpem-widget-list__item')).toHaveText('管理者だけ');
+    });
+
+    test('キャッシュを指定した部品は、作り直すまで同じ値を返す', async ({ page }) => {
+      await openManager(page);
+      const fresh = await rest(page, { path: '/wpem/v1/dashboard/widgets/wpem-e2e-cache?refresh=1' });
+      expect(fresh.cached).toBe(false);
+      const value = fresh.blocks[0].items[0].value;
+      const again = await rest(page, { path: '/wpem/v1/dashboard/widgets/wpem-e2e-cache' });
+      expect(again.cached).toBe(true);
+      expect(again.blocks[0].items[0].value).toBe(value);
+      // 画面もキャッシュの値を出す
+      await openManager(page);
+      await expect(card(page, 'wpem-e2e-cache').locator('.wpem-kpi__value')).toHaveText(String(value));
+      // 作り直すと値が変わる
+      const next = await rest(page, { path: '/wpem/v1/dashboard/widgets/wpem-e2e-cache?refresh=1' });
+      expect(next.blocks[0].items[0].value).toBe(value + 1);
+    });
+
+    test('例外を投げる部品は、そのカードだけにエラーを出し、ほかの部品は表示する', async ({ page }) => {
+      await openManager(page);
+      const err = await restError(page, { path: '/wpem/v1/dashboard/widgets/wpem-e2e-fail' });
+      expect(err.status).toBe(500);
+      expect(err.code).toBe('wpem_widget_failed');
+      const fail = card(page, 'wpem-e2e-fail');
+      await expect(fail.locator('.wpem-notice--error')).toContainText('このカードを読み込めませんでした。');
+      // 管理者には例外の内容も見せる
+      await expect(fail.locator('.wpem-notice--error')).toContainText('E2E の失敗');
+      await expect(card(page, 'wpem-dev-sample').locator('.wpem-kpi')).toHaveCount(3);
+      await expect(card(page, 'schedule').locator('.wpem-spinner')).toHaveCount(0);
+      await expect(card(page, 'recent').locator('table, .wpem-muted').first()).toBeVisible();
+    });
+
+    test('型ごとの表示: 表・一覧・HTML（タグ・リンク先・スクリプトは検証する）と 2 列ぶんの幅', async ({ page }) => {
+      await openManager(page);
+      const types = page.locator('.wpem-dash-wide [data-widget="wpem-e2e-types"]');
+      await expect(types.locator('.wpem-widget__note')).toHaveText('右の注記');
+      const table = types.locator('table.wpem-widget-table');
+      await expect(table.locator('thead th')).toHaveText(['名前', '件数']);
+      await expect(table.locator('tbody tr').nth(0).locator('a')).toHaveAttribute('href', '#/');
+      await expect(table.locator('tbody tr').nth(1).locator('td').first()).toHaveText('タグは消す');
+      // 数だけの列は右に寄せる
+      await expect(table.locator('tbody tr').nth(0).locator('td').nth(1)).toHaveClass(/wpem-col-num/);
+      // javascript: のリンクは捨てる（リンクにしない）
+      const item = types.locator('.wpem-widget-list__item');
+      await expect(item.locator('.wpem-widget-list__title')).toHaveText('一覧の項目');
+      await expect(item.locator('a')).toHaveCount(0);
+      await expect(item.locator('.wpem-badge--warn')).toHaveText('注意');
+      await expect(item.locator('.wpem-widget-list__meta')).toHaveText('補足');
+      // HTML は wp_kses_post を通す（script は消える）
+      await expect(types.locator('.wpem-e2e-html strong')).toHaveText('断片');
+      await expect(types.locator('.wpem-widget-html script')).toHaveCount(0);
+      expect(await page.evaluate(() => window.wpemE2eXss)).toBeUndefined();
+    });
+
+    test('バナー: 重要度とリンク', async ({ page }) => {
+      await openManager(page);
+      const urgent = page.locator('.wpem-dash-notice.is-urgent');
+      await expect(urgent).toHaveAttribute('role', 'alert');
+      await expect(urgent.locator('.wpem-dash-notice__text')).toHaveText('リンクの付いたバナー');
+      await urgent.locator('a', { hasText: 'E2E: 至急' }).click();
+      await expect(page).toHaveURL(/#\/log$/);
+    });
+
+    test('登録されていない部品は 404', async ({ page }) => {
+      await openManager(page);
+      expect((await restError(page, { path: '/wpem/v1/dashboard/widgets/wpem-e2e-none' })).status).toBe(404);
+      // 組み込みの部品のデータは、画面が GET /wpem/v1/dashboard から読む
+      expect((await restError(page, { path: '/wpem/v1/dashboard/widgets/recent' })).code).toBe('wpem_widget_client');
+    });
+  });
+});

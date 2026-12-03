@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T21:16:24+00:00\n"
+"POT-Creation-Date: 2026-12-03T03:15:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -155,7 +155,7 @@ msgstr ""
 #: assets/src/components/ErrorBoundary.jsx:42
 #: assets/src/components/Tree.jsx:747
 #: assets/src/screens/Classic.jsx:193
-#: assets/src/screens/Log.jsx:105
+#: assets/src/screens/Log.jsx:106
 msgid "Reload"
 msgstr ""
 
@@ -186,6 +186,55 @@ msgstr ""
 #: includes/class-custom-shortcodes.php:712
 #, php-format
 msgid "[%s] is already in use. Please choose a different name."
+msgstr ""
+
+#: includes/class-dashboard.php:75
+msgid "A dashboard widget needs an ID and an array of arguments."
+msgstr ""
+
+#: includes/class-dashboard.php:92
+msgid "A dashboard widget needs a callback that returns its data."
+msgstr ""
+
+#: includes/class-dashboard.php:160
+msgid "Recently edited content"
+msgstr ""
+
+#: includes/class-dashboard.php:161
+msgid "Recently edited by you"
+msgstr ""
+
+#: includes/class-dashboard.php:162
+msgid "Site schedule (scheduled publishing and unpublishing)"
+msgstr ""
+
+#: includes/class-dashboard.php:163
+msgid "Your drafts & pending reviews"
+msgstr ""
+
+#: includes/class-dashboard.php:164
+#: assets/src/components/TopMenu.jsx:53
+msgid "Content"
+msgstr ""
+
+#: includes/class-dashboard.php:165
+msgid "System information"
+msgstr ""
+
+#: includes/class-dashboard.php:231
+msgid "The widget was not found."
+msgstr ""
+
+#: includes/class-dashboard.php:235
+msgid "You are not allowed to view this widget."
+msgstr ""
+
+#: includes/class-dashboard.php:238
+msgid "This widget is displayed by the admin screen itself."
+msgstr ""
+
+#: includes/class-dashboard.php:253
+msgid "This widget could not be loaded."
 msgstr ""
 
 #: includes/class-edit-lock.php:199
@@ -697,16 +746,16 @@ msgstr ""
 #: assets/src/components/Tree.jsx:1153
 #: assets/src/components/Tree.jsx:1360
 #: assets/src/lib/content-actions.js:22
-#: assets/src/screens/Dashboard.jsx:28
-#: assets/src/screens/Dashboard.jsx:59
+#: assets/src/screens/Dashboard.jsx:36
+#: assets/src/screens/Dashboard.jsx:67
 #: assets/src/screens/Elements.jsx:161
 #: assets/src/screens/Elements.jsx:430
 #: assets/src/screens/ElementsFields.jsx:168
 #: assets/src/screens/ElementsFields.jsx:249
-#: assets/src/screens/Log.jsx:93
-#: assets/src/screens/Log.jsx:176
-#: assets/src/screens/Log.jsx:179
-#: assets/src/screens/Log.jsx:230
+#: assets/src/screens/Log.jsx:94
+#: assets/src/screens/Log.jsx:177
+#: assets/src/screens/Log.jsx:180
+#: assets/src/screens/Log.jsx:228
 #: assets/src/screens/ResourceEdit.jsx:271
 #: assets/src/screens/ResourceEdit.jsx:596
 #: assets/src/screens/ResourceEdit.jsx:685
@@ -1189,6 +1238,21 @@ msgstr ""
 msgid "Add field"
 msgstr ""
 
+#: assets/src/components/dashboard/renderers.jsx:14
+msgctxt "dashboard state"
+msgid "OK"
+msgstr ""
+
+#: assets/src/components/dashboard/renderers.jsx:15
+msgctxt "dashboard state"
+msgid "Warning"
+msgstr ""
+
+#: assets/src/components/dashboard/renderers.jsx:16
+msgctxt "dashboard state"
+msgid "Problem"
+msgstr ""
+
 #: assets/src/components/EditLock.jsx:36
 #: assets/src/screens/ResourceEdit.jsx:292
 #: assets/src/screens/ResourceEdit.jsx:722
@@ -1335,7 +1399,7 @@ msgstr ""
 #: assets/src/screens/ElementsFields.jsx:192
 #: assets/src/screens/ElementsFields.jsx:379
 #: assets/src/screens/FieldGroupEdit.jsx:301
-#: assets/src/screens/Log.jsx:146
+#: assets/src/screens/Log.jsx:147
 #: assets/src/screens/Media.jsx:142
 msgid "Type"
 msgstr ""
@@ -1382,7 +1446,7 @@ msgstr ""
 #: assets/src/components/ElementPicker.jsx:145
 #: assets/src/components/TopMenu.jsx:70
 #: assets/src/screens/Elements.jsx:120
-#: assets/src/screens/Log.jsx:88
+#: assets/src/screens/Log.jsx:89
 msgid "Shortcodes"
 msgstr ""
 
@@ -1726,14 +1790,14 @@ msgstr ""
 
 #: assets/src/components/TopMenu.jsx:30
 #: assets/src/components/TopMenu.jsx:414
-#: assets/src/screens/Dashboard.jsx:113
+#: assets/src/screens/Dashboard.jsx:290
 msgid "Home"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:31
 #: assets/src/components/TopMenu.jsx:464
 #: assets/src/components/TopMenu.jsx:466
-#: assets/src/screens/Dashboard.jsx:108
+#: assets/src/screens/Dashboard.jsx:285
 msgid "View site"
 msgstr ""
 
@@ -1748,18 +1812,13 @@ msgid "Scheduled posts (site schedule)"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:44
-#: assets/src/screens/Log.jsx:103
+#: assets/src/screens/Log.jsx:104
 msgid "Activity"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:46
 #: assets/src/screens/Welcome.jsx:44
 msgid "Getting started & help"
-msgstr ""
-
-#: assets/src/components/TopMenu.jsx:53
-#: assets/src/screens/Dashboard.jsx:154
-msgid "Content"
 msgstr ""
 
 #. translators: %s: post type label
@@ -1770,7 +1829,7 @@ msgid "%s list"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:61
-#: assets/src/screens/Dashboard.jsx:103
+#: assets/src/screens/Dashboard.jsx:280
 #: assets/src/screens/Media.jsx:287
 #: assets/src/screens/Settings.jsx:100
 msgid "Media"
@@ -1810,7 +1869,7 @@ msgid "Profile"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:96
-#: assets/src/screens/Dashboard.jsx:104
+#: assets/src/screens/Dashboard.jsx:281
 #: assets/src/screens/Users.jsx:41
 #: assets/src/screens/Users.jsx:56
 #: assets/src/screens/Users.jsx:69
@@ -1818,14 +1877,14 @@ msgid "Users"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:99
-#: assets/src/screens/Dashboard.jsx:106
+#: assets/src/screens/Dashboard.jsx:283
 #: assets/src/screens/Themes.jsx:71
 #: assets/src/screens/Themes.jsx:82
 msgid "Themes"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:100
-#: assets/src/screens/Dashboard.jsx:105
+#: assets/src/screens/Dashboard.jsx:282
 #: assets/src/screens/Plugins.jsx:129
 #: assets/src/screens/Plugins.jsx:140
 msgid "Plugins"
@@ -1840,7 +1899,7 @@ msgid "Appearance & extensions"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:107
-#: assets/src/screens/Dashboard.jsx:107
+#: assets/src/screens/Dashboard.jsx:284
 msgid "Settings"
 msgstr ""
 
@@ -1875,7 +1934,7 @@ msgid "Permalinks"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:116
-#: assets/src/screens/Log.jsx:112
+#: assets/src/screens/Log.jsx:113
 msgid "Evo Manager settings"
 msgstr ""
 
@@ -1959,7 +2018,7 @@ msgstr ""
 
 #. translators: %s: status
 #: assets/src/components/Tree.jsx:63
-#: assets/src/screens/Log.jsx:38
+#: assets/src/screens/Log.jsx:39
 #, js-format
 msgid "Status: %s"
 msgstr ""
@@ -2360,7 +2419,7 @@ msgstr ""
 
 #: assets/src/components/Tree.jsx:1275
 #: assets/src/screens/FieldGroupEdit.jsx:669
-#: assets/src/screens/Log.jsx:145
+#: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:169
 #: assets/src/screens/ResourceEdit.jsx:796
 #: assets/src/screens/ResourceList.jsx:290
@@ -2472,7 +2531,7 @@ msgstr ""
 
 #. translators: %d: number of items
 #: assets/src/components/ui.jsx:183
-#: assets/src/screens/Dashboard.jsx:200
+#: assets/src/screens/Dashboard.jsx:134
 #: assets/src/screens/ElementsFields.jsx:142
 #: assets/src/screens/Media.jsx:270
 #: assets/src/screens/Terms.jsx:181
@@ -3032,84 +3091,68 @@ msgstr ""
 msgid "Open in a new tab"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:18
+#: assets/src/screens/Dashboard.jsx:26
 msgid "There is no scheduled content."
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:34
+#: assets/src/screens/Dashboard.jsx:42
 msgctxt "scheduled event"
 msgid "Publish"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:36
+#: assets/src/screens/Dashboard.jsx:44
 msgctxt "scheduled event"
 msgid "Unpublish"
 msgstr ""
 
-#. translators: %s: post type name (singular)
-#: assets/src/screens/Dashboard.jsx:99
-#, js-format
-msgid "Create %s"
-msgstr ""
-
-#: assets/src/screens/Dashboard.jsx:135
-msgid "Recently edited content"
-msgstr ""
-
-#: assets/src/screens/Dashboard.jsx:137
-msgid "Nothing yet."
-msgstr ""
-
-#: assets/src/screens/Dashboard.jsx:142
-msgid "Site schedule (scheduled publishing and unpublishing)"
-msgstr ""
-
-#: assets/src/screens/Dashboard.jsx:148
-msgid "Your drafts & pending reviews"
-msgstr ""
-
-#: assets/src/screens/Dashboard.jsx:150
-msgid "There are no drafts."
-msgstr ""
-
-#: assets/src/screens/Dashboard.jsx:182
+#: assets/src/screens/Dashboard.jsx:114
 msgid "Comments"
 msgstr ""
 
 #. translators: %d: number of comments
-#: assets/src/screens/Dashboard.jsx:183
+#: assets/src/screens/Dashboard.jsx:115
 #, js-format
 msgid "%d comment is awaiting moderation"
 msgid_plural "%d comments are awaiting moderation"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/screens/Dashboard.jsx:190
-msgid "System information"
-msgstr ""
-
-#: assets/src/screens/Dashboard.jsx:197
+#: assets/src/screens/Dashboard.jsx:131
 msgid "Theme"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:199
+#: assets/src/screens/Dashboard.jsx:133
 msgid "Active plugins"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:201
+#: assets/src/screens/Dashboard.jsx:135
 msgid "Search engines"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:202
+#: assets/src/screens/Dashboard.jsx:136
 msgid "Indexing allowed"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:202
+#: assets/src/screens/Dashboard.jsx:136
 msgid "Asking search engines not to index"
 msgstr ""
 
-#: assets/src/screens/Dashboard.jsx:208
+#: assets/src/screens/Dashboard.jsx:142
 msgid "If something goes wrong, you can <a>switch to the standard admin</a> (URL: <code>/wp-admin/?wpem=classic</code>)."
+msgstr ""
+
+#: assets/src/screens/Dashboard.jsx:152
+msgid "Nothing yet."
+msgstr ""
+
+#: assets/src/screens/Dashboard.jsx:154
+msgid "There are no drafts."
+msgstr ""
+
+#. translators: %s: post type name (singular)
+#: assets/src/screens/Dashboard.jsx:276
+#, js-format
+msgid "Create %s"
 msgstr ""
 
 #: assets/src/screens/Elements.jsx:20
@@ -3949,31 +3992,31 @@ msgstr ""
 msgid "Other settings of ACF (hiding parts of the standard edit screen, conditional display of a field, the width of a field, and so on) cannot be changed here. They are kept as they are when you save."
 msgstr ""
 
-#: assets/src/screens/Log.jsx:22
+#: assets/src/screens/Log.jsx:23
 msgid "Shortcode"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:31
+#: assets/src/screens/Log.jsx:32
 msgid "Order changed"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:32
+#: assets/src/screens/Log.jsx:33
 msgid "(top level)"
 msgstr ""
 
 #. translators: 1: previous parent title, 2: new parent title
-#: assets/src/screens/Log.jsx:34
+#: assets/src/screens/Log.jsx:35
 #, js-format
 msgid "%1$s → %2$s"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:86
+#: assets/src/screens/Log.jsx:87
 #: assets/src/screens/Media.jsx:14
 msgid "All types"
 msgstr ""
 
 #. translators: %d: number of log entries
-#: assets/src/screens/Log.jsx:91
+#: assets/src/screens/Log.jsx:92
 #, js-format
 msgid "%d entry"
 msgid_plural "%d entries"
@@ -3981,92 +4024,88 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: content ID
-#: assets/src/screens/Log.jsx:95
+#: assets/src/screens/Log.jsx:96
 #, js-format
 msgid "Showing the history of the item with ID %s."
 msgstr ""
 
 #. translators: 1: content title, 2: content ID
-#: assets/src/screens/Log.jsx:98
+#: assets/src/screens/Log.jsx:99
 #, js-format
 msgid "Showing the history of “%1$s” (ID: %2$s)."
 msgstr ""
 
-#: assets/src/screens/Log.jsx:111
+#: assets/src/screens/Log.jsx:112
 msgid "Recording is turned off, so new activity is not recorded."
 msgstr ""
 
-#: assets/src/screens/Log.jsx:119
+#: assets/src/screens/Log.jsx:120
 msgid "Show all activity"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:125
+#: assets/src/screens/Log.jsx:126
 msgid "All actions"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:125
+#: assets/src/screens/Log.jsx:126
 msgid "Filter by action"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:126
+#: assets/src/screens/Log.jsx:127
 msgid "Any user"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:126
+#: assets/src/screens/Log.jsx:127
 msgid "Filter by user"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:127
+#: assets/src/screens/Log.jsx:128
 #: assets/src/screens/Media.jsx:309
 msgid "Filter by type"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:128
+#: assets/src/screens/Log.jsx:129
 msgid "Search by title"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:128
+#: assets/src/screens/Log.jsx:129
 msgid "Search activity"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:137
+#: assets/src/screens/Log.jsx:138
 msgid "No activity matches these filters."
 msgstr ""
 
-#: assets/src/screens/Log.jsx:137
+#: assets/src/screens/Log.jsx:138
 msgid "No activity has been recorded yet. Creating, editing, publishing or deleting content will show up here."
 msgstr ""
 
-#: assets/src/screens/Log.jsx:142
+#: assets/src/screens/Log.jsx:143
 msgid "When"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:143
+#: assets/src/screens/Log.jsx:144
 #: assets/src/screens/UserEdit.jsx:199
 msgid "User"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:144
+#: assets/src/screens/Log.jsx:145
 msgid "Action"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:181
+#: assets/src/screens/Log.jsx:182
 msgid "(deleted)"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:183
+#: assets/src/screens/Log.jsx:184
 msgid "Show the history of this item"
 msgstr ""
 
-#: assets/src/screens/Log.jsx:214
-msgid "Recently edited by you"
-msgstr ""
-
-#: assets/src/screens/Log.jsx:220
+#: assets/src/screens/Log.jsx:218
 msgid "Content you create or edit will appear here."
 msgstr ""
 
-#: assets/src/screens/Log.jsx:243
+#: assets/src/screens/Log.jsx:241
 msgid "View all activity"
 msgstr ""
 

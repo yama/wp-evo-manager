@@ -32,6 +32,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * An activity log: who created, edited, published, trashed, restored, deleted or moved content and when, with filters, a per-item history and a "recently edited by you" list
 * Take the site offline for maintenance: visitors get an HTTP 503 response with a message or a page of your choice, while editors keep seeing the site
 * Link pages (like MODX weblinks): a page in the tree that redirects to an external URL or another page, so menus point to the target
+* A home screen with cards that your site's code can extend: register cards (key figures, bar lists, tables, item lists or HTML) and banners from a mu-plugin, theme or plugin, each with its own capability and cache, loaded in parallel
 * Switch back to the standard WordPress admin at any time
 
 The user interface is in English and comes with a Japanese translation. This is a proof of concept.

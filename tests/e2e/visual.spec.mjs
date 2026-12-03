@@ -94,6 +94,10 @@ test.describe('見た目の比較', () => {
     // 見出しはデータの取得より先に出るため、取得後に描かれる本体を待つ
     await show(page, '', '.wpem-dash-grid');
     await expect(page.locator('.wpem-my-recent .wpem-muted').first()).toBeVisible();
+    // 部品はカードごとに読み込むので、組み込みの部品（GET /wpem/v1/dashboard）と、サンプルの部品・バナー（dev/mu-plugins/wpem-dev-dashboard.php）を待つ
+    await expect(page.locator('.wpem-widget[data-widget="system"] .wpem-dl')).toBeVisible();
+    await expect(page.locator('.wpem-widget[data-widget="wpem-dev-sample"] .wpem-bars')).toBeVisible();
+    await expect(page.locator('.wpem-dash-notice')).toBeVisible();
     await snap(page, 'home.png');
   });
 
