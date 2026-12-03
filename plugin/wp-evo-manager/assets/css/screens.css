@@ -23,6 +23,9 @@
 .wpem-password .wpem-input {
   flex: 1;
   min-width: 0;
+}
+/* 等幅。app.css の #wpem-root input[type="text"].wpem-input（font: inherit）と同じ詳細度にし、後に読み込むこちらを勝たせる */
+#wpem-root .wpem-password input.wpem-input {
   font-family: Consolas, Monaco, monospace;
 }
 
