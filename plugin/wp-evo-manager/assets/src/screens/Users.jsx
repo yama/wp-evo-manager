@@ -6,7 +6,7 @@ import { useList, useSearchPaging, useHashQuery } from '../lib/hooks';
 import { useApp, href, rowLinkProps, classicHref } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner, Notice } from '../components/ui';
 
-const { useState, useEffect } = window.wp.element;
+const { useState } = window.wp.element;
 const { __, _n, sprintf } = window.wp.i18n;
 
 /* translators: used between list items, there is a space after the comma */

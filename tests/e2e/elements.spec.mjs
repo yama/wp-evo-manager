@@ -70,7 +70,6 @@ test.describe('自作のショートコード（HTML の断片）', () => {
   test.afterEach(async ({ page }) => {
     await deletePages(page, created.splice(0));
     for (const id of shortcodes.splice(0)) {
-      // eslint-disable-next-line no-await-in-loop
       await rest(page, { path: `/wpem/v1/shortcodes/${id}`, method: 'DELETE' }).catch(() => {});
     }
   });

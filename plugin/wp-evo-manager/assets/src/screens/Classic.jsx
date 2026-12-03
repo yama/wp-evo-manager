@@ -89,6 +89,7 @@ export default function Classic({ url, title }) {
     return () => {
       delete window.wpemEmbedInput;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 画面を開いたときに 1 度だけ登録する。watchInputs は描画のたびに作り直す関数で、中では ref を見る
   }, []);
 
   // 読み込み中（画像やスクリプトを待っている間）でも入力できるため、新しい文書ができたらすぐ見張り始める
@@ -103,6 +104,7 @@ export default function Classic({ url, title }) {
       }
     }, 100);
     return () => clearInterval(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 画面を開いたときに 1 度だけタイマーを始める。watchInputs は描画のたびに作り直す関数で、中では ref を見る
   }, []);
 
   // 標準の編集画面（WooCommerce の商品など）を開いているときは、ツリーでその投稿まで開いて選択する。
@@ -111,6 +113,7 @@ export default function Classic({ url, title }) {
   useEffect(() => {
     app.setCurrent(postId ? { id: postId, type: null } : null);
     if (postId) app.revealInTree(postId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 開いている投稿（postId）が変わったときだけ動かす。app は状態が変わるたびに新しくなり、足すとそのたびにツリーを開き直す
   }, [postId]);
 
   // ツリー・一覧の操作（lib/content-actions.js の contentChanged）が、この画面で開いている投稿を変えたとき（screens/ResourceEdit.jsx と同じ考え方）:
@@ -130,6 +133,7 @@ export default function Classic({ url, title }) {
         }
         if (ev.reload || !app.isDirty()) app.navigate(href(`resource/${id}`), { force: true });
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 購読は 1 度だけ。最初の描画の app を使い続け、開いている投稿は postIdRef で見る
     []
   );
 

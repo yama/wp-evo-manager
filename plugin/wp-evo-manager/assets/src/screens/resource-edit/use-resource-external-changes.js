@@ -53,6 +53,7 @@ export function useResourceExternalChanges({ app, resRef, aliveRef, setRes, setO
           /* 取り込めなくても、入力中の内容はそのまま残す */
         }
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 購読は 1 度だけ。渡すのは ref と変わらない関数だけで、最初の描画の引数を使い続ける（上のコメント）
     []
   );
 }

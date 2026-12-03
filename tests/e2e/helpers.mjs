@@ -30,7 +30,6 @@ export async function createPage(page, title, extra = {}) {
 
 export async function deletePages(page, ids) {
   for (const id of ids) {
-    // eslint-disable-next-line no-await-in-loop
     await rest(page, { path: `/wp/v2/pages/${id}?force=true`, method: 'DELETE' }).catch(() => {});
   }
 }

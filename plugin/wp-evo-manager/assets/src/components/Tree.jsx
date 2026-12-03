@@ -564,6 +564,7 @@ export default function Tree() {
     focusTreeItem(treeRef.current, activeKeyRef.current);
     return () => {
       const a = document.activeElement;
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- 片づけの時点の treeRef.current を見る（フォーカスが、そのときのツリーの中に残っているかを確かめるため）
       const lost = !a || a === document.body || (treeRef.current && treeRef.current.contains(a));
       if (lost && opener && opener !== document.body && document.contains(opener) && !opener.disabled) opener.focus({ preventScroll: true });
     };

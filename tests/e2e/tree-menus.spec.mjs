@@ -16,7 +16,6 @@ test.describe('ツリーからのメニュー・一覧', () => {
     await anon.close();
     await deletePages(page, created.splice(0).reverse());
     for (const id of shortcodes.splice(0)) {
-      // eslint-disable-next-line no-await-in-loop
       await rest(page, { path: `/wpem/v1/shortcodes/${id}`, method: 'DELETE' }).catch(() => {});
     }
   });
@@ -183,7 +182,6 @@ test.describe('ツリーからのメニュー・一覧', () => {
     const base = unique('Menu');
     const root = await make(page, `${base} 親`);
     for (const n of [3, 1, 5, 2, 4]) {
-      // eslint-disable-next-line no-await-in-loop
       await make(page, `${base} 記事${n}`, { parent: root.id, menu_order: n });
     }
     const empty = await make(page, `${base} 空`);

@@ -145,7 +145,6 @@ test.describe('各管理画面', () => {
     } finally {
       const list = await rest(page, { path: `/wp/v2/media?search=${base}` });
       for (const m of list) {
-        // eslint-disable-next-line no-await-in-loop
         await rest(page, { path: `/wp/v2/media/${m.id}?force=true`, method: 'DELETE' });
       }
     }
@@ -161,7 +160,6 @@ test.describe('各管理画面', () => {
     const list = await rest(page, { path: `/wp/v2/media?search=${name.replace('.png', '')}` });
     expect(list.length).toBeGreaterThan(0);
     for (const m of list) {
-      // eslint-disable-next-line no-await-in-loop
       await rest(page, { path: `/wp/v2/media/${m.id}?force=true`, method: 'DELETE' });
     }
   });

@@ -89,6 +89,7 @@ export function useTreeSelection({ app, types, cache, cacheRef, expanded, load, 
   selRef.current = sel;
   useEffect(() => {
     if (!sel.size) cancelBulkPick();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 選択（sel）が変わったときだけ確かめる。cancelBulkPick は描画のたびに作り直す関数で、中では ref を見る
   }, [sel]);
 
   // 再読み込みでツリーからなくなったもの・ゴミ箱へ移ったものは選択から外し、残りは新しい内容（状態など）に差し替える
@@ -96,6 +97,7 @@ export function useTreeSelection({ app, types, cache, cacheRef, expanded, load, 
     if (!sel.size) return;
     const next = syncSelection(sel, nodesOfType(cache, selType));
     if (next !== sel) setSel(next);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- ツリーの中身（cache）が変わったときだけ合わせ直す。sel・selType を足すと、選ぶたびにも動く
   }, [cache]);
 
   const toggleSelect = (node) => {

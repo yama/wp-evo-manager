@@ -12,7 +12,6 @@ const { __, _x, sprintf } = window.wp.i18n;
 async function fetchAllTerms(tax) {
   const all = [];
   for (let page = 1; page <= 10; page++) {
-    // eslint-disable-next-line no-await-in-loop
     const r = await apiList(qs(taxPath(tax), { per_page: 100, page, orderby: 'name', context: 'view', _fields: 'id,name,parent' }));
     all.push(...r.items);
     if (page >= r.pages) break;
@@ -56,6 +55,7 @@ export default function TermsField({ taxonomy: taxName, value, onChange }) {
     fetchAllTerms(taxName)
       .then(setTerms)
       .catch(() => setTerms([]));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- tax は taxName から引く値なので、taxName が変わったときだけ読み直せば足りる
   }, [taxName]);
 
   if (!tax) return null;

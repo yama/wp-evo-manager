@@ -46,6 +46,7 @@ export default function Router({ route }) {
     app.setDirty(false);
     const main = document.getElementById('wpem-main');
     if (main) main.scrollTop = 0;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 画面（route.raw）が変わったときだけ動かす。name は route.raw から決まる。app は状態が変わるたびに新しくなり、足すと未保存の印を消してしまう
   }, [route.raw]);
 
   switch (name) {

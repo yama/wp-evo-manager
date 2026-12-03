@@ -151,6 +151,7 @@ function Html({ html }) {
   // サーバー（Dashboard::normalize_block）で wp_kses_post を通したものだけが来る（投稿の本文と同じ許可のタグ。script などは消える。
   // tests/e2e/dashboard.spec.mjs で確かめている）
   // nosemgrep: react-dangerouslysetinnerhtml-prop, react-dangerouslysetinnerhtml
+  // eslint-disable-next-line react/no-danger -- 上のとおり、サーバーで wp_kses_post を通した HTML だけを出す
   return <div className="wpem-widget-html" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 

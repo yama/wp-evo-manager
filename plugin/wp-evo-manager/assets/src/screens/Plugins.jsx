@@ -39,6 +39,7 @@ export default function Plugins({ query = {} }) {
   }, []);
   // 読み込めなかったときは空の一覧として扱う（エラーの知らせと「見つかりません」を出す）
   const error = pluginList.error;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 毎回新しい [] になるのは読み込みに失敗している間だけ。件数の数え直しは軽いので、useMemo で包まない
   const plugins = pluginList.data || (error ? [] : null);
 
   const counts = useMemo(() => {

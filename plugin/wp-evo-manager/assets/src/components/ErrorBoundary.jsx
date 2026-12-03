@@ -25,7 +25,7 @@ export class ScreenBoundary extends Component {
   }
 
   componentDidCatch(error) {
-    // eslint-disable-next-line no-console
+    // eslint-disable-next-line no-console -- 画面が出せなくなった原因を、開発者ツールで追えるように残す
     console.error('[WP Evo Manager]', error);
   }
 
@@ -66,7 +66,7 @@ export class AppBoundary extends Component {
   }
 
   componentDidCatch(error) {
-    // eslint-disable-next-line no-console
+    // eslint-disable-next-line no-console -- 画面が出せなくなった原因を、開発者ツールで追えるように残す
     console.error('[WP Evo Manager]', error);
     if (typeof window.wpemShowFallback === 'function') window.wpemShowFallback(describe(error));
   }

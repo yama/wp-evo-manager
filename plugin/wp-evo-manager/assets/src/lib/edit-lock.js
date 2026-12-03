@@ -233,6 +233,7 @@ export function useEditLock(id, enabled) {
       window.removeEventListener('pageshow', onPageShow);
       if (stateRef.current.status === 'held' || stateRef.current.status === 'checking') scheduleRelease(id);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- ロックを取り直すのは id・active が変わったときだけ。goIdle・refresh・send・watch は描画のたびに作り直す関数で、最新の値は ref で見る
   }, [id, active]);
 
   return {

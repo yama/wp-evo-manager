@@ -24,7 +24,6 @@ test.describe('キーボード操作', () => {
     created.push(p.id, q.id);
     const kids = [];
     for (const [i, name] of ['A', 'B', 'C'].entries()) {
-      // eslint-disable-next-line no-await-in-loop
       const k = await createPage(page, unique(`Ykbd-${name}`), { parent: p.id, menu_order: i });
       kids.push(k);
       created.unshift(k.id);
@@ -229,9 +228,7 @@ test.describe('キーボード操作', () => {
     await page.keyboard.press('Shift+F10');
     await expect(menu).toBeVisible();
     for (let i = 0; i < 12; i++) {
-      // eslint-disable-next-line no-await-in-loop
       if (await page.evaluate(() => document.activeElement.textContent.includes('下書き'))) break;
-      // eslint-disable-next-line no-await-in-loop
       await page.keyboard.press('ArrowDown');
     }
     await page.keyboard.press('Enter');

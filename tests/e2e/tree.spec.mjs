@@ -136,7 +136,6 @@ test.describe('リソースツリー', () => {
     const exact = await createPage(page, tok);
     created.push(exact.id);
     for (let i = 1; i <= 31; i++) {
-      // eslint-disable-next-line no-await-in-loop
       created.push((await createPage(page, `${tok} ${i}`)).id);
     }
     const body = await createPage(page, unique('BodyOnly'), { content: `<p>本文に ${tok} を含む</p>` });
@@ -697,9 +696,7 @@ test.describe('ゴミ箱の帯（ゴミ箱を空にする）', () => {
   test.afterEach(async ({ page }) => {
     // 消えずに残ったテストのデータを消してから、退避したものをゴミ箱へ戻す
     for (const id of created.splice(0)) {
-      // eslint-disable-next-line no-await-in-loop
       await rest(page, { path: `/wp/v2/posts/${id}?force=true`, method: 'DELETE' }).catch(() => {});
-      // eslint-disable-next-line no-await-in-loop
       await rest(page, { path: `/wp/v2/pages/${id}?force=true`, method: 'DELETE' }).catch(() => {});
     }
     wpPhp(`global $wpdb; $wpdb->query( "UPDATE {$wpdb->posts} SET post_status = 'trash' WHERE post_status = 'wpem_e2e_parked'" );`);
@@ -861,13 +858,9 @@ test.describe('見出しの右クリックメニューの「公開ページを�
     expect(await openedUrl(page, () => viewItem(page).click())).toBe(itemUrl);
 
     for (const label of ['固定ページ', 'マニュアル']) {
-      // eslint-disable-next-line no-await-in-loop
       await openMenu(page, label);
-      // eslint-disable-next-line no-await-in-loop
       await expect(menu(page).locator('.wpem-ctx__item', { hasText: '一覧を表示' })).toBeVisible();
-      // eslint-disable-next-line no-await-in-loop
       await expect(viewItem(page)).toHaveCount(0);
-      // eslint-disable-next-line no-await-in-loop
       await closeMenu(page);
     }
 
@@ -876,9 +869,7 @@ test.describe('見出しの右クリックメニューの「公開ページを�
     await page.keyboard.press('Shift+F10');
     await expect(menu(page).locator('.wpem-ctx__header')).toHaveText('ブログ');
     for (let i = 0; i < 8; i++) {
-      // eslint-disable-next-line no-await-in-loop
       if (await page.evaluate(() => document.activeElement.textContent.includes('公開ページを表示'))) break;
-      // eslint-disable-next-line no-await-in-loop
       await page.keyboard.press('ArrowDown');
     }
     await expect(viewItem(page)).toBeFocused();

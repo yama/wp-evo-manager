@@ -30,6 +30,7 @@ export function useResourceParentTitle({ res, type, t }) {
     api(qs(`${typePath(res.type)}/${res.parent}`, { context: 'edit', _fields: 'id,title' }))
       .then((p) => setParentTitle(`${rendered(p.title) || __('(no title)', 'wp-evo-manager')} (${p.id})`))
       .catch(() => setParentTitle(`ID ${res.parent}`));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 親の ID と種類が変わったときだけ取り直す（res を足すと入力のたびに取り直す）。res が null の間も比べられるよう、式のまま書く
   }, [res && res.parent, type]);
 
   return parentTitle;

@@ -32,7 +32,7 @@ export default function RecoveryInfo() {
         <br />
         {createInterpolateElement(__('Add <define /> to <file /> to use the standard admin for all users.', 'wp-evo-manager'), {
           file: <code>wp-config.php</code>,
-          define: <code>define( 'WPEM_DISABLE', true );</code>,
+          define: <code>{"define( 'WPEM_DISABLE', true );"}</code>,
         })}
       </li>
     </ol>
