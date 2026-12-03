@@ -22,8 +22,8 @@ function formatValue(v) {
   return typeof v === 'number' ? v.toLocaleString() : v;
 }
 
-/** リンク。Evo 管理画面の中（#/…）はそのまま、ほかは新しいタブで開く */
-function MaybeLink({ href, className, children }) {
+/** リンク（href が空なら文字だけ）。Evo 管理画面の中（#/…）はそのタブで、ほかは新しいタブで開く。お知らせのバナー（Dashboard.jsx）も使う */
+export function MaybeLink({ href, className, children }) {
   if (!href) return className ? <span className={className}>{children}</span> : children;
   if (href.charAt(0) === '#') {
     return (
