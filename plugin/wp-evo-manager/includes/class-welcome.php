@@ -18,10 +18,10 @@ defined( 'ABSPATH' ) || exit;
 class Welcome {
 
 	/** 初回の「はじめに」画面を閉じたか（ユーザーメタ） */
-	const DONE_META = 'wpem_welcome_done';
+	const META_DONE = 'wpem_welcome_done';
 
 	/** 有効化直後の通知を出すか（オプション） */
-	const NOTICE_OPTION = 'wpem_activation_notice';
+	const OPTION_ACTIVATION_NOTICE = 'wpem_activation_notice';
 
 	/**
 	 * フック登録。
@@ -35,7 +35,7 @@ class Welcome {
 	 * 有効化フック。
 	 */
 	public static function on_activate() {
-		update_option( self::NOTICE_OPTION, 1, false );
+		update_option( self::OPTION_ACTIVATION_NOTICE, 1, false );
 	}
 
 	/**
@@ -45,21 +45,21 @@ class Welcome {
 	 */
 	public static function needed( $user_id = 0 ) {
 		$user_id = $user_id ? $user_id : get_current_user_id();
-		return $user_id && ! get_user_meta( $user_id, self::DONE_META, true );
+		return $user_id && ! get_user_meta( $user_id, self::META_DONE, true );
 	}
 
 	/**
 	 * 初回の「はじめに」画面を完了にする。
 	 */
 	public static function complete() {
-		update_user_meta( get_current_user_id(), self::DONE_META, time() );
+		update_user_meta( get_current_user_id(), self::META_DONE, time() );
 	}
 
 	/**
 	 * 有効化直後の通知（標準の管理画面、特にプラグイン画面に表示される）。
 	 */
 	public static function activation_notice() {
-		if ( ! get_option( self::NOTICE_OPTION ) || ! current_user_can( 'activate_plugins' ) ) {
+		if ( ! get_option( self::OPTION_ACTIVATION_NOTICE ) || ! current_user_can( 'activate_plugins' ) ) {
 			return;
 		}
 		$dismiss = wp_nonce_url( add_query_arg( 'wpem_dismiss_notice', '1' ), 'wpem_dismiss_notice' );
@@ -131,7 +131,7 @@ class Welcome {
 		}
 		check_admin_referer( 'wpem_dismiss_notice' );
 		if ( current_user_can( 'activate_plugins' ) ) {
-			delete_option( self::NOTICE_OPTION );
+			delete_option( self::OPTION_ACTIVATION_NOTICE );
 		}
 		wp_safe_redirect( remove_query_arg( array( 'wpem_dismiss_notice', '_wpnonce' ) ) );
 		exit;

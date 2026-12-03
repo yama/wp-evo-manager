@@ -63,7 +63,7 @@ class Rest_Fields_Overview {
 			'methods'             => 'GET',
 			'callback'            => array( __CLASS__, 'index' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_posts' );
+				return Mode::user_can_use();
 			},
 		) );
 	}

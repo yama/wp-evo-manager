@@ -30,15 +30,15 @@ defined( 'ABSPATH' ) || exit;
  */
 class Unpublish {
 
-	const META_AT    = '_wpem_unpublish_at';
-	const META_TO    = '_wpem_unpublish_to';
-	const HOOK       = 'wpem_unpublish';
-	const SWEEP_HOOK = 'wpem_unpublish_sweep';
-	const REST_FIELD = 'wpem_unpublish';
+	const META_AT        = '_wpem_unpublish_at';
+	const META_TO        = '_wpem_unpublish_to';
+	const CRON_UNPUBLISH = 'wpem_unpublish';
+	const CRON_SWEEP     = 'wpem_unpublish_sweep';
+	const REST_FIELD     = 'wpem_unpublish';
 	/** 1 回の取りこぼしの確認で扱う件数の上限 */
 	const SWEEP_LIMIT = 50;
 	/** 管理画面のリクエストで取りこぼしを確認する間隔（秒）の目印にする transient */
-	const SWEEP_TRANSIENT = 'wpem_unpublish_sweep';
+	const TRANSIENT_SWEEP = 'wpem_unpublish_sweep';
 
 	/**
 	 * フックの登録。
@@ -55,8 +55,8 @@ class Unpublish {
 		add_action( 'transition_post_status', array( __CLASS__, 'on_transition' ), 10, 3 );
 		add_action( 'deleted_post', array( __CLASS__, 'clear' ) );
 
-		add_action( self::HOOK, array( __CLASS__, 'run' ) );
-		add_action( self::SWEEP_HOOK, array( __CLASS__, 'sweep' ) );
+		add_action( self::CRON_UNPUBLISH, array( __CLASS__, 'run' ) );
+		add_action( self::CRON_SWEEP, array( __CLASS__, 'sweep' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_sweep' ) );
 	}
 
@@ -359,7 +359,7 @@ class Unpublish {
 	 * @param int $post_id 投稿 ID。
 	 */
 	public static function clear( $post_id ) {
-		wp_clear_scheduled_hook( self::HOOK, array( (int) $post_id ) );
+		wp_clear_scheduled_hook( self::CRON_UNPUBLISH, array( (int) $post_id ) );
 	}
 
 	/**
@@ -376,7 +376,7 @@ class Unpublish {
 			return;
 		}
 		// 期限を過ぎていても予定にする（次の WP-Cron ですぐ実行される）
-		wp_schedule_single_event( self::timestamp( $at ), self::HOOK, array( $post_id ) );
+		wp_schedule_single_event( self::timestamp( $at ), self::CRON_UNPUBLISH, array( $post_id ) );
 	}
 
 	/**
@@ -481,8 +481,8 @@ class Unpublish {
 	 * 1 時間ごとの取りこぼしの確認の予定を持たせる。
 	 */
 	public static function ensure_sweep() {
-		if ( ! wp_next_scheduled( self::SWEEP_HOOK ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::SWEEP_HOOK );
+		if ( ! wp_next_scheduled( self::CRON_SWEEP ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::CRON_SWEEP );
 		}
 	}
 
@@ -490,10 +490,10 @@ class Unpublish {
 	 * 管理画面のリクエストでの取りこぼしの確認（5 分に 1 回まで）。
 	 */
 	public static function maybe_sweep() {
-		if ( wp_doing_ajax() || get_transient( self::SWEEP_TRANSIENT ) ) {
+		if ( wp_doing_ajax() || get_transient( self::TRANSIENT_SWEEP ) ) {
 			return;
 		}
-		set_transient( self::SWEEP_TRANSIENT, 1, 5 * MINUTE_IN_SECONDS );
+		set_transient( self::TRANSIENT_SWEEP, 1, 5 * MINUTE_IN_SECONDS );
 		self::sweep();
 	}
 
@@ -573,7 +573,7 @@ class Unpublish {
 	 * （止めている間に過ぎた分は、有効にし直したあとの確認で公開終了になる）。
 	 */
 	public static function on_deactivate() {
-		wp_unschedule_hook( self::SWEEP_HOOK );
-		delete_transient( self::SWEEP_TRANSIENT );
+		wp_unschedule_hook( self::CRON_SWEEP );
+		delete_transient( self::TRANSIENT_SWEEP );
 	}
 }

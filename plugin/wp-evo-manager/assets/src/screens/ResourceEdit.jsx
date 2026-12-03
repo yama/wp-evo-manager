@@ -24,14 +24,12 @@ import { trashWithUndo, restore } from '../lib/content-actions';
 import { useLoad, useMountedRef } from '../lib/hooks';
 import { pickMedia, canPickMedia } from '../lib/media';
 import { useEditLock } from '../lib/edit-lock';
+import { buildPayload as buildResourcePayload, validateUnpublish, toLocalInput, UNPUBLISH_NOT_FUTURE, UNPUBLISH_NOT_AFTER_PUBLISH } from '../lib/resource-payload';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
 
 const AFTER_SAVE_KEY = 'wpem.afterSave';
-
-/** REST の date（サイトのローカル時刻 "YYYY-MM-DDTHH:MM:SS"）を datetime-local 用へ */
-const toLocalInput = (d) => (d ? d.slice(0, 16) : '');
 
 /** サイトの時刻の「いま」（datetime-local と同じ "YYYY-MM-DDTHH:MM"）。ブラウザの時刻帯によらない */
 const siteNow = () => new Date(Date.now() + (boot.site.gmtOffset || 0) * 3600000).toISOString().slice(0, 16);
@@ -87,7 +85,7 @@ function emptyResource(type, parent, link) {
  * メニューの設定（[wpem_menu] に表示するか・メニューでの表示名）の読み書き。
  * 投稿メタ（_wpem_hide_in_menu・_wpem_menu_title）として、コアの REST API の meta で本体と一緒に保存する。
  * コアは custom-fields に対応する投稿タイプにだけ meta を出すので、対応しない投稿タイプでは同じ値を wpem_menu の項目で送る
- * （includes/class-tree-menus.php）。
+ * （includes/class-tree-menus.php）。送るほうは lib/resource-payload.js の menuPayload。
  */
 function menuSettingsFromRest(r) {
   const meta = r.meta && !Array.isArray(r.meta) ? r.meta : {};
@@ -306,55 +304,14 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const supports = (f) => t.supports.includes(f);
   const trashed = res.status === 'trash';
 
-  const buildPayload = (res) => {
-    const d = {
-      title: res.title,
-      status: res.status === 'future' ? 'publish' : res.status,
-      slug: res.slug,
-      password: res.status === 'private' ? '' : res.password,
-    };
-    // ページビルダーのページは本文を送らない（ビルダーの管理に任せる）
-    if (supports('editor') && !res.builder) d.content = res.content;
-    if (supports('excerpt')) d.excerpt = res.excerpt;
-    // 親と並び順は、この画面で変えたときだけ送る（ほかのユーザーがツリーで並べ替えた結果を、開いたときの値で打ち消さないように）
-    const changed = (k) => !res.id || !orig || String(res[k]) !== String(orig[k]);
-    if (t.hierarchical && changed('parent')) d.parent = res.parent;
-    if (t.hierarchical || supports('page-attributes')) {
-      // 新規作成と親の変更で「順序」を変えていなければ、サーバーが新しい親の子の末尾の値にする（Rest_Tree::order_last。
-      // 間隔のある値の設定がオフなら、サーバーは何もしない＝従来どおり新規は 0、親の変更は値のまま）
-      const orderTouched = res.id ? changed('menu_order') : String(res.menu_order).trim() !== '0';
-      if (orderTouched) d.menu_order = parseInt(res.menu_order, 10) || 0;
-      else if (!res.id || (t.hierarchical && changed('parent'))) d.wpem_order = 'last';
-    }
-    if (t.templates.length) d.template = res.template;
-    if (supports('comments')) d.comment_status = res.comment_status;
-    if (supports('trackbacks')) d.ping_status = res.ping_status;
-    if (supports('thumbnail')) d.featured_media = res.featured_media || 0;
-    if (type === 'post') d.sticky = !!res.sticky;
-    // メニューの設定は、設定があるか、変えたときだけ送る（既定のままのページに空のメタを作らない）
-    if (res.hide_in_menu || res.menu_title || (orig && (orig.hide_in_menu || orig.menu_title))) {
-      if (supports('custom-fields')) d.meta = { _wpem_hide_in_menu: !!res.hide_in_menu, _wpem_menu_title: res.menu_title || '' };
-      else d.wpem_menu = { hide: !!res.hide_in_menu, title: res.menu_title || '' };
-    }
-    if (dateTouched) d.date = res.date ? `${res.date.slice(0, 16)}:00` : null;
-    // リンクだけのページ。リンク先は、選んでいる指定のしかた（URL / サイト内のページ）のものだけを送る
-    if (t.link) d.wpem_link = { enabled: !!res.link_enabled, url: res.link_url, post_id: res.link_mode === 'post' ? res.link_post : 0, status: res.link_status };
-    Object.entries(res.terms).forEach(([tax, ids]) => {
-      const tx = (boot.taxonomies || []).find((x) => x.name === tax);
-      if (tx) d[tx.restBase] = ids;
-    });
-    // 公開終了日時は、変えたときだけ送る（空なら予定を消す）
-    if (!orig || res.unpublish_at !== orig.unpublish_at || (res.unpublish_at && res.unpublish_to !== orig.unpublish_to)) {
-      d.wpem_unpublish = { at: res.unpublish_at ? `${res.unpublish_at}:00` : '', to: res.unpublish_to };
-    }
-    return d;
-  };
+  // 送る本体と保存前の検証は lib/resource-payload.js（画面の状態を持たない関数）。ここでは、いまの画面の状態を渡すだけ
+  const buildPayload = (res) => buildResourcePayload(res, { orig, t, taxonomies: boot.taxonomies, dateTouched });
 
-  // 公開終了日時の検証: いまより後（日時を変えたときだけ）で、公開日時より後であること。サーバーでも同じ検証をする
+  // 公開終了日時の検証の文言。問題がなければ ''
   const unpublishError = (res) => {
-    if (!res.unpublish_at) return '';
-    if ((!orig || res.unpublish_at !== orig.unpublish_at) && res.unpublish_at <= siteNow()) return __('The unpublish date must be in the future.', 'wp-evo-manager');
-    if ((res.date_gmt || dateTouched) && res.date && res.unpublish_at <= toLocalInput(res.date)) return __('The unpublish date must be later than the publish date.', 'wp-evo-manager');
+    const problem = validateUnpublish(res, { orig, dateTouched, now: siteNow() });
+    if (problem === UNPUBLISH_NOT_FUTURE) return __('The unpublish date must be in the future.', 'wp-evo-manager');
+    if (problem === UNPUBLISH_NOT_AFTER_PUBLISH) return __('The unpublish date must be later than the publish date.', 'wp-evo-manager');
     return '';
   };
 

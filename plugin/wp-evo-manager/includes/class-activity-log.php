@@ -36,13 +36,13 @@ class Activity_Log {
 	const DB_VERSION = '1';
 
 	/** テーブルの定義の版を覚えるオプション */
-	const DB_OPTION = 'wpem_log_db_version';
+	const OPTION_DB_VERSION = 'wpem_log_db_version';
 
 	/** 記録するか（設定 → Evo 管理画面。既定は記録する） */
-	const OPTION = 'wpem_log_enabled';
+	const OPTION_ENABLED = 'wpem_log_enabled';
 
 	/** 古い記録を消す wp-cron のイベント */
-	const CRON_HOOK = 'wpem_log_prune';
+	const CRON_PRUNE = 'wpem_log_prune';
 
 	/** 保存する日数 */
 	const KEEP_DAYS = 90;
@@ -65,7 +65,7 @@ class Activity_Log {
 	 */
 	public static function init() {
 		self::maybe_install();
-		add_action( self::CRON_HOOK, array( __CLASS__, 'prune' ) );
+		add_action( self::CRON_PRUNE, array( __CLASS__, 'prune' ) );
 		add_action( 'admin_init', array( __CLASS__, 'schedule' ) );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
 
@@ -90,7 +90,7 @@ class Activity_Log {
 	 * 記録するか。
 	 */
 	public static function is_enabled() {
-		return (bool) get_option( self::OPTION, 1 );
+		return (bool) get_option( self::OPTION_ENABLED, 1 );
 	}
 
 	/* ===== 導入・後始末 ===== */
@@ -107,14 +107,14 @@ class Activity_Log {
 	 * 無効化フック（予約したイベントを外す。記録は残す）。
 	 */
 	public static function on_deactivate() {
-		wp_clear_scheduled_hook( self::CRON_HOOK );
+		wp_clear_scheduled_hook( self::CRON_PRUNE );
 	}
 
 	/**
 	 * テーブルがない・定義が古いときに作り直す（プラグインの更新では有効化フックが呼ばれないため）。
 	 */
 	public static function maybe_install() {
-		if ( self::DB_VERSION !== get_option( self::DB_OPTION ) ) {
+		if ( self::DB_VERSION !== get_option( self::OPTION_DB_VERSION ) ) {
 			self::install();
 		}
 	}
@@ -145,15 +145,15 @@ class Activity_Log {
   KEY user_id (user_id)
 ) {$charset};"
 		);
-		update_option( self::DB_OPTION, self::DB_VERSION, true );
+		update_option( self::OPTION_DB_VERSION, self::DB_VERSION, true );
 	}
 
 	/**
 	 * 古い記録を消すイベントを予約する（予約済みなら何もしない）。
 	 */
 	public static function schedule() {
-		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_HOOK );
+		if ( ! wp_next_scheduled( self::CRON_PRUNE ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_PRUNE );
 		}
 	}
 
@@ -199,7 +199,7 @@ class Activity_Log {
 	private static function add( $action, $data ) {
 		// マルチサイトで別のサイトに切り替えている（switch_to_blog()）ときは、そのサイトにテーブルがある（当プラグインが
 		// 用意済みの）ときだけ記録する。当プラグインが有効でないサイトの新規作成（既定の投稿の作成）などで、ないテーブルに書かない
-		if ( ! self::is_enabled() || ( is_multisite() && self::DB_VERSION !== get_option( self::DB_OPTION ) ) ) {
+		if ( ! self::is_enabled() || ( is_multisite() && self::DB_VERSION !== get_option( self::OPTION_DB_VERSION ) ) ) {
 			return;
 		}
 		global $wpdb;
@@ -461,7 +461,7 @@ class Activity_Log {
 	 */
 	public static function register_routes() {
 		$can = function () {
-			return current_user_can( 'edit_posts' );
+			return Mode::user_can_use();
 		};
 		register_rest_route( self::NS, '/log', array(
 			'methods'             => 'GET',

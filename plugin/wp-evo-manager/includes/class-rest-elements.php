@@ -39,7 +39,7 @@ class Rest_Elements {
 	 */
 	public static function register_routes() {
 		$can = function () {
-			return current_user_can( 'edit_posts' );
+			return Mode::user_can_use();
 		};
 		register_rest_route( self::NS, '/elements', array(
 			'methods'             => 'GET',

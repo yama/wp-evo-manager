@@ -67,6 +67,10 @@
   --wpem-muted: #5a6671;
   --wpem-bg: #f3f5f7;
   --wpem-surface: #fff;
+  /* 薄い灰色の地（2 段）と細い区切り線。灰色はこの 3 つにそろえ、直接書かない */
+  --wpem-bg-subtle: #fafbfc; /* 白に近い地（表の見出し・行のホバー・読み取り専用の欄・説明の枠） */
+  --wpem-bg-muted: #f0f2f5; /* 一段濃い地（コード・バッジ・グループの見出し・画像の下地） */
+  --wpem-border-subtle: #eef0f2; /* 表やフォームの行の区切り線（--wpem-border より薄い） */
   --wpem-border: #dcdfe4;
   --wpem-border-strong: #c3c9d0;
   --wpem-danger: #b42318;
@@ -77,6 +81,8 @@
   --wpem-warning: #8a5300;
   --wpem-warning-bg: #fff6e5;
   --wpem-warning-border: #f0d199;
+  --wpem-info-bg: #f2f7fc; /* お知らせ・説明の枠（青） */
+  --wpem-info-border: #c8d9ea;
   --wpem-topbar-bg: #1f3445;
   --wpem-topbar-bg2: #24405a;
   --wpem-topbar-text: #e8eef3;
@@ -91,7 +97,6 @@
   --wpem-tree-deleted: #a52a2a;
   --wpem-tree-hover-bg: #fff;
   --wpem-tree-hover-border: #c9d2dc;
-  --wpem-tree-selected-bg: #fff;
   --wpem-tree-selected-border: rgba(29, 111, 165, 0.45);
 
   --wpem-radius: 4px;
@@ -146,7 +151,7 @@
 #wpem-root code {
   padding: 1px 4px;
   border-radius: 3px;
-  background: #eef1f4;
+  background: var(--wpem-bg-muted);
   font-size: 12px;
 }
 
@@ -698,7 +703,7 @@ body.wpem-resizing iframe {
 .wpem-tree-bulk__btn:hover:not(:disabled),
 .wpem-tree-bulk__btn.is-active {
   border-color: var(--wpem-accent);
-  background: #fff;
+  background: var(--wpem-surface);
 }
 .wpem-tree-bulk__btn.is-danger {
   color: var(--wpem-danger);
@@ -720,9 +725,9 @@ body.wpem-resizing iframe {
   gap: 8px;
   margin: 6px 8px 0;
   padding: 6px 8px;
-  border: 1px solid #e3b5b5;
+  border: 1px solid var(--wpem-danger-border);
   border-radius: var(--wpem-radius);
-  background: #fcf0f1;
+  background: var(--wpem-danger-bg);
   font-size: 12px;
 }
 .wpem-tree-trash__counts ul {
@@ -1268,7 +1273,7 @@ body.wpem-resizing iframe {
 }
 .wpem-btn:hover:not(:disabled) {
   border-color: #88939e;
-  background: #f7f9fb;
+  background: var(--wpem-bg-subtle);
 }
 .wpem-btn:disabled {
   opacity: 0.55;
@@ -1354,7 +1359,7 @@ body.wpem-resizing iframe {
   cursor: pointer;
 }
 .wpem-link-btn.is-danger {
-  color: var(--wpem-danger, #b42318);
+  color: var(--wpem-danger);
 }
 /* 保存 ＋ 保存後の動作（MODX の「更新 + 続けて編集」） */
 .wpem-save-group {
@@ -1438,7 +1443,7 @@ fieldset.wpem-form:not(.wpem-panel) {
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 6px 16px;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f2f4;
+  border-bottom: 1px solid var(--wpem-border-subtle);
 }
 .wpem-field:last-child {
   border-bottom: 0;
@@ -1487,8 +1492,8 @@ fieldset.wpem-form:not(.wpem-panel) {
 .wpem-section-title {
   margin: 18px 0 8px;
   padding-bottom: 4px;
-  border-bottom: 1px solid var(--wpem-border, #dcdfe4);
-  color: var(--wpem-heading, #1f3445);
+  border-bottom: 1px solid var(--wpem-border);
+  color: var(--wpem-heading);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1512,7 +1517,7 @@ fieldset.wpem-form:not(.wpem-panel) {
 
 /* ===== 画面共通: 畳める項目グループ ===== */
 .wpem-collapsible {
-  border-top: 1px solid #f0f2f4;
+  border-top: 1px solid var(--wpem-border-subtle);
 }
 .wpem-collapsible__head {
   display: flex;
@@ -1648,12 +1653,12 @@ fieldset.wpem-form:not(.wpem-panel) {
 .wpem-table th,
 .wpem-table td {
   padding: 8px 10px;
-  border-bottom: 1px solid #eef0f2;
+  border-bottom: 1px solid var(--wpem-border-subtle);
   text-align: left;
   vertical-align: top;
 }
 .wpem-table th {
-  background: #f8f9fb;
+  background: var(--wpem-bg-subtle);
   color: var(--wpem-muted);
   font-size: 12px;
   font-weight: 600;
@@ -1697,7 +1702,7 @@ fieldset.wpem-form:not(.wpem-panel) {
   box-shadow: inset 0 -1px 0 var(--wpem-border);
 }
 .wpem-table tbody tr:hover {
-  background: #fafbfc;
+  background: var(--wpem-bg-subtle);
 }
 /* 行全体をクリックで開ける一覧（ResourceList.jsx） */
 .wpem-table tbody tr.wpem-row-link {
@@ -1832,7 +1837,7 @@ tr:focus-within .wpem-row-actions {
     align-items: center;
     gap: 2px 10px;
     padding: 6px 0;
-    border-bottom: 1px solid #eef0f2;
+    border-bottom: 1px solid var(--wpem-border-subtle);
   }
   .wpem-table--compact td {
     padding: 0;
@@ -1946,7 +1951,7 @@ tr:focus-within .wpem-row-actions {
   margin: 0 4px 0 0;
   padding: 1px 8px;
   border-radius: 10px;
-  background: #eef1f4;
+  background: var(--wpem-bg-muted);
   color: var(--wpem-muted);
   font-size: 11px;
   font-weight: 600;
@@ -1972,7 +1977,7 @@ tr:focus-within .wpem-row-actions {
 .wpem-badge--future,
 .wpem-badge--info {
   background: #e8f1fb;
-  color: #2e6fb0;
+  color: var(--wpem-tree-future);
 }
 .wpem-badge--private {
   background: #efedfb;
@@ -1992,10 +1997,10 @@ tr:focus-within .wpem-row-actions {
 .wpem-notice {
   margin: 0 0 14px;
   padding: 10px 14px;
-  border: 1px solid #c8d9ea;
+  border: 1px solid var(--wpem-info-border);
   border-left-width: 4px;
   border-radius: var(--wpem-radius);
-  background: #f2f7fc;
+  background: var(--wpem-info-bg);
 }
 .wpem-notice--warning {
   border-color: var(--wpem-warning-border);
@@ -2256,7 +2261,7 @@ tr:focus-within .wpem-row-actions {
   padding: 5px 10px;
   border: 1px dashed var(--wpem-border-strong);
   border-radius: var(--wpem-radius);
-  background: #fafbfc;
+  background: var(--wpem-bg-subtle);
 }
 .wpem-content-panel {
   padding-top: 12px;
@@ -2385,7 +2390,7 @@ tr:focus-within .wpem-row-actions {
   padding: 10px 12px;
   border: 1px solid var(--wpem-border);
   border-radius: var(--wpem-radius);
-  background: #fafbfc;
+  background: var(--wpem-bg-subtle);
 }
 .wpem-link-field .wpem-field__help {
   margin: 0;
@@ -2492,10 +2497,10 @@ tr:focus-within .wpem-row-actions {
   align-items: flex-start;
   gap: 8px;
   padding: 10px 14px;
-  border: 1px solid #c8d9ea;
+  border: 1px solid var(--wpem-info-border);
   border-left-width: 4px;
   border-radius: var(--wpem-radius);
-  background: #f2f7fc;
+  background: var(--wpem-info-bg);
 }
 .wpem-dash-notice > .dashicons {
   flex: none;
@@ -2588,7 +2593,7 @@ tr:focus-within .wpem-row-actions {
   margin: 8px 0;
   padding: 8px 12px 12px;
   border: 1px solid var(--wpem-border);
-  border-left: 4px solid #c8d9ea;
+  border-left: 4px solid var(--wpem-info-border);
   border-radius: var(--wpem-radius);
 }
 .wpem-dash-notice-edit.is-warn {
@@ -2779,7 +2784,7 @@ tr:focus-within .wpem-row-actions {
   gap: 8px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--wpem-border);
-  background: #fff;
+  background: var(--wpem-surface);
 }
 .wpem-classic__url {
   font-size: 12px;
@@ -2808,7 +2813,7 @@ tr:focus-within .wpem-row-actions {
   padding: 12px;
   border: 1px solid var(--wpem-border);
   border-radius: var(--wpem-radius-lg);
-  background: #fafbfc;
+  background: var(--wpem-bg-subtle);
 }
 .wpem-tip > .dashicons {
   flex: 0 0 24px;
@@ -2910,7 +2915,7 @@ tr:focus-within .wpem-row-actions {
 }
 .wpem-elements__group th {
   padding-top: 14px;
-  background: #f3f6f9;
+  background: var(--wpem-bg-muted);
   color: var(--wpem-heading);
   font-size: 13px;
 }
@@ -2931,7 +2936,7 @@ tr:focus-within .wpem-row-actions {
   font-size: 12px;
 }
 .wpem-elements__usage td {
-  background: #fafbfc;
+  background: var(--wpem-bg-subtle);
 }
 .wpem-usage {
   margin: 0;
@@ -3007,7 +3012,7 @@ tr:focus-within .wpem-row-actions {
   margin: 0 0 12px;
   border: 1px solid var(--wpem-border);
   border-radius: var(--wpem-radius);
-  background: #fff;
+  background: var(--wpem-surface);
 }
 .wpem-fields__group-head {
   display: flex;
@@ -3017,7 +3022,7 @@ tr:focus-within .wpem-row-actions {
   gap: 8px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--wpem-border);
-  background: #f3f6f9;
+  background: var(--wpem-bg-muted);
 }
 .wpem-fields__group-title strong {
   margin-right: 6px;
@@ -3029,9 +3034,9 @@ tr:focus-within .wpem-row-actions {
 .wpem-fields__intro {
   margin: 12px 0 4px;
   padding: 10px 14px;
-  border: 1px solid #c8d9ea;
+  border: 1px solid var(--wpem-info-border);
   border-radius: var(--wpem-radius);
-  background: #f2f7fc;
+  background: var(--wpem-info-bg);
 }
 #wpem-root .wpem-fields__intro p {
   margin: 0 0 4px;
@@ -3112,7 +3117,7 @@ tr:focus-within .wpem-row-actions {
   cursor: pointer;
 }
 .wpem-fields__section th {
-  background: #fafbfc;
+  background: var(--wpem-bg-subtle);
   color: var(--wpem-heading);
   font-size: 12.5px;
 }
@@ -3192,7 +3197,7 @@ tr:focus-within .wpem-row-actions {
   padding: 8px 10px;
   border: 1px solid var(--wpem-border);
   border-radius: var(--wpem-radius);
-  background: #fafbfc;
+  background: var(--wpem-bg-subtle);
 }
 .wpem-fg-location__rule {
   display: flex;
@@ -3215,7 +3220,7 @@ tr:focus-within .wpem-row-actions {
   padding: 4px 8px;
   border: 1px dashed var(--wpem-border-strong);
   border-radius: var(--wpem-radius);
-  background: #fff;
+  background: var(--wpem-surface);
   cursor: help;
 }
 .wpem-fg-location__add {
@@ -3227,9 +3232,9 @@ tr:focus-within .wpem-row-actions {
   gap: 4px 10px;
   margin-top: 12px;
   padding: 8px 12px;
-  border: 1px solid #c8d9ea;
+  border: 1px solid var(--wpem-info-border);
   border-radius: var(--wpem-radius);
-  background: #f2f7fc;
+  background: var(--wpem-info-bg);
 }
 #wpem-root .wpem-fg-list {
   margin: 0 0 10px;
@@ -3240,7 +3245,7 @@ tr:focus-within .wpem-row-actions {
   margin: 0 0 6px;
   border: 1px solid var(--wpem-border);
   border-radius: var(--wpem-radius);
-  background: #fff;
+  background: var(--wpem-surface);
 }
 #wpem-root .wpem-fg-field.is-open {
   border-color: var(--wpem-border-strong);
@@ -3254,7 +3259,7 @@ tr:focus-within .wpem-row-actions {
   background: var(--wpem-accent-soft);
 }
 .wpem-fg-field.is-locked .wpem-fg-field__head {
-  background: #f6f7f8;
+  background: var(--wpem-bg-muted);
 }
 .wpem-fg-field__head {
   display: flex;
@@ -3358,7 +3363,7 @@ button.wpem-fg-field__title {
 }
 .wpem-picker__group-title {
   padding: 6px 10px;
-  background: #f3f6f9;
+  background: var(--wpem-bg-muted);
   color: var(--wpem-muted);
   font-size: 12px;
   font-weight: 600;
@@ -3371,7 +3376,7 @@ button.wpem-fg-field__title {
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-bottom: 1px solid #eef0f2;
+  border-bottom: 1px solid var(--wpem-border-subtle);
   background: none;
   font: inherit;
   text-align: left;

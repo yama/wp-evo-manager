@@ -12,6 +12,7 @@ npm install
 npm run build      # JSX をビルド（plugin/wp-evo-manager/assets/build/app.js。ビルド済みファイルもコミットする）
 npm run watch      # 変更を監視してビルド
 npm run lint:php   # PHP 構文チェック（Docker）
+npm run test:unit  # 単体テスト（tests/unit。node だけで動く。画面の状態を持たない関数を確かめる）
 npx playwright install chromium   # 初回のみ
 npm run test:e2e   # E2E テスト（./bin/setup.sh 済みの環境に対して実行）
 ./bin/wp eval-file /dev-scripts/cleanup-e2e.php   # テストが途中で失敗して残った一時データを削除
@@ -125,7 +126,7 @@ docker compose down -v                                    # 終わったら環�
 
 | ジョブ | 確かめること |
 |---|---|
-| lint | PHP の構文（`npm run lint:php`）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く） |
+| lint | PHP の構文（`npm run lint:php`）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く）、単体テスト（`npm run test:unit`。`tests/unit/` の、node だけで動くテスト） |
 | e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す。6 つのジョブ（`e2e（分けて流す） (1)`〜`(6)`。割り当ては下の「E2E の分け方」）と見た目の比較（`見た目の比較`）、マルチサイトの E2E（`e2e（マルチサイト）`。`./bin/setup-multisite.sh` で作った環境で `tests/e2e/multisite.spec.mjs` だけを流す。互換性検証用のプラグインとサンプルデータは入れない）に分けて並行して流し、結果をまとめのジョブ `e2e（Playwright）` で 1 つにする（必須のチェックはこのジョブ）。各ジョブは自分の WordPress を用意する（共通の手順は `.github/actions/setup-e2e`。Chromium と apt で入れるフォントなどはキャッシュから戻す。プラグインは毎回 WordPress.org から最新版を取得する） |
 | e2e-min-wp | 対象の下限での短い E2E（`e2e（WordPress 7.0・PHP 8.3）`）。下の「対象の下限での確認」 |
 | plugin-check | Plugin Check。エラーがあれば失敗（警告は Summary に一覧を出すだけ。`scripts/plugin-check-report.mjs`） |
@@ -248,6 +249,7 @@ scripts/                       ビルド（build.mjs）、CI の確認（翻訳�
 .github/workflows/release.yml  リリース（v* のタグで配布用 ZIP を作り、GitHub Releases に置く）
 .github/actions/setup-e2e/     CI の E2E の環境の用意（分けて流す各ジョブと見た目の比較で共通）
 tests/e2e/                     Playwright による E2E テスト
+tests/unit/                    単体テスト（node --test。assets/src/lib の、画面の状態を持たない関数）
 tests/compat/                  他プラグインとの互換性チェック（手動実行）
 docs/                          機能・キーボード操作・ショートコードの説明、サンプル環境、開発、設計・計画（PLAN.md）、README の画像（images/）
 dist/                          配布用 ZIP の出力先（./bin/zip.sh。コミットしない）

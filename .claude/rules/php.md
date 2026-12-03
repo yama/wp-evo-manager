@@ -14,3 +14,5 @@ paths:
 - マルチサイトでも動くようにする（サイトをまたぐ情報はネットワークの管理者だけに見せる）。
 - 変えたら `npm run lint:php`。文字列を変えたら `./bin/i18n.sh`。
 - フックは各クラスの `init()` で付ける（REST のルートも `init()` で `rest_api_init` に）。REST・設定を足すときに触る場所と、REST をどのクラスに置くかは docs/architecture.md。
+- 保存に使う名前の定数は「種類_役割」: オプションは `OPTION_*`、メタのキーは `META_*`、WP-Cron のフックは `CRON_*`、transient は `TRANSIENT_*`（ハッシュを付ける名前は `TRANSIENT_PREFIX`）。1 つしかなくても `OPTION`・`META` だけにせず役割を付ける（例: `Mode::OPTION_DEFAULT_MODE`）。改名しても値（保存済みの名前）は変えない。
+- Evo 管理画面を使える人だけに許す REST は、`'edit_posts'` を直書きせず `permission_callback` で `Mode::user_can_use()` を呼ぶ（能力は `Mode::MIN_CAPABILITY`）。
