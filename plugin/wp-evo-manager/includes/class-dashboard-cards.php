@@ -247,7 +247,8 @@ class Dashboard_Cards {
 			if ( $at >= $groups[ $key ]['last'] ) {
 				// 出すのは、いちばん新しいもの
 				$groups[ $key ]['last']  = $at;
-				$groups[ $key ]['text']  = mb_strimwidth( $message, 0, self::ERROR_TEXT_MAX, '…' );
+				// mb_strimwidth() は mbstring がないと使えない（WordPress の互換の関数があるのは mb_substr()・mb_strlen() だけ）
+				$groups[ $key ]['text']  = mb_strlen( $message ) > self::ERROR_TEXT_MAX ? mb_substr( $message, 0, self::ERROR_TEXT_MAX - 1 ) . '…' : $message;
 				$groups[ $key ]['state'] = self::severity( $message );
 			}
 		}
