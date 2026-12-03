@@ -20,6 +20,8 @@ npm run test:e2e   # E2E テスト（./bin/setup.sh 済みの環境に対して�
 ./bin/i18n.sh      # 翻訳ファイルを作り直す（下記）
 ```
 
+`./bin/setup.sh`・`./bin/wp`・`./bin/i18n.sh`・`./bin/reset.sh`・`./bin/setup-multisite.sh` は Docker を使います。ワークツリーなど別のチェックアウトで作業するときは、`COMPOSE_PROJECT_NAME` と `WP_PORT` を両方 export したシェルで流します。`compose.yml` のプロジェクト名が固定のため、変数がないと共有の環境のコンテナを、そのチェックアウトをマウントする形に作り直してしまうからです。片方だけの指定や、共有の環境が別のチェックアウトを使っているときは、スクリプトが最初に止まります（`bin/lib/compose-guard.sh`）。
+
 ## 翻訳
 
 画面の文字列は英語で書き、日本語は翻訳（`plugin/wp-evo-manager/languages/wp-evo-manager-ja.po`）として持ちます。WordPress の言語（サイトまたはユーザーの言語）が日本語なら、これまでどおり日本語で表示されます。
@@ -211,7 +213,7 @@ CI の E2E テストは、`./bin/install-plugins.sh` で次の 13 個を入れ�
 
 ```
 compose.yml                    WordPress + MySQL + WP-CLI
-bin/                           setup.sh / reset.sh / wp / i18n.sh / install-plugins.sh / zip.sh（配布用 ZIP）
+bin/                           setup.sh / reset.sh / wp / i18n.sh / install-plugins.sh / zip.sh（配布用 ZIP）・lib/compose-guard.sh（共有の環境を守る確認）
 dev/                           開発用 mu-plugin（サンプル CPT・ACF のサンプル項目・ホームのカードとバナーのサンプル）、開発用テーマ、サンプルデータ（seed-*.php）、サンプルの画像（sample-media/）
 plugin/wp-evo-manager/         プラグイン本体（このディレクトリを wp-content/plugins に配置）
   wp-evo-manager.php           エントリーポイント
