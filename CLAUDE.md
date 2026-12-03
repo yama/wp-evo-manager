@@ -92,6 +92,7 @@ WordPress の管理画面を、MODX Evolution のようなツリー中心の画�
 
 ## 詳しい説明
 
+- 設計の全体像（層・データの流れ・足すときに触る場所）: [docs/architecture.md](docs/architecture.md)
 - 開発の手順・翻訳・CI・E2E の分け方: [docs/development.md](docs/development.md)
 - サンプル環境で試す: [docs/demo.md](docs/demo.md)
 - 機能の一覧: [docs/features.md](docs/features.md)
