@@ -9,7 +9,7 @@
  * 編集ロック（lib/edit-lock.js・components/EditLock.jsx）: 既存のコンテンツを開くとロックを取り、ほかのユーザーが編集中なら
  * 引き継ぐ・閲覧だけ・戻るを選んでもらう。ロックを持っていない間（閲覧だけ・引き継がれた）は保存しない。
  * 状態を役目ごとに分けたフックは screens/resource-edit/use-resource-<名前>.js（読み込みと画面の値は use-resource-load.js、
- * 未保存の状態は use-resource-dirty.js、外からの操作への追従は use-resource-external-changes.js、
+ * 未保存の状態は use-resource-dirty.js、編集ロックとのやり取りは use-resource-lock.js、外からの操作への追従は use-resource-external-changes.js、
  * 親ページの表示名は use-resource-parent-title.js）。
  */
 import { api, boot, postType, typePath, qs, errorMessage, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
@@ -26,9 +26,9 @@ import { useSaveShortcut } from '../lib/keys';
 import { trashWithUndo, restore } from '../lib/content-actions';
 import { useMountedRef } from '../lib/hooks';
 import { pickMedia, canPickMedia } from '../lib/media';
-import { useEditLock } from '../lib/edit-lock';
 import { useResourceLoad, resourceFromRest } from './resource-edit/use-resource-load';
 import { useResourceDirty } from './resource-edit/use-resource-dirty';
+import { useResourceLock } from './resource-edit/use-resource-lock';
 import { useResourceExternalChanges } from './resource-edit/use-resource-external-changes';
 import { useResourceParentTitle } from './resource-edit/use-resource-parent-title';
 import { buildPayload as buildResourcePayload, validateUnpublish, toLocalInput, UNPUBLISH_NOT_FUTURE, UNPUBLISH_NOT_AFTER_PUBLISH } from '../lib/resource-payload';
@@ -67,9 +67,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const type = res ? res.type : newType;
   const t = postType(type);
 
-  // 編集ロック。新規作成（未保存）とゴミ箱の中は対象外
-  const lock = useEditLock(res ? res.id : 0, !!res && res.status !== 'trash');
-  const lockBlocks = ['locked', 'viewing', 'lost', 'idle'].includes(lock.status);
+  // 編集ロックとのやり取り（ロックを持っていない間は書き込みを止める・書き込みの直前の確認・ロックの表示の操作の行き先）。
+  // useEditLock のエフェクトの順を変えないよう、読み込みの後・外からの操作への追従の前で呼ぶ
+  const { lock, lockBlocks, lockAllowsWrite, lockActions } = useResourceLock({ app, res, type, aliveRef });
 
   // この画面の外からの操作（ツリー・一括操作と、その「元に戻す」）への追従。treeBus の購読は最初の描画の引数を使い続けるので、
   // ref と useState の setter だけを渡す（res・patchRes・dirty を渡さない）。エフェクトの順を変えないよう、useEditLock の後・親ページの表示名の前で呼ぶ
@@ -229,24 +229,6 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       }
     },
   };
-
-  // この画面からの書き込み（保存・リビジョンの復元）の直前の確認: 編集ロックをまだ持っているか。持っていなければ知らせて false。
-  // 定期的な更新（最大 60 秒）の前に引き継がれていても、黙って上書きしないよう、その場で更新して確かめる（lib/edit-lock.js の ensure）
-  async function lockAllowsWrite() {
-    if (await lock.ensure()) return true;
-    if (aliveRef.current) {
-      const { user: holder, status } = lock.get();
-      let message = __('Not saved: take over editing first.', 'wp-evo-manager');
-      /* translators: %s: user display name */
-      if (holder) message = sprintf(__('Not saved: %s is currently editing this content.', 'wp-evo-manager'), holder.name);
-      else if (status === 'idle') message = __('Not saved: resume editing first.', 'wp-evo-manager');
-      app.toast(
-        message,
-        'error'
-      );
-    }
-    return false;
-  }
 
   async function save(overrides = {}) {
     let cur = resRef.current;
@@ -442,12 +424,6 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     ...(!isNew && supports('revisions') ? [{ id: 'revisions', label: __('Revisions', 'wp-evo-manager'), badge: revisionCount || undefined }] : []),
   ];
 
-  // 引き継いだあと・操作がなくて外したロックを取り直したあと: 最新の内容で開き直す
-  // （未保存の入力を破棄する確認は、ロックを取る前に components/EditLock.jsx で済ませている）
-  const reopenAfterTakeOver = () => app.navigate(href(`resource/${res.id}`), { force: true });
-  // 引き継がれたあとの「読み込み直す」: 未保存の変更があれば確認する
-  const reopen = () => app.navigate(href(`resource/${res.id}`));
-
   // リンクだけのページにしている間は、本文の欄を隠す（入力した本文は残る）
   const linkOn = !!(t.link && res.link_enabled);
   /* translators: %s: post type name */
@@ -554,12 +530,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
           </a>
         </div>
       )}
-      <EditLock
-        lock={lock}
-        onBack={() => (isQuick ? notifyParent('close') : app.navigate(href(`list/${type}`)))}
-        onTakenOver={reopenAfterTakeOver}
-        onReload={reopen}
-      />
+      <EditLock lock={lock} onBack={lockActions.onBack} onTakenOver={lockActions.onTakenOver} onReload={lockActions.onReload} />
       {trashed && <div className="wpem-notice wpem-notice--warning">{__('This content is in the trash. Restore it to edit.', 'wp-evo-manager')}</div>}
 
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
