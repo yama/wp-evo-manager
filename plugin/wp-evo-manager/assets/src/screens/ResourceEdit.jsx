@@ -8,6 +8,7 @@
  * 転送にする。その間は本文の欄を隠す（本文は保存されたまま）。REST の項目 wpem_link で本体と一緒に保存する。
  * 編集ロック（lib/edit-lock.js・components/EditLock.jsx）: 既存のコンテンツを開くとロックを取り、ほかのユーザーが編集中なら
  * 引き継ぐ・閲覧だけ・戻るを選んでもらう。ロックを持っていない間（閲覧だけ・引き継がれた）は保存しない。
+ * 状態を役目ごとに分けたフックは screens/resource-edit/use-resource-<名前>.js（未保存の状態は use-resource-dirty.js）。
  */
 import { api, boot, postType, typePath, qs, errorMessage, rendered, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
@@ -24,6 +25,7 @@ import { trashWithUndo, restore } from '../lib/content-actions';
 import { useLoad, useMountedRef } from '../lib/hooks';
 import { pickMedia, canPickMedia } from '../lib/media';
 import { useEditLock } from '../lib/edit-lock';
+import { useResourceDirty } from './resource-edit/use-resource-dirty';
 import { buildPayload as buildResourcePayload, validateUnpublish, toLocalInput, UNPUBLISH_NOT_FUTURE, UNPUBLISH_NOT_AFTER_PUBLISH } from '../lib/resource-payload';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
@@ -146,24 +148,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const [dateTouched, setDateTouched] = useState(false);
   const [editorMode, setEditorMode] = useState('rich');
   const [revisionCount, setRevisionCount] = useState(0);
-  const [dirty, setDirtyState] = useState(false);
-  // 入力の世代（編集のたびに進める）。保存の応答が返ったとき、送信後に入力があったかを判定する
-  const editGenRef = useRef(0);
   // この編集画面がまだ表示されているか（保存の応答が、離れたあとの画面の状態を変えないように）
   const aliveRef = useMountedRef();
-  const markDirty = (v) => {
-    if (v) editGenRef.current += 1;
-    setDirtyState(v);
-    app.setDirty(v);
-  };
-  // カスタムフィールド（components/CustomFields.jsx）。変更した項目は部品の側で持ち、保存はこの画面の保存に含める。
-  // 項目の入力は editGenRef を進めない（保存の応答を待つ間の入力は、部品の側で残す）
+  // カスタムフィールド（components/CustomFields.jsx）。変更した項目は部品の側で持ち、保存はこの画面の保存に含める
   const fieldsApi = useRef(null);
   const [fieldsAvailable, setFieldsAvailable] = useState(false);
-  const markFieldsDirty = () => {
-    setDirtyState(true);
-    app.setDirty(true);
-  };
   const resRef = useRef(res);
   resRef.current = res;
   const editorApi = useRef(null);
@@ -270,14 +259,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       .catch(() => setParentTitle(`ID ${res.parent}`));
   }, [res && res.parent, type]);
 
-  // ブラウザのタブのタイトルにも未保存を表示
-  useEffect(() => {
-    const base = document.title.replace(/^● /, '');
-    document.title = dirty ? `● ${base}` : base;
-    return () => {
-      document.title = document.title.replace(/^● /, '');
-    };
-  }, [dirty]);
+  // 未保存の状態（画面の表示・アプリ全体への連絡・ブラウザのタブのタイトルの印）と、入力の世代（保存の応答が返ったとき、送信後に
+  // 入力があったかを判定する）。タブのタイトルのエフェクトの順を変えないよう、親ページの表示名のエフェクトの後・保存のショートカットの前で呼ぶ
+  const { dirty, markDirty, markFieldsDirty, editGenRef } = useResourceDirty({ app });
 
   // Ctrl+S / Cmd+S・本文エディタの中の Ctrl+S・クイック編集の「保存して閉じる」で保存（lib/keys.js）
   useSaveShortcut(() => save());
