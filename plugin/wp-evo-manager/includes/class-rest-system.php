@@ -94,6 +94,13 @@ class Rest_System {
 	}
 
 	/**
+	 * フックの登録（wp-evo-manager.php の plugins_loaded から呼ぶ）。
+	 */
+	public static function init() {
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+	}
+
+	/**
 	 * ルート登録。
 	 */
 	public static function register_routes() {

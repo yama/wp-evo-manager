@@ -76,13 +76,14 @@ add_action( 'plugins_loaded', function () {
 	WpEvoManager\Weblink::init();
 	WpEvoManager\Tree_Menus::init();
 	WpEvoManager\Network::init();
-	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Tree', 'register_routes' ) );
-	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_System', 'register_routes' ) );
-	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Revisions', 'register_routes' ) );
-	add_action( 'rest_api_init', array( 'WpEvoManager\\Edit_Lock', 'register_routes' ) );
-	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Elements', 'register_routes' ) );
-	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Fields', 'register_routes' ) );
-	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Fields_Overview', 'register_routes' ) );
-	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Field_Groups', 'register_routes' ) );
-	add_action( 'rest_api_init', array( 'WpEvoManager\\Dashboard', 'register_routes' ) );
+	// REST だけを持つクラスも、フック（rest_api_init でのルート登録など）は各クラスの init() で付ける（docs/architecture.md）
+	WpEvoManager\Rest_Tree::init();
+	WpEvoManager\Rest_System::init();
+	WpEvoManager\Rest_Revisions::init();
+	WpEvoManager\Edit_Lock::init();
+	WpEvoManager\Rest_Elements::init();
+	WpEvoManager\Rest_Fields::init();
+	WpEvoManager\Rest_Fields_Overview::init();
+	WpEvoManager\Rest_Field_Groups::init();
+	WpEvoManager\Dashboard::init();
 } );

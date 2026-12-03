@@ -14,29 +14,70 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
+// 消すオプション・予定・メタの名前は、それを使うクラスの定数から取る（名前を 2 か所に書かないため）。
+// アンインストールではプラグイン本体（wp-evo-manager.php）は読み込まれないので、定数を持つクラスのファイルだけを読み込む。
+// どれもクラスの定義だけで、読み込んでもフックは付かない。同じ名前のクラスが読み込み済み（別のフォルダーに置いた
+// 同じプラグインが有効なときなど）なら、二重に定義しないよう読み込まない。
+foreach ( array(
+	'Rest_Util'     => 'class-rest-util.php',
+	'Mode'          => 'class-mode.php',
+	'Welcome'       => 'class-welcome.php',
+	'Editor_Styles' => 'class-editor-styles.php',
+	'Activity_Log'  => 'class-activity-log.php',
+	'Rest_Tree'     => 'class-rest-tree.php',
+	'Maintenance'   => 'class-maintenance.php',
+	'Tree_Menus'    => 'class-tree-menus.php',
+	'Dashboard'     => 'class-dashboard.php',
+	'Unpublish'     => 'class-unpublish.php',
+) as $wpem_class => $wpem_file ) {
+	if ( ! class_exists( 'WpEvoManager\\' . $wpem_class, false ) ) {
+		require_once __DIR__ . '/includes/' . $wpem_file;
+	}
+}
+
 /**
- * いまのサイトの設定・予定・操作の記録のテーブルを消す。
+ * いまのサイトの設定・予定・一時的なキャッシュ・操作の記録のテーブルを消す。
+ * オプションを足したら、ここに足す（足し忘れは tests/e2e/multisite.spec.mjs のアンインストールのテストで分かる）。
  */
 function wpem_uninstall_site() {
-	foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_editor_css', 'wpem_editor_css_mode', 'wpem_editor_style_formats', 'wpem_log_enabled', 'wpem_log_db_version', 'wpem_sparse_order', 'wpem_site_status', 'wpem_offline_mode', 'wpem_offline_page', 'wpem_offline_message', 'wpem_offline_roles', 'wpem_tree_version', 'wpem_dashboard_cache_gen', 'wpem_dashboard_layout', 'wpem_dashboard_notices' ) as $wpem_option ) {
-		delete_option( $wpem_option );
+	$options = array(
+		WpEvoManager\Mode::OPTION,
+		WpEvoManager\Welcome::NOTICE_OPTION,
+		WpEvoManager\Editor_Styles::OPTION_CSS,
+		WpEvoManager\Editor_Styles::OPTION_MODE,
+		WpEvoManager\Editor_Styles::OPTION_FORMATS,
+		WpEvoManager\Activity_Log::OPTION,
+		WpEvoManager\Activity_Log::DB_OPTION,
+		WpEvoManager\Rest_Tree::OPTION_SPARSE,
+		WpEvoManager\Maintenance::OPTION_STATUS,
+		WpEvoManager\Maintenance::OPTION_MODE,
+		WpEvoManager\Maintenance::OPTION_PAGE,
+		WpEvoManager\Maintenance::OPTION_MESSAGE,
+		WpEvoManager\Maintenance::OPTION_ROLES,
+		WpEvoManager\Tree_Menus::VERSION_OPTION,
+		WpEvoManager\Dashboard::CACHE_GEN_OPTION,
+		WpEvoManager\Dashboard::LAYOUT_OPTION,
+		WpEvoManager\Dashboard::NOTICES_OPTION,
+	);
+	foreach ( $options as $option ) {
+		delete_option( $option );
 	}
-	foreach ( array( 'wpem_unpublish', 'wpem_unpublish_sweep' ) as $wpem_hook ) {
-		wp_unschedule_hook( $wpem_hook );
+	foreach ( array( WpEvoManager\Unpublish::HOOK, WpEvoManager\Unpublish::SWEEP_HOOK ) as $hook ) {
+		wp_unschedule_hook( $hook );
 	}
-	delete_transient( 'wpem_unpublish_sweep' );
+	delete_transient( WpEvoManager\Unpublish::SWEEP_TRANSIENT );
 
 	// 操作の記録（includes/class-activity-log.php）: 古い記録を消すイベントと、専用のテーブル
-	wp_clear_scheduled_hook( 'wpem_log_prune' );
+	wp_clear_scheduled_hook( WpEvoManager\Activity_Log::CRON_HOOK );
 	global $wpdb;
 	// 当プラグインが作ったテーブルを消す（WordPress の API にはテーブルを消す手段がない）。テーブル名は %i で渡す
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
-	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'wpem_log' ) );
+	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', WpEvoManager\Activity_Log::table() ) );
 
-	// ホームのカードのキャッシュ（includes/class-dashboard.php。名前は wpem_dw_ + ハッシュで、一覧の API がないため名前の接頭辞で消す。
-	// オブジェクトキャッシュを使うサイトでは DB に入らず、有効期限で消える）
+	// 名前にハッシュを含む一時的なキャッシュ（transient）: ホームのカード（Dashboard::CACHE_PREFIX）・ツリーからのメニュー（wpem_tm_）。
+	// 一覧の API がないため、名前の接頭辞 wpem_ でまとめて消す（オブジェクトキャッシュを使うサイトでは DB に入らず、有効期限で消える）
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_wpem_dw_' ) . '%', $wpdb->esc_like( '_transient_timeout_wpem_dw_' ) . '%' ) );
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_wpem_' ) . '%', $wpdb->esc_like( '_transient_timeout_wpem_' ) . '%' ) );
 }
 
 if ( is_multisite() ) {
@@ -56,6 +97,6 @@ if ( is_multisite() ) {
 }
 
 // 表示モードと「はじめに」を見たかはユーザーメタ（マルチサイトでもネットワークで共通）
-foreach ( array( 'wpem_mode', 'wpem_welcome_done' ) as $wpem_meta ) {
+foreach ( array( WpEvoManager\Mode::META, WpEvoManager\Welcome::DONE_META ) as $wpem_meta ) {
 	delete_metadata( 'user', 0, $wpem_meta, '', true );
 }
