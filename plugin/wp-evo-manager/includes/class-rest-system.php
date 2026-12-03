@@ -218,7 +218,7 @@ class Rest_System {
 	 */
 	private static function manager_setting_fields() {
 		return array(
-			Mode::OPTION                  => array(
+			Mode::OPTION_DEFAULT_MODE     => array(
 				'section'  => 'manager',
 				'type'     => 'string',
 				'read'     => array( Mode::class, 'get_default_mode' ),
@@ -250,7 +250,7 @@ class Rest_System {
 				},
 			),
 			// 操作の記録（class-activity-log.php）。未保存なら既定（記録する）
-			Activity_Log::OPTION          => array(
+			Activity_Log::OPTION_ENABLED  => array(
 				'section' => 'manager',
 				'type'    => 'bool',
 				'read'    => array( Activity_Log::class, 'is_enabled' ),
@@ -360,7 +360,7 @@ class Rest_System {
 			'methods'             => 'GET',
 			'callback'            => array( __CLASS__, 'dashboard' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_posts' );
+				return Mode::user_can_use();
 			},
 		) );
 
@@ -385,7 +385,7 @@ class Rest_System {
 				return rest_ensure_response( Editor_Styles::config() );
 			},
 			'permission_callback' => function () {
-				return current_user_can( 'edit_posts' );
+				return Mode::user_can_use();
 			},
 		) );
 
@@ -407,7 +407,7 @@ class Rest_System {
 				return rest_ensure_response( array( 'done' => true ) );
 			},
 			'permission_callback' => function () {
-				return current_user_can( 'edit_posts' );
+				return Mode::user_can_use();
 			},
 		) );
 	}

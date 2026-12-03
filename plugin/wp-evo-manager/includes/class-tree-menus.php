@@ -32,7 +32,10 @@ class Tree_Menus {
 	const META_TITLE = '_wpem_menu_title';
 
 	/** ツリーの版（キャッシュのキーに含める） */
-	const VERSION_OPTION = 'wpem_tree_version';
+	const OPTION_VERSION = 'wpem_tree_version';
+
+	/** キャッシュ（transient）の名前の接頭辞。後ろに引数と版のハッシュを付ける */
+	const TRANSIENT_PREFIX = 'wpem_tm_';
 
 	/** 深さの上限 */
 	const MAX_DEPTH = 10;
@@ -179,7 +182,7 @@ class Tree_Menus {
 			return;
 		}
 		self::$bumped = true;
-		update_option( self::VERSION_OPTION, uniqid( '', true ), true );
+		update_option( self::OPTION_VERSION, uniqid( '', true ), true );
 	}
 
 	/**
@@ -216,7 +219,7 @@ class Tree_Menus {
 	private static function version() {
 		// 版を読んだあとの変更は、もう一度版を進める
 		self::$bumped = false;
-		return (string) get_option( self::VERSION_OPTION, '0' );
+		return (string) get_option( self::OPTION_VERSION, '0' );
 	}
 
 	/**
@@ -231,7 +234,7 @@ class Tree_Menus {
 		if ( ! $use ) {
 			return $build();
 		}
-		$key = 'wpem_tm_' . md5( (string) wp_json_encode( array( self::version(), get_locale(), $parts ) ) );
+		$key = self::TRANSIENT_PREFIX . md5( (string) wp_json_encode( array( self::version(), get_locale(), $parts ) ) );
 		$hit = get_transient( $key );
 		if ( is_array( $hit ) ) {
 			return $hit;

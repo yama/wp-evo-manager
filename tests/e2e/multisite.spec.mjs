@@ -221,13 +221,13 @@ test.describe('マルチサイト', () => {
             add_option( $key, '' );
           }
         }
-        foreach ( array( WpEvoManager\\Welcome::NOTICE_OPTION, WpEvoManager\\Tree_Menus::VERSION_OPTION, WpEvoManager\\Dashboard::CACHE_GEN_OPTION, WpEvoManager\\Dashboard::LAYOUT_OPTION, WpEvoManager\\Dashboard::NOTICES_OPTION ) as $key ) {
+        foreach ( array( WpEvoManager\\Welcome::OPTION_ACTIVATION_NOTICE, WpEvoManager\\Tree_Menus::OPTION_VERSION, WpEvoManager\\Dashboard::OPTION_CACHE_GEN, WpEvoManager\\Dashboard::OPTION_LAYOUT, WpEvoManager\\Dashboard::OPTION_NOTICES ) as $key ) {
           add_option( $key, '' );
         }
-        set_transient( WpEvoManager\\Dashboard::CACHE_PREFIX . 'e2e', 1, HOUR_IN_SECONDS );
-        set_transient( 'wpem_tm_e2e', 1, HOUR_IN_SECONDS );
-        set_transient( WpEvoManager\\Unpublish::SWEEP_TRANSIENT, 1, HOUR_IN_SECONDS );
-        wp_schedule_single_event( time() + DAY_IN_SECONDS, WpEvoManager\\Unpublish::HOOK, array( 0 ) );
+        set_transient( WpEvoManager\\Dashboard::TRANSIENT_PREFIX . 'e2e', 1, HOUR_IN_SECONDS );
+        set_transient( WpEvoManager\\Tree_Menus::TRANSIENT_PREFIX . 'e2e', 1, HOUR_IN_SECONDS );
+        set_transient( WpEvoManager\\Unpublish::TRANSIENT_SWEEP, 1, HOUR_IN_SECONDS );
+        wp_schedule_single_event( time() + DAY_IN_SECONDS, WpEvoManager\\Unpublish::CRON_UNPUBLISH, array( 0 ) );
         restore_current_blog();
       }
     `);
