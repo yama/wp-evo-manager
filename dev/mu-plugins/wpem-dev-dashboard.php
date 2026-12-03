@@ -36,7 +36,26 @@ add_action( 'wpem_dashboard_setup', function () {
 		},
 	) );
 
-	// 以下は E2E（tests/e2e/dashboard.spec.mjs）の確かめ用。テストのブラウザーがクッキーを付けたときだけ登録する
+	// 以下は E2E（tests/e2e/dashboard.spec.mjs・dashboard-settings.spec.mjs）の確かめ用。テストのブラウザーがクッキーを付けたときだけ登録する
+	if ( ! empty( $_COOKIE['wpem_e2e_dashboard_late'] ) ) {
+		// 設定で並びを保存したあとに登録された部品（priority の位置に入る）
+		wpem_register_dashboard_widget( 'wpem-e2e-late', array(
+			'title'    => 'E2E: あとから登録した部品',
+			'priority' => 25,
+			'callback' => function () {
+				return array( 'list' => array( array( 'title' => 'あとから' ) ) );
+			},
+		) );
+	}
+	if ( ! empty( $_COOKIE['wpem_e2e_dashboard_numeric'] ) ) {
+		// 数字だけの ID（PHP の配列のキーでは整数になる）でも、隠す・並べ替えられること
+		wpem_register_dashboard_widget( '2025', array(
+			'title'    => 'E2E: 数字だけの ID',
+			'callback' => function () {
+				return array( 'list' => array( array( 'title' => '数字の ID' ) ) );
+			},
+		) );
+	}
 	if ( empty( $_COOKIE['wpem_e2e_dashboard'] ) ) {
 		return;
 	}

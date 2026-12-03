@@ -2512,6 +2512,85 @@ tr:focus-within .wpem-row-actions {
 .wpem-dash-notice__title a {
   color: inherit;
 }
+/* 設定画面で書いた本文の改行を残す */
+.wpem-dash-notice__text {
+  white-space: pre-line;
+}
+
+/* 設定 → Evo 管理画面 の「ダッシュボード」（components/dashboard/DashboardSettings.jsx） */
+.wpem-dash-settings {
+  min-width: 0;
+}
+.wpem-dash-settings__sub {
+  margin: 16px 0 4px;
+  font-size: 13px;
+  color: var(--wpem-heading);
+}
+.wpem-dash-layout {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--wpem-border);
+  border-radius: var(--wpem-radius);
+}
+.wpem-dash-layout__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 10px;
+  border-top: 1px solid var(--wpem-border);
+}
+.wpem-dash-layout__item:first-child {
+  border-top: 0;
+}
+.wpem-dash-layout__item.is-hidden .wpem-check span {
+  color: var(--wpem-muted);
+  text-decoration: line-through;
+}
+.wpem-dash-layout__main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.wpem-dash-layout__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+.wpem-dash-layout__meta .dashicons {
+  color: var(--wpem-muted);
+}
+.wpem-dash-layout__moves {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.wpem-dash-notice-edit {
+  margin: 8px 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--wpem-border);
+  border-left: 4px solid #c8d9ea;
+  border-radius: var(--wpem-radius);
+}
+.wpem-dash-notice-edit.is-warn {
+  border-left-color: var(--wpem-warning-border);
+}
+.wpem-dash-notice-edit.is-urgent {
+  border-left-color: var(--wpem-danger-border);
+}
+.wpem-dash-notice-edit legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  font-weight: 600;
+}
 
 /* 部品（カード）の見出し: 左に題名、右に範囲などの注記（components/dashboard/WidgetCard.jsx） */
 .wpem-widget__head {

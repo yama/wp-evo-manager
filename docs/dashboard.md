@@ -45,7 +45,7 @@ add_action( 'wpem_dashboard_setup', function () {
 | `icon` | （なし） | 見出しのアイコン（[Dashicons](https://developer.wordpress.org/resource/dashicons/) の名前。`dashicons-` は付けない） |
 | `capability` | `edit_posts` | 見せるユーザーの権限。文字列なら `current_user_can()` で確かめる。関数（クロージャー・`array( $obj, 'method' )`）なら、`true` を返したユーザーにだけ見せる |
 | `column` | `main` | 置く列。`main`（左）・`side`（右）・`wide`（2 列ぶんの幅） |
-| `priority` | `100` | 並び（小さいほど上）。組み込みのカードは 10〜60 |
+| `priority` | `100` | 並び（小さいほど上）。組み込みのカードは 10〜60。管理者が設定画面で並びを保存したあとは、その並びが先に立つ（下の「設定画面での表示・非表示と並び」） |
 | `cache` | `0` | データを持っておく秒数（transient）。`0` なら毎回 `callback` を呼ぶ |
 | `per_user` | `false` | キャッシュをユーザーごとに分けるか（中身がユーザーによって変わるときに `true`） |
 | `callback` | （必須） | データを返す関数（下の「返すデータ」） |
@@ -87,9 +87,36 @@ return array(
 - 重い集計（アクセスログなど）は、WP-Cron で 1 日 1 回集計してオプションに入れておき、`callback` ではその結果を読むだけにしてください。そのうえで `cache` を指定すると、画面を開くたびに `callback` を呼びません。キャッシュは表示の言語ごとに分けます。
 - `callback` が例外（`Throwable`）を投げたときは、そのカードにだけ「このカードを読み込めませんでした。」と出し、ほかのカードは表示します（管理者には例外のメッセージも見せます）。失敗はキャッシュしません。
 
+## 設定画面での表示・非表示と並び
+
+管理者（`manage_options`）は、「設定 → Evo 管理画面 → ダッシュボード」で、登録されているすべてのカード（自分に見えないカードも含む）について、表示する・しないと並び（「上へ」「下へ」のボタン）を変えられます。保存先はサイトのオプション `wpem_dashboard_layout`（`{ order: [ ID ], hidden: [ ID ] }`）です。
+
+- 非表示にしたカードは、だれのホームにも出ません（一覧から除き、データの要求も 404 にするので `callback` も呼びません）。表示するカードも、これまでどおり `capability` の相手にだけ見せます。
+- 並びは、列（左・右・2 列ぶん）をまたいだ 1 本の順です。ホームでは列ごとにこの順で積み、2 列ぶんのカードは前後を区切ります。列は登録したとおりで、設定画面では変えません。
+- 並びを保存したあとに登録されたカード（プラグインを入れた・サイトのコードを足したなど）は、`priority` の順で 1 つ前に来るカードのすぐ後ろに入ります（`priority` がいちばん小さければ先頭）。保存した並びはそのまま残ります。
+  例: 保存した並びが `system, recent, my-recent, schedule, …` のときに `priority` 25 のカードを登録すると、20 の `my-recent` のすぐ後ろ（`system, recent, my-recent, 新しいカード, schedule, …`）。
+- 保存した ID のうち、いま登録されていないもの（登録を取り消したカードなど）は無視します。そのカードを登録し直すと、保存した位置・非表示に戻ります（保存し直すまでは ID が残るため）。
+- 設定を使わない（オプションがない）あいだは、`priority` の順です。
+
 ## お知らせのバナー
 
-カードのグリッドの上に出すバナーは、`wpem_dashboard_notices` フィルターで足します。
+カードのグリッドの上に出すバナーは、管理者が設定画面で書くか、サイトのコードから `wpem_dashboard_notices` フィルターで足します。
+
+### 設定画面で書く
+
+「設定 → Evo 管理画面 → ダッシュボード」の「お知らせ」で、10 件まで書けます。保存先はサイトのオプション `wpem_dashboard_notices` です。
+
+| 項目 | 内容 |
+| --- | --- |
+| タイトル・メッセージ | タグを除いた文字だけ（HTML は使えません）。メッセージの改行はそのまま出します。どちらかは必須 |
+| 重要度 | お知らせ（`info`）・注意（`warn`）・至急（`urgent`） |
+| リンク | 任意。`http://`・`https://` で始まる URL（新しいタブで開く）か、`#/log` のような Evo 管理画面の中の画面。ほかの形（`/wp-admin/` のような相対のパス・`javascript:` など）は保存できず、オプションに直接書かれていても表示しません。リンクはタイトルに付け、タイトルがなければメッセージに付けます |
+| 期限 | 任意。サイトのタイムゾーンの日時で、その時刻から出しません（期限を過ぎたお知らせは消さずに残し、設定画面に「期限切れ」と出します） |
+| 表示する相手 | ホームを開ける全員か、管理者（`manage_options`）だけか |
+
+期限と相手はサーバーで確かめ、出してよいものだけを `wpem_dashboard_notices` フィルターの最初の値として渡します。サイトのコードが足すバナーはその後に続きます（フィルターの中で、設定のお知らせを並べ替えたり除いたりもできます）。
+
+### サイトのコードから足す
 
 ```php
 add_filter( 'wpem_dashboard_notices', function ( $notices ) {
@@ -111,6 +138,8 @@ add_filter( 'wpem_dashboard_notices', function ( $notices ) {
 
 | 要求 | 返すもの |
 | --- | --- |
-| `GET /wpem/v1/dashboard/widgets` | `{ widgets: [ { id, title, note, icon, column, client } ] }`（並びは `priority` の順。`client` は組み込みのカードの表示の名前で、サイトのカードは空） |
+| `GET /wpem/v1/dashboard/widgets` | `{ widgets: [ { id, title, note, icon, column, client } ] }`（並びは設定の並び、なければ `priority` の順。非表示のカードは含めない。`client` は組み込みのカードの表示の名前で、サイトのカードは空） |
 | `GET /wpem/v1/dashboard/widgets/{id}` | `{ id, blocks: [ { type, title?, … } ], cached, time }`。`?refresh=1` でキャッシュを使わずに作り直す |
-| `GET /wpem/v1/dashboard/notices` | `{ notices: [ { level, title, text, href } ] }` |
+| `GET /wpem/v1/dashboard/notices` | `{ notices: [ { level, title, text, href } ] }`（設定のお知らせのうち、期限内でいまのユーザーが相手のもの → フィルターで足されたもの） |
+| `GET /wpem/v1/dashboard/settings` | 管理者だけ。`{ widgets: [ { id, title, note, icon, column, priority, hidden, visible, audience } ], notices: [ { title, text, level, href, expires, audience, expired } ], max_notices, timezone }`（カードは非表示のもの・自分に見えないものも含めて、設定の並びで） |
+| `POST /wpem/v1/dashboard/settings` | 管理者だけ。`{ layout: { order, hidden }, notices: [ … ] }` のうち送ったものを保存し、GET と同じものを返す。お知らせに直せない値（空・リンク先・期限の形・11 件以上）があれば、どれも保存せずに 400 |
