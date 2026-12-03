@@ -3,7 +3,7 @@
  * Plugin Name:       WP Evo Manager
  * Plugin URI:        https://github.com/yama/wp-evo-manager
  * Description:       Replaces the WordPress admin with a tree-based admin screen inspired by MODX Evolution (Japanese edition): a content tree and an edit pane. You can switch back to the standard admin at any time.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 7.0
  * Requires PHP:      8.3
  * Author:            WP Evo Manager contributors
@@ -22,7 +22,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WPEM_VERSION', '0.1.0' );
+define( 'WPEM_VERSION', '0.2.0' );
 define( 'WPEM_FILE', __FILE__ );
 define( 'WPEM_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPEM_URL', plugin_dir_url( __FILE__ ) );
