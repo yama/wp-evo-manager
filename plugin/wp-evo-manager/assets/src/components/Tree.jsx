@@ -326,12 +326,10 @@ export default function Tree() {
   const [autoCollapse, setAutoCollapse] = useState(() => storageGet(AUTO_COLLAPSE_KEY, '1') !== '0');
   const autoCollapseRef = useRef(autoCollapse);
   autoCollapseRef.current = autoCollapse;
-  const toggleAutoCollapse = () => {
-    setAutoCollapse((v) => {
-      storageSet(AUTO_COLLAPSE_KEY, v ? '0' : '1');
-      return !v;
-    });
-  };
+  useEffect(() => {
+    storageSet(AUTO_COLLAPSE_KEY, autoCollapse ? '1' : '0');
+  }, [autoCollapse]);
+  const toggleAutoCollapse = () => setAutoCollapse((v) => !v);
 
   /**
    * 枝を開く。自動開閉がオン（既定。開きっぱなしにしない。MODX 1.3 にならう）なら、開く枝（keys）だけを残してほかに開いていた枝を閉じる。

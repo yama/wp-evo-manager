@@ -622,6 +622,12 @@ test.describe('ツリーの開閉（既定は開きっぱなしにしない。�
     await expect(button).toHaveAttribute('title', '自動開閉: オフ（ほかの枝を閉じずに開いたままにする）');
     await open('会社案内');
     await expect(item(page, 'サービス')).toHaveAttribute('aria-expanded', 'true');
+    // キーボードの → で開いても同じ（将来、開く経路が分かれたときに気づけるように）
+    await branch(a.id).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(branch(a.id)).toHaveAttribute('aria-expanded', 'true');
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
+    await expect(item(page, 'サービス')).toHaveAttribute('aria-expanded', 'true');
 
     // 右ペインで深い階層の項目を開くと、対象までの枝を開き、ほかに開いていた枝も残す
     await expect(target).toHaveCount(0);
