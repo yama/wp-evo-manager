@@ -11,6 +11,7 @@
     "zip": "./bin/zip.sh"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.49.0",
     "esbuild": "^0.28.1"
   }

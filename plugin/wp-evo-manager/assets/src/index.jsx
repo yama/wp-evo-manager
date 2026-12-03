@@ -305,11 +305,11 @@ function App() {
             {/* スマホ幅でツリーを開いているときの背景（タップで閉じる。PC 幅では表示しない） */}
             <div className="wpem-tree-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
 
+            {/* 幅の変更はマウスだけの操作なので、role="separator" は付けない（キーボードで動かせない区切りを
+                読み上げても操作できず、中の開閉ボタンも「区切りの中のボタン」として扱われなくなるため）。
+                キーボードでは中の開閉ボタンでツリーを隠せる */}
             <div
               className="wpem-resizer"
-              role="separator"
-              aria-orientation="vertical"
-              aria-label={__('Resize the tree', 'wp-evo-manager')}
               title={__('Drag to resize, double-click to restore the width, click to collapse', 'wp-evo-manager')}
               onMouseDown={onResizeStart}
               onDoubleClick={() => {
