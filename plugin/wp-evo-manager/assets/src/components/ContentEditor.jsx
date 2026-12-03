@@ -5,7 +5,7 @@
  * HTML モードでは本文をそのまま保存する（WordPress の「テキスト」タブのような自動整形はしない）。
  */
 import { boot } from '../lib/api';
-import { Button } from './ui';
+import { Button, Notice } from './ui';
 import ElementPicker from './ElementPicker';
 import { requestSave } from '../lib/keys';
 import { pickMedia, canPickMedia } from '../lib/media';
@@ -246,7 +246,7 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
         />
       )}
       {isBlock && mode === 'rich' && (
-        <div className="wpem-notice wpem-notice--warning">{__('This content was created with the block editor. Editing it as rich text may lose the block delimiters (<!-- wp: -->). Direct HTML editing is recommended.', 'wp-evo-manager')}</div>
+        <Notice type="warning">{__('This content was created with the block editor. Editing it as rich text may lose the block delimiters (<!-- wp: -->). Direct HTML editing is recommended.', 'wp-evo-manager')}</Notice>
       )}
       {mode === 'rich' ? (
         <RichEditor key={`${id}-rich`} id={`${id}-rich`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} bodyClass={bodyClass} />

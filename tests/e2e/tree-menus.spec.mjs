@@ -1,6 +1,6 @@
 // ツリーからのメニュー・一覧（[wpem_menu]・[wpem_list]。MODX の Wayfinder・Ditto にあたる）と、項目ごとのメニューの設定
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, treeNode, unique, pageIdBySlug, wpPhp, getPage, authFile } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, treeNode, unique, pageIdBySlug, wpPhp, getPage, authFile, toast } from './helpers.mjs';
 
 test.describe('ツリーからのメニュー・一覧', () => {
   const created = [];
@@ -435,7 +435,7 @@ test.describe('ツリーからのメニュー・一覧', () => {
       page.locator('.wpem-btn--primary', { hasText: '更新' }).click(),
     ]);
     expect(request.postDataJSON().meta).toEqual({ _wpem_hide_in_menu: true, _wpem_menu_title: '短い名前' });
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     await expect(page.locator('.wpem-dirty')).toHaveCount(0);
     const saved = await getPage(page, t.a.id);
     expect(saved.meta._wpem_hide_in_menu).toBe(true);
@@ -456,7 +456,7 @@ test.describe('ツリーからのメニュー・一覧', () => {
     await expect(page.locator('#wpem-menu-title')).toHaveValue('短い名前');
     await page.locator('#wpem-show-in-menu').check();
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     await expect(treeNode(page, `${t.base} 子A`).locator('.wpem-node__flag--nomenu')).toHaveCount(0);
     await front.reload();
     expect(await texts(front.locator('ul.e2e-menu a'))).toEqual(['短い名前', `${t.base} 子B`, `${t.base} 子C`]);
@@ -491,7 +491,7 @@ test.describe('ツリーからのメニュー・一覧', () => {
       await page.locator('#wpem-show-in-menu').uncheck();
       await page.locator('#wpem-menu-title').fill('設定');
       await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
-      await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+      await expect(toast(page, '保存しました').first()).toBeVisible();
       expect((await rest(page, { path: `/wp/v2/manual/${manual.id}?context=edit` })).wpem_menu).toEqual({ hide: true, title: '設定' });
       await expect(treeNode(page, manual.title.raw).locator('.wpem-node__flag--nomenu')).toHaveCount(1);
     } finally {

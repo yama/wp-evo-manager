@@ -1,6 +1,6 @@
 // 他プラグインとの共存（./bin/install-plugins.sh で導入した場合のみ実行。未導入ならスキップ）
 import { test, expect } from '@playwright/test';
-import { openManager, rest, wp, getPage, classicFrame } from './helpers.mjs';
+import { openManager, rest, wp, getPage, classicFrame, toast } from './helpers.mjs';
 
 async function activePlugins(page) {
   const list = await rest(page, { path: '/wp/v2/plugins?_fields=plugin,status' });
@@ -39,7 +39,7 @@ test.describe('他プラグインとの共存', () => {
       // タイトルなどは保存でき、本文は変わらない
       await page.locator('#wpem-title').fill('Ctx-elementor 改');
       await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
-      await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+      await expect(toast(page, '保存しました').first()).toBeVisible();
       const saved = await getPage(page, p.id);
       expect(saved.title.raw).toBe('Ctx-elementor 改');
       expect(saved.content.raw).toBe('<p>表示用</p>');

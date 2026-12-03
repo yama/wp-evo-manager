@@ -13,7 +13,7 @@ import { api, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { useDirtyForm, useLoad, useMountedRef } from '../lib/hooks';
 import { useSaveShortcut } from '../lib/keys';
-import { Button, Icon, ScreenHeader, Spinner, Field, TextInput, Select, Checkbox, Collapsible } from '../components/ui';
+import { Button, Icon, ScreenHeader, Spinner, Field, TextInput, Select, Checkbox, Collapsible, Notice } from '../components/ui';
 import { Location, locationSentence } from './ElementsFields';
 import { settingDefs, settingsForType, newField, newRule, emptyForm, toForm, toPayload, labeledRule, slugify, validName, copyName, nextId } from '../lib/field-group';
 
@@ -281,7 +281,7 @@ function FieldCard({ field, index, count, options, readOnly, errors, isOpen, onT
               <TextInput id={id('name')} data-input="name" className="wpem-input wpem-fg-code" value={field.name} placeholder="subtitle" spellCheck="false" autoComplete="off" onChange={(v) => onChange({ name: v, autoName: false })} />
               {field.name && !validName(field.name) && !errors.name && <p className="wpem-field__error">{__('Use only lowercase letters, digits, and underscores.', 'wp-evo-manager')}</p>}
               {renamed && (
-                <div className="wpem-notice wpem-notice--warning wpem-fg-rename">
+                <Notice type="warning" className="wpem-fg-rename">
                   {sprintf(
                     /* translators: 1: number of saved values, 2: old field name */
                     _n(
@@ -293,7 +293,7 @@ function FieldCard({ field, index, count, options, readOnly, errors, isOpen, onT
                     field.valueCount,
                     field.originalName
                   )}
-                </div>
+                </Notice>
               )}
               <ErrorText>{errors.name}</ErrorText>
             </Field>
@@ -513,7 +513,7 @@ export default function FieldGroupEdit({ groupKey }) {
     let body = <Spinner />;
     if (loadError) {
       const denied = loadError.code === 'rest_forbidden' || (loadError.data && loadError.data.status === 403);
-      body = <div className={`wpem-notice ${denied || loadError.code === 'wpem_not_found' ? 'wpem-notice--warning' : 'wpem-notice--error'}`}>{denied ? __('You do not have permission to manage field groups.', 'wp-evo-manager') : errorMessage(loadError)}</div>;
+      body = <Notice type={denied || loadError.code === 'wpem_not_found' ? 'warning' : 'error'}>{denied ? __('You do not have permission to manage field groups.', 'wp-evo-manager') : errorMessage(loadError)}</Notice>;
     }
     return (
       <div className="wpem-screen">
@@ -651,16 +651,16 @@ export default function FieldGroupEdit({ groupKey }) {
       </nav>
 
       {readOnly && (
-        <div className="wpem-notice wpem-fg-readonly">
+        <Notice className="wpem-fg-readonly">
           {group.source === 'json'
             ? __('This field group is defined in a JSON file (acf-json) of the theme, so it cannot be changed here. This is its definition. To change it, edit the file, or sync it on ACF’s screen first.', 'wp-evo-manager')
             : __('This field group is defined in PHP code by a plugin or the theme, so it cannot be changed here. This is its definition. To change it, edit the code that registers it.', 'wp-evo-manager')}
-        </div>
+        </Notice>
       )}
       {errors.general.map((message, i) => (
-        <div key={i} className="wpem-notice wpem-notice--error">
+        <Notice key={i} type="error">
           {message}
-        </div>
+        </Notice>
       ))}
 
       <div className="wpem-fieldgroup-edit" data-group={key || 'new'}>

@@ -1,6 +1,6 @@
 // その他の管理画面: 表示確認とエラーがないこと、代表的な操作
 import { test, expect } from '@playwright/test';
-import { openManager, rest, unique, pageIdBySlug, createPage, treeNode, ensurePagesExpanded, wpPhp } from './helpers.mjs';
+import { openManager, rest, unique, pageIdBySlug, createPage, treeNode, ensurePagesExpanded, wpPhp, toast } from './helpers.mjs';
 
 const SCREENS = [
   ['', 'ホーム'],
@@ -46,7 +46,7 @@ test.describe('各管理画面', () => {
     const value = unique('tagline');
     await input.fill(value);
     await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
     const s = await rest(page, { path: '/wpem/v1/settings' });
     expect(s.values.blogdescription).toBe(value);
   });
@@ -66,11 +66,11 @@ test.describe('各管理画面', () => {
       await ensurePagesExpanded(page);
       // 見出し（ルート）は選べない
       await page.locator('.wpem-node--root', { hasText: '固定ページ' }).locator('.wpem-node__label').click();
-      await expect(page.locator('.wpem-toast', { hasText: 'ページを選んでください' })).toBeVisible();
+      await expect(toast(page, 'ページを選んでください')).toBeVisible();
       await treeNode(page, posts.title.raw).locator('.wpem-node__label').click();
       await expect(field.locator('.wpem-parent-field__value')).toHaveText(`${posts.title.raw} (${posts.id})`);
       await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
-      await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+      await expect(toast(page, '設定を保存しました').first()).toBeVisible();
       let s = await rest(page, { path: '/wpem/v1/settings' });
       expect([s.values.show_on_front, s.values.page_for_posts]).toEqual(['page', posts.id]);
       expect(s.page_titles[posts.id]).toBe(posts.title.raw);
@@ -84,7 +84,7 @@ test.describe('各管理画面', () => {
       await field.locator('.wpem-btn', { hasText: '解除' }).click();
       await expect(field.locator('.wpem-parent-field__value')).toHaveText(/未選択/);
       await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
-      await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+      await expect(toast(page, '設定を保存しました').first()).toBeVisible();
       s = await rest(page, { path: '/wpem/v1/settings' });
       expect(s.values.page_for_posts).toBe(0);
     } finally {
@@ -102,7 +102,7 @@ test.describe('各管理画面', () => {
     await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
     // 応答を待つ間にツリーで選んだ値が、保存の応答で消えないように
     await expect(page.locator('.wpem-tree-pick')).toHaveCount(0);
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
   });
 
   test('カテゴリーを追加・削除できる', async ({ page }) => {
@@ -121,7 +121,7 @@ test.describe('各管理画面', () => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     const base = unique('e2e');
     await page.locator('input[type=file]').first().setInputFiles({ name: `${base}.png`, mimeType: 'image/png', buffer: png });
-    await expect(page.locator('.wpem-toast').last()).toContainText(/アップロード/);
+    await expect(toast(page).last()).toContainText(/アップロード/);
     try {
       // 検索すると URL に残る
       await page.locator('.wpem-main-pane input[type=search]').fill(base);
@@ -157,7 +157,7 @@ test.describe('各管理画面', () => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     const name = `${unique('e2e')}.png`;
     await page.locator('input[type=file]').first().setInputFiles({ name, mimeType: 'image/png', buffer: png });
-    await expect(page.locator('.wpem-toast').last()).toContainText(/アップロード/);
+    await expect(toast(page).last()).toContainText(/アップロード/);
     const list = await rest(page, { path: `/wp/v2/media?search=${name.replace('.png', '')}` });
     expect(list.length).toBeGreaterThan(0);
     for (const m of list) {

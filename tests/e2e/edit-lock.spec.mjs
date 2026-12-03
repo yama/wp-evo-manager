@@ -218,14 +218,15 @@ test.describe('編集ロック', () => {
   });
 
   test('画面に戻ったときの更新で、引き継がれたことに気づく', async ({ page }) => {
+    await page.clock.install();
     await openManager(page);
     const p = await createPage(page, unique('Lock'));
     created.push(p.id);
     await openManager(page, `resource/${p.id}`);
     await expect.poll(() => lockOwner(p.id)).toBe('admin');
     await asRole(page.context().browser(), 'editor', (ep) => rest(ep, { path: `/wpem/v1/lock/${p.id}`, method: 'POST', data: { take: true } }));
-    // 直前の更新から 5 秒たってから、画面に戻った（focus）ことにする
-    await page.waitForTimeout(5500);
+    // 直前の更新から 5 秒たってから、画面に戻った（focus）ことにする（時計を進める）
+    await page.clock.fastForward(5500);
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(takenDialog(page)).toBeVisible();
   });

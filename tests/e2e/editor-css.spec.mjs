@@ -3,7 +3,7 @@
 // 開発用テーマ（dev/themes/wpem-dev-theme）の editor-style.css（add_editor_style() で登録。.note の文字色）と、
 // editor-extra.css（登録しない。設定で足す確認用。.extra-note の背景色）を使う。
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, unique, wp, saveSettings, getPage, authFile } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, unique, wp, saveSettings, getPage, authFile, toast } from './helpers.mjs';
 
 const NOTE_COLOR = 'rgb(1, 102, 153)'; // editor-style.css の .note
 const EXTRA_BG = 'rgb(255, 238, 170)'; // editor-extra.css の .extra-note
@@ -99,7 +99,7 @@ test.describe('本文エディタのスタイル', () => {
     await expect(page.locator('.wpem-radios input[type="radio"]:checked + span', { hasText: 'テーマのエディタ用スタイルと' })).toBeVisible();
     await page.locator('#wpem-setting-wpem_editor_css').fill('{theme}/editor-extra.css');
     await saveInScreen(page);
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
     await expect(page.locator('.wpem-field__error')).toHaveCount(0);
     // {theme} は保存した形のまま（テーマを替えても追従する）
     expect((await getSettings(page)).wpem_editor_css).toBe('{theme}/editor-extra.css');
@@ -136,12 +136,12 @@ test.describe('本文エディタのスタイル', () => {
     await expect(error).toContainText('https://example.com/evil.css');
     // 入力は残して直せるようにし、保存値は変えない
     await expect(input).toHaveValue('{theme}/editor-extra.css\nhttps://example.com/evil.css');
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' })).toHaveCount(0);
+    await expect(toast(page, '設定を保存しました')).toHaveCount(0);
     expect((await getSettings(page)).wpem_editor_css).toBe('{theme}/editor-extra.css');
     // 直して保存するとエラーが消える
     await input.fill('{theme}/editor-extra.css');
     await saveInScreen(page);
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
     await expect(error).toHaveCount(0);
 
     // 同じサイトに見せかけた URL・http(s) 以外も通さない
@@ -170,7 +170,7 @@ test.describe('本文エディタのスタイル', () => {
     // スタイルシートの欄は使わないので隠す
     await expect(page.locator('#wpem-setting-wpem_editor_css')).toHaveCount(0);
     await saveInScreen(page);
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
     r = await rest(page, { path: '/wpem/v1/settings' });
     expect(r.values.wpem_editor_css_mode).toBe('none');
     frame = await openRich(page, pageId);
@@ -197,7 +197,7 @@ test.describe('本文エディタのスタイル', () => {
     expect((await getSettings(page)).wpem_editor_style_formats).toBe('');
     await input.fill('注意書き=note\n強調の枠=box  box-strong\nリード文=p.lead');
     await saveInScreen(page);
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
     expect((await getSettings(page)).wpem_editor_style_formats).toBe('注意書き=note\n強調の枠=box box-strong\nリード文=p.lead');
 
     const frame = await openRich(page, pageId);
@@ -222,7 +222,7 @@ test.describe('本文エディタのスタイル', () => {
     await expect(frame.locator('p#plain')).toHaveClass(/lead/);
     // 保存すると本文に残る
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     const saved = await getPage(page, pageId);
     expect(saved.content.raw).toContain('<span class="note">ふつうの段落</span>');
     expect(saved.content.raw).toMatch(/<p[^>]*class="lead"/);

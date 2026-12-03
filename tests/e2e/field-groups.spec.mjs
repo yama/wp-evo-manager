@@ -3,7 +3,7 @@
 // テストが作るグループの題名は「E2E-FG-」で始める（途中で失敗して残ったものは dev/cleanup-e2e.php が消す）。
 // コードで定義したグループは、開発用のもの（dev/mu-plugins/wpem-dev-acf-fields.php）を使う。
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, rest, restError, createPage, deletePages, unique, holdRequests, wpPhp, authFile } from './helpers.mjs';
+import { MANAGER, openManager, rest, restError, createPage, deletePages, unique, holdRequests, wpPhp, authFile, toast } from './helpers.mjs';
 
 /** PHP を実行し、出力を返す（ACF のデータを用意する・DB のままの値を確かめるため）。WP-CLI のコンテナを毎回作らない速い版 */
 const groupsPath = '/wpem/v1/elements/fields';
@@ -23,7 +23,6 @@ const card = (page, n) => page.locator('.wpem-fg-field').nth(n);
 const cardByName = (page, name) => page.locator(`.wpem-fg-field[data-name="${name}"]`);
 const input = (scope, name) => scope.locator(`[data-input="${name}"]`);
 const saveButton = (page) => page.locator('.wpem-screen-header .wpem-btn--primary');
-const toast = (page, text) => page.locator('.wpem-toast', { hasText: text }).first();
 const preview = (page) => page.locator('.wpem-fg-preview .wpem-fields__rules');
 
 /** テストが作ったグループを消す（ゴミ箱・複製を含む。題名で探す） */
@@ -136,7 +135,7 @@ test.describe('フィールドグループの作成・編集', () => {
     await addField(page, { label: '', type: 'message', settings: { message: 'ここまでが商品の情報です。' } });
 
     await saveButton(page).click();
-    await expect(toast(page, `フィールドグループ「${groupTitle}」を作成しました。`)).toBeVisible();
+    await expect(toast(page, `フィールドグループ「${groupTitle}」を作成しました。`).first()).toBeVisible();
     await expect(page.locator('.wpem-dirty')).toHaveCount(0);
     // 作成したら、編集の URL に置き換わる（画面はそのまま）
     await expect(page).toHaveURL(/#\/elements\/fields\/group_[0-9a-f]{13}$/);
@@ -189,7 +188,7 @@ test.describe('フィールドグループの作成・編集', () => {
     await page.locator(`[id="wpem-cf-${fColor}"]`).selectOption('red');
     await page.locator(`[id="wpem-cf-${fNum}"]`).fill('3');
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
-    await expect(toast(page, '保存しました')).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     const values = await rest(page, { path: `/wpem/v1/fields/${p.id}` });
     const value = (k) => values.groups.find((g) => g.key === key).fields.find((f) => f.key === k).value;
     expect(value(fSub)).toBe('春の新作');
@@ -247,7 +246,7 @@ test.describe('フィールドグループの作成・編集', () => {
     expect(Object.keys(snapshot(key).fields)).toEqual([a, b, c, d]);
 
     await page.keyboard.press('Control+s');
-    await expect(toast(page, 'を保存しました。')).toBeVisible();
+    await expect(toast(page, 'を保存しました。').first()).toBeVisible();
     await expect(page.locator('.wpem-dirty')).toHaveCount(0);
 
     const after = snapshot(key);
@@ -306,7 +305,7 @@ test.describe('フィールドグループの作成・編集', () => {
     // 確認すれば保存する
     await saveButton(page).click();
     await page.locator('.wpem-modal .wpem-btn--danger', { hasText: '名前を変えて保存' }).click();
-    await expect(toast(page, 'を保存しました。')).toBeVisible();
+    await expect(toast(page, 'を保存しました。').first()).toBeVisible();
     const renamed = await getGroup(page, key);
     expect(renamed.fields[0]).toMatchObject({ key: fieldKey, name: newName, value_count: 0 });
     // 値は古い名前のメタに残る（移らない）
@@ -337,7 +336,7 @@ test.describe('フィールドグループの作成・編集', () => {
     await expect(page.locator('a.wpem-fields__acf-link')).toHaveCount(0);
     // Ctrl+S でも保存しない
     await page.keyboard.press('Control+s');
-    await expect(page.locator('.wpem-toast')).toHaveCount(0);
+    await expect(toast(page)).toHaveCount(0);
 
     // サーバーも受け付けない
     const data = await getGroup(page, 'group_wpemdev_draft');
@@ -414,7 +413,7 @@ test.describe('フィールドグループの作成・編集', () => {
     await c.locator('.wpem-fg-field__title').click(); // 畳んでおく
     await expect(input(c, 'choices')).toHaveCount(0);
     await saveButton(page).click();
-    await expect(toast(page, '入力に誤りがあります')).toBeVisible();
+    await expect(toast(page, '入力に誤りがあります').first()).toBeVisible();
     await expect(page.locator('#wpem-fg-title + .wpem-field__error')).toHaveText('タイトルを入力してください。');
     await expect(c).toHaveClass(/has-error/);
     await expect(c.locator('.wpem-field__error')).toHaveText('選択肢を 1 つ以上入力してください。');
@@ -479,7 +478,7 @@ test.describe('フィールドグループの作成・編集', () => {
     await cardByName(page, 'wpeme2e_k_post').locator('[data-action="up"]').click();
     await page.locator('#wpem-fg-title').fill(`${groupTitle} 改`);
     await saveButton(page).click();
-    await expect(toast(page, 'を保存しました。')).toBeVisible();
+    await expect(toast(page, 'を保存しました。').first()).toBeVisible();
 
     const after = snapshot(key);
     // 項目は 1 つも消えない（子の項目も）
@@ -566,7 +565,7 @@ test.describe('フィールドグループの作成・編集', () => {
     await expect(color).toContainText('グループに分かれているため');
     await input(color, 'label').fill('色（改）');
     await saveButton(page).click();
-    await expect(toast(page, 'を保存しました。')).toBeVisible();
+    await expect(toast(page, 'を保存しました。').first()).toBeVisible();
 
     const after = snapshot(key);
     expect(after.fields.field_wpeme2e_og).toMatchObject({ label: '色（改）' });
@@ -602,7 +601,7 @@ test.describe('フィールドグループの作成・編集', () => {
     await expect(input(selCopy, 'choices')).toHaveAttribute('readonly', '');
     await input(cardByName(page, 'wpeme2e_d_text_copy'), 'placeholder').fill('円');
     await saveButton(page).click();
-    await expect(toast(page, 'を保存しました。')).toBeVisible();
+    await expect(toast(page, 'を保存しました。').first()).toBeVisible();
 
     const after = snapshot(key);
     const byName = (name) => Object.values(after.fields).find((f) => f.name === name);
@@ -644,7 +643,7 @@ test.describe('フィールドグループの作成・編集', () => {
 
     held.release();
     // 保存できたことは知らせる
-    await expect(toast(page, 'を作成しました')).toBeVisible();
+    await expect(toast(page, 'を作成しました').first()).toBeVisible();
     // 移った先の未保存の表示・入力・URL はそのまま
     await expect(page.locator('.wpem-dirty')).toContainText('未保存の変更があります');
     await expect(page.locator('#wpem-title')).toHaveValue(`${p.title.raw} 改`);
@@ -659,7 +658,7 @@ test.describe('フィールドグループの作成・編集', () => {
     const source = page.locator(`.wpem-fields__group[data-group="${created.key}"]`);
     await expect(source.locator('.wpem-badge--inactive')).toHaveText('無効');
     await source.locator('button', { hasText: '複製' }).click();
-    await expect(toast(page, 'として複製しました。')).toBeVisible();
+    await expect(toast(page, 'として複製しました。').first()).toBeVisible();
     // 複製は一覧に出る（項目も新しいキーで複製される）
     const list = await rest(page, { path: groupsPath });
     const copy = list.acf.groups.find((g) => g.key !== created.key && g.title.startsWith(created.title));
@@ -681,7 +680,7 @@ test.describe('フィールドグループの作成・編集', () => {
     await expect(page.locator(`.wpem-fields__group[data-group="${created.key}"]`)).toBeVisible();
     await expect(page.locator(`.wpem-fields__group[data-group="${copy.key}"]`)).toHaveCount(0);
     expect((await restError(page, { path: `${groupsPath}/${copy.key}` })).status).toBe(404);
-    await page.locator('.wpem-toast', { hasText: 'ゴミ箱へ移動しました' }).locator('.wpem-toast__action', { hasText: '元に戻す' }).click();
+    await toast(page, 'ゴミ箱へ移動しました').locator('.wpem-toast__action', { hasText: '元に戻す' }).click();
     await expect(page).toHaveURL(new RegExp(`#/elements/fields/${copy.key}$`));
     await expect(page.locator('#wpem-fg-title')).toHaveValue(copy.title);
     const restored = await getGroup(page, copy.key);

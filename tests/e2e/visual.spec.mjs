@@ -22,9 +22,10 @@ async function show(page, route, ready) {
   await page.goto('about:blank');
   await page.goto(`${MANAGER}#/${route}`);
   await expect(page.locator(ready).first()).toBeVisible();
-  // フォント・遅延読み込みの落ち着きを待つ
+  // フォントと画像の読み込みを待つ（遅延読み込みの画像は、読み込みが始まるとは限らないので除く）。
+  // 描画が落ち着くまでの待ちは、toHaveScreenshot が続けて撮った 2 枚が一致するまで撮り直すことに任せる
   await page.evaluate(() => document.fonts && document.fonts.ready);
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => [...document.images].every((img) => img.complete || img.loading === 'lazy'));
 }
 
 // 流すたびに変わる部分（CSS セレクター）

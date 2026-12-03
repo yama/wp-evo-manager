@@ -1,6 +1,6 @@
 // リビジョン: 一覧・比較（WordPress 標準の比較画面）・このリビジョンに戻す
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, unique, getPage } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, unique, getPage, toast } from './helpers.mjs';
 
 test.describe('リビジョン', () => {
   const created = [];
@@ -40,7 +40,7 @@ test.describe('リビジョン', () => {
     // 以前の内容に戻す
     await rows.nth(1).locator('.wpem-btn', { hasText: 'このリビジョンに戻す' }).click();
     await page.locator('.wpem-modal .wpem-btn--primary', { hasText: '戻す' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: 'リビジョンの内容に戻しました' }).first()).toBeVisible();
+    await expect(toast(page, 'リビジョンの内容に戻しました').first()).toBeVisible();
     const saved = await getPage(page, p.id);
     expect(saved.content.raw).toBe('<p>最初の本文</p>');
     // 戻したこと自体も新しいリビジョンとして残り、画面は読み込み直される

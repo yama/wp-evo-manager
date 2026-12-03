@@ -1,6 +1,6 @@
 // 操作の記録: 記録（画面からの操作・標準の REST からの操作）、まとめ、絞り込み、ホームのカード、権限、設定での停止
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, rest, createPage, deletePages, unique, resourceIdFromUrl, getPage, authFile } from './helpers.mjs';
+import { MANAGER, openManager, rest, createPage, deletePages, unique, resourceIdFromUrl, getPage, authFile, toast } from './helpers.mjs';
 
 /** 1 つのコンテンツの記録（古い順の操作名） */
 async function actionsOf(page, id) {
@@ -48,7 +48,7 @@ test.describe('操作の記録', () => {
     await page.locator('.wpem-screen-header .wpem-btn--danger-ghost').click();
     await page.locator('.wpem-modal .wpem-btn--danger').click();
     await expect.poll(status).toBe('trash');
-    await page.locator('.wpem-toast', { hasText: 'ゴミ箱へ移動しました' }).locator('.wpem-toast__action').click();
+    await toast(page, 'ゴミ箱へ移動しました').locator('.wpem-toast__action').click();
     await expect.poll(status).toBe('publish');
 
     expect(await actionsOf(page, id)).toEqual(['created', 'published', 'updated', 'trashed', 'restored']);
@@ -282,7 +282,7 @@ test.describe('操作の記録', () => {
     await expect(check).toBeChecked();
     await check.uncheck();
     await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
     try {
       expect((await rest(page, { path: '/wpem/v1/settings' })).values.wpem_log_enabled).toBe(false);
       const before = (await rest(page, { path: '/wpem/v1/log' })).total;
@@ -300,7 +300,7 @@ test.describe('操作の記録', () => {
       await expect(check).not.toBeChecked();
       await check.check();
       await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
-      await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+      await expect(toast(page, '設定を保存しました').first()).toBeVisible();
       await rest(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { content: '<p>再開後</p>' } });
       expect(await actionsOf(page, p.id)).toEqual(['updated']);
     } finally {

@@ -1,7 +1,7 @@
 // キーボード操作: ツリー（矢印キー・Home/End・文字の入力・Enter・Space・Shift+矢印・右クリックメニュー・Delete）、
 // 画面全体のショートカット（/・Alt+T・Alt+M・Alt+N・?）、上部メニュー、ツリーから選ぶモード、スマホ幅
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, rest, createPage, deletePages, ensurePagesExpanded, unique, treeItem as item, treeRow as row, bulkBar as bar, bulkCount as count, pageStatus as statusOf } from './helpers.mjs';
+import { MANAGER, openManager, rest, createPage, deletePages, ensurePagesExpanded, unique, treeItem as item, treeRow as row, bulkBar as bar, bulkCount as count, pageStatus as statusOf, toast } from './helpers.mjs';
 
 test.describe('キーボード操作', () => {
   const created = [];
@@ -117,22 +117,24 @@ test.describe('キーボード操作', () => {
   });
 
   test('文字を打つと、その文字で始まる項目へ移る', async ({ page }) => {
+    // 続けて打った文字のまとまりは、少し間が空くと区切る（Tree.jsx の TYPE_AHEAD_MS）。間は時計を進めて作る
+    await page.clock.install();
     const { p, q, kids } = await setup(page);
     await rootItem(page, '固定ページ').focus();
     // 続けて打った文字はひとまとまり
     await page.keyboard.type('zkbd-q');
     await expect(item(page, q.id)).toBeFocused();
-    await page.waitForTimeout(900);
+    await page.clock.fastForward(900);
     // 同じ文字の連打は、その文字で始まる項目を順に巡る
     await page.keyboard.press('z');
     await expect(item(page, p.id)).toBeFocused();
     await page.keyboard.press('z');
     await expect(item(page, q.id)).toBeFocused();
-    await page.waitForTimeout(900);
+    await page.clock.fastForward(900);
     // 閉じた枝の中の項目は対象にならない（見えている項目だけ）。開けば対象になる
     await page.keyboard.press('y');
     await expect(item(page, q.id)).toBeFocused();
-    await page.waitForTimeout(900);
+    await page.clock.fastForward(900);
     await openP(page, p, kids);
     await page.keyboard.type('yk');
     await expect(item(page, kids[0].id)).toBeFocused();
@@ -268,7 +270,7 @@ test.describe('キーボード操作', () => {
     await page.keyboard.press('Tab');
     await expect(dialog.locator('.wpem-btn--danger')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.wpem-toast', { hasText: 'ゴミ箱へ移動しました' })).toBeVisible();
+    await expect(toast(page, 'ゴミ箱へ移動しました')).toBeVisible();
     expect(await statusOf(page, a.id)).toBe('trash');
     await expect(row(page, a.id)).toHaveCount(0);
     // なくなった項目の位置に来た項目へフォーカスが移る
@@ -456,7 +458,7 @@ test.describe('キーボード操作', () => {
     await expect(tabStop(page)).toBeFocused();
     await item(page, q.id).focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.wpem-toast', { hasText: '移動しました' })).toBeVisible();
+    await expect(toast(page, '移動しました')).toBeVisible();
     await expect.poll(async () => (await rest(page, { path: `/wp/v2/pages/${a.id}?context=edit&_fields=parent` })).parent).toBe(q.id);
   });
 

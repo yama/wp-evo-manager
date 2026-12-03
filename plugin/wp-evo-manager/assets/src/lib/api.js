@@ -6,6 +6,17 @@ const { __, _n, _x, sprintf } = window.wp.i18n;
 
 export const boot = window.wpemBoot || {};
 
+/**
+ * 起動時の値（boot）のうち、実行中に変わるもの（site・editor・welcome）を書き換える。書き換えはすべてここを通す。
+ *   例: updateBoot('site', { frontPage: 12 })。渡した項目だけを書き換え、ほかの項目は残す。
+ * boot は React の状態ではないので、書き換えても画面は描き直されない。読む側は、次に描くとき
+ * （画面の移動・ツリーの読み直しなど）に新しい値を使う。そのため、描き直しのきっかけ（app.refreshTree など）より前に呼ぶ。
+ * すぐに描き直したい値は、app のコンテキストの状態にも持つ（サイトの停止中: app.setSiteOffline）。
+ */
+export function updateBoot(key, values) {
+  boot[key] = Object.assign(boot[key] || {}, values);
+}
+
 /** JSON を返す呼び出し。api('/path') / api('/path', { method }) / api({ path, method, data }) */
 export function api(path, options = {}) {
   if (path && typeof path === 'object') return apiFetch(path);

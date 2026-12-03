@@ -32,6 +32,29 @@ export function Spinner({ label = __('Loading…', 'wp-evo-manager') }) {
   );
 }
 
+/**
+ * 画面内の知らせ（.wpem-notice）。type は 'error'・'warning' など（省略で既定の見た目）。
+ * className・role などの残りの属性は、そのまま div に付ける。
+ */
+export function Notice({ type, className = '', children, ...rest }) {
+  const cls = ['wpem-notice', type && `wpem-notice--${type}`, className].filter(Boolean).join(' ');
+  return (
+    <div className={cls} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * 読み込みの状態の出し分け: エラーがあればエラーの知らせ、まだ読み込めていなければ（ready が偽）読み込み中、
+ * 読み込めたら children を出す。children は関数でもよい（読み込めるまで中身を作らないため）。
+ */
+export function LoadState({ error, ready, children = null }) {
+  if (error) return <Notice type="error">{error}</Notice>;
+  if (!ready) return <Spinner />;
+  return typeof children === 'function' ? children() : children;
+}
+
 export function StatusBadge({ status }) {
   return <span className={`wpem-badge wpem-badge--${status}`}>{STATUS_LABELS[status] || status}</span>;
 }

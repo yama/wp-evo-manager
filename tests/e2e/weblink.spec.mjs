@@ -1,9 +1,9 @@
 // リンクだけのページ（MODX のウェブリンク）: 作成・転送・メニュー向けの URL・ツリーの表示・検証・解除
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, pageIdBySlug, unique, wpPhp, anonGet, getPage, resourceIdFromUrl, BASE_URL } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, pageIdBySlug, unique, wpPhp, anonGet, getPage, resourceIdFromUrl, BASE_URL, toast } from './helpers.mjs';
 
 const setLink = (page, id, link) => rest(page, { path: `/wp/v2/pages/${id}`, method: 'POST', data: { wpem_link: link } });
-const saved = (page) => expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+const saved = (page) => expect(toast(page, '保存しました').first()).toBeVisible();
 
 test.describe('リンクだけのページ', () => {
   const created = [];
@@ -154,7 +154,7 @@ test.describe('リンクだけのページ', () => {
     await page.locator('#wpem-link-enabled').check();
     await page.locator('#wpem-link-url').fill('javascript:alert(1)');
     await page.locator('.wpem-save-group .wpem-btn--primary', { hasText: '更新' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: 'リンク先の URL は' }).first()).toBeVisible();
+    await expect(toast(page, 'リンク先の URL は').first()).toBeVisible();
     expect((await getPage(page, p.id)).wpem_link.enabled).toBe(false);
   });
 

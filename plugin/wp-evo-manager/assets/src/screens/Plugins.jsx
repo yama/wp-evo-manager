@@ -4,9 +4,10 @@
  */
 import { api, boot, errorMessage, decodeEntities } from '../lib/api';
 import { useApp, href } from '../lib/app-context';
-import { Button, ScreenHeader, Tabs, StatusBadge, EmptyState, Spinner } from '../components/ui';
+import { useList } from '../lib/hooks';
+import { Button, ScreenHeader, Tabs, StatusBadge, EmptyState, Spinner, Notice } from '../components/ui';
 
-const { useState, useEffect, useMemo, createInterpolateElement } = window.wp.element;
+const { useState, useMemo, createInterpolateElement } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const SELF_PREFIX = 'wp-evo-manager/';
@@ -25,29 +26,20 @@ function stripTags(html) {
 export default function Plugins({ query = {} }) {
   const app = useApp();
   const caps = boot.user.caps;
-  const [plugins, setPlugins] = useState(null);
-  const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
   const [busyId, setBusyId] = useState('');
   // ?slug=… で、インストールするスラッグを入れておける（部品 → カスタムフィールドの「ACF をインストール」から）
   const [slug, setSlug] = useState(/^[a-z0-9-]+$/.test(query.slug || '') ? query.slug : '');
   const [installing, setInstalling] = useState(false);
 
-  const load = async () => {
-    try {
-      const list = await api({ path: '/wp/v2/plugins?context=edit' });
-      list.sort((a, b) => decodeEntities(a.name).localeCompare(decodeEntities(b.name)));
-      setPlugins(list);
-      setError('');
-    } catch (e) {
-      setPlugins([]);
-      setError(errorMessage(e));
-    }
-  };
-
-  useEffect(() => {
-    load();
+  const pluginList = useList(async () => {
+    const items = await api({ path: '/wp/v2/plugins?context=edit' });
+    items.sort((a, b) => decodeEntities(a.name).localeCompare(decodeEntities(b.name)));
+    return items;
   }, []);
+  // 読み込めなかったときは空の一覧として扱う（エラーの知らせと「見つかりません」を出す）
+  const error = pluginList.error;
+  const plugins = pluginList.data || (error ? [] : null);
 
   const counts = useMemo(() => {
     const list = plugins || [];
@@ -77,7 +69,7 @@ export default function Plugins({ query = {} }) {
           ? sprintf(/* translators: %s: plugin name */ __('“%s” was activated.', 'wp-evo-manager'), name)
           : sprintf(/* translators: %s: plugin name */ __('“%s” was deactivated.', 'wp-evo-manager'), name);
       app.toast(done, 'success');
-      await load();
+      await pluginList.reload();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
     } finally {
@@ -98,7 +90,7 @@ export default function Plugins({ query = {} }) {
     try {
       await api({ path: pluginPath(p.plugin), method: 'DELETE' });
       app.toast(__('Plugin deleted.', 'wp-evo-manager'), 'success');
-      await load();
+      await pluginList.reload();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
     } finally {
@@ -115,7 +107,7 @@ export default function Plugins({ query = {} }) {
       /* translators: %s: plugin name */
       app.toast(sprintf(__('“%s” was installed (it is currently inactive).', 'wp-evo-manager'), decodeEntities(r.name)), 'success');
       setSlug('');
-      await load();
+      await pluginList.reload();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
     } finally {
@@ -127,7 +119,7 @@ export default function Plugins({ query = {} }) {
     return (
       <div className="wpem-screen">
         <ScreenHeader title={__('Plugins', 'wp-evo-manager')} icon="admin-plugins" />
-        <div className="wpem-notice wpem-notice--warning">{__('You do not have permission to manage plugins.', 'wp-evo-manager')}</div>
+        <Notice type="warning">{__('You do not have permission to manage plugins.', 'wp-evo-manager')}</Notice>
       </div>
     );
   }
@@ -170,7 +162,7 @@ export default function Plugins({ query = {} }) {
         onChange={setFilter}
       />
 
-      {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
+      {error && <Notice type="error">{error}</Notice>}
 
       <div className="wpem-panel">
         {!plugins ? (
