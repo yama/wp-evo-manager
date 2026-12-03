@@ -714,9 +714,13 @@ test.describe('見出しの右クリックメニューの「公開ページを�
     await closeMenu(page);
     // メニューを開いたときの取り直しは、保存より前に済ませておく
     await onOpen;
-    // 投稿ページを指定して保存する
-    const field = (label) => page.locator('.wpem-field', { has: page.locator('.wpem-field__label', { hasText: new RegExp(`^${label}$`) }) });
-    await field('投稿ページ').locator('select').selectOption(String(postsPage));
+    // 投稿ページをツリーから選んで保存する
+    const postsTitle = wpPhp(`echo get_the_title( ${postsPage} );`);
+    const field = page.locator('[data-setting="page_for_posts"]');
+    await field.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+    await ensurePagesExpanded(page);
+    await treeNode(page, postsTitle).first().locator('.wpem-node__label').click();
+    await expect(field.locator('.wpem-parent-field__value')).toHaveText(`${postsTitle} (${postsPage})`);
     // 保存のあと（ツリーの再読み込みと一緒に）取り直すので、最初に開いたメニューから出る
     const refetched = page.waitForResponse((r) => r.url().includes('archive-links'));
     await page.locator('.wpem-btn', { hasText: /^保存$/ }).first().click();
