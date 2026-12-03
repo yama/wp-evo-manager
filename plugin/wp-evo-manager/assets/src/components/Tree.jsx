@@ -24,6 +24,8 @@ import { trashWithUndo, trashManyWithUndo, restore, deletePermanently, setStatus
 import { keyOf, nodesOfType, parentOf, ancestorsOf, isUnder, orderedNodes } from '../lib/tree-cache';
 import { useEscapeLayer, useShortcut } from '../lib/keys';
 import { useLockMarks } from '../lib/edit-lock';
+import { searchHasMore, searchSetSize, searchListTypes } from '../lib/tree-search';
+import { useTreeSearch } from './tree/use-tree-search';
 
 const { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
@@ -97,22 +99,8 @@ function LockFlag({ lockedBy }) {
   return <Icon name="lock" className="wpem-node__flag wpem-node__flag--locked" title={lockedText(lockedBy)} />;
 }
 
-// ---- 検索結果（Tree の results。Rest_Tree::search を参照） ----
-/** 続きがあるか（タイトルの一致が残っている、または本文の一致の続きがある） */
-function searchHasMore(r) {
-  return !r.titleDone || r.bodyMore === true;
-}
-/** 検索結果の項目数（aria-setsize）。続きの件数が分からない間は -1 */
-function searchSetSize(r) {
-  return r.titleDone && r.bodyMore === false && !r.loading ? r.nodes.length : -1;
-}
-/** 「一覧で検索」のリンクを出す種類（結果に出ている順） */
-function searchListTypes(r, types) {
-  const names = [...new Set(r.nodes.map((n) => n.type))];
-  return names.map((name) => types.find((t) => t.name === name)).filter(Boolean);
-}
 /**
- * 件数と、本文を探している間の知らせ（読み上げる）。読み上げの領域は先に置いておく必要があるので、
+ * 検索の件数と、本文を探している間の知らせ（読み上げる。results の形は lib/tree-search.js）。読み上げの領域は先に置いておく必要があるので、
  * 検索していないときも空のまま残す（空なら場所を取らない。CSS の :empty）
  */
 function SearchStatus({ results: r }) {
@@ -202,8 +190,6 @@ export default function Tree() {
   }, []);
   useEffect(() => () => window.clearTimeout(archiveTimer.current), []);
   const [drop, setDrop] = useState(null); // { id, type, pos }
-  const [search, setSearch] = useState('');
-  const [results, setResults] = useState(null);
   // 複数選択: id → ノード（1 つの種類の中だけ）。selMode は選択モード（修飾キーなしのクリック・タップで切り替える）
   const [sel, setSel] = useState(() => new Map());
   const [selMode, setSelMode] = useState(false);
@@ -410,56 +396,8 @@ export default function Tree() {
     [reloadAll, load]
   );
 
-  // 検索。タイトルに一致するもの（件数つき）を先に出し、出し切ったら本文にだけ一致するものを続ける（PHP の Rest_Tree::search）。
-  // results: { q, mode, nodes, total（タイトルの一致の件数）, titleNext, titleDone, bodyNext, bodyMore（null は本文をまだ探していない）, loading }
-  const searchSeqRef = useRef(0);
-  const runSearch = useCallback(async (q, prev) => {
-    const seq = ++searchSeqRef.current;
-    let cur = prev;
-    try {
-      for (;;) {
-        const scope = cur && cur.titleDone ? 'body' : 'title';
-        const offset = cur ? (scope === 'body' ? cur.bodyNext : cur.titleNext) : 0;
-        const r = await api(qs('/wpem/v1/tree/search', { q, scope, offset: offset || undefined }));
-        if (seq !== searchSeqRef.current) return;
-        const before = cur ? cur.nodes : [];
-        const seen = new Set(before.map((n) => keyOf(n.type, n.id)));
-        const isTitle = scope === 'title';
-        cur = {
-          q,
-          mode: r.mode,
-          nodes: [...before, ...r.nodes.filter((n) => !seen.has(keyOf(n.type, n.id)))],
-          total: isTitle ? r.total : cur.total,
-          titleNext: isTitle ? r.next_offset : cur.titleNext,
-          titleDone: isTitle ? !r.more : true,
-          bodyNext: isTitle ? 0 : r.next_offset,
-          bodyMore: isTitle ? (r.mode === 'id' ? false : null) : r.more,
-        };
-        // タイトルの一致を出し切ったら、先に表示してから本文を探す
-        const bodyNext = cur.titleDone && cur.bodyMore === null;
-        setResults({ ...cur, loading: bodyNext });
-        if (!bodyNext) return;
-      }
-    } catch (e) {
-      if (seq !== searchSeqRef.current) return;
-      setResults(cur ? { ...cur, titleDone: true, bodyMore: false, loading: false } : { q, mode: 'text', nodes: [], total: 0, titleDone: true, bodyMore: false, loading: false });
-    }
-  }, []);
-  useEffect(() => {
-    const q = search.trim();
-    if (!q) {
-      ++searchSeqRef.current;
-      setResults(null);
-      return undefined;
-    }
-    const timer = window.setTimeout(() => runSearch(q, null), 300);
-    return () => window.clearTimeout(timer);
-  }, [search, runSearch]);
-  const searchMore = () => {
-    if (!results || results.loading) return;
-    setResults({ ...results, loading: true });
-    runSearch(results.q, results);
-  };
+  // 検索（検索欄の値・結果・続きの取得）。検索中は、ツリーの代わりに results を表示する
+  const { search, setSearch, results, searchMore } = useTreeSearch();
 
   // ---- 操作 ----
   /**
