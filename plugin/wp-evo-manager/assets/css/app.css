@@ -1392,7 +1392,9 @@ body.wpem-resizing iframe {
   font: inherit;
   box-shadow: none;
 }
-/* 等幅で書く欄（設定の URL・クラス名）。上の font: inherit より詳細度を上げて、書体だけを等幅にする */
+/* 等幅で書く欄（設定の URL・クラス名、ユーザーのパスワード、メディアの URL）。上の font: inherit より詳細度を上げて、書体だけを等幅にする。
+   input は [type] を足して、上の #wpem-root input[type="text"].wpem-input（ID 1・クラスと属性 2・要素 1）より 1 つ多くする */
+#wpem-root input[type].wpem-input.wpem-code,
 #wpem-root textarea.wpem-input.wpem-code {
   font-family: Consolas, Monaco, monospace;
 }

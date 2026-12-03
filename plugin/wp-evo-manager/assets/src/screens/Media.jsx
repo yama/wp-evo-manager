@@ -160,7 +160,7 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
       </dl>
       <Field label="URL">
         <div className="wpem-media-url">
-          <input type="text" className="wpem-input" readOnly value={item.source_url} onFocus={(e) => e.target.select()} />
+          <input type="text" className="wpem-input wpem-code" readOnly value={item.source_url} onFocus={(e) => e.target.select()} />
           <Button icon="admin-page" onClick={copy} title={__('Copy URL', 'wp-evo-manager')} aria-label={__('Copy URL', 'wp-evo-manager')} />
         </div>
       </Field>

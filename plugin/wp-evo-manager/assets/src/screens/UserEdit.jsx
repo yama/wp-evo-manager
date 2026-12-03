@@ -275,7 +275,7 @@ export default function UserEdit({ id }) {
               <div className="wpem-password">
                 <input
                   type="text"
-                  className="wpem-input"
+                  className="wpem-input wpem-code"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
