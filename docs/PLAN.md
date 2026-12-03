@@ -115,6 +115,8 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | カスタムフィールドの保存（PHP の `save()` が 1 つの長い関数、画面は状態と ref の組・保存後の入力の整理が部品の中） | 済（2026-12-02）。PHP は `save_acf()` / `save_meta()` / `save_rows()` に分け、繰り返しの文言は `message()`、「書き込みの false は変更なしかもしれない」の確認は `wrote()` に。画面は `lib/fields-draft.js`（送信内容・エラーの対応・保存後に残す入力。状態を持たない関数）と、`useRefState` / `useRequestTracker`（`lib/hooks.js`） |
 | E2E テストの補助（通信を止める・失敗させる、WP-CLI、別の権限のユーザー、通知の取得が各ファイルに重複） | 済（2026-12-02）。`tests/e2e/helpers.mjs` の `holdRequests` / `failRequests` / `wp` / `wpEval` / `asRole` / `authFile` / `toast`。`unique()` は通し番号付きで重ならない |
 | ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 済。切り替え点の一覧と意味を app.css の先頭に記載（メディアクエリでは変数を使えないため値は直接書く）。PHP の埋め込みの判定は `Mode::embed_context()` にまとめ、手がかり（Sec-Fetch-Dest・`wpem_classic`・`wpem_embed`・JS）の使い分けを 1 か所に記載 |
+| 編集画面（`screens/ResourceEdit.jsx`）の、保存で送る本体と保存前の検証（1 つの長いコンポーネントの中に「〜のときだけ送る」が並ぶ） | 済（2026-12-03）。`lib/resource-payload.js`（`buildPayload`・`validateUnpublish`。状態を持たない関数）に移し、分岐ごとの送る本体を node だけの単体テスト（`tests/unit/`・`npm run test:unit`。CI の lint で流す）で確かめる。メニューの設定の送り先（`meta` と `wpem_menu`）は、サーバーが投稿タイプごとにどちらか一方しか受け付けないので 2 つのまま、1 つの関数（`menuPayload`）に理由を書いてまとめた。Tree・ResourceEdit を分けていく整理の 1 本目 |
+| ツリー（`components/Tree.jsx`）の分割 | 未。次の候補。検索・選択・ドラッグ＆ドロップ・キーボード操作を `useTreeSearch`・`useTreeSelection`・`useTreeDnd`・`useTreeKeyboard` に分ける |
 
 ## 7. カスタムフィールド（2026-12-01）
 

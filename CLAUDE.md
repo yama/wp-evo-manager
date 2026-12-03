@@ -21,6 +21,7 @@ WordPress の管理画面を、MODX Evolution のようなツリー中心の画�
 - ビルド: `npm run build`（`plugin/wp-evo-manager/assets/build/app.js` を作る。ビルド済みのファイルもコミットする。CI の lint がソースとの一致を確かめる）
 - PHP の構文: `npm run lint:php`
 - 翻訳: `./bin/i18n.sh` → `node scripts/check-translations.mjs`（未翻訳・fuzzy・.pot との食い違いがないこと）
+- 単体テスト: `npm run test:unit`（`tests/unit/`。node だけで動く。`assets/src/lib` の、画面の状態を持たない関数を確かめる）
 - E2E: `npx playwright test tests/e2e/<変更に関係するファイル>.spec.mjs`（全体は CI に任せる）
 - WP-CLI: `./bin/wp ...`（`compose.yml` の環境に対して動く）
 

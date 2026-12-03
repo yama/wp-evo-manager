@@ -51,6 +51,9 @@ jobs:
       - name: 翻訳に漏れがないか
         run: node scripts/check-translations.mjs
 
+      - name: 単体テスト（node だけで動く、画面の状態を持たない関数）
+        run: npm run test:unit
+
       # リリースのときに初めて壊れているとわかることがないよう、配布用 ZIP を毎回作って中身を確かめる
       - name: 配布用 ZIP を作れるか（./bin/zip.sh）
         run: ./bin/zip.sh
