@@ -91,16 +91,40 @@ docker compose down -v                                    # 終わったら環�
 | ジョブ | 確かめること |
 |---|---|
 | lint | PHP の構文（`npm run lint:php`）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く） |
-| e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す。4 つのジョブ（`e2e（1/4）`〜`e2e（4/4）`。Playwright の `--shard`）と見た目の比較（`見た目の比較`）、マルチサイトの E2E（`e2e（マルチサイト）`。`./bin/setup-multisite.sh` で作った環境で `tests/e2e/multisite.spec.mjs` だけを流す。互換性検証用のプラグインとサンプルデータは入れない）に分けて並行して流し、結果をまとめのジョブ `e2e（Playwright）` で 1 つにする（必須のチェックはこのジョブ）。各ジョブは自分の WordPress を用意する（共通の手順は `.github/actions/setup-e2e`。Chromium と apt で入れるフォントなどはキャッシュから戻す。プラグインは毎回 WordPress.org から最新版を取得する） |
+| e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す。6 つのジョブ（`e2e（1/6）`〜`e2e（6/6）`。割り当ては下の「E2E の分け方」）と見た目の比較（`見た目の比較`）、マルチサイトの E2E（`e2e（マルチサイト）`。`./bin/setup-multisite.sh` で作った環境で `tests/e2e/multisite.spec.mjs` だけを流す。互換性検証用のプラグインとサンプルデータは入れない）に分けて並行して流し、結果をまとめのジョブ `e2e（Playwright）` で 1 つにする（必須のチェックはこのジョブ）。各ジョブは自分の WordPress を用意する（共通の手順は `.github/actions/setup-e2e`。Chromium と apt で入れるフォントなどはキャッシュから戻す。プラグインは毎回 WordPress.org から最新版を取得する） |
 | plugin-check | Plugin Check。エラーがあれば失敗（警告は Summary に一覧を出すだけ。`scripts/plugin-check-report.mjs`） |
 
 失敗したときは、実行結果のページ（Summary）の下にある成果物（Artifacts）を見ます。
 
-- `e2e-report`: E2E テストが失敗したときだけ残る（4 つのジョブの結果をまとめたもの）。`playwright-report/index.html` をブラウザで開くと、失敗したテストの手順・スクリーンショット・トレースを確認できる
-- `blob-report-1`〜`blob-report-4`: 各ジョブのレポートの素（3 日で消える）。`e2e-report` を作るためのもので、ふだんは見なくてよい
+- `e2e-report`: E2E テストが失敗したときだけ残る（6 つのジョブの結果をまとめたもの）。`playwright-report/index.html` をブラウザで開くと、失敗したテストの手順・スクリーンショット・トレースを確認できる
+- `blob-report-1`〜`blob-report-6`: 各ジョブのレポートの素（3 日で消える）。`e2e-report` を作るためのもので、ふだんは見なくてよい
 - `e2e-multisite-report`: マルチサイトの E2E が失敗したときだけ残る。`playwright-report-multisite/index.html` で見る
 - `visual-report`: 見た目の比較が一致しなかったときだけ残る。`playwright-report-visual/index.html` で、基準・実際・差分の画像を見比べられる
 - `visual-snapshots`: CI を `update_snapshots` 付きで手動実行したときだけ残る。CI の環境で作り直した基準画像
+
+### E2E の分け方
+
+E2E は、6 つのジョブがそれぞれ自分の WordPress を用意して並行して流します。1 つのジョブの中では、テストは 1 つずつ流します（`workers: 1`・`fullyParallel: false`。テストは同じデータベースを使い、投稿やロックなどを作っては消すため、同時に流すと互いに影響する）。
+
+どのジョブでどのファイルを流すかは、`scripts/e2e-shard.mjs` が決めます。Playwright の `--shard` はファイル名の順に「テストの件数」が等しくなるよう区切るため、1 件が長いファイル（`edit-lock.spec.mjs` など）が集まったジョブだけが長くなっていました（4 つに分けていたとき、いちばん長いジョブが 11 分 50 秒、ほかは 7 分前後）。そこで、ファイルごとにかかった時間（`tests/e2e/shard-durations.json`）を使い、長いものから順に、その時点でいちばん短いジョブへ割り当てます。
+
+- ファイルは `tests/e2e/*.spec.mjs` をその場で集める（見た目の比較とマルチサイトは除く）。表にないファイル（新しく足したもの）は 60 秒かかるものとして割り当てるので、表を直し忘れても流れないファイルはできない
+- 割り当ての見込みは `node scripts/e2e-shard.mjs --plan 6` で見られる
+- ファイルを足したり、時間が大きく変わったりして、ジョブの長さがばらついてきたら、CI の結果から表を測り直す（手順は `scripts/e2e-shard.mjs` の先頭のコメント）
+- ジョブの数を変えるときは、`.github/workflows/ci.yml` の `matrix.shard` と、`node scripts/e2e-shard.mjs` に渡す数をそろえる
+
+E2E の環境の準備（`.github/actions/setup-e2e`）では、WordPress のコンテナの起動（イメージの取得と MySQL の初期化）を最初に裏で始め、Node・Chromium の準備と並行して進めます。
+
+### ドキュメントだけの変更
+
+プルリクエストの変更が**ドキュメントだけ**（`docs/` の下と、どこかの `.md` のファイル）のときは、最初のジョブ（`変更の種類を調べる`）がそれを見分け、E2E（分けて流すもの・見た目の比較・マルチサイト）を省きます。省いたジョブは skipped になり、まとめのジョブ `e2e（Playwright）` は成功になるので、そのままマージできます。lint と Plugin Check は、いつもどおり流します。
+
+- それ以外のファイル（プラグイン・テスト・`dev/`・`bin/`・`scripts/`・ワークフロー・`package.json` など）が 1 つでも含まれていれば、すべて流す
+- main への push と手動の実行（`workflow_dispatch`）では、いつもすべて流す
+- 差分を取れなかったときも、すべて流す
+- ワークフロー全体の `paths-ignore` は使わない（必須のチェックが「待ち」のまま残り、マージできなくなるため）
+
+### 見た目の比較
 
 見た目の比較（`tests/e2e/visual.spec.mjs`）は、CI ではほかのテストと別のジョブで実行し、**一致しなければ失敗にします**（Summary とエラーの注釈にも結果を出します）。基準画像は、CI の環境（`./bin/setup.sh` と `./bin/install-plugins.sh` で作った環境）で作ったものです。手元の環境では入っているプラグインやフォントの描画が違うと一致しないので、基準画像は手元では作り直しません。フォントは `npx playwright install --with-deps chromium` が入れるものと DejaVu にそろえています。
 
