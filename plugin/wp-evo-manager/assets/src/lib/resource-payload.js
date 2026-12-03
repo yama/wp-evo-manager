@@ -2,7 +2,7 @@
  * コンテンツの編集画面（screens/ResourceEdit.jsx）の、保存で送る本体と、保存前の検証。画面の状態を持たない関数だけを置く。
  * window（wp.i18n・wpemBoot）にも触れないので、node だけで確かめられる（tests/unit/resource-payload.test.mjs）。
  *
- *   res  … 画面の値（ResourceEdit.jsx の fromRest・emptyResource の形）
+ *   res  … 画面の値（lib/resource-form.js の fromRest・emptyResource の形）
  *   orig … 読み込んだとき・最後に保存したときの値（同じ形）。「変えたときだけ送る」の比較の相手。まだなければ null
  *   t    … 投稿タイプの情報（lib/api.js の postType() の形。supports・hierarchical・templates・link を使う）
  */
@@ -16,7 +16,7 @@ export const toLocalInput = (d) => (d ? d.slice(0, 16) : '');
  *   - custom-fields に対応する投稿タイプ: コアの REST API の meta（register_post_meta で登録した _wpem_hide_in_menu・_wpem_menu_title）。
  *     この投稿タイプには wpem_menu の項目を登録していない（includes/class-tree-menus.php の register_rest_fields）ので、wpem_menu で送っても無視される
  *   - 対応しない投稿タイプ: コアが meta を出さず、meta で送っても無視されるので、同じ値を wpem_menu の項目で送る
- * 読むほうは ResourceEdit.jsx の menuSettingsFromRest（同じ 2 とおりを 1 つの形にする）。
+ * 読むほうは lib/resource-form.js の menuSettingsFromRest（同じ 2 とおりを 1 つの形にする）。
  * @returns {object} 送る本体に足す項目（meta か wpem_menu のどちらか 1 つ）
  */
 function menuPayload(res, t) {

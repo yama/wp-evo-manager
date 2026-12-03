@@ -8,10 +8,10 @@
  * 転送にする。その間は本文の欄を隠す（本文は保存されたまま）。REST の項目 wpem_link で本体と一緒に保存する。
  * 編集ロック（lib/edit-lock.js・components/EditLock.jsx）: 既存のコンテンツを開くとロックを取り、ほかのユーザーが編集中なら
  * 引き継ぐ・閲覧だけ・戻るを選んでもらう。ロックを持っていない間（閲覧だけ・引き継がれた）は保存しない。
- * 状態を役目ごとに分けたフックは screens/resource-edit/use-resource-<名前>.js（未保存の状態は use-resource-dirty.js、
- * 親ページの表示名は use-resource-parent-title.js）。
+ * 状態を役目ごとに分けたフックは screens/resource-edit/use-resource-<名前>.js（読み込みと画面の値は use-resource-load.js、
+ * 未保存の状態は use-resource-dirty.js、親ページの表示名は use-resource-parent-title.js）。
  */
-import { api, boot, postType, typePath, qs, errorMessage, rendered, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
+import { api, boot, postType, typePath, qs, errorMessage, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, Spinner, EmptyState, StatusBadge, Collapsible } from '../components/ui';
 import ContentEditor from '../components/ContentEditor';
@@ -20,12 +20,13 @@ import RevisionsPanel from '../components/RevisionsPanel';
 import CustomFields from '../components/CustomFields';
 import EditLock from '../components/EditLock';
 import { isQuick, notifyParent } from '../lib/quick';
-import { storageGet, storageSet, editorModeFor, rememberEditorMode } from '../lib/storage';
+import { storageGet, storageSet, rememberEditorMode } from '../lib/storage';
 import { useSaveShortcut } from '../lib/keys';
 import { trashWithUndo, restore } from '../lib/content-actions';
-import { useLoad, useMountedRef } from '../lib/hooks';
+import { useMountedRef } from '../lib/hooks';
 import { pickMedia, canPickMedia } from '../lib/media';
 import { useEditLock } from '../lib/edit-lock';
+import { useResourceLoad, resourceFromRest } from './resource-edit/use-resource-load';
 import { useResourceDirty } from './resource-edit/use-resource-dirty';
 import { useResourceParentTitle } from './resource-edit/use-resource-parent-title';
 import { buildPayload as buildResourcePayload, validateUnpublish, toLocalInput, UNPUBLISH_NOT_FUTURE, UNPUBLISH_NOT_AFTER_PUBLISH } from '../lib/resource-payload';
@@ -41,121 +42,22 @@ const siteNow = () => new Date(Date.now() + (boot.site.gmtOffset || 0) * 3600000
 /** 公開終了を待つ状態か（公開中・予約中） */
 const isLive = (status) => status === 'publish' || status === 'future';
 
-/** リンクだけのページの設定（REST の wpem_link）を、編集画面の値にする */
-function linkValues(l) {
-  const v = l || {};
-  return {
-    link_enabled: !!v.enabled,
-    // リンク先の指定のしかた: URL / サイト内のページ
-    link_mode: v.post_id ? 'post' : 'url',
-    link_url: v.url || '',
-    link_post: v.post_id || 0,
-    link_post_title: v.post_title || '',
-    link_status: v.status === 301 ? 301 : 302,
-    // ページ自身の URL（ここへの要求を転送する）
-    own_url: v.permalink || '',
-  };
-}
-
-function emptyResource(type, parent, link) {
-  return {
-    ...linkValues({ enabled: !!link }),
-    id: 0,
-    type,
-    title: '',
-    content: '',
-    excerpt: '',
-    slug: '',
-    status: 'draft',
-    date: '',
-    password: '',
-    parent: parent || 0,
-    menu_order: 0,
-    template: '',
-    comment_status: 'closed',
-    ping_status: 'closed',
-    sticky: false,
-    featured_media: 0,
-    hide_in_menu: false,
-    menu_title: '',
-    terms: {},
-    link: '',
-    unpublish_at: '',
-    unpublish_to: 'draft',
-  };
-}
-
-/**
- * メニューの設定（[wpem_menu] に表示するか・メニューでの表示名）の読み書き。
- * 投稿メタ（_wpem_hide_in_menu・_wpem_menu_title）として、コアの REST API の meta で本体と一緒に保存する。
- * コアは custom-fields に対応する投稿タイプにだけ meta を出すので、対応しない投稿タイプでは同じ値を wpem_menu の項目で送る
- * （includes/class-tree-menus.php）。送るほうは lib/resource-payload.js の menuPayload。
- */
-function menuSettingsFromRest(r) {
-  const meta = r.meta && !Array.isArray(r.meta) ? r.meta : {};
-  const field = r.wpem_menu || {};
-  return {
-    hide_in_menu: !!(meta._wpem_hide_in_menu ?? field.hide),
-    menu_title: meta._wpem_menu_title ?? field.title ?? '',
-  };
-}
-
-function fromRest(r, t) {
-  const terms = {};
-  t.taxonomies.forEach((tax) => {
-    const tx = (boot.taxonomies || []).find((x) => x.name === tax);
-    if (tx && Array.isArray(r[tx.restBase])) terms[tax] = r[tx.restBase];
-  });
-  return {
-    id: r.id,
-    type: r.type,
-    title: rendered(r.title),
-    content: r.content ? r.content.raw || '' : '',
-    excerpt: r.excerpt ? r.excerpt.raw || '' : '',
-    slug: safeDecode(r.slug || ''),
-    generated_slug: safeDecode(r.generated_slug || ''),
-    status: r.status,
-    date: r.date || '',
-    date_gmt: r.date_gmt,
-    modified: r.modified,
-    password: r.password || '',
-    parent: r.parent || 0,
-    menu_order: r.menu_order || 0,
-    template: r.template || '',
-    comment_status: r.comment_status || 'closed',
-    ping_status: r.ping_status || 'closed',
-    sticky: !!r.sticky,
-    featured_media: r.featured_media || 0,
-    ...menuSettingsFromRest(r),
-    author: r.author,
-    terms,
-    link: r.link,
-    ...linkValues(r.wpem_link),
-    // 公開終了日時（サイトの時刻）と公開終了後の状態（includes/class-unpublish.php の REST 項目 wpem_unpublish）
-    unpublish_at: r.wpem_unpublish ? toLocalInput(r.wpem_unpublish.at) : '',
-    unpublish_to: (r.wpem_unpublish && r.wpem_unpublish.to) || 'draft',
-  };
-}
-
 export default function ResourceEdit({ id, type: newType, parent: newParent, tab: initialTab, link: newLink }) {
   const app = useApp();
   const isNew = !id;
-  const [res, setRes] = useState(null);
-  const [orig, setOrig] = useState(null);
-  const [error, setError] = useState(null);
   const [tab, setTab] = useState(initialTab || 'general');
   const [saving, setSaving] = useState(false);
   const [afterSave, setAfterSave] = useState(() => storageGet(AFTER_SAVE_KEY, 'stay'));
   const [dateTouched, setDateTouched] = useState(false);
-  const [editorMode, setEditorMode] = useState('rich');
   const [revisionCount, setRevisionCount] = useState(0);
   // この編集画面がまだ表示されているか（保存の応答が、離れたあとの画面の状態を変えないように）
   const aliveRef = useMountedRef();
   // カスタムフィールド（components/CustomFields.jsx）。変更した項目は部品の側で持ち、保存はこの画面の保存に含める
   const fieldsApi = useRef(null);
   const [fieldsAvailable, setFieldsAvailable] = useState(false);
-  const resRef = useRef(res);
-  resRef.current = res;
+  // 読み込みと、読み込んだ画面の値（res）・比較の相手（orig）・本文エディタの種類。読み込みのエフェクトは、ここ（useMountedRef の後）で登録される。
+  // 元は useEditLock の後だったが、res を useEditLock に渡すために先に呼ぶ（順が入れ替わっても振る舞いが変わらない理由は docs/PLAN.md 6 章）
+  const { res, setRes, orig, setOrig, resRef, error, editorMode, setEditorMode, patchRes } = useResourceLoad({ app, id, newType, newParent, newLink });
   const editorApi = useRef(null);
   // 保存の二重実行を防ぐ（Ctrl+S が本文エディタと画面の両方で拾われる場合など）
   const savingRef = useRef(false);
@@ -166,49 +68,6 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   // 編集ロック。新規作成（未保存）とゴミ箱の中は対象外
   const lock = useEditLock(res ? res.id : 0, !!res && res.status !== 'trash');
   const lockBlocks = ['locked', 'viewing', 'lost', 'idle'].includes(lock.status);
-
-  // 読み込み（応答を待つ間に別の画面へ移っていたら、ツリーの選択や画面を変えない）
-  useLoad(async (alive) => {
-    try {
-      let r;
-      if (isNew) {
-        if (!postType(newType)) throw new Error(__('This post type cannot be edited.', 'wp-evo-manager'));
-        // 独自の編集画面を持つ投稿タイプ（WooCommerce の商品など）は標準画面で作成する
-        if (postType(newType).classicEditor) {
-          /* translators: %s: post type name */
-          const classicTitle = sprintf(__('New %s', 'wp-evo-manager'), postType(newType).singular || postType(newType).label);
-          app.navigate(classicHref(`${boot.site.admin}post-new.php?post_type=${newType}`, classicTitle), { force: true, replace: true });
-          return;
-        }
-        r = emptyResource(newType, newParent, newLink && postType(newType).link);
-      } else {
-        const info = await api(`/wpem/v1/tree/path/${id}`);
-        if (!alive()) return;
-        if (info.classic) {
-          // 独自の編集画面を持つ投稿タイプは標準画面（右ペインの iframe）で編集する
-          app.setCurrent({ id, type: info.type });
-          app.revealInTree(id, info.type);
-          app.navigate(classicHref(`${boot.site.admin}post.php?post=${id}&action=edit`, postType(info.type) ? postType(info.type).singular : ''), { force: true, replace: true });
-          return;
-        }
-        const raw = await api(qs(`${typePath(info.type)}/${id}`, { context: 'edit' }));
-        if (!alive()) return;
-        r = fromRest(raw, postType(info.type));
-        r.builder = info.builder || '';
-        app.setCurrent({ id: r.id, type: r.type });
-        app.revealInTree(r.id, r.type);
-      }
-      if (!alive()) return;
-      setRes(r);
-      setOrig(r);
-      const saved = editorModeFor(r.id);
-      setEditorMode(/<!--\s*wp:/.test(r.content) ? 'html' : saved);
-    } catch (e) {
-      if (!alive()) return;
-      const notFound = e && (e.code === 'wpem_not_found' || e.code === 'rest_post_invalid_id' || (e.data && e.data.status === 404));
-      setError(notFound ? __('This content was not found. It may have been deleted.', 'wp-evo-manager') : errorMessage(e));
-    }
-  }, [id, newType]);
 
   // この画面の外からの操作（ツリーのドラッグ＆ドロップ・右クリックメニュー・一括操作と、その「元に戻す」）が、この画面のコンテンツを変えたとき
   // （lib/content-actions.js の contentChanged が知らせる。操作ごとの追従のしかたは、そこの CHANGES を参照）:
@@ -270,12 +129,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   }
   if (!res || !t) return <Spinner />;
 
+  // 値が変わったときだけ未保存にする（変わったかどうかは patchRes が最新の値と比べる）
   const set = (patch) => {
-    // 値が変わったときだけ未保存にする（エディタはキー操作のたびに同じ内容で呼ぶことがある）
-    const cur = resRef.current || {};
-    if (Object.keys(patch).every((k) => cur[k] === patch[k])) return;
-    setRes((r) => ({ ...r, ...patch }));
-    markDirty(true);
+    if (patchRes(patch)) markDirty(true);
   };
   const supports = (f) => t.supports.includes(f);
   const trashed = res.status === 'trash';
@@ -450,7 +306,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
       }
       const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
       const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
-      const next = fromRest(saved, t);
+      const next = resourceFromRest(saved, t);
       next.builder = cur.builder || '';
       rememberEditorMode(next.id, editorMode);
       // ツリーの更新（移動前・移動後の親）
@@ -517,7 +373,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
         // 戻した状態（元の状態）で読み込み直す
         try {
           const raw = await api(qs(`${typePath(res.type)}/${res.id}`, { context: 'edit' }));
-          const next = fromRest(raw, t);
+          const next = resourceFromRest(raw, t);
           next.builder = res.builder || '';
           setRes(next);
           setOrig(next);
