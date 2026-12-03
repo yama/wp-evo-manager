@@ -1388,6 +1388,10 @@ body.wpem-resizing iframe {
   font: inherit;
   box-shadow: none;
 }
+/* 等幅で書く欄（設定の URL・クラス名）。上の font: inherit より詳細度を上げて、書体だけを等幅にする */
+#wpem-root textarea.wpem-input.wpem-code {
+  font-family: Consolas, Monaco, monospace;
+}
 #wpem-root select.wpem-input {
   padding-right: 24px;
 }
@@ -1727,8 +1731,9 @@ fieldset.wpem-form:not(.wpem-panel) {
 .wpem-col-actions {
   white-space: nowrap;
 }
-/* 数値のセル（.wpem-table の中では .wpem-table td の左寄せが勝つ） */
-.wpem-num {
+/* 数値のセル（分類の件数）。.wpem-table の中でも右寄せになるよう、.wpem-table th / td の左寄せより詳細度を上げる */
+.wpem-num,
+.wpem-table .wpem-num {
   text-align: right;
   white-space: nowrap;
 }
