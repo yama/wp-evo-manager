@@ -413,8 +413,14 @@ test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
     await item(page, '会社案内').locator('> .wpem-node .wpem-node__toggle').click();
     await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
     await expect(target).toHaveCount(0);
+    // 検索中（開いている項目が結果にない）でも、検索をやめてツリーで表示する
+    const search = page.getByRole('searchbox', { name: 'コンテンツを検索' });
+    await search.fill('会社案内');
+    await expect(page.locator('.wpem-tree--results')).toBeVisible();
 
     await button.click();
+    await expect(search).toHaveValue('');
+    await expect(page.locator('.wpem-tree--results')).toHaveCount(0);
     await expect(page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${a.id}"])`)).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${b.id}"])`)).toHaveAttribute('aria-expanded', 'true');
     await expect(target).toBeVisible();

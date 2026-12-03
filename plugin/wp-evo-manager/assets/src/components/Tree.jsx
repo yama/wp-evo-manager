@@ -315,6 +315,9 @@ export default function Tree() {
    * 項目を見える位置へ（reveal と同じ）。開いている項目がなければ（一覧・設定など）、種類の見出しより下をすべて閉じる
    */
   const revealCurrent = () => {
+    // 検索中は検索結果を表示していて枝が見えないので、検索をやめてツリーに戻す（reveal そのものは、検索結果から項目を開いたときにも
+    // 使うので、検索をやめるのはこのボタンだけ）
+    setSearch('');
     const cur = currentRef.current;
     if (cur && cur.id) {
       app.revealInTree(cur.id, cur.type);
