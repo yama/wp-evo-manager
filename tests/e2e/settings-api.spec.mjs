@@ -4,12 +4,22 @@
 import { test, expect } from '@playwright/test';
 import { openManager, rest, restError, createPage, deletePages, unique, saveSettings, wpPhp, asRole } from './helpers.mjs';
 
-/** オプションの保存されたままの値（get_option）。消えていれば null */
-const rawOptions = (keys) => JSON.parse(wpPhp(`$out = array(); foreach ( ${JSON.stringify(keys).replace(/^\[/, 'array(').replace(/\]$/, ')')} as $k ) { $out[ $k ] = get_option( $k, null ); } echo wp_json_encode( $out );`));
+/** JS の値を、PHP のコードに埋め込める形（base64 の JSON を json_decode する式）にする。引用符・$・\ を PHP に解釈させないため */
+const phpJson = (value) => `json_decode( base64_decode( '${Buffer.from(JSON.stringify(value)).toString('base64')}' ), true )`;
 
-/** オプションを保存されたままの値に戻す（null は削除） */
+/** オプションの保存されたままの値（get_option）。消えていれば null */
+const rawOptions = (keys) => JSON.parse(wpPhp(`$out = array(); foreach ( ${phpJson(keys)} as $k ) { $out[ $k ] = get_option( $k, null ); } echo wp_json_encode( $out );`));
+
+/**
+ * オプションを保存されたままの値に戻す（null は削除）。
+ * 管理者として書き換える: 互換性検証用のプラグイン（Elementor）は update_option_blogdescription などのフックで
+ * 権限を確かめ、ログインしていないと例外で止まるため
+ */
 const restoreOptions = (values) =>
-  wpPhp(`foreach ( json_decode( ${JSON.stringify(JSON.stringify(values))}, true ) as $k => $v ) { null === $v ? delete_option( $k ) : update_option( $k, $v ); } echo 'ok';`);
+  wpPhp(
+    `wp_set_current_user( get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] ); ` +
+      `foreach ( ${phpJson(values)} as $k => $v ) { null === $v ? delete_option( $k ) : update_option( $k, $v ); } echo 'ok';`,
+  );
 
 test.describe.configure({ mode: 'serial' });
 
