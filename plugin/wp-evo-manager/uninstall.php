@@ -41,40 +41,40 @@ foreach ( array(
  */
 function wpem_uninstall_site() {
 	$options = array(
-		WpEvoManager\Mode::OPTION,
-		WpEvoManager\Welcome::NOTICE_OPTION,
+		WpEvoManager\Mode::OPTION_DEFAULT_MODE,
+		WpEvoManager\Welcome::OPTION_ACTIVATION_NOTICE,
 		WpEvoManager\Editor_Styles::OPTION_CSS,
 		WpEvoManager\Editor_Styles::OPTION_MODE,
 		WpEvoManager\Editor_Styles::OPTION_FORMATS,
-		WpEvoManager\Activity_Log::OPTION,
-		WpEvoManager\Activity_Log::DB_OPTION,
+		WpEvoManager\Activity_Log::OPTION_ENABLED,
+		WpEvoManager\Activity_Log::OPTION_DB_VERSION,
 		WpEvoManager\Rest_Tree::OPTION_SPARSE,
 		WpEvoManager\Maintenance::OPTION_STATUS,
 		WpEvoManager\Maintenance::OPTION_MODE,
 		WpEvoManager\Maintenance::OPTION_PAGE,
 		WpEvoManager\Maintenance::OPTION_MESSAGE,
 		WpEvoManager\Maintenance::OPTION_ROLES,
-		WpEvoManager\Tree_Menus::VERSION_OPTION,
-		WpEvoManager\Dashboard::CACHE_GEN_OPTION,
-		WpEvoManager\Dashboard::LAYOUT_OPTION,
-		WpEvoManager\Dashboard::NOTICES_OPTION,
+		WpEvoManager\Tree_Menus::OPTION_VERSION,
+		WpEvoManager\Dashboard::OPTION_CACHE_GEN,
+		WpEvoManager\Dashboard::OPTION_LAYOUT,
+		WpEvoManager\Dashboard::OPTION_NOTICES,
 	);
 	foreach ( $options as $option ) {
 		delete_option( $option );
 	}
-	foreach ( array( WpEvoManager\Unpublish::HOOK, WpEvoManager\Unpublish::SWEEP_HOOK ) as $hook ) {
+	foreach ( array( WpEvoManager\Unpublish::CRON_UNPUBLISH, WpEvoManager\Unpublish::CRON_SWEEP ) as $hook ) {
 		wp_unschedule_hook( $hook );
 	}
-	delete_transient( WpEvoManager\Unpublish::SWEEP_TRANSIENT );
+	delete_transient( WpEvoManager\Unpublish::TRANSIENT_SWEEP );
 
 	// 操作の記録（includes/class-activity-log.php）: 古い記録を消すイベントと、専用のテーブル
-	wp_clear_scheduled_hook( WpEvoManager\Activity_Log::CRON_HOOK );
+	wp_clear_scheduled_hook( WpEvoManager\Activity_Log::CRON_PRUNE );
 	global $wpdb;
 	// 当プラグインが作ったテーブルを消す（WordPress の API にはテーブルを消す手段がない）。テーブル名は %i で渡す
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
 	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', WpEvoManager\Activity_Log::table() ) );
 
-	// 名前にハッシュを含む一時的なキャッシュ（transient）: ホームのカード（Dashboard::CACHE_PREFIX）・ツリーからのメニュー（wpem_tm_）。
+	// 名前にハッシュを含む一時的なキャッシュ（transient）: ホームのカード（Dashboard::TRANSIENT_PREFIX）・ツリーからのメニュー（Tree_Menus::TRANSIENT_PREFIX）。
 	// 一覧の API がないため、名前の接頭辞 wpem_ でまとめて消す（オブジェクトキャッシュを使うサイトでは DB に入らず、有効期限で消える）
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_wpem_' ) . '%', $wpdb->esc_like( '_transient_timeout_wpem_' ) . '%' ) );
@@ -97,6 +97,6 @@ if ( is_multisite() ) {
 }
 
 // 表示モードと「はじめに」を見たかはユーザーメタ（マルチサイトでもネットワークで共通）
-foreach ( array( WpEvoManager\Mode::META, WpEvoManager\Welcome::DONE_META ) as $wpem_meta ) {
+foreach ( array( WpEvoManager\Mode::META_MODE, WpEvoManager\Welcome::META_DONE ) as $wpem_meta ) {
 	delete_metadata( 'user', 0, $wpem_meta, '', true );
 }

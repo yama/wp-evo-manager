@@ -19,10 +19,10 @@ defined( 'ABSPATH' ) || exit;
  */
 class Mode {
 
-	const META           = 'wpem_mode';
-	const OPTION         = 'wpem_default_mode';
-	const PAGE           = 'wp-evo-manager';
-	const MIN_CAPABILITY = 'edit_posts';
+	const META_MODE           = 'wpem_mode';
+	const OPTION_DEFAULT_MODE = 'wpem_default_mode';
+	const PAGE                = 'wp-evo-manager';
+	const MIN_CAPABILITY      = 'edit_posts';
 
 	/**
 	 * フック登録。
@@ -71,7 +71,7 @@ class Mode {
 		if ( ! self::user_can_use( $user_id ) ) {
 			return 'classic';
 		}
-		$mode = get_user_meta( $user_id, self::META, true );
+		$mode = get_user_meta( $user_id, self::META_MODE, true );
 		if ( in_array( $mode, array( 'evo', 'classic' ), true ) ) {
 			return $mode;
 		}
@@ -82,7 +82,7 @@ class Mode {
 	 * サイト既定モード。
 	 */
 	public static function get_default_mode() {
-		return 'classic' === get_option( self::OPTION, 'evo' ) ? 'classic' : 'evo';
+		return 'classic' === get_option( self::OPTION_DEFAULT_MODE, 'evo' ) ? 'classic' : 'evo';
 	}
 
 	/**
@@ -96,7 +96,7 @@ class Mode {
 		if ( ! $user_id || ! in_array( $mode, array( 'evo', 'classic' ), true ) ) {
 			return false;
 		}
-		update_user_meta( $user_id, self::META, $mode );
+		update_user_meta( $user_id, self::META_MODE, $mode );
 		return true;
 	}
 

@@ -46,16 +46,16 @@ class Dashboard {
 	const MAX_ROWS = 100;
 
 	/** キャッシュ（transient）の名前の接頭辞。 */
-	const CACHE_PREFIX = 'wpem_dw_';
+	const TRANSIENT_PREFIX = 'wpem_dw_';
 
 	/** キャッシュの世代（部品の ID => 数。wpem_flush_dashboard_widget_cache() で上げる）。 */
-	const CACHE_GEN_OPTION = 'wpem_dashboard_cache_gen';
+	const OPTION_CACHE_GEN = 'wpem_dashboard_cache_gen';
 
 	/** 設定画面で決めた並びと非表示（array( 'order' => array( id ), 'hidden' => array( id ) )）。 */
-	const LAYOUT_OPTION = 'wpem_dashboard_layout';
+	const OPTION_LAYOUT = 'wpem_dashboard_layout';
 
 	/** 設定画面で書いたお知らせ（バナー）の一覧。 */
-	const NOTICES_OPTION = 'wpem_dashboard_notices';
+	const OPTION_NOTICES = 'wpem_dashboard_notices';
 
 	/** 設定画面で書けるお知らせの数の上限。 */
 	const MAX_NOTICES = 10;
@@ -166,7 +166,7 @@ class Dashboard {
 	 * @return array{order: string[], hidden: string[]}
 	 */
 	public static function layout() {
-		$raw = get_option( self::LAYOUT_OPTION, array() );
+		$raw = get_option( self::OPTION_LAYOUT, array() );
 		return self::sanitize_layout( is_array( $raw ) ? $raw : array() );
 	}
 
@@ -424,7 +424,7 @@ class Dashboard {
 	 */
 	private static function key_for( $id, $user, $locale ) {
 		$gen = (int) ( self::cache_generations()[ $id ] ?? 0 );
-		return self::CACHE_PREFIX . md5( $id . '|' . $gen . '|' . $user . '|' . $locale );
+		return self::TRANSIENT_PREFIX . md5( $id . '|' . $gen . '|' . $user . '|' . $locale );
 	}
 
 	/**
@@ -433,7 +433,7 @@ class Dashboard {
 	 * @return array<string,int>
 	 */
 	private static function cache_generations() {
-		$gen = get_option( self::CACHE_GEN_OPTION, array() );
+		$gen = get_option( self::OPTION_CACHE_GEN, array() );
 		return is_array( $gen ) ? $gen : array();
 	}
 
@@ -454,7 +454,7 @@ class Dashboard {
 		if ( null === $user_id || ! $widgets[ $id ]['per_user'] ) {
 			$gen        = self::cache_generations();
 			$gen[ $id ] = (int) ( $gen[ $id ] ?? 0 ) + 1;
-			update_option( self::CACHE_GEN_OPTION, $gen, true );
+			update_option( self::OPTION_CACHE_GEN, $gen, true );
 			return;
 		}
 		self::flush_user_cache( $id, $user_id );
@@ -809,7 +809,7 @@ class Dashboard {
 	 * @return array[]
 	 */
 	private static function stored_notices() {
-		$raw = get_option( self::NOTICES_OPTION, array() );
+		$raw = get_option( self::OPTION_NOTICES, array() );
 		$out = array();
 		foreach ( is_array( $raw ) ? array_slice( array_values( $raw ), 0, self::MAX_NOTICES ) : array() as $n ) {
 			if ( ! is_array( $n ) ) {
@@ -929,10 +929,10 @@ class Dashboard {
 			}
 		}
 		if ( isset( $input['layout'] ) && is_array( $input['layout'] ) ) {
-			update_option( self::LAYOUT_OPTION, self::sanitize_layout( $input['layout'] ) );
+			update_option( self::OPTION_LAYOUT, self::sanitize_layout( $input['layout'] ) );
 		}
 		if ( null !== $notices ) {
-			update_option( self::NOTICES_OPTION, $notices );
+			update_option( self::OPTION_NOTICES, $notices );
 		}
 		return self::rest_get_settings();
 	}
