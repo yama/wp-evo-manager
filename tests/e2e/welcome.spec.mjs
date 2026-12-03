@@ -75,8 +75,8 @@ test.describe('起動の見張り', () => {
 
   test('正常に起動したときは表示しない', async ({ page }) => {
     await openManager(page);
-    await page.waitForTimeout(500);
+    // 起動を知らせたら（wpemMounted）、起動の見張りはもう表示しない（class-admin-page.php の render_fallback）
+    await expect.poll(() => page.evaluate(() => window.wpemMounted)).toBe(true);
     await expect(page.locator('#wpem-fallback')).toBeHidden();
-    expect(await page.evaluate(() => window.wpemMounted)).toBe(true);
   });
 });

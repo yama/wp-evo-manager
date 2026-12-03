@@ -1,6 +1,6 @@
 // リソース編集画面: 新規作成・保存・HTML/リッチテキスト切替・親の選択・保存後の動作
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage, toast } from './helpers.mjs';
 import { pageIdBySlug, holdRequests, wpPhp } from './helpers.mjs';
 
 test.describe('リソース編集', () => {
@@ -54,7 +54,7 @@ test.describe('リソース編集', () => {
     await page.locator('.wpem-editor-switch label', { hasText: 'HTML 直接編集' }).click();
     await expect(page.locator('.wpem-content-editor .CodeMirror')).toContainText('最初の本文追記');
     await page.keyboard.press('ControlOrMeta+s');
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     const saved = await getPage(page, p.id);
     expect(saved.content.raw).toContain('最初の本文追記');
   });
@@ -74,7 +74,7 @@ test.describe('リソース編集', () => {
     await treeNode(page, parent.title.raw).locator('.wpem-node__label').click();
     await expect(page.locator('.wpem-parent-field__value')).toContainText(parent.title.raw);
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     expect((await getPage(page, child.id)).parent).toBe(parent.id);
   });
 
@@ -105,7 +105,7 @@ test.describe('リソース編集', () => {
     await page.locator('.wpem-after-save').selectOption('new');
     await page.locator('#wpem-title').fill(unique('After'));
     await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     await expect(page).toHaveURL(/#\/new\/page/);
     await expect(page.locator('#wpem-title')).toHaveValue('');
     await page.locator('.wpem-after-save').selectOption('stay');

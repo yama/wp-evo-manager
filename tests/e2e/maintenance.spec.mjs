@@ -1,20 +1,9 @@
 // サイトの停止（MODX の「サイトの状態: オフライン」）: 訪問者には 503、見られる人と管理画面はそのまま
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, unique, saveSettings, anonGet, BASE_URL, authFile, treeNode, ensurePagesExpanded } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, unique, saveSettings, anonGet, getAsRole, authFile, treeNode, ensurePagesExpanded, toast } from './helpers.mjs';
 
 const DEFAULT_MESSAGE = 'ただいまメンテナンス中です。しばらくお待ちください。';
 const ONLINE = { wpem_site_status: 'online', wpem_offline_mode: 'message', wpem_offline_page: 0, wpem_offline_message: '', wpem_offline_roles: [] };
-
-/** 保存したログイン状態（編集者など）での要求 */
-async function as(playwright, role, path) {
-  const ctx = await playwright.request.newContext({ baseURL: BASE_URL, storageState: authFile(role) });
-  try {
-    const res = await ctx.get(path, { maxRedirects: 0 });
-    return { status: res.status(), body: await res.text() };
-  } finally {
-    await ctx.dispose();
-  }
-}
 
 test.describe.configure({ mode: 'serial' });
 
@@ -42,7 +31,7 @@ test.describe('サイトの停止', () => {
     await page.locator('.wpem-field', { hasText: 'サイトの状態' }).locator('label', { hasText: '停止中' }).click();
     await expect(page.locator('.wpem-field', { hasText: '訪問者に表示するもの' })).toBeVisible();
     await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
 
     // 上部の表示（設定へのリンク）
     const badge = page.locator('.wpem-topbar a.wpem-offline-badge');
@@ -91,13 +80,13 @@ test.describe('サイトの停止', () => {
     await ensurePagesExpanded(page);
     // 下書きは選べない（選ぶモードのまま）
     await treeNode(page, draft.title.raw).locator('.wpem-node__label').click();
-    await expect(page.locator('.wpem-toast', { hasText: '公開中のページを選んでください' })).toBeVisible();
+    await expect(toast(page, '公開中のページを選んでください')).toBeVisible();
     await expect(page.locator('.wpem-tree-pick')).toBeVisible();
     await treeNode(page, title).locator('.wpem-node__label').click();
     await expect(page.locator('.wpem-tree-pick')).toHaveCount(0);
     await expect(field.locator('.wpem-parent-field__value')).toHaveText(`${title} (${p.id})`);
     await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
 
     for (const path of ['/', '/contact/', `/${unique('no-such')}/`, '/?s=test']) {
       // eslint-disable-next-line no-await-in-loop
@@ -183,9 +172,9 @@ test.describe('サイトの停止', () => {
   });
 
   test('編集者はサイトをふだんどおり見られ、管理バーに「サイト停止中」が出る', async ({ browser, playwright }) => {
-    expect((await as(playwright, 'editor', '/')).status).toBe(200);
+    expect((await getAsRole(playwright, 'editor', '/')).status).toBe(200);
     // 寄稿者も edit_posts を持つので見られる
-    expect((await as(playwright, 'contributor', '/')).status).toBe(200);
+    expect((await getAsRole(playwright, 'contributor', '/')).status).toBe(200);
 
     const ctx = await browser.newContext({ storageState: authFile('editor') });
     const page = await ctx.newPage();
@@ -214,14 +203,14 @@ test.describe('サイトの停止', () => {
     await openManager(page, 'settings/manager');
     await page.locator('.wpem-field', { hasText: '停止中もサイトを見られる人' }).locator('label', { hasText: '投稿者' }).click();
     await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
     const s = await rest(page, { path: '/wpem/v1/settings' });
     expect(s.values.wpem_offline_roles).toEqual(['author']);
 
-    expect((await as(playwright, 'author', '/')).status).toBe(200);
-    expect((await as(playwright, 'editor', '/')).status).toBe(503);
-    expect((await as(playwright, 'contributor', '/')).status).toBe(503);
-    expect((await as(playwright, 'admin', '/')).status).toBe(200);
+    expect((await getAsRole(playwright, 'author', '/')).status).toBe(200);
+    expect((await getAsRole(playwright, 'editor', '/')).status).toBe(503);
+    expect((await getAsRole(playwright, 'contributor', '/')).status).toBe(503);
+    expect((await getAsRole(playwright, 'admin', '/')).status).toBe(200);
     // 選んでいない編集者も、管理画面の作業（REST）は止めない。サイトの表示だけが 503
     const ctx = await browser.newContext({ storageState: authFile('editor') });
     try {
@@ -238,7 +227,7 @@ test.describe('サイトの停止', () => {
     const r = await saveSettings(page, { wpem_offline_roles: ['no-such-role', 'editor'] });
     expect(r.values.wpem_offline_roles).toEqual(['editor']);
     await saveSettings(page, { wpem_offline_roles: [] });
-    expect((await as(playwright, 'editor', '/')).status).toBe(200);
+    expect((await getAsRole(playwright, 'editor', '/')).status).toBe(200);
   });
 
   test('公開中に戻すと、訪問者にも表示され、上部の表示が消える', async ({ page, playwright }) => {
@@ -246,7 +235,7 @@ test.describe('サイトの停止', () => {
     await expect(page.locator('.wpem-offline-badge')).toBeVisible();
     await page.locator('.wpem-field', { hasText: 'サイトの状態' }).locator('label', { hasText: '公開中' }).click();
     await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '設定を保存しました').first()).toBeVisible();
     await expect(page.locator('.wpem-offline-badge')).toHaveCount(0);
 
     const res = await anonGet(playwright, '/');

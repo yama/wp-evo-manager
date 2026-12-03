@@ -115,6 +115,7 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | カスタムフィールドの保存（PHP の `save()` が 1 つの長い関数、画面は状態と ref の組・保存後の入力の整理が部品の中） | 済（2026-12-02）。PHP は `save_acf()` / `save_meta()` / `save_rows()` に分け、繰り返しの文言は `message()`、「書き込みの false は変更なしかもしれない」の確認は `wrote()` に。画面は `lib/fields-draft.js`（送信内容・エラーの対応・保存後に残す入力。状態を持たない関数）と、`useRefState` / `useRequestTracker`（`lib/hooks.js`） |
 | E2E テストの補助（通信を止める・失敗させる、WP-CLI、別の権限のユーザー、通知の取得が各ファイルに重複） | 済（2026-12-02）。`tests/e2e/helpers.mjs` の `holdRequests` / `failRequests` / `wp` / `wpEval` / `asRole` / `authFile` / `toast`。`unique()` は通し番号付きで重ならない |
 | ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 済。切り替え点の一覧と意味を app.css の先頭に記載（メディアクエリでは変数を使えないため値は直接書く）。PHP の埋め込みの判定は `Mode::embed_context()` にまとめ、手がかり（Sec-Fetch-Dest・`wpem_classic`・`wpem_embed`・JS）の使い分けを 1 か所に記載 |
+| 画面の読み込み（`useList`・`useLoad`・生の `useEffect` の 3 通り）、知らせ（`.wpem-notice`）の手書き、`boot.site` の直接の書き換え | 済（2026-12-03）。読み込みは `useList`・`useLoad`（古い応答を捨てる）に寄せ、`useList` の `reload()` は取り直しの終わりを待てる。知らせは `Notice`、エラー／読み込み中／中身の出し分けは `LoadState`（`components/ui.jsx`）。実行中に変わる `boot` の値（site・editor・welcome）は `updateBoot()`（`lib/api.js`）だけで書き換え、描き直しのきっかけより前に呼ぶ。E2E は時間の待ちをやめ（時計を進める・状態で待つ）、「起きないこと」の確認だけ `waitForNothingToHappen`（helpers）で待つ |
 
 ## 7. カスタムフィールド（2026-12-01）
 

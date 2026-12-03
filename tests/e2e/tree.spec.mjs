@@ -1,6 +1,6 @@
 // リソースツリー: 表示・状態の区別・ドラッグ＆ドロップ・右クリックメニュー
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage, saveSettings, holdRequests, toast, wpPhp, authFile } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage, saveSettings, holdRequests, toast, wpPhp, authFile, waitForNothingToHappen } from './helpers.mjs';
 
 test.describe('リソースツリー', () => {
   const created = [];
@@ -54,7 +54,7 @@ test.describe('リソースツリー', () => {
 
     // A を B の中央にドロップ → B の子になる
     await treeNode(page, a).dragTo(treeNode(page, b));
-    await expect(page.locator('.wpem-toast', { hasText: '移動しました' }).first()).toBeVisible();
+    await expect(toast(page, '移動しました').first()).toBeVisible();
     await expect.poll(async () => (await getPage(page, pa.id)).parent).toBe(pb.id);
     await expect(treeNode(page, b)).toHaveAttribute('data-node-id', String(pb.id));
 
@@ -479,7 +479,7 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
     await page.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
     await treeNode(page, q.title.raw).locator('.wpem-node__label').click();
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     const moved = await getPage(page, b.id);
     // 既定は値のまま（ここでは 0）、間隔のある値では新しい親の子の末尾
     expect([moved.parent, moved.menu_order]).toEqual([q.id, sparse ? 60 : 0]);
@@ -777,7 +777,7 @@ test.describe('ゴミ箱の帯（ゴミ箱を空にする）', () => {
     const oldDone = page.waitForResponse((r) => isPageRoot(r.url()));
     release();
     await oldDone;
-    await page.waitForTimeout(300);
+    await waitForNothingToHappen(page, 300);
     await expect(bar(page).locator('li[data-type="page"]')).toHaveText('固定ページ: 1 件');
     await expect(emptyButton(page)).toBeEnabled();
     await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -944,7 +944,7 @@ test.describe('見出しの右クリックメニューの「公開ページを�
     // 保存のあと（ツリーの再読み込みと一緒に）取り直すので、最初に開いたメニューから出る
     const refetched = page.waitForResponse((r) => r.url().includes('archive-links'));
     await page.locator('.wpem-btn', { hasText: /^保存$/ }).first().click();
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' })).toBeVisible();
+    await expect(toast(page, '設定を保存しました')).toBeVisible();
     await refetched;
     await openMenu(page, 'ブログ');
     expect(await openedUrl(page, () => viewItem(page).click())).toBe(blogUrl);

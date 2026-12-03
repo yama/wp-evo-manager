@@ -1,7 +1,7 @@
 // 公開終了日時（MODX の unpub_date にあたる。includes/class-unpublish.php）:
 // 編集画面での設定・検証・解除、ツリーの印、ホームのサイトスケジュール、WP-Cron の予定と実行、取りこぼしへの備え。
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, wpPhp, wpTry, getPage, authFile } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, wpPhp, wpTry, getPage, authFile, toast } from './helpers.mjs';
 
 /** サイトの時刻（datetime-local と同じ "YYYY-MM-DDTHH:MM"）。minutes 分後 */
 const siteTime = (page, minutes) => page.evaluate((m) => new Date(Date.now() + (window.wpemBoot.site.gmtOffset || 0) * 3600000 + m * 60000).toISOString().slice(0, 16), minutes);
@@ -45,7 +45,7 @@ test.describe('公開終了日時', () => {
     await expect(page.locator('#wpem-unpublish-to option')).toHaveText(['下書きに戻す', '非公開にする', 'ゴミ箱へ移動']);
     await page.locator('#wpem-unpublish-to').selectOption('private');
     await saveButton(page).click();
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
 
     // REST の項目（サイトの時刻）と、メタ（GMT）・WP-Cron の予定
     const saved = await getPage(page, p.id);
@@ -109,7 +109,7 @@ test.describe('公開終了日時', () => {
     await page.locator('#wpem-unpublish-at').fill(await siteTime(page, -60));
     await expect(page.locator('#wpem-unpublish-error')).toHaveText('公開終了日時には、現在より後の日時を指定してください。');
     await saveButton(page).click();
-    await expect(page.locator('.wpem-toast--error', { hasText: '現在より後の日時' })).toBeVisible();
+    await expect(toast(page, '現在より後の日時', 'error')).toBeVisible();
     expect((await getPage(page, p.id)).wpem_unpublish.at).toBe('');
 
     // 公開日時（5 日後の予約）より前の日時
@@ -117,7 +117,7 @@ test.describe('公開終了日時', () => {
     await page.locator('#wpem-unpublish-at').fill(await siteTime(page, 3 * DAY));
     await expect(page.locator('#wpem-unpublish-error')).toHaveText('公開終了日時には、公開日時より後の日時を指定してください。');
     await saveButton(page).click();
-    await expect(page.locator('.wpem-toast--error', { hasText: '公開日時より後の日時' })).toBeVisible();
+    await expect(toast(page, '公開日時より後の日時', 'error')).toBeVisible();
     const after = await getPage(page, p.id);
     expect(after.wpem_unpublish.at).toBe('');
     expect(after.status).toBe('publish');
@@ -127,7 +127,7 @@ test.describe('公開終了日時', () => {
     await page.locator('#wpem-unpublish-at').fill(await siteTime(page, 6 * DAY));
     await expect(page.locator('#wpem-unpublish-error')).toHaveCount(0);
     await saveButton(page).click();
-    await expect(page.locator('.wpem-toast', { hasText: '予約しました' }).first()).toBeVisible();
+    await expect(toast(page, '予約しました').first()).toBeVisible();
     expect((await getPage(page, p.id)).wpem_unpublish.at).not.toBe('');
   });
 
@@ -192,7 +192,7 @@ test.describe('公開終了日時', () => {
     await expect(page.locator('#wpem-unpublish-at')).toHaveValue('');
     await expect(page.locator('#wpem-unpublish-to')).toHaveCount(0);
     await saveButton(page).click();
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     expect((await getPage(page, p.id)).wpem_unpublish).toEqual({ at: '', to: 'draft' });
     expect(state(p.id)).toEqual({ at: '', to: '', next: 0 });
     await expect(treeNode(page, title).locator('.wpem-node__flag--unpublish')).toHaveCount(0);

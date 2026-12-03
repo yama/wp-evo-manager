@@ -54,9 +54,18 @@ let uniqueSeq = 0;
  */
 export const unique = (prefix) => `${prefix}-${Date.now().toString(36)}${(uniqueSeq++).toString(36).padStart(2, '0')}`;
 
-/** 通知（トースト）。text を含むもの */
-export function toast(page, text) {
-  return page.locator('.wpem-toast', { hasText: text });
+/** 通知（トースト）。text を含むもの（省くとすべて）。kind（'error' など）を渡すと、その種類のものだけ */
+export function toast(page, text, kind) {
+  return page.locator(kind ? `.wpem-toast--${kind}` : '.wpem-toast', text === undefined ? {} : { hasText: text });
+}
+
+/**
+ * 「起きないこと」（要求を送らない・古い応答を画面に反映しない・表示しない）を確かめる前の待ち。
+ * 起きないことは画面の状態では待てないので、例外としてこの関数でだけ時間で待つ（.claude/rules/e2e.md）。
+ * 呼ぶ前に、起きるならそれまでに済んでいるはずの出来事（応答の到着・画面の表示）を状態で待っておく。
+ */
+export async function waitForNothingToHappen(page, ms = 500) {
+  await page.waitForTimeout(ms);
 }
 
 /** ログイン済みのセッション（global-setup.mjs が保存する）のファイル。role: admin / editor / author / contributor */
@@ -221,11 +230,12 @@ export const classicFrame = (page) => page.frameLocator('.wpem-classic__frame');
 export const BASE_URL = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 8088}`;
 
 /**
- * ログインしていない訪問者として GET する（転送は追わない）。
+ * 保存したログイン状態（role: authFile の権限）で GET する（転送は追わない）。role が null ならログインしていない訪問者。
  * 戻り値: { status, location, headers, body, url }
  */
-export async function anonGet(playwright, path, options = {}) {
-  const ctx = await playwright.request.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } });
+export async function getAsRole(playwright, role, path, options = {}) {
+  const storageState = role ? authFile(role) : { cookies: [], origins: [] };
+  const ctx = await playwright.request.newContext({ baseURL: BASE_URL, storageState });
   try {
     const res = await ctx.get(path, { maxRedirects: 0, ...options });
     return { status: res.status(), location: res.headers().location, headers: res.headers(), body: await res.text(), url: res.url() };
@@ -233,6 +243,9 @@ export async function anonGet(playwright, path, options = {}) {
     await ctx.dispose();
   }
 }
+
+/** ログインしていない訪問者として GET する（getAsRole の role なし） */
+export const anonGet = (playwright, path, options = {}) => getAsRole(playwright, null, path, options);
 
 /** スラッグから固定ページの ID を引く（環境によって ID が変わるため） */
 export async function pageIdBySlug(page, slug) {

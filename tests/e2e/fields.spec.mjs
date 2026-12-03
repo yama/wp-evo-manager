@@ -3,7 +3,7 @@
 // ACF が入っていない環境（./bin/install-plugins.sh を実行していない）では、ACF の項目のテストは飛ばす。
 // 登録済みのメタは、開発用の wpemdev_layout（enum）・wpemdev_priority（0〜10 の整数）を使う（dev/mu-plugins/wpem-dev-sample-types.php）。
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, unique, toast, asRole, wp, holdRequests, failRequests, wpPhp } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, unique, toast, asRole, wp, holdRequests, failRequests, wpPhp, waitForNothingToHappen } from './helpers.mjs';
 
 const fieldsPath = (id) => `/wpem/v1/fields/${id}`;
 const getFields = (page, id) => rest(page, { path: fieldsPath(id) });
@@ -320,7 +320,7 @@ test.describe('カスタムフィールド', () => {
     await input(page, 'field_wpemdev_number').fill('500');
     await input(page, 'field_wpemdev_email').fill('ok@example.com');
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
-    await expect(page.locator('.wpem-toast--error', { hasText: '一部のカスタムフィールドは保存できませんでした' })).toBeVisible();
+    await expect(toast(page, '一部のカスタムフィールドは保存できませんでした', 'error')).toBeVisible();
     await expect(cf(page, 'field_wpemdev_number').locator('.wpem-cf-error')).toContainText('100 以下');
     await expect(page.locator('.wpem-dirty')).toBeVisible();
     await expect(input(page, 'field_wpemdev_number')).toHaveValue('500');
@@ -574,7 +574,7 @@ test.describe('カスタムフィールド', () => {
     await input(page, 'field_wpemdev_draft_note').fill('公開前に書いたメモ');
     await input(page, 'field_wpemdev_text').fill('当てはまる項目');
     await page.locator('.wpem-btn--primary', { hasText: '公開' }).click();
-    await expect(page.locator('.wpem-toast--error', { hasText: '一部のカスタムフィールドは保存できませんでした' })).toBeVisible();
+    await expect(toast(page, '一部のカスタムフィールドは保存できませんでした', 'error')).toBeVisible();
     // 入力欄はなくなり、入力は通知に出る
     await expect(cf(page, 'field_wpemdev_draft_note')).toHaveCount(0);
     const notice = page.locator('.wpem-cf-orphans');
@@ -586,7 +586,7 @@ test.describe('カスタムフィールド', () => {
     await expect(page.locator('.wpem-dirty')).toHaveCount(0);
     expect(acfField(await getFields(page, p.id), 'field_wpemdev_text').value).toBe('当てはまる項目');
     // 次の保存は、外れた入力を送り直さないので成功する
-    await page.locator('.wpem-toast--error').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => {});
+    await toast(page, undefined, 'error').first().waitFor({ state: 'detached', timeout: 15_000 }).catch(() => {});
     await input(page, 'field_wpemdev_text').fill('もう一度保存する');
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
     await expect(page.locator('.wpem-dirty')).toHaveCount(0);
@@ -677,7 +677,7 @@ test.describe('カスタムフィールド', () => {
     // 古い応答が届いても、行も入力もそのまま
     release();
     await delivered;
-    await page.waitForTimeout(300);
+    await waitForNothingToHappen(page, 300);
     await page.unrouteAll({ behavior: 'wait' });
     expect(gets).toBe(2);
     await expect(custom.locator('.wpem-cf-row[data-meta-id]')).toHaveCount(1);
@@ -715,7 +715,7 @@ test.describe('カスタムフィールド', () => {
     // 本体の保存のあとの読み直しの失敗: 保存の成功とは別に知らせ、タブに再試行のボタンを出す
     fail = true;
     await saveTitle(unique('Field-reload'));
-    await expect(page.locator('.wpem-toast--error', { hasText: 'カスタムフィールドを読み込み直せませんでした' })).toBeVisible();
+    await expect(toast(page, 'カスタムフィールドを読み込み直せませんでした', 'error')).toBeVisible();
     await fieldsTab.click();
     const reloadError = page.locator('.wpem-cf-reloaderror');
     await expect(reloadError).toContainText('E2E の失敗');

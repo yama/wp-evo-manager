@@ -2,7 +2,7 @@
 // カードの表示・非表示と並び（あとから登録したカードの位置・登録されていない ID の扱い）、権限、設定で書くお知らせ（期限・相手・リンク先）。
 // 設定はサイトのオプション（wpem_dashboard_layout・wpem_dashboard_notices）なので、テストのたびに消して元に戻す
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, wpPhp, asRole, BUILTIN_WIDGETS as BUILTIN, dashboardCard as card, widgetIds } from './helpers.mjs';
+import { openManager, rest, restError, wpPhp, asRole, BUILTIN_WIDGETS as BUILTIN, dashboardCard as card, widgetIds, toast } from './helpers.mjs';
 
 const row = (page, id) => page.locator(`.wpem-dash-layout [data-card="${id}"]`);
 
@@ -256,11 +256,11 @@ test.describe('ホームのカードの設定', () => {
     // 直せないリンク先は保存しない（エラーを出し、入力は残す）
     let res = await clickSave(page);
     expect(res.status()).toBe(400);
-    await expect(page.locator('.wpem-toast', { hasText: 'リンク先は' })).toBeVisible();
+    await expect(toast(page, 'リンク先は')).toBeVisible();
     await n.getByLabel('リンク').fill('#/log');
     res = await clickSave(page);
     expect(res.status()).toBe(200);
-    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました。' })).toBeVisible();
+    await expect(toast(page, '設定を保存しました。')).toBeVisible();
 
     await openManager(page);
     const banner = page.locator('.wpem-dash-notice', { hasText: 'E2E: 画面で書いたお知らせ' });

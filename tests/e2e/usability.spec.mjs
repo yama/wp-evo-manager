@@ -1,6 +1,6 @@
 // ユーザビリティレビューで見つかった問題の回帰テスト
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, unique, getPage } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, unique, getPage, toast } from './helpers.mjs';
 
 test.describe('ユーザビリティの改善', () => {
   const created = [];
@@ -32,7 +32,7 @@ test.describe('ユーザビリティの改善', () => {
     await page.keyboard.press('End');
     await page.keyboard.type('追記');
     await page.keyboard.press('ControlOrMeta+s');
-    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    await expect(toast(page, '保存しました').first()).toBeVisible();
     expect((await getPage(page, p.id)).content.raw).toContain('追記');
   });
 

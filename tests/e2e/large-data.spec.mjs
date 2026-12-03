@@ -1,7 +1,7 @@
 // 大量データ: 兄弟が多いときの移動（間隔のある並び順と、隙間がないときの振り直し）、大きな枝の複製の上限、設定のページの選び方
 // （1 万件規模での計測は docs/PLAN.md の 19 章。ここでは件数に依存する処理の正しさだけを確かめる）
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, treeNode, ensurePagesExpanded, unique, wpPhp, saveSettings } from './helpers.mjs';
+import { openManager, rest, restError, treeNode, ensurePagesExpanded, unique, wpPhp, saveSettings, toast } from './helpers.mjs';
 
 // 並び順の更新は 500 行ずつまとめて書くので、それを超える数にする。複製の上限（500）も超える
 const COUNT = 520;
@@ -157,7 +157,7 @@ test.describe('大量データ', () => {
     await ensurePagesExpanded(page);
     await treeNode(page, base).click({ button: 'right' });
     await page.locator('.wpem-ctx__item', { hasText: '子ページも含めて複製' }).click();
-    await expect(page.locator('.wpem-toast', { hasText: '子ページが 500 件より多いため' })).toBeVisible();
+    await expect(toast(page, '子ページが 500 件より多いため')).toBeVisible();
     expect(copies()).toBe(0);
 
     // 子ページを含めない複製はできる
