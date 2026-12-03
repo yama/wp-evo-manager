@@ -51,6 +51,22 @@ class Dashboard {
 	/** キャッシュの世代（部品の ID => 数。wpem_flush_dashboard_widget_cache() で上げる）。 */
 	const CACHE_GEN_OPTION = 'wpem_dashboard_cache_gen';
 
+	/** 設定画面で決めた並びと非表示（array( 'order' => array( id ), 'hidden' => array( id ) )）。 */
+	const LAYOUT_OPTION = 'wpem_dashboard_layout';
+
+	/** 設定画面で書いたお知らせ（バナー）の一覧。 */
+	const NOTICES_OPTION = 'wpem_dashboard_notices';
+
+	/** 設定画面で書けるお知らせの数の上限。 */
+	const MAX_NOTICES = 10;
+
+	/** お知らせを見せる相手（all: ホームを開ける全員・admins: 管理者（manage_options）だけ）。 */
+	const AUDIENCES = array( 'all', 'admins' );
+
+	/** お知らせの見出し・本文の長さの上限（文字数）。 */
+	const MAX_NOTICE_TITLE = 200;
+	const MAX_NOTICE_TEXT  = 1000;
+
 	/**
 	 * 登録された部品（id => 引数）。
 	 *
@@ -138,6 +154,67 @@ class Dashboard {
 	}
 
 	/**
+	 * 設定画面で決めた並びと非表示（オプション LAYOUT_OPTION）。登録されていない ID は捨て、重なりは除く。
+	 *
+	 * @return array{order: string[], hidden: string[]}
+	 */
+	public static function layout() {
+		$raw = get_option( self::LAYOUT_OPTION, array() );
+		return self::sanitize_layout( is_array( $raw ) ? $raw : array() );
+	}
+
+	/**
+	 * 並びと非表示を検証する: 登録されている部品の ID（文字列）だけを、重なりを除いて残す。
+	 *
+	 * @param array $input array( 'order' => …, 'hidden' => … )。
+	 * @return array{order: string[], hidden: string[]}
+	 */
+	private static function sanitize_layout( $input ) {
+		$ids   = array_keys( self::all() );
+		$clean = function ( $list ) use ( $ids ) {
+			$out = array();
+			foreach ( is_array( $list ) ? $list : array() as $id ) {
+				if ( is_string( $id ) && in_array( $id, $ids, true ) && ! in_array( $id, $out, true ) ) {
+					$out[] = $id;
+				}
+			}
+			return $out;
+		};
+		return array(
+			'order'  => $clean( isset( $input['order'] ) ? $input['order'] : array() ),
+			'hidden' => $clean( isset( $input['hidden'] ) ? $input['hidden'] : array() ),
+		);
+	}
+
+	/**
+	 * 設定の並びを当てた部品の一覧（id => 引数。引数に hidden を足す）。非表示のものも含む。
+	 *
+	 * 設定に保存された順に並べ、保存されていない部品（あとから登録されたもの）は、priority の順で 1 つ前に来る部品の
+	 * すぐ後ろに入れる（いちばん前のものは先頭）。保存した並びを崩さずに、priority で決めた近くに出すため。
+	 *
+	 * @return array<string,array>
+	 */
+	public static function ordered() {
+		$all    = self::all();
+		$layout = self::layout();
+		$ids    = $layout['order'];
+		$prev   = null;
+		foreach ( array_keys( $all ) as $id ) {
+			if ( ! in_array( $id, $ids, true ) ) {
+				$pos = null === $prev ? 0 : (int) array_search( $prev, $ids, true ) + 1;
+				array_splice( $ids, $pos, 0, array( $id ) );
+			}
+			$prev = $id;
+		}
+		$out = array();
+		foreach ( $ids as $id ) {
+			$out[ $id ]           = $all[ $id ];
+			$out[ $id ]['hidden'] = in_array( $id, $layout['hidden'], true );
+		}
+		return $out;
+	}
+
+	/**
 	 * いまのユーザーに見せる部品か。
 	 *
 	 * @param array $w 部品の引数。
@@ -198,15 +275,31 @@ class Dashboard {
 			'callback'            => array( __CLASS__, 'rest_notices' ),
 			'permission_callback' => $logged_in,
 		) );
+		// 設定画面（設定 → Evo 管理画面 → ダッシュボード）: カードの並び・非表示と、お知らせの文面
+		$admin = function () {
+			return current_user_can( 'manage_options' );
+		};
+		register_rest_route( self::NS, '/dashboard/settings', array(
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'rest_get_settings' ),
+				'permission_callback' => $admin,
+			),
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'rest_save_settings' ),
+				'permission_callback' => $admin,
+			),
+		) );
 	}
 
 	/**
-	 * いまのユーザーに見せる部品の一覧（見出しなどだけで、データは含めない）。
+	 * いまのユーザーに見せる部品の一覧（見出しなどだけで、データは含めない）。設定の並びを当て、隠したものは除く。
 	 */
 	public static function rest_widgets() {
 		$out = array();
-		foreach ( self::all() as $id => $w ) {
-			if ( ! self::can_view( $w ) ) {
+		foreach ( self::ordered() as $id => $w ) {
+			if ( $w['hidden'] || ! self::can_view( $w ) ) {
 				continue;
 			}
 			$out[] = array(
@@ -236,6 +329,10 @@ class Dashboard {
 		$w = $widgets[ $id ];
 		if ( ! self::can_view( $w ) ) {
 			return new \WP_Error( 'wpem_widget_forbidden', __( 'You are not allowed to view this widget.', 'wp-evo-manager' ), array( 'status' => rest_authorization_required_code() ) );
+		}
+		// 設定で隠したカードは、ホームに出さないので作らない（重い集計も走らせない）
+		if ( in_array( $id, self::layout()['hidden'], true ) ) {
+			return new \WP_Error( 'wpem_widget_hidden', __( 'This widget is hidden in the settings.', 'wp-evo-manager' ), array( 'status' => 404 ) );
 		}
 		if ( '' !== $w['client'] ) {
 			return new \WP_Error( 'wpem_widget_client', __( 'This widget is displayed by the admin screen itself.', 'wp-evo-manager' ), array( 'status' => 400 ) );
@@ -500,16 +597,18 @@ class Dashboard {
 	}
 
 	/**
-	 * バナー（お知らせ）の一覧。wpem_dashboard_notices フィルターで足されたものを検証して返す。
+	 * バナー（お知らせ）の一覧。設定画面で書いたもの（期限内で、いまのユーザーが相手のもの）に、
+	 * wpem_dashboard_notices フィルターで足されたものを続けて、検証して返す。
 	 */
 	public static function rest_notices() {
 		try {
 			/**
 			 * ホームの上部に出すバナー。1 件の形は array( 'level' => info|warn|urgent, 'title' => …, 'text' => …, 'href' => … )。
+			 * 最初の値は、設定画面で書いたお知らせのうち、いまのユーザーに見せるもの（期限切れ・相手でないものは除いてある）。
 			 *
 			 * @param array[] $notices バナー。
 			 */
-			$raw = apply_filters( 'wpem_dashboard_notices', array() );
+			$raw = apply_filters( 'wpem_dashboard_notices', self::site_notices() );
 		} catch ( \Throwable $e ) {
 			$raw = array();
 		}
@@ -519,7 +618,7 @@ class Dashboard {
 				continue;
 			}
 			$title = self::text( isset( $n['title'] ) ? $n['title'] : '' );
-			$text  = self::text( isset( $n['text'] ) ? $n['text'] : '' );
+			$text  = self::multiline( isset( $n['text'] ) ? $n['text'] : '' );
 			if ( '' === $title && '' === $text ) {
 				continue;
 			}
@@ -532,5 +631,228 @@ class Dashboard {
 			);
 		}
 		return rest_ensure_response( array( 'notices' => $out ) );
+	}
+
+	/**
+	 * 文字（タグを除き、改行は残す。お知らせの本文）。
+	 *
+	 * @param mixed $v 値。
+	 */
+	private static function multiline( $v ) {
+		return is_scalar( $v ) ? trim( sanitize_textarea_field( (string) $v ) ) : '';
+	}
+
+	/**
+	 * 設定画面で書いたお知らせのうち、いまのユーザーに見せるもの（期限を過ぎたものと、管理者でない人には管理者だけのものを除く）。
+	 *
+	 * @return array[]
+	 */
+	public static function site_notices() {
+		$out = array();
+		$now = time();
+		foreach ( self::stored_notices() as $n ) {
+			if ( self::is_expired( $n, $now ) ) {
+				continue;
+			}
+			if ( 'admins' === $n['audience'] && ! current_user_can( 'manage_options' ) ) {
+				continue;
+			}
+			$out[] = array(
+				'level' => $n['level'],
+				'title' => $n['title'],
+				'text'  => $n['text'],
+				'href'  => $n['href'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * 保存されているお知らせ（オプション NOTICES_OPTION）。値は読むときにも検証する（WP-CLI などで直接書かれた値に備える）。
+	 *
+	 * @return array[]
+	 */
+	private static function stored_notices() {
+		$raw = get_option( self::NOTICES_OPTION, array() );
+		$out = array();
+		foreach ( is_array( $raw ) ? array_slice( array_values( $raw ), 0, self::MAX_NOTICES ) : array() as $n ) {
+			if ( ! is_array( $n ) ) {
+				continue;
+			}
+			$expires = isset( $n['expires'] ) && is_string( $n['expires'] ) ? self::parse_expires( $n['expires'] ) : '';
+			$out[]   = array(
+				'title'    => self::text( isset( $n['title'] ) ? $n['title'] : '' ),
+				'text'     => self::multiline( isset( $n['text'] ) ? $n['text'] : '' ),
+				'level'    => isset( $n['level'] ) && in_array( $n['level'], self::LEVELS, true ) ? $n['level'] : 'info',
+				'href'     => self::url( isset( $n['href'] ) ? $n['href'] : '' ),
+				'expires'  => is_string( $expires ) ? $expires : '',
+				'audience' => isset( $n['audience'] ) && 'admins' === $n['audience'] ? 'admins' : 'all',
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * 期限を過ぎたお知らせか。期限はサイトのタイムゾーンの日時（Y-m-d H:i）で、その時刻になったら出さない。
+	 *
+	 * @param array $n   お知らせ。
+	 * @param int   $now いまの時刻（UNIX 時刻）。
+	 */
+	private static function is_expired( $n, $now ) {
+		if ( '' === $n['expires'] ) {
+			return false;
+		}
+		$at = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $n['expires'], wp_timezone() );
+		return $at && $at->getTimestamp() <= $now;
+	}
+
+	/**
+	 * 期限の入力（Y-m-d H:i か、日時の入力欄の Y-m-d\TH:i）を Y-m-d H:i にそろえる。空なら ''、読めなければ WP_Error。
+	 *
+	 * @param string $v 入力。
+	 * @return string|\WP_Error
+	 */
+	private static function parse_expires( $v ) {
+		$v = trim( $v );
+		if ( '' === $v ) {
+			return '';
+		}
+		if ( preg_match( '/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2})?$/', $v, $m ) ) {
+			$at = \DateTimeImmutable::createFromFormat( '!Y-m-d H:i', $m[1] . ' ' . $m[2], wp_timezone() );
+			if ( $at && $at->format( 'Y-m-d H:i' ) === $m[1] . ' ' . $m[2] ) {
+				return $m[1] . ' ' . $m[2];
+			}
+		}
+		return new \WP_Error( 'wpem_notice_expires', __( 'Enter the expiry as a date and time.', 'wp-evo-manager' ), array( 'status' => 400 ) );
+	}
+
+	/**
+	 * 設定画面のための、カードとお知らせの一覧。
+	 * カードは、いまの管理者に見えないもの（権限が合わないもの）も含めてすべてを、設定の並びで返す。
+	 */
+	public static function rest_get_settings() {
+		$widgets = array();
+		foreach ( self::ordered() as $id => $w ) {
+			$widgets[] = array(
+				'id'       => $id,
+				'title'    => wp_strip_all_tags( (string) $w['title'] ),
+				'note'     => wp_strip_all_tags( (string) $w['note'] ),
+				'icon'     => sanitize_key( (string) $w['icon'] ),
+				'column'   => $w['column'],
+				'priority' => $w['priority'],
+				'hidden'   => $w['hidden'],
+				'visible'  => self::can_view( $w ), // いまの管理者に見えるか
+				'audience' => self::audience( $w ),
+			);
+		}
+		$now     = time();
+		$notices = array();
+		foreach ( self::stored_notices() as $n ) {
+			$n['expired'] = self::is_expired( $n, $now );
+			$notices[]    = $n;
+		}
+		return rest_ensure_response( array(
+			'widgets'     => $widgets,
+			'notices'     => $notices,
+			'max_notices' => self::MAX_NOTICES,
+			'timezone'    => wp_timezone_string(),
+		) );
+	}
+
+	/**
+	 * カードを見せる相手（設定画面に出す）。権限が文字列なら、その権限と、それを持つ権限グループの名前。関数で決めるものは custom。
+	 *
+	 * @param array $w 部品の引数。
+	 * @return array{type: string, capability: string, roles: string[]}
+	 */
+	private static function audience( $w ) {
+		$cap = $w['capability'];
+		if ( ! is_string( $cap ) ) {
+			return array( 'type' => 'custom', 'capability' => '', 'roles' => array() );
+		}
+		$roles = array();
+		foreach ( wp_roles()->roles as $role ) {
+			if ( ! empty( $role['capabilities'][ $cap ] ) ) {
+				$roles[] = translate_user_role( $role['name'] );
+			}
+		}
+		return array( 'type' => 'capability', 'capability' => $cap, 'roles' => $roles );
+	}
+
+	/**
+	 * 設定を保存する。layout（array( 'order' => …, 'hidden' => … )）と notices（お知らせの配列）のうち、送られたものだけを書き換える。
+	 * お知らせに直せない値（空・リンク先・期限・数の上限）があれば、どれも保存せずに 400 を返す。
+	 *
+	 * @param \WP_REST_Request $req リクエスト。
+	 */
+	public static function rest_save_settings( $req ) {
+		$input   = (array) $req->get_json_params();
+		$notices = null;
+		if ( array_key_exists( 'notices', $input ) ) {
+			$notices = self::sanitize_notices( $input['notices'] );
+			if ( is_wp_error( $notices ) ) {
+				return $notices;
+			}
+		}
+		if ( isset( $input['layout'] ) && is_array( $input['layout'] ) ) {
+			update_option( self::LAYOUT_OPTION, self::sanitize_layout( $input['layout'] ) );
+		}
+		if ( null !== $notices ) {
+			update_option( self::NOTICES_OPTION, $notices );
+		}
+		return self::rest_get_settings();
+	}
+
+	/**
+	 * 設定画面から送られたお知らせを検証する。
+	 * 見出しと本文はタグを除いた文字だけ（HTML は使えない。本文の改行は残す）。リンク先は http(s) の URL か、Evo 管理画面の中の移動（#/…）だけ。
+	 *
+	 * @param mixed $list お知らせの配列。
+	 * @return array[]|\WP_Error
+	 */
+	private static function sanitize_notices( $list ) {
+		if ( ! is_array( $list ) ) {
+			return new \WP_Error( 'wpem_notice_invalid', __( 'Invalid value.', 'wp-evo-manager' ), array( 'status' => 400 ) );
+		}
+		$list = array_values( $list );
+		if ( count( $list ) > self::MAX_NOTICES ) {
+			/* translators: %d: maximum number of notices */
+			return new \WP_Error( 'wpem_notice_limit', sprintf( __( 'You can add up to %d notices.', 'wp-evo-manager' ), self::MAX_NOTICES ), array( 'status' => 400 ) );
+		}
+		$out = array();
+		foreach ( $list as $i => $n ) {
+			if ( ! is_array( $n ) ) {
+				continue;
+			}
+			/* translators: %d: position of the notice in the list (1, 2, 3…) */
+			$where = sprintf( __( 'Notice %d:', 'wp-evo-manager' ), $i + 1 ) . ' ';
+			$title = mb_substr( self::text( isset( $n['title'] ) ? $n['title'] : '' ), 0, self::MAX_NOTICE_TITLE );
+			$text  = mb_substr( self::multiline( isset( $n['text'] ) ? $n['text'] : '' ), 0, self::MAX_NOTICE_TEXT );
+			if ( '' === $title && '' === $text ) {
+				return new \WP_Error( 'wpem_notice_empty', $where . __( 'Enter a title or a message.', 'wp-evo-manager' ), array( 'status' => 400 ) );
+			}
+			$href = isset( $n['href'] ) && is_string( $n['href'] ) ? trim( $n['href'] ) : '';
+			if ( '' !== $href ) {
+				// 相対のパス（/…）や javascript: などは通さない（http(s) の URL と #/… だけ）
+				$clean = preg_match( '~^https?://~i', $href ) || '#' === $href[0] ? self::url( $href ) : '';
+				if ( '' === $clean ) {
+					return new \WP_Error( 'wpem_notice_link', $where . __( 'The link must be a URL starting with http:// or https://, or a screen of Evo Manager starting with #/.', 'wp-evo-manager' ), array( 'status' => 400 ) );
+				}
+				$href = $clean;
+			}
+			$expires = self::parse_expires( isset( $n['expires'] ) && is_string( $n['expires'] ) ? $n['expires'] : '' );
+			if ( is_wp_error( $expires ) ) {
+				return new \WP_Error( $expires->get_error_code(), $where . $expires->get_error_message(), array( 'status' => 400 ) );
+			}
+			$out[] = array(
+				'title'    => $title,
+				'text'     => $text,
+				'level'    => isset( $n['level'] ) && in_array( $n['level'], self::LEVELS, true ) ? $n['level'] : 'info',
+				'href'     => $href,
+				'expires'  => $expires,
+				'audience' => isset( $n['audience'] ) && in_array( $n['audience'], self::AUDIENCES, true ) ? $n['audience'] : 'all',
+			);
+		}
+		return $out;
 	}
 }

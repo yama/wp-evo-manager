@@ -8,6 +8,7 @@ import { useApp, href, classicHref } from '../lib/app-context';
 import { useDirtyForm } from '../lib/hooks';
 import { Button, Icon, ScreenHeader, Tabs, Field, Spinner, Checkbox, EmptyState } from '../components/ui';
 import RecoveryInfo from '../components/RecoveryInfo';
+import DashboardSettings, { dashboardPayload } from '../components/dashboard/DashboardSettings';
 
 const { useState, useEffect, useRef } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
@@ -392,6 +393,11 @@ export default function Settings({ section }) {
   const [saving, setSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({}); // 保存できなかった項目（キー => 理由）
   const sec = SECTIONS[section];
+  // Evo 管理画面の節の「ダッシュボード」（カードの並び・非表示とお知らせ）。GET/POST /wpem/v1/dashboard/settings。
+  // 変えたときだけ、「保存」でほかの項目と一緒に保存する
+  const [dash, setDash] = useState(null);
+  const [dashDirty, setDashDirty] = useState(false);
+  const [dashError, setDashError] = useState(null);
 
   // ページを選ぶ項目の、選んだページのタイトル（ID => タイトル）。読み込んだ値のものはサーバーが返し、ツリーで選んだら足す
   const [pageTitles, setPageTitles] = useState({});
@@ -406,6 +412,18 @@ export default function Settings({ section }) {
       .catch((e) => setError(errorMessage(e)));
   }, []);
 
+  useEffect(() => {
+    if (section !== 'manager' || dash) return;
+    api('/wpem/v1/dashboard/settings')
+      .then(setDash)
+      .catch((e) => setDashError(errorMessage(e)));
+  }, [section]);
+  const changeDash = (next) => {
+    setDash(next);
+    setDashDirty(true);
+    editForm.markDirty();
+  };
+
   if (!sec) return <EmptyState icon="warning">{__('Settings not found.', 'wp-evo-manager')}</EmptyState>;
 
   const tabs = Object.entries(SECTIONS).map(([id, s]) => ({ id, label: s.label }));
@@ -415,6 +433,17 @@ export default function Settings({ section }) {
     // 選び終えた値はそのまま送る）
     if (app.pick && String(app.pick.purpose || '').startsWith('setting-')) app.cancelPick();
     setSaving(true);
+    // ダッシュボードの設定を先に保存する（お知らせのリンク先などが直せなければ、ほかの項目も保存せずに知らせる）
+    if (section === 'manager' && dash && dashDirty) {
+      try {
+        setDash(await api({ path: '/wpem/v1/dashboard/settings', method: 'POST', data: dashboardPayload(dash) }));
+        setDashDirty(false);
+      } catch (e) {
+        app.toast(errorMessage(e), 'error');
+        setSaving(false);
+        return;
+      }
+    }
     const payload = {};
     sec.fields.forEach((f) => {
       payload[f.key] = values[f.key];
@@ -503,6 +532,8 @@ export default function Settings({ section }) {
           {section !== 'manager' && <p className="wpem-muted">{__('Settings added by plugins can be edited via “Open in the standard admin”.', 'wp-evo-manager')}</p>}
         </fieldset>
       )}
+      {section === 'manager' && dashError && <div className="wpem-notice wpem-notice--error">{dashError}</div>}
+      {section === 'manager' && dash && <DashboardSettings value={dash} onChange={changeDash} disabled={saving} />}
       {section === 'manager' && <ManagerExtras />}
     </div>
   );
