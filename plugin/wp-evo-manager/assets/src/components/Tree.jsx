@@ -1415,7 +1415,7 @@ export default function Tree() {
         <button type="button" className="wpem-tree-btn" title={__('Reload tree', 'wp-evo-manager')} onClick={() => reloadAll()}>
           <Icon name="update" />
         </button>
-        <button type="button" className={`wpem-tree-btn ${showTrash ? 'is-active' : ''}`} aria-pressed={showTrash} title={__('Show items in the trash', 'wp-evo-manager')} onClick={() => setShowTrash((v) => !v)}>
+        <button type="button" className={`wpem-tree-btn wpem-tree-btn--trash ${showTrash ? 'is-active' : ''}`} aria-pressed={showTrash} title={__('Show items in the trash', 'wp-evo-manager')} onClick={() => setShowTrash((v) => !v)}>
           <Icon name="trash" />
         </button>
         <select className="wpem-tree-sort" value={orderby} onChange={(e) => setOrderby(e.target.value)} title={__('Order', 'wp-evo-manager')} aria-label={__('Order', 'wp-evo-manager')}>
