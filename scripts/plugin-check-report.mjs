@@ -49,7 +49,8 @@ for (const i of errors) {
 console.log(`\nPlugin Check: エラー ${errors.length} 件、警告 ${warnings.length} 件`);
 
 if (process.env.GITHUB_STEP_SUMMARY) {
-  const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+  // 表のセル: 先に \ をエスケープしてから | をエスケープする（逆だと、元の \| の \ が | のエスケープを打ち消して表が崩れる）
+  const cell = (s) => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
   const rows = [...errors, ...warnings].map((i) => `| ${i.type} | \`${cell(i.file)}:${i.line}\` | \`${cell(i.code)}\` | ${cell(i.message)} |`);
   const summary = [
     '## Plugin Check',
