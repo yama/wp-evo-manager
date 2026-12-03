@@ -121,8 +121,7 @@ class Rest_Tree {
 			'methods'             => 'GET',
 			'callback'            => array( __CLASS__, 'path' ),
 			'permission_callback' => function ( $req ) {
-				// 存在しない（削除された）ものは、権限エラーではなく 404 を返す（callback 側）
-				return ! get_post( (int) $req['id'] ) ? current_user_can( 'edit_posts' ) : current_user_can( 'edit_post', (int) $req['id'] );
+				return Rest_Util::post_permission( (int) $req['id'] );
 			},
 		) );
 
@@ -130,7 +129,7 @@ class Rest_Tree {
 			'methods'             => 'POST',
 			'callback'            => array( __CLASS__, 'move' ),
 			'permission_callback' => function ( $req ) {
-				return current_user_can( 'edit_post', (int) $req['id'] );
+				return Rest_Util::post_permission( (int) $req['id'] );
 			},
 			'args'                => array(
 				'id'       => array( 'type' => 'integer', 'required' => true ),
@@ -146,11 +145,11 @@ class Rest_Tree {
 			'methods'             => 'POST',
 			'callback'            => array( __CLASS__, 'duplicate' ),
 			'permission_callback' => function ( $req ) {
-				$post = get_post( (int) $req['id'] );
-				if ( ! $post || ! current_user_can( 'edit_post', $post->ID ) ) {
-					return false;
+				$can = Rest_Util::post_permission( (int) $req['id'] );
+				if ( true !== $can ) {
+					return $can;
 				}
-				return current_user_can( get_post_type_object( $post->post_type )->cap->create_posts );
+				return current_user_can( get_post_type_object( get_post_type( (int) $req['id'] ) )->cap->create_posts );
 			},
 			'args'                => array(
 				'id'       => array( 'type' => 'integer', 'required' => true ),
@@ -162,7 +161,7 @@ class Rest_Tree {
 			'methods'             => 'POST',
 			'callback'            => array( __CLASS__, 'untrash' ),
 			'permission_callback' => function ( $req ) {
-				return current_user_can( 'delete_post', (int) $req['id'] );
+				return Rest_Util::post_permission( (int) $req['id'], 'delete_post' );
 			},
 			'args'                => array(
 				'id' => array( 'type' => 'integer', 'required' => true ),
@@ -458,10 +457,7 @@ class Rest_Tree {
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function path( $req ) {
-		$post = get_post( (int) $req['id'] );
-		if ( ! $post ) {
-			return Rest_Util::content_not_found();
-		}
+		$post = get_post( (int) $req['id'] ); // ないときは permission_callback が 404 にしている
 		return rest_ensure_response( array(
 			'id'        => $post->ID,
 			'type'      => $post->post_type,
@@ -481,12 +477,9 @@ class Rest_Tree {
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function move( $req ) {
-		$post     = get_post( (int) $req['id'] );
+		$post     = get_post( (int) $req['id'] ); // ないときは permission_callback が 404 にしている
 		$target   = (int) $req['target'];
 		$position = (string) $req['position'];
-		if ( ! $post ) {
-			return Rest_Util::content_not_found();
-		}
 		// ほかのユーザーが編集中（編集ロック）なら移さない（標準のクイック編集・一括編集が、ロック中の親の変更を断るのと同じ）。
 		// 移動で並び順が振り直されるだけの兄弟は、ロック中でも振り直す（編集画面の保存は、変えていない並び順を送らない）
 		$locked_by = Edit_Lock::locked_by( $post->ID );
@@ -1088,7 +1081,7 @@ class Rest_Tree {
 	 */
 	public static function untrash( $req ) {
 		$post = get_post( (int) $req['id'] );
-		if ( ! $post || 'trash' !== $post->post_status ) {
+		if ( 'trash' !== $post->post_status ) {
 			return new \WP_Error( 'wpem_not_trashed', __( 'This item is not in the trash.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 		}
 		// WordPress 5.6 以降は既定で下書きに戻るため、ゴミ箱に入れる前の状態へ戻す。

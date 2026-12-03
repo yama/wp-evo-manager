@@ -116,6 +116,7 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | E2E テストの補助（通信を止める・失敗させる、WP-CLI、別の権限のユーザー、通知の取得が各ファイルに重複） | 済（2026-12-02）。`tests/e2e/helpers.mjs` の `holdRequests` / `failRequests` / `wp` / `wpEval` / `asRole` / `authFile` / `toast`。`unique()` は通し番号付きで重ならない |
 | ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 済。切り替え点の一覧と意味を app.css の先頭に記載（メディアクエリでは変数を使えないため値は直接書く）。PHP の埋め込みの判定は `Mode::embed_context()` にまとめ、手がかり（Sec-Fetch-Dest・`wpem_classic`・`wpem_embed`・JS）の使い分けを 1 か所に記載 |
 | 設計の全体像の文書・アンインストールの網・REST の登録の揃え（2026-12-03） | 済。層・データの流れ・足すときに触る場所を [architecture.md](architecture.md) に書いた。`uninstall.php` は消す名前をクラスの定数から取り、E2E（`multisite.spec.mjs`）がアンインストール後に `wpem_` で始まるオプション・一時的なキャッシュ・予定・ユーザーメタが残らないことを確かめる。REST のルートの登録は各クラスの `init()` に揃えた（ブートストラップは `init()` の列）。網で見つかった、ツリーからのメニューのキャッシュ（`wpem_tm_`）の消し忘れも直した |
+| 存在しない ID への応答がルートごとに違う（`/fields` と `/tree/path` は 404、`/tree/move`・`/tree/duplicate`・`/tree/untrash`・`/revisions`・`/revisions/restore`・`/lock/{id}` は権限の確認が false を返して 403。コールバックの 404 は届かなかった）（2026-12-03） | 済。投稿の ID を受けるルートの権限の確認を `Rest_Util::post_permission()` に揃え、ないものは 404（`wpem_not_found`）、あるものは投稿ごとの権限（なければ 403）。存在の有無は権限より先に返す（コアの `/wp/v2/posts/<id>` が権限より先に `rest_post_invalid_id` を返すのと同じ。投稿の ID はコアの REST からも分かるので、隠しても守れるものがない）。E2E は `rest-not-found.spec.mjs` |
 
 ## 7. カスタムフィールド（2026-12-01）
 
