@@ -84,16 +84,17 @@ docker compose down -v                                    # 終わったら環�
 ./bin/wp plugin check wp-evo-manager
 ```
 
-エラーはありません。残っている警告は、プラグイン名・スラッグの「WP」（公式ディレクトリでは使えないため、公開前に改名が必要）、配布物の CREDITS.md、件数を絞って使っている `post__not_in` / `exclude`、同梱の翻訳を読み込む `load_plugin_textdomain()` です。操作の記録は専用のテーブルを直接読み書きするため、該当の行に理由を書いて検査の対象から外しています（値はすべて `$wpdb->prepare()` で渡し、テーブル名は `%i`）。
+エラーはありません。残っている警告は、プラグイン名・スラッグの「WP」（公式ディレクトリでは使えないため、公開前に改名が必要）、配布物の CREDITS.md、件数を絞って使っている `post__not_in` / `exclude`、同梱の翻訳を読み込む `load_plugin_textdomain()`、編集ロックで WordPress 本体のフィルター `wp_check_post_lock_window` と `override_post_lock` をそのまま呼んでいること（`includes/class-edit-lock.php`。`WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound`。標準の編集画面と同じ設定で動かすため、接頭辞は付けない）です。操作の記録は専用のテーブルを直接読み書きするため、該当の行に理由を書いて検査の対象から外しています（値はすべて `$wpdb->prepare()` で渡し、テーブル名は `%i`）。
 
 ## CI
 
-プルリクエストと main への push で、GitHub Actions（`.github/workflows/ci.yml`）が次の 3 つを実行します。同じプルリクエストに新しいコミットを積むと、古い実行は止まります。
+プルリクエストと main への push で、GitHub Actions（`.github/workflows/ci.yml`）が次のものを実行します。同じプルリクエストに新しいコミットを積むと、古い実行は止まります。
 
 | ジョブ | 確かめること |
 |---|---|
 | lint | PHP の構文（`npm run lint:php`）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く） |
 | e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す。6 つのジョブ（`e2e（分けて流す） (1)`〜`(6)`。割り当ては下の「E2E の分け方」）と見た目の比較（`見た目の比較`）、マルチサイトの E2E（`e2e（マルチサイト）`。`./bin/setup-multisite.sh` で作った環境で `tests/e2e/multisite.spec.mjs` だけを流す。互換性検証用のプラグインとサンプルデータは入れない）に分けて並行して流し、結果をまとめのジョブ `e2e（Playwright）` で 1 つにする（必須のチェックはこのジョブ）。各ジョブは自分の WordPress を用意する（共通の手順は `.github/actions/setup-e2e`。Chromium と apt で入れるフォントなどはキャッシュから戻す。プラグインは毎回 WordPress.org から最新版を取得する） |
+| e2e-min-wp | 対象の下限での短い E2E（`e2e（WordPress 7.0・PHP 8.3）`）。下の「対象の下限での確認」 |
 | plugin-check | Plugin Check。エラーがあれば失敗（警告は Summary に一覧を出すだけ。`scripts/plugin-check-report.mjs`） |
 
 失敗したときは、実行結果のページ（Summary）の下にある成果物（Artifacts）を見ます。
@@ -101,6 +102,7 @@ docker compose down -v                                    # 終わったら環�
 - `e2e-report`: E2E テストが失敗したときだけ残る（6 つのジョブの結果をまとめたもの）。`playwright-report/index.html` をブラウザで開くと、失敗したテストの手順・スクリーンショット・トレースを確認できる
 - `blob-report-1`〜`blob-report-6`: 各ジョブのレポートの素（3 日で消える）。`e2e-report` を作るためのもので、ふだんは見なくてよい
 - `e2e-multisite-report`: マルチサイトの E2E が失敗したときだけ残る。`playwright-report-multisite/index.html` で見る
+- `e2e-min-wp-report`: 対象の下限での E2E（`e2e（WordPress 7.0・PHP 8.3）`）が失敗したときだけ残る。`playwright-report-min-wp/index.html` で見る
 - `visual-report`: 見た目の比較が一致しなかったときだけ残る。`playwright-report-visual/index.html` で、基準・実際・差分の画像を見比べられる
 - `visual-snapshots`: CI を `update_snapshots` 付きで手動実行したときだけ残る。CI の環境で作り直した基準画像
 
@@ -117,9 +119,20 @@ E2E は、6 つのジョブがそれぞれ自分の WordPress を用意して並
 
 E2E の環境の準備（`.github/actions/setup-e2e`）では、WordPress のコンテナの起動（イメージの取得と MySQL の初期化）を最初に裏で始め、Node・Chromium の準備と並行して進めます。
 
+### 対象の下限での確認
+
+ジョブ `e2e（WordPress 7.0・PHP 8.3）`（`e2e-min-wp`）は、対象の下限（WordPress 7.0・PHP 8.3）で、主な動きがこわれていないことを短く確かめます（2〜3 分ほど。E2E のほかのジョブと並行して流す）。
+
+- WordPress は 7.0 系の最新（実行のたびに WordPress.org の `https://api.wordpress.org/core/stable-check/1.0/` から調べる）。コンテナのイメージ（`wordpress:7-php8.3-apache`）は 7 系の最新なので、`./bin/setup.sh` の `WP_CORE_VERSION` で本体のファイルだけを入れ替えてからインストールする（7.0 のイメージのタグは 7.1 が出たあと更新されず、7.0 系のセキュリティリリースが入らないため、タグは使わない）。PHP はイメージの 8.3
+- 流すのは `tests/e2e/smoke.spec.mjs` だけ（`E2E_SMOKE=1`）。主な画面がエラーなく開く・ツリーが出る・固定ページを作って保存できる・ホームのカードが出る、を確かめる。このファイルはほかのジョブでは流さない（`playwright.config.mjs` の `testIgnore` と `scripts/e2e-shard.mjs` の `EXCLUDE`）
+- サンプルデータは入れ、互換性検証用のプラグインは入れない（プラグインの最新版が 7.0 を対象から外したときに、当プラグインの不具合でなくても落ちないように）
+- まとめのジョブ `e2e（Playwright）` には含めず、必須のチェックにもしていない（様子を見て決める）。失敗したときは成果物 `e2e-min-wp-report` を見る
+- 手元で確かめるとき: `export COMPOSE_PROJECT_NAME=<プロジェクト名> WP_PORT=<ポート>` で書き出してから、`WP_CORE_VERSION=7.0.x ./bin/setup.sh` で自分用の環境を作り、同じシェルで `E2E_SMOKE=1 npx playwright test` を流す（テストも同じ環境を開くように）
+- 対象の下限を上げたら、`.github/workflows/ci.yml` の `WP_MIN_BRANCH` も合わせる
+
 ### ドキュメントだけの変更
 
-プルリクエストの変更が**ドキュメントだけ**（`docs/` の下と、どこかの `.md` のファイル）のときは、最初のジョブ（`変更の種類を調べる`）がそれを見分け、E2E（分けて流すもの・見た目の比較・マルチサイト）を省きます。省いたジョブは skipped になり、まとめのジョブ `e2e（Playwright）` は成功になるので、そのままマージできます。lint と Plugin Check は、いつもどおり流します。
+プルリクエストの変更が**ドキュメントだけ**（`docs/` の下と、どこかの `.md` のファイル）のときは、最初のジョブ（`変更の種類を調べる`）がそれを見分け、E2E（分けて流すもの・見た目の比較・マルチサイト・対象の下限）を省きます。省いたジョブは skipped になり、まとめのジョブ `e2e（Playwright）` は成功になるので、そのままマージできます。lint と Plugin Check は、いつもどおり流します。
 
 - それ以外のファイル（プラグイン・テスト・`dev/`・`bin/`・`scripts/`・ワークフロー・`package.json` など）が 1 つでも含まれていれば、すべて流す
 - main への push と手動の実行（`workflow_dispatch`）では、いつもすべて流す

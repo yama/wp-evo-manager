@@ -1,6 +1,8 @@
 # E2E テスト（分割した各ジョブ・マルチサイト）と見た目の比較のジョブで共通の準備。
 # Node と依存、Chromium とフォント、WordPress（./bin/setup.sh）、互換性検証用のプラグイン（./bin/install-plugins.sh）。
 # multisite: 'true' では、WordPress をマルチサイトにし（./bin/setup-multisite.sh。サンプルデータなし）、互換性検証用のプラグインは入れない。
+# wp-version を渡すと、WordPress 本体をその版にしてから用意する（./bin/setup.sh の WP_CORE_VERSION。対象の下限で確かめるジョブ）。
+# compat-plugins: 'false' では、互換性検証用のプラグインを入れない。
 # 呼び出す側で actions/checkout を先に済ませておく
 name: E2E の環境を用意する
 description: Node・Chromium・フォント・WordPress・互換性検証用のプラグインを用意する
@@ -9,6 +11,12 @@ inputs:
   multisite:
     description: マルチサイト（サブディレクトリ型）の WordPress を用意する（'true' / 'false'）
     default: 'false'
+  wp-version:
+    description: WordPress 本体の版（例 7.0.9）。空ならコンテナのイメージの版のまま（multisite では使えない）
+    default: ''
+  compat-plugins:
+    description: 互換性検証用のプラグイン（./bin/install-plugins.sh）を入れる（'true' / 'false'）
+    default: 'true'
 
 runs:
   using: composite
@@ -98,6 +106,8 @@ runs:
     - name: WordPress を用意する（./bin/setup.sh）
       if: ${{ inputs.multisite != 'true' }}
       shell: bash
+      env:
+        WP_CORE_VERSION: ${{ inputs.wp-version }}
       run: ./bin/setup.sh
 
     - name: マルチサイトの WordPress を用意する（./bin/setup-multisite.sh）
@@ -110,7 +120,7 @@ runs:
     # プラグインはキャッシュしない: 取得は 1 件 1〜2 秒と速く安定していて、キャッシュすると「最新版で確かめる」が崩れるため
     # （版が上がって画面が変われば、見た目の比較が失敗して気づける今の動きを保つ）
     - name: 互換性検証用のプラグインを入れる（./bin/install-plugins.sh）
-      if: ${{ inputs.multisite != 'true' }}
+      if: ${{ inputs.multisite != 'true' && inputs.compat-plugins == 'true' }}
       shell: bash
       run: |
         for attempt in 1 2 3; do
