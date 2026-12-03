@@ -425,12 +425,31 @@ class Dashboard {
 			update_option( self::CACHE_GEN_OPTION, $gen, true );
 			return;
 		}
+		self::flush_user_cache( $id, $user_id );
+	}
+
+	/**
+	 * per_user の部品の、1 人の分のキャッシュを（入っているすべての言語について）消す。
+	 * flush_cache() と違い、部品の登録（wpem_dashboard_setup）を走らせない（投稿の保存のたびに呼ぶところから使う）。
+	 *
+	 * @param string $id      部品の ID（per_user で登録したもの）。
+	 * @param int    $user_id ユーザー。
+	 */
+	public static function flush_user_cache( $id, $user_id ) {
 		$user_id = (int) $user_id;
-		// 表示の言語は、サイトに入っている言語と英語（既定）のどれか。ユーザーの設定と、いまの言語も念のため足す
-		$locales = array_unique( array_merge( array( 'en_US', get_locale(), get_user_locale( $user_id ), determine_locale() ), get_available_languages() ) );
-		foreach ( $locales as $locale ) {
+		foreach ( self::cache_locales( $user_id ) as $locale ) {
 			delete_transient( self::key_for( $id, $user_id, $locale ) );
 		}
+	}
+
+	/**
+	 * キャッシュのある言語の候補: サイトに入っている言語と英語（既定）。ユーザーの設定と、いまの言語も念のため足す。
+	 *
+	 * @param int $user_id ユーザー。
+	 * @return string[]
+	 */
+	private static function cache_locales( $user_id ) {
+		return array_unique( array_merge( array( 'en_US', get_locale(), get_user_locale( $user_id ), determine_locale() ), get_available_languages() ) );
 	}
 
 	/**
@@ -565,11 +584,15 @@ class Dashboard {
 	}
 
 	/**
-	 * 文字（タグを除く）。
+	 * 文字（タグを除く）。組み込みのカードが Dashboard_Plain_Text の印を付けたものは、タグを除かずに
+	 * 正しい UTF-8 にして制御文字を除くだけにする（画面が文字としてエスケープして出す）。
 	 *
 	 * @param mixed $v 値。
 	 */
 	private static function text( $v ) {
+		if ( $v instanceof Dashboard_Plain_Text ) {
+			return $v->clean();
+		}
 		return is_scalar( $v ) ? sanitize_text_field( (string) $v ) : '';
 	}
 

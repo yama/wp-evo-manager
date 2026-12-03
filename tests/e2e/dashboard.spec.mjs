@@ -264,8 +264,9 @@ test.describe('ホームの部品', () => {
   test.describe('いつものフォルダ', () => {
     // ほかのテストの操作の記録に左右されないよう、このテストだけのユーザー（投稿者）を作り、ログインのクッキーを PHP で作る
     // （ログイン画面を通さない。ログインの URL を変えるプラグインがあっても使える）
+    // 作るコンテンツのタイトルの頭（wpPhp が途中で落ちて ID が返らなくても、後片付けでタイトルから探して消す）
+    const tag = unique('wpemfold');
     let user = null;
-    let created = [];
 
     test.beforeAll(() => {
       user = JSON.parse(
@@ -288,14 +289,16 @@ test.describe('ホームの部品', () => {
       // マニュアルは作成者を持たない種類なので、ユーザーを消しても残る。作ったものを消してから、ユーザーを消す
       wpPhp(`
         require_once ABSPATH . 'wp-admin/includes/user.php';
-        foreach ( ${JSON.stringify(created.map(Number))} as $id ) { wp_delete_post( $id, true ); }
+        global $wpdb;
+        $ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_title LIKE %s", $wpdb->esc_like( '${tag}' ) . '%' ) );
+        foreach ( $ids as $id ) { wp_delete_post( (int) $id, true ); }
         ${user ? `wp_delete_user( ${Number(user.id)} );` : ''}
         update_option( 'wpem_log_enabled', 1 );`);
     });
 
     test('編集した投稿を親ごとに数え、「新規作成」で親が入った新規作成の画面を開く（編集できない親は出さない）', async ({ browser, baseURL }) => {
-      const mine = unique('Parent');
-      const other = unique('Parent');
+      const mine = `${tag} mine`;
+      const other = `${tag} other`;
       // 操作の記録を作る: 自分のマニュアルの下に 2 件、管理者のマニュアル（投稿者は編集できない）の下に 1 件
       const ids = JSON.parse(
         wpPhp(`
@@ -310,7 +313,6 @@ test.describe('ホームの部品', () => {
           $all[] = wp_insert_post( array( 'post_type' => 'manual', 'post_title' => '${other} child', 'post_status' => 'draft', 'post_parent' => $other ) );
           echo wp_json_encode( array( 'mine' => $mine, 'other' => $other, 'all' => $all ) );`)
       );
-      created = ids.all;
 
       // 設定の既定のログイン（管理者）を引き継がない
       const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -339,10 +341,18 @@ test.describe('ホームの部品', () => {
         // 編集できない親は出さない
         expect(rows.some((r) => r[0].text === other)).toBe(false);
 
+        // 数える操作を記録すると、そのユーザーのキャッシュが消える（refresh を付けなくても、すぐに数が増える）
+        wpPhp(`
+          wp_set_current_user( ${Number(user.id)} );
+          wp_insert_post( array( 'post_type' => 'manual', 'post_title' => '${mine} child 3', 'post_status' => 'draft', 'post_parent' => ${Number(ids.mine)} ) );`);
+        const again = await rest(page, { path: '/wpem/v1/dashboard/widgets/usual-folders' });
+        expect(again.cached).toBe(false);
+        expect(again.blocks[0].rows.find((r) => r[0].text === mine)[2]).toBe(3);
+
         // 画面: 「新規作成」で、親が入った新規作成の画面が開く
         await openManager(page);
         const tr = card(page, 'usual-folders').locator('tbody tr', { hasText: mine });
-        await expect(tr.locator('td').nth(2)).toHaveText('2');
+        await expect(tr.locator('td').nth(2)).toHaveText('3');
         await expect(card(page, 'usual-folders')).not.toContainText(other);
         await tr.getByRole('link', { name: '新規作成' }).click();
         await expect(page).toHaveURL(new RegExp(`#/new/manual\\?parent=${ids.mine}$`));
@@ -359,28 +369,104 @@ test.describe('ホームの部品', () => {
   });
 
   test.describe('エラーの記録', () => {
-    test('エラーログの直近 7 日の分を、メッセージの形ごとに数える（パスはサイトのルートからの相対）', async ({ page }) => {
+    // 環境のログの中身に左右されないよう、まとめ方は一時ファイルに対して Dashboard_Cards::error_groups() を呼んで確かめる
+    test('ログのまとめ方: パスの相対化・2MB で切った最初の行・続きの行・タイムゾーン・UTF-8・< を含む文面・同名ファイル', () => {
+      const out = JSON.parse(
+        wpPhp(`
+          $d = function ( $ago, $tz = 'UTC' ) {
+            return '[' . ( new DateTimeImmutable( '@' . ( time() - $ago ) ) )->setTimezone( new DateTimeZone( $tz ) )->format( 'd-M-Y H:i:s' ) . ' ' . $tz . '] ';
+          };
+          $win = implode( chr( 92 ), array( 'C:', 'inetpub', 'wwwroot', 'x', 'b.php' ) );
+          $lines = array(
+            $d( 60 ) . 'PHP Warning:  outside in /home/someone/secret/lib/a.php on line 3',
+            $d( 50 ) . 'PHP Warning:  outside in /srv/other/a.php on line 4',
+            $d( 60 ) . 'PHP Warning:  win in ' . $win . ' on line 4',
+            $d( 60 ) . "PHP Warning:  include(): Failed opening 'x.php' for inclusion (include_path='.:/usr/share/php')",
+            $d( 60 ) . 'PHP Fatal error:  Uncaught Exception: boom in ' . ABSPATH . 'wp-content/plugins/wpem-e2e/y.php:5',
+            'Stack trace:',
+            '#0 ' . ABSPATH . 'wp-content/plugins/wpem-e2e/y.php(10): stacktoken()',
+            '  thrown in ' . ABSPATH . 'wp-content/plugins/wpem-e2e/y.php on line 5',
+            $d( 60, 'America/Argentina/Buenos_Aires' ) . 'PHP Notice:  longtz',
+            $d( 60 ) . 'PHP Warning:  bad ' . chr( 255 ) . chr( 254 ) . ' utf8 あ',
+            $d( 60 ) . "PHP Warning:  sql WHERE a<'2026-12-01' AND b>3 x < y %E3%81%82",
+            $d( 60 ) . 'PHP Warning:  same in ' . ABSPATH . 'wp-content/plugins/alpha/index.php on line 1',
+            $d( 40 ) . 'PHP Warning:  same in ' . ABSPATH . 'wp-content/plugins/alpha/index.php on line 22',
+            $d( 60 ) . 'PHP Warning:  same in ' . ABSPATH . 'wp-content/plugins/beta/index.php on line 1',
+            $d( 8 * DAY_IN_SECONDS ) . 'PHP Warning:  tooold',
+          );
+          $tail = implode( "\\n", $lines ) . "\\n";
+          // 末尾 2MB の始まりが、日時のある行の途中（その行の [ の位置）に来るようにする
+          $cut = str_repeat( 'x', 100 ) . $d( 60 ) . 'PHP Warning:  cuttoken' . "\\n";
+          $fill = WpEvoManager\\Dashboard_Cards::ERROR_LOG_BYTES + 100 - strlen( $cut ) - strlen( $tail );
+          $file = tempnam( sys_get_temp_dir(), 'wpem-e2e-log' );
+          file_put_contents( $file, $cut . str_repeat( '-', $fill - 1 ) . "\\n" . $tail );
+          $groups = WpEvoManager\\Dashboard_Cards::error_groups( $file, time() - 7 * DAY_IN_SECONDS );
+          unlink( $file );
+          // タグを除かない印は、表のセルを検証しても残る（印のない文字は、これまでどおりタグを除く）
+          $sql = "a<'2026-12-01' AND b>3 x < y %E3%81%82";
+          $cells = WpEvoManager\\Dashboard::normalize( array( 'table' => array( 'rows' => array( array(
+            array( 'text' => new WpEvoManager\\Dashboard_Plain_Text( $sql . chr( 7 ) ) ),
+            array( 'text' => $sql ),
+          ) ) ) ) );
+          echo wp_json_encode( array( 'groups' => $groups, 'cells' => $cells[0]['rows'][0], 'size' => WpEvoManager\\Dashboard_Cards::ERROR_LOG_BYTES ) );`)
+      );
+      const texts = out.groups.map((g) => g.text);
+      const find = (s) => out.groups.filter((g) => g.text.includes(s));
+      // サイトの外のパスはファイルの名前だけ。フォルダが違っても、名前が同じなら 1 つにまとめる（新しいほうを出す）
+      expect(find('outside')).toEqual([expect.objectContaining({ text: 'PHP Warning:  outside in …/a.php on line 4', count: 2 })]);
+      // Windows のパス・: の直後のパス
+      expect(find('win in')[0].text).toBe('PHP Warning:  win in …/b.php on line 4');
+      expect(find('include_path')[0].text).toContain("include_path='.:…/php'");
+      // サイトの中は相対に。スタックトレースの続きの行は数えない
+      expect(find('Uncaught')).toEqual([expect.objectContaining({ text: 'PHP Fatal error:  Uncaught Exception: boom in wp-content/plugins/wpem-e2e/y.php:5', count: 1, state: 'ng' })]);
+      expect(texts.some((t) => t.includes('stacktoken') || t.includes('thrown in'))).toBe(false);
+      // 長いタイムゾーン名・正しくない UTF-8（そのバイトだけを除くか、WordPress の版によっては U+FFFD に置き換える。行は消えない）
+      expect(find('longtz')).toHaveLength(1);
+      expect(find('utf8')[0].text).toMatch(/^PHP Warning: {2}bad \uFFFD* utf8 あ$/u);
+      // < > や %xx を含む文面は、そのまま
+      expect(find('sql WHERE')[0].text).toBe("PHP Warning:  sql WHERE a<'2026-12-01' AND b>3 x < y %E3%81%82");
+      // 同じ名前のファイルでもフォルダが違えば別に数える（行の番号の違いはまとめる）
+      expect(find('same in').map((g) => [g.text, g.count])).toEqual([
+        ['PHP Warning:  same in wp-content/plugins/alpha/index.php on line 22', 2],
+        ['PHP Warning:  same in wp-content/plugins/beta/index.php on line 1', 1],
+      ]);
+      // 2MB で切ったときの最初の（途中から始まる）行と、8 日前の行は数えない
+      expect(texts.some((t) => t.includes('cuttoken') || t.includes('tooold'))).toBe(false);
+      // 表のセル: 印のあるものはタグを除かず制御文字だけを除く。印のないものはこれまでどおり
+      expect(out.cells[0].text).toBe("a<'2026-12-01' AND b>3 x < y %E3%81%82");
+      expect(out.cells[1].text).not.toContain('<');
+    });
+
+    test('カード: 直近 7 日の分を数えて出し、文面はタグを除かずに文字として出す（パスはサイトのルートからの相対）', async ({ page }) => {
       const token = unique('wpemerr');
       const old = unique('wpemold');
-      // 数字だけが違う 3 件（1 つにまとめる）と、8 日前の 1 件（数えない）
-      wpPhp(`
-        foreach ( array( 12, 345, 6789 ) as $n ) {
-          error_log( 'PHP Warning:  ${token} Undefined array key ' . $n . ' in ' . ABSPATH . 'wp-content/plugins/wpem-e2e/x.php on line ' . ( $n + 1 ) );
-        }
-        file_put_contents( WpEvoManager\\Dashboard_Cards::error_log_path(), '[' . gmdate( 'd-M-Y H:i:s', time() - 8 * DAY_IN_SECONDS ) . ' UTC] PHP Warning:  ${old} old' . "\\n", FILE_APPEND );`);
+      // 環境のログにほかのエラーが多くても上位 20 件に入るよう、いまの最多より多く書く（数字だけが違うので 1 つにまとまる）。
+      // ほかに 8 日前の 1 件（数えない）
+      const n = Number(
+        wpPhp(`
+          $path = WpEvoManager\\Dashboard_Cards::error_log_path();
+          $g = WpEvoManager\\Dashboard_Cards::error_groups( $path, time() - 7 * DAY_IN_SECONDS );
+          $n = min( 2000, ( $g ? $g[0]['count'] : 0 ) + 5 );
+          for ( $i = 1; $i <= $n; $i++ ) {
+            error_log( "PHP Warning:  ${token} a<'2026-12-01' AND b>3 Undefined array key " . $i . ' in ' . ABSPATH . 'wp-content/plugins/wpem-e2e/x.php on line ' . ( $i + 1 ) );
+          }
+          file_put_contents( $path, '[' . gmdate( 'd-M-Y H:i:s', time() - 8 * DAY_IN_SECONDS ) . ' UTC] PHP Warning:  ${old} old' . "\\n", FILE_APPEND );
+          echo $n;`)
+      );
       await openManager(page);
       const data = await rest(page, { path: '/wpem/v1/dashboard/widgets/error-log?refresh=1' });
       const rows = data.blocks[0].rows;
       const row = rows.find((r) => r[0].text.includes(token));
-      expect(row[1]).toBe(3);
+      expect(row[1]).toBe(n);
       expect(row[0].state).toBe('warn');
-      // いちばん新しいものを出す。サイトのルートは除く
-      expect(row[0].text).toBe(`PHP Warning: ${token} Undefined array key 6789 in wp-content/plugins/wpem-e2e/x.php on line 6790`);
+      // いちばん新しいものを出す。サイトのルートは除く。< > は消さない
+      expect(row[0].text).toBe(`PHP Warning:  ${token} a<'2026-12-01' AND b>3 Undefined array key ${n} in wp-content/plugins/wpem-e2e/x.php on line ${n + 1}`);
       expect(rows.some((r) => r[0].text.includes(old))).toBe(false);
 
       await openManager(page);
       const tr = card(page, 'error-log').locator('tbody tr', { hasText: token });
-      await expect(tr.locator('td').nth(1)).toHaveText('3');
+      await expect(tr.locator('td').nth(0)).toContainText(`a<'2026-12-01' AND b>3`);
+      await expect(tr.locator('td').nth(1)).toHaveText(n.toLocaleString('en-US'));
       await expect(card(page, 'error-log').locator('.wpem-widget__note')).toHaveText('管理者だけ・この 7 日');
     });
 

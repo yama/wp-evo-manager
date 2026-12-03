@@ -57,7 +57,7 @@ class Dashboard_Cards {
 		// サーバーのエラーログはサイトをまたいだ内容を含むので、マルチサイトではネットワークの管理者だけに見せる
 		Dashboard::register( 'error-log', array(
 			'title'      => __( 'Error log', 'wp-evo-manager' ),
-			'note'       => __( 'Administrators only · last 7 days', 'wp-evo-manager' ),
+			'note'       => is_multisite() ? __( 'Network administrators only · last 7 days', 'wp-evo-manager' ) : __( 'Administrators only · last 7 days', 'wp-evo-manager' ),
 			'icon'       => 'warning',
 			'capability' => is_multisite() ? 'manage_network_options' : 'manage_options',
 			'column'     => 'side',
@@ -68,6 +68,21 @@ class Dashboard_Cards {
 	}
 
 	/* ===== いつものフォルダ ===== */
+
+	/**
+	 * 操作の記録を 1 件足したとき（Activity_Log::add() から）。いつものフォルダが数える操作なら、
+	 * そのユーザーのカードのキャッシュを消す（編集してホームに戻ったときに、10 分待たずに出す）。
+	 *
+	 * @param string $action      操作。
+	 * @param string $object_type 対象の種類。
+	 * @param int    $user_id     操作したユーザー。
+	 */
+	public static function on_activity( $action, $object_type, $user_id ) {
+		if ( 'post' !== $object_type || ! $user_id || ! in_array( $action, self::FOLDER_ACTIONS, true ) ) {
+			return;
+		}
+		Dashboard::flush_user_cache( 'usual-folders', $user_id );
+	}
 
 	/**
 	 * いまのユーザーが直近 90 日に編集・作成したコンテンツを、（種類, 親）ごとに数えて多い順に 6 件。
@@ -203,7 +218,8 @@ class Dashboard_Cards {
 		$rows = array();
 		foreach ( array_slice( $groups, 0, self::ERROR_LIMIT ) as $g ) {
 			$rows[] = array(
-				array( 'text' => $g['text'], 'state' => $g['state'] ),
+				// 文面はタグを除かない（SQL の < > や URL の %xx が消えないように。画面が文字としてエスケープして出す）
+				array( 'text' => new Dashboard_Plain_Text( $g['text'] ), 'state' => $g['state'] ),
 				$g['count'],
 				wp_date( 'Y-m-d H:i', $g['last'] ),
 			);
@@ -230,8 +246,11 @@ class Dashboard_Cards {
 		}
 		$groups = array();
 		foreach ( preg_split( '/\r\n|\r|\n/', $text ) as $line ) {
+			// 正しくない UTF-8 のバイトは除く（WordPress の版によっては U+FFFD に置き換える）。そのままだと、下の /u の置き換えが null を返して行ごと消える
+			$line = wp_check_invalid_utf8( $line, true );
 			// 先頭に日時のある行だけ（スタックトレースの続きの行などは数えない）。形: [03-Dec-2026 01:02:03 UTC] メッセージ
-			if ( ! preg_match( '/^\[([^\]]{10,40})\]\s*(.+)$/', $line, $m ) ) {
+			// （タイムゾーンは America/Argentina/Buenos_Aires のような長い名前のこともある）
+			if ( ! preg_match( '/^\[([^\]]{10,64})\]\s*(.+)$/', $line, $m ) ) {
 				continue;
 			}
 			$at = self::parse_time( $m[1] );
@@ -313,20 +332,55 @@ class Dashboard_Cards {
 	/**
 	 * メッセージの中のファイルのパスを、出しすぎないように直す。サイトのルート（ABSPATH）の下はルートからの相対に、
 	 * ほか（サーバーのホームのフォルダなど）はファイルの名前だけ（…/name.php）にする。URL の中のパスは変えない。
+	 * Windows のパス（C:\…）は、区切りを / にそろえてから置き換える。
 	 *
 	 * @param string $message メッセージ。
 	 */
 	public static function redact_paths( $message ) {
-		// wp-content がサイトのルートの外にあることもあるので、先に置き換える
-		$message = str_replace( trailingslashit( wp_normalize_path( WP_CONTENT_DIR ) ), 'wp-content/', $message );
-		$message = str_replace( trailingslashit( wp_normalize_path( ABSPATH ) ), '', $message );
-		// 残った絶対パス（/ から始まる、2 つ以上の区切りのあるもの）。直前が英数字・:・/・. のもの（URL・相対パス）は除く
-		return (string) preg_replace( '~(?<![\w:/.\-])/(?:[^\s/:\'"()\[\]]+/)+([^\s/:\'"()\[\],]+)~u', '…/$1', $message );
+		// Windows のパス（ドライブ名から始まるもの）は、区切りを / にそろえる（ほかの \（名前空間など）は変えない）
+		$message = (string) preg_replace_callback(
+			'~(?<![\w/.\-])[A-Za-z]:\\\\[^\s\'"()\[\]]*~',
+			function ( $m ) {
+				return wp_normalize_path( $m[0] );
+			},
+			$message
+		);
+		foreach ( self::path_prefixes() as $from => $to ) {
+			$message = str_replace( $from, $to, $message );
+		}
+		// 残った絶対パス（/ か C:/ から始まる、2 つ以上の区切りのあるもの）。直前が英数字・/・. のもの（URL・相対パス）は除く。
+		// 直前の : は除かない（include_path='.:/usr/share/php' など）。URL の :// は、/ の直後が / なので当たらない
+		return (string) preg_replace( '~(?<![\w/.\-])(?:[A-Za-z]:)?/(?:[^\s/:\'"()\[\]]+/)+([^\s/:\'"()\[\],]+)~u', '…/$1', $message );
 	}
 
 	/**
-	 * メッセージの形（まとめるときの鍵）: 数・16 進・長い英数字（ID やハッシュ）と、パスのフォルダの部分をならす。
-	 * ファイルの名前は残す（別のファイルで起きた同じ文面のエラーは、別のものとして数える）。
+	 * 置き換えるパスの頭（置き換える前 => 後）。wp-content がサイトのルートの外にあることもあるので、wp-content を先に。
+	 * シンボリックリンクで公開しているサイトでは、ログに実際のパス（realpath()）が出ることがあるので、違うときはそれも置き換える。
+	 *
+	 * @return array<string,string>
+	 */
+	private static function path_prefixes() {
+		$out = array();
+		foreach ( array( array( WP_CONTENT_DIR, 'wp-content/' ), array( ABSPATH, '' ) ) as $pair ) {
+			$dirs = array( $pair[0] );
+			$real = realpath( $pair[0] );
+			if ( false !== $real ) {
+				$dirs[] = $real;
+			}
+			foreach ( $dirs as $dir ) {
+				$dir = trailingslashit( wp_normalize_path( $dir ) );
+				if ( '/' !== $dir && ! isset( $out[ $dir ] ) ) {
+					$out[ $dir ] = $pair[1];
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * メッセージの形（まとめるときの鍵）: 数・16 進・長い英数字（ID やハッシュ）をならす。
+	 * サイトの中のパス（ルートからの相対にしたもの）はフォルダごと残す（別のプラグインの index.php などで起きた同じ文面のエラーは、
+	 * 別のものとして数える）。サイトの外のパスは redact_paths() でファイルの名前だけ（…/name.php）になっているので、名前でまとまる。
 	 *
 	 * @param string $message メッセージ（パスは redact_paths() 済み）。
 	 */
@@ -334,7 +388,6 @@ class Dashboard_Cards {
 		$s = preg_replace( '/0x[0-9a-f]+/i', '0x#', $message );
 		$s = preg_replace( '/\b(?=[0-9a-f]*\d)[0-9a-f]{8,}\b/i', '#', $s );
 		$s = preg_replace( '/\d+/', '0', $s );
-		$s = preg_replace( '~[\w.\-…]*/(?:[\w.\-]+/)*~u', '/', $s );
 		return strtolower( preg_replace( '/\s+/', ' ', $s ) );
 	}
 

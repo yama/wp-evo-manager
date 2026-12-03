@@ -33,66 +33,66 @@ msgstr "MODX Evolution 日本版の操作思想（コンテンツツリー＋編
 msgid "WP Evo Manager contributors"
 msgstr ""
 
-#: includes/class-activity-log.php:439
+#: includes/class-activity-log.php:443
 msgctxt "activity"
 msgid "Created"
 msgstr "作成しました"
 
-#: includes/class-activity-log.php:440
+#: includes/class-activity-log.php:444
 msgctxt "activity"
 msgid "Updated"
 msgstr "更新しました"
 
-#: includes/class-activity-log.php:441
+#: includes/class-activity-log.php:445
 msgctxt "activity"
 msgid "Published"
 msgstr "公開しました"
 
-#: includes/class-activity-log.php:442
+#: includes/class-activity-log.php:446
 msgctxt "activity"
 msgid "Unpublished"
 msgstr "公開を取り消しました"
 
-#: includes/class-activity-log.php:443
+#: includes/class-activity-log.php:447
 msgctxt "activity"
 msgid "Scheduled"
 msgstr "公開を予約しました"
 
-#: includes/class-activity-log.php:444
+#: includes/class-activity-log.php:448
 msgctxt "activity"
 msgid "Made private"
 msgstr "非公開にしました"
 
-#: includes/class-activity-log.php:445
+#: includes/class-activity-log.php:449
 msgctxt "activity"
 msgid "Moved to trash"
 msgstr "ゴミ箱へ移動しました"
 
-#: includes/class-activity-log.php:446
+#: includes/class-activity-log.php:450
 msgctxt "activity"
 msgid "Restored"
 msgstr "復元しました"
 
-#: includes/class-activity-log.php:447
+#: includes/class-activity-log.php:451
 msgctxt "activity"
 msgid "Deleted permanently"
 msgstr "完全に削除しました"
 
-#: includes/class-activity-log.php:448
+#: includes/class-activity-log.php:452
 msgctxt "activity"
 msgid "Moved"
 msgstr "移動しました"
 
-#: includes/class-activity-log.php:449
+#: includes/class-activity-log.php:453
 msgctxt "activity"
 msgid "Logged in"
 msgstr "ログインしました"
 
-#: includes/class-activity-log.php:659
+#: includes/class-activity-log.php:663
 msgid "System"
 msgstr "システム（自動処理）"
 
-#: includes/class-activity-log.php:661
+#: includes/class-activity-log.php:665
 msgid "(deleted user)"
 msgstr "（削除されたユーザー）"
 
@@ -571,9 +571,9 @@ msgstr "この投稿タイプはカスタムフィールドに対応していま
 msgid "Could not restore the revision."
 msgstr "リビジョンに戻せませんでした。"
 
-#: includes/class-dashboard.php:806
-#: includes/class-dashboard.php:847
-#: includes/class-dashboard.php:860
+#: includes/class-dashboard.php:829
+#: includes/class-dashboard.php:870
+#: includes/class-dashboard.php:883
 #: includes/class-rest-system.php:394
 msgid "Invalid value."
 msgstr "値が正しくありません。"
@@ -668,7 +668,7 @@ msgstr "復元に失敗しました。"
 msgid "Sorry, you are not allowed to edit this item."
 msgstr "この項目を編集する権限がありません。"
 
-#: includes/class-dashboard-cards.php:135
+#: includes/class-dashboard-cards.php:150
 #: includes/class-tree-menus.php:306
 #: assets/src/components/ElementPicker.jsx:39
 #: assets/src/components/ElementPicker.jsx:166
@@ -1187,7 +1187,7 @@ msgstr "表示中のページ"
 msgid "%1$s (ID: %2$s)"
 msgstr "%1$s（ID: %2$s）"
 
-#: includes/class-dashboard-cards.php:163
+#: includes/class-dashboard-cards.php:178
 #: assets/src/components/ElementPicker.jsx:45
 #: assets/src/components/RevisionsPanel.jsx:122
 #: assets/src/screens/Elements.jsx:418
@@ -1855,7 +1855,7 @@ msgstr "%1$s（%2$s）"
 msgid "Select content of the same type."
 msgstr "同じ種類のコンテンツを選んでください。"
 
-#: includes/class-dashboard-cards.php:143
+#: includes/class-dashboard-cards.php:158
 #: assets/src/components/Tree.jsx:491
 #: assets/src/screens/ResourceEdit.jsx:267
 msgid "(Root)"
@@ -2037,7 +2037,7 @@ msgstr "ゴミ箱から復元"
 msgid "Delete permanently"
 msgstr "完全に削除"
 
-#: includes/class-dashboard-cards.php:151
+#: includes/class-dashboard-cards.php:166
 #: assets/src/components/Tree.jsx:870
 #: assets/src/screens/ResourceEdit.jsx:737
 #: assets/src/screens/ResourceList.jsx:187
@@ -5001,7 +5001,7 @@ msgstr "メッセージ"
 msgid "This page"
 msgstr "固定ページ"
 
-#: includes/class-dashboard-cards.php:213
+#: includes/class-dashboard-cards.php:229
 #: assets/src/components/dashboard/DashboardSettings.jsx:134
 #: assets/src/screens/Settings.jsx:203
 msgid "Message"
@@ -5162,7 +5162,7 @@ msgstr "該当する項目はありません。"
 msgid "Nothing has been added yet."
 msgstr "まだ登録されていません。"
 
-#: includes/class-dashboard-cards.php:213
+#: includes/class-dashboard-cards.php:229
 #: assets/src/screens/Terms.jsx:240
 msgid "Count"
 msgstr "件数"
@@ -5889,28 +5889,28 @@ msgstr "これらを削除する権限がありません。"
 msgid "This widget is hidden in the settings."
 msgstr "このカードは設定で非表示にしています。"
 
-#: includes/class-dashboard.php:740
+#: includes/class-dashboard.php:763
 msgid "Enter the expiry as a date and time."
 msgstr "期限は日付と時刻で入力してください。"
 
 #. translators: %d: maximum number of notices
-#: includes/class-dashboard.php:852
+#: includes/class-dashboard.php:875
 #: assets/src/components/dashboard/DashboardSettings.jsx:181
 #, php-format,js-format
 msgid "You can add up to %d notices."
 msgstr "お知らせは %d 件まで追加できます。"
 
 #. translators: %d: position of the notice in the list (1, 2, 3…)
-#: includes/class-dashboard.php:857
+#: includes/class-dashboard.php:880
 #, php-format
 msgid "Notice %d:"
 msgstr "お知らせ %d:"
 
-#: includes/class-dashboard.php:865
+#: includes/class-dashboard.php:888
 msgid "Enter a title or a message."
 msgstr "見出しか本文を入力してください。"
 
-#: includes/class-dashboard.php:871
+#: includes/class-dashboard.php:894
 msgid "The link must be a URL starting with http:// or https://, or a screen of Evo Manager starting with #/."
 msgstr "リンク先は、http:// か https:// で始まる URL か、#/ で始まる Evo 管理画面の中の画面にしてください。"
 
@@ -6079,19 +6079,19 @@ msgstr "エラーの記録"
 msgid "Administrators only · last 7 days"
 msgstr "管理者だけ・この 7 日"
 
-#: includes/class-dashboard-cards.php:152
+#: includes/class-dashboard-cards.php:167
 msgid "List"
 msgstr "一覧"
 
-#: includes/class-dashboard-cards.php:163
+#: includes/class-dashboard-cards.php:178
 msgid "Folder"
 msgstr "フォルダ"
 
-#: includes/class-dashboard-cards.php:163
+#: includes/class-dashboard-cards.php:178
 msgid "Edited items"
 msgstr "編集した件数"
 
-#: includes/class-dashboard-cards.php:213
+#: includes/class-dashboard-cards.php:229
 msgid "Last seen"
 msgstr "最後に起きた日時"
 
@@ -6106,3 +6106,7 @@ msgstr "自動開閉: オフ（ほかの枝を閉じずに開いたままにす�
 #: assets/src/components/Tree.jsx:1410
 msgid "Auto expand/collapse"
 msgstr "自動開閉"
+
+#: includes/class-dashboard-cards.php:60
+msgid "Network administrators only · last 7 days"
+msgstr "ネットワーク管理者だけ・この 7 日"

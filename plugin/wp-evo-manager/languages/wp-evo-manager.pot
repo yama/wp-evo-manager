@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-03T07:10:30+00:00\n"
+"POT-Creation-Date: 2026-12-03T07:40:22+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -34,66 +34,66 @@ msgstr ""
 msgid "WP Evo Manager contributors"
 msgstr ""
 
-#: includes/class-activity-log.php:439
+#: includes/class-activity-log.php:443
 msgctxt "activity"
 msgid "Created"
 msgstr ""
 
-#: includes/class-activity-log.php:440
+#: includes/class-activity-log.php:444
 msgctxt "activity"
 msgid "Updated"
 msgstr ""
 
-#: includes/class-activity-log.php:441
+#: includes/class-activity-log.php:445
 msgctxt "activity"
 msgid "Published"
 msgstr ""
 
-#: includes/class-activity-log.php:442
+#: includes/class-activity-log.php:446
 msgctxt "activity"
 msgid "Unpublished"
 msgstr ""
 
-#: includes/class-activity-log.php:443
+#: includes/class-activity-log.php:447
 msgctxt "activity"
 msgid "Scheduled"
 msgstr ""
 
-#: includes/class-activity-log.php:444
+#: includes/class-activity-log.php:448
 msgctxt "activity"
 msgid "Made private"
 msgstr ""
 
-#: includes/class-activity-log.php:445
+#: includes/class-activity-log.php:449
 msgctxt "activity"
 msgid "Moved to trash"
 msgstr ""
 
-#: includes/class-activity-log.php:446
+#: includes/class-activity-log.php:450
 msgctxt "activity"
 msgid "Restored"
 msgstr ""
 
-#: includes/class-activity-log.php:447
+#: includes/class-activity-log.php:451
 msgctxt "activity"
 msgid "Deleted permanently"
 msgstr ""
 
-#: includes/class-activity-log.php:448
+#: includes/class-activity-log.php:452
 msgctxt "activity"
 msgid "Moved"
 msgstr ""
 
-#: includes/class-activity-log.php:449
+#: includes/class-activity-log.php:453
 msgctxt "activity"
 msgid "Logged in"
 msgstr ""
 
-#: includes/class-activity-log.php:659
+#: includes/class-activity-log.php:663
 msgid "System"
 msgstr ""
 
-#: includes/class-activity-log.php:661
+#: includes/class-activity-log.php:665
 msgid "(deleted user)"
 msgstr ""
 
@@ -201,10 +201,14 @@ msgid "Error log"
 msgstr ""
 
 #: includes/class-dashboard-cards.php:60
+msgid "Network administrators only · last 7 days"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:60
 msgid "Administrators only · last 7 days"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:135
+#: includes/class-dashboard-cards.php:150
 #: includes/class-tree-menus.php:306
 #: assets/src/components/ElementPicker.jsx:39
 #: assets/src/components/ElementPicker.jsx:166
@@ -235,28 +239,28 @@ msgstr ""
 msgid "(no title)"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:143
+#: includes/class-dashboard-cards.php:158
 #: assets/src/components/Tree.jsx:491
 #: assets/src/screens/ResourceEdit.jsx:267
 msgid "(Root)"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:151
+#: includes/class-dashboard-cards.php:166
 #: assets/src/components/Tree.jsx:870
 #: assets/src/screens/ResourceEdit.jsx:737
 #: assets/src/screens/ResourceList.jsx:187
 msgid "Create new"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:152
+#: includes/class-dashboard-cards.php:167
 msgid "List"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:163
+#: includes/class-dashboard-cards.php:178
 msgid "Folder"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:163
+#: includes/class-dashboard-cards.php:178
 #: assets/src/components/ElementPicker.jsx:45
 #: assets/src/components/RevisionsPanel.jsx:122
 #: assets/src/screens/Elements.jsx:418
@@ -268,22 +272,22 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:163
+#: includes/class-dashboard-cards.php:178
 msgid "Edited items"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:213
+#: includes/class-dashboard-cards.php:229
 #: assets/src/components/dashboard/DashboardSettings.jsx:134
 #: assets/src/screens/Settings.jsx:203
 msgid "Message"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:213
+#: includes/class-dashboard-cards.php:229
 #: assets/src/screens/Terms.jsx:240
 msgid "Count"
 msgstr ""
 
-#: includes/class-dashboard-cards.php:213
+#: includes/class-dashboard-cards.php:229
 msgid "Last seen"
 msgstr ""
 
@@ -340,35 +344,35 @@ msgstr ""
 msgid "This widget could not be loaded."
 msgstr ""
 
-#: includes/class-dashboard.php:740
+#: includes/class-dashboard.php:763
 msgid "Enter the expiry as a date and time."
 msgstr ""
 
-#: includes/class-dashboard.php:806
-#: includes/class-dashboard.php:847
-#: includes/class-dashboard.php:860
+#: includes/class-dashboard.php:829
+#: includes/class-dashboard.php:870
+#: includes/class-dashboard.php:883
 #: includes/class-rest-system.php:394
 msgid "Invalid value."
 msgstr ""
 
 #. translators: %d: maximum number of notices
-#: includes/class-dashboard.php:852
+#: includes/class-dashboard.php:875
 #: assets/src/components/dashboard/DashboardSettings.jsx:181
 #, php-format,js-format
 msgid "You can add up to %d notices."
 msgstr ""
 
 #. translators: %d: position of the notice in the list (1, 2, 3…)
-#: includes/class-dashboard.php:857
+#: includes/class-dashboard.php:880
 #, php-format
 msgid "Notice %d:"
 msgstr ""
 
-#: includes/class-dashboard.php:865
+#: includes/class-dashboard.php:888
 msgid "Enter a title or a message."
 msgstr ""
 
-#: includes/class-dashboard.php:871
+#: includes/class-dashboard.php:894
 msgid "The link must be a URL starting with http:// or https://, or a screen of Evo Manager starting with #/."
 msgstr ""
 

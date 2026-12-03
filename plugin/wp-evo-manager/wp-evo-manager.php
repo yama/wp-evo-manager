@@ -50,6 +50,7 @@ require_once WPEM_DIR . 'includes/class-weblink.php';
 require_once WPEM_DIR . 'includes/class-editor-styles.php';
 require_once WPEM_DIR . 'includes/class-tree-menus.php';
 require_once WPEM_DIR . 'includes/class-network.php';
+require_once WPEM_DIR . 'includes/class-dashboard-plain-text.php';
 require_once WPEM_DIR . 'includes/class-dashboard.php';
 require_once WPEM_DIR . 'includes/class-dashboard-cards.php';
 require_once WPEM_DIR . 'includes/dashboard-functions.php';
