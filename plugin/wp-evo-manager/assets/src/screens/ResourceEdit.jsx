@@ -320,7 +320,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     const changed = (k) => !res.id || !orig || String(res[k]) !== String(orig[k]);
     if (t.hierarchical && changed('parent')) d.parent = res.parent;
     if (t.hierarchical || supports('page-attributes')) {
-      // 新規作成と親の変更で「順序」を変えていなければ、サーバーが新しい親の子の末尾の値にする（Rest_Tree::order_last）
+      // 新規作成と親の変更で「順序」を変えていなければ、サーバーが新しい親の子の末尾の値にする（Rest_Tree::order_last。
+      // 間隔のある値の設定がオフなら、サーバーは何もしない＝従来どおり新規は 0、親の変更は値のまま）
       const orderTouched = res.id ? changed('menu_order') : String(res.menu_order).trim() !== '0';
       if (orderTouched) d.menu_order = parseInt(res.menu_order, 10) || 0;
       else if (!res.id || (t.hierarchical && changed('parent'))) d.wpem_order = 'last';
@@ -884,7 +885,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               </Field>
             )}
             {(t.hierarchical || supports('page-attributes')) && (
-              <Field label={__('Order', 'wp-evo-manager')} help={__('The display order in the tree and menus (smaller numbers come first). It can also be changed by drag and drop in the tree (the MODX equivalent of the menu index). If you leave it unchanged, a new page, or a page moved to another parent, is placed last.', 'wp-evo-manager')} htmlFor="wpem-order">
+              <Field label={__('Order', 'wp-evo-manager')} help={
+                  boot.site.sparseOrder
+                    ? __('The display order in the tree and menus (smaller numbers come first). It can also be changed by drag and drop in the tree (the MODX equivalent of the menu index). If you leave it unchanged, a new page, or a page moved to another parent, is placed last.', 'wp-evo-manager')
+                    : __('The display order in the tree and menus. It can also be changed by drag and drop in the tree (the MODX equivalent of the menu index).', 'wp-evo-manager')
+                } htmlFor="wpem-order">
                 <input id="wpem-order" type="number" className="wpem-input wpem-input--short" value={res.menu_order} onChange={(e) => set({ menu_order: e.target.value })} />
               </Field>
             )}

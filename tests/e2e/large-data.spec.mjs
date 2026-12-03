@@ -58,9 +58,49 @@ test.describe('大量データ', () => {
     );
   const increasing = (orders) => orders.every((v, i) => i === 0 || orders[i - 1] < v);
   const move = (page, data) => rest(page, { path: '/wpem/v1/tree/move', method: 'POST', data });
+  const sequence = (n) => Array.from({ length: n }, (_, i) => i);
+  // 並び順を作ったときの 0,1,2…（children の順）に戻す
+  const resetOrder = () =>
+    wpPhp(`
+      global $wpdb;
+      foreach ( array( ${children.join(',')} ) as $i => $id ) { $wpdb->update( $wpdb->posts, array( 'menu_order' => $i ), array( 'ID' => $id ) ); clean_post_cache( $id ); }
+    `);
 
-  test('兄弟が 500 件を超えても、移動では動かしたものだけを書き換え、隙間がないときだけ振り直す', async ({ page }) => {
+  test('兄弟が 500 件を超えても、移動で並び順をすべて振り直し、元に戻せる（既定: 0,1,2… の並び順）', async ({ page }) => {
     await openManager(page);
+    resetOrder();
+    const last = children[COUNT - 1];
+    // 末尾を先頭へ: すべての兄弟の並び順がずれる
+    const r = await move(page, { id: last, target: children[0], position: 'before' });
+    expect(r.changed).toHaveLength(COUNT);
+    let s = stored();
+    expect(s.ids).toEqual([last, ...children.slice(0, -1)]);
+    expect(s.orders).toEqual(sequence(COUNT));
+
+    // 元に戻す（サーバーが返した移動前の位置へ）
+    await move(page, { id: last, ...r.undo });
+    s = stored();
+    expect(s.ids).toEqual(children);
+    expect(s.orders).toEqual(sequence(COUNT));
+
+    // 途中への移動では、前後で変わった行だけを書く
+    const mid = await move(page, { id: children[10], target: children[12], position: 'after' });
+    expect([...mid.changed].sort((a, b) => a - b)).toEqual([children[10], children[11], children[12]].sort((a, b) => a - b));
+    expect(stored().ids.slice(9, 14)).toEqual([children[9], children[11], children[12], children[10], children[13]]);
+  });
+
+  test('間隔のある値の設定では、移動で動かしたものだけを書き換え、隙間がないときだけ振り直す', async ({ page }) => {
+    await openManager(page);
+    resetOrder();
+    await saveSettings(page, { wpem_sparse_order: true });
+    try {
+      await sparseMoves(page);
+    } finally {
+      await saveSettings(page, { wpem_sparse_order: false });
+    }
+  });
+
+  const sparseMoves = async (page) => {
     const last = children[COUNT - 1];
     // 末尾の後ろへ: 0,1,2… と詰まった既存の並び順でも、動かした 1 件だけ（前の値 + 10）
     const end = await move(page, { id: children[0], target: last, position: 'after' });
@@ -103,7 +143,7 @@ test.describe('大量データ', () => {
     s = stored();
     expect(s.ids).toEqual(expected);
     expect(increasing(s.orders)).toBe(true);
-  });
+  };
 
   test('子孫が上限より多い枝は、子ページを含めて複製しない（何も作らない）', async ({ page }) => {
     await openManager(page);

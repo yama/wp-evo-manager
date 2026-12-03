@@ -243,6 +243,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'gmtOffset'  => (float) get_option( 'gmt_offset' ),
 				// サイトを停止中か（上部の「サイト停止中」の表示。class-maintenance.php）
 				'offline'    => Maintenance::is_offline(),
+				// 並び順を間隔のある値で持つか（編集画面の「順序」の説明を切り替える。class-rest-tree.php）
+				'sparseOrder' => Rest_Tree::sparse_order(),
 				// マルチサイトか（ユーザーの削除はコアの REST ではできず、サイトの管理者はほかのユーザーを編集できない）
 				'multisite'  => is_multisite(),
 			),

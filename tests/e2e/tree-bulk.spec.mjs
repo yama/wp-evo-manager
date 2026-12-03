@@ -470,19 +470,18 @@ test.describe('ツリーの複数選択と一括操作', () => {
     // B（並び順 1）を編集画面で開いて、未保存にする
     await editTitle(page, b, '並べ替えの前に変えたタイトル');
 
-    // C を A の前へ: C・A・B の順になる。A（並び順 0）の前に隙間がないので兄弟が 10, 20, 30 に振り直され、
-    // 動かしていない B の並び順も 1 から 30 に変わる
+    // C を A の前へ: C・A・B の順になり、動かしていない B の並び順も 1 から 2 に変わる
     await node(page, c.id).dragTo(node(page, a.id), { targetPosition: { x: 60, y: 2 } });
     await expect(toast(page, '移動しました')).toBeVisible();
     await expect.poll(() => orderOf(page, p.id)).toEqual([c.id, a.id, b.id]);
     // 編集画面は、入力を残したまま並び順だけを取り込む
     await page.locator('.wpem-tab', { hasText: '公開設定' }).click();
-    await expect(page.locator('#wpem-order')).toHaveValue('30');
+    await expect(page.locator('#wpem-order')).toHaveValue('2');
     await expect(page.locator('.wpem-dirty')).toBeVisible();
 
     await save(page);
     const saved = await rest(page, { path: `/wp/v2/pages/${b.id}?context=edit&_fields=menu_order,parent,title` });
-    expect([saved.menu_order, saved.parent, saved.title.raw]).toEqual([30, p.id, '並べ替えの前に変えたタイトル']);
+    expect([saved.menu_order, saved.parent, saved.title.raw]).toEqual([2, p.id, '並べ替えの前に変えたタイトル']);
     expect(await orderOf(page, p.id)).toEqual([c.id, a.id, b.id]);
   });
 

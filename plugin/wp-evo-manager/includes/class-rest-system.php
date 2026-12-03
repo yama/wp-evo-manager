@@ -82,6 +82,8 @@ class Rest_System {
 			Editor_Styles::OPTION_FORMATS => array( 'section' => 'manager', 'type' => 'string' ),
 			// 操作の記録（class-activity-log.php）。
 			Activity_Log::OPTION     => array( 'section' => 'manager', 'type' => 'bool' ),
+			// 並び順を間隔のある値で持つか（class-rest-tree.php）。
+			Rest_Tree::OPTION_SPARSE => array( 'section' => 'manager', 'type' => 'bool' ),
 			// サイトの停止（class-maintenance.php）。
 			Maintenance::OPTION_STATUS  => array( 'section' => 'manager', 'type' => 'string' ),
 			Maintenance::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
@@ -408,6 +410,12 @@ class Rest_System {
 			}
 			if ( Activity_Log::OPTION === $key ) {
 				update_option( Activity_Log::OPTION, $value ? 1 : 0 );
+				$updated[] = $key;
+				continue;
+			}
+			if ( Rest_Tree::OPTION_SPARSE === $key ) {
+				// 切り替えても既存の値は書き換えない（次に移動したときに、その方式で兄弟を扱う）
+				update_option( Rest_Tree::OPTION_SPARSE, $value ? 1 : 0 );
 				$updated[] = $key;
 				continue;
 			}

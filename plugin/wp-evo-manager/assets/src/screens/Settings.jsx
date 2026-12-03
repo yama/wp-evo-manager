@@ -161,6 +161,14 @@ const SECTIONS = {
         placeholder: 'Note=note',
         help: __('One per line, as “Label=class”. They are listed in a “Formats” menu on the editor toolbar; choosing one wraps the selected text in a span with that class. Write “Label=tag.class” (for example “Lead=p.lead”) to add the class to the paragraph or other element at the cursor instead.', 'wp-evo-manager'),
       },
+      // 並び順の方式（includes/class-rest-tree.php の OPTION_SPARSE）
+      {
+        key: 'wpem_sparse_order',
+        label: __('Menu order values', 'wp-evo-manager'),
+        type: 'bool',
+        text: __('Store the order as spaced values (10, 20, 30…)', 'wp-evo-manager'),
+        help: __('When on, moving a page in the tree rewrites only that page, which is much faster when a page has thousands of child pages, but the “Order” field shows values with gaps (such as 15 or 2505). New pages and pages moved to another parent are placed last, and duplicates right after the original. When off, the children of the destination are renumbered 0, 1, 2… on every move. Switching does not change existing values; they are renumbered the next time a sibling is moved.', 'wp-evo-manager'),
+      },
       {
         key: 'wpem_log_enabled',
         label: __('Activity log', 'wp-evo-manager'),
@@ -431,7 +439,10 @@ export default function Settings({ section }) {
       if (r.editor) boot.editor = r.editor;
       // パーマリンクの変更で .htaccess に書き込めなかったときなど
       if (r.notice) app.toast(r.notice, 'error');
-      if (section === 'manager') app.setSiteOffline(r.values.wpem_site_status === 'offline');
+      if (section === 'manager') {
+        app.setSiteOffline(r.values.wpem_site_status === 'offline');
+        boot.site.sparseOrder = !!r.values.wpem_sparse_order;
+      }
       if (section === 'reading') {
         boot.site.frontPage = r.values.show_on_front === 'page' ? r.values.page_on_front : 0;
         boot.site.postsPage = r.values.show_on_front === 'page' ? r.values.page_for_posts : 0;

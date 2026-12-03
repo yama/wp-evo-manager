@@ -1,6 +1,6 @@
 // リソースツリー: 表示・状態の区別・ドラッグ＆ドロップ・右クリックメニュー
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage, saveSettings } from './helpers.mjs';
 
 test.describe('リソースツリー', () => {
   const created = [];
@@ -291,8 +291,22 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
     expect((await getPage(page, a.id)).parent).toBe(q.id);
   });
 
-  test('並び順は間隔のある値で持ち、標準の画面で入れた値や同じ値の兄弟とも並びを崩さない', async ({ page }) => {
+  // 並び順を間隔のある値で持つ設定（既定はオフ）をオンにして fn を実行し、オフに戻す
+  const withSparse = async (page, fn) => {
+    await saveSettings(page, { wpem_sparse_order: true });
+    try {
+      await fn();
+    } finally {
+      await saveSettings(page, { wpem_sparse_order: false });
+    }
+  };
+
+  test('間隔のある値の設定では、動かしたものだけに前後の間の値を入れ、標準の画面で入れた値や同じ値の兄弟とも並びを崩さない', async ({ page }) => {
     await openManager(page);
+    await withSparse(page, () => sparseTies(page));
+  });
+
+  const sparseTies = async (page) => {
     const p = await createPage(page, unique('Parent'));
     created.push(p.id);
     const base = unique('Ord');
@@ -318,10 +332,21 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
     // 「元に戻す」で元の位置（B の前）へ
     await move(page, { id: a.id, ...r.undo });
     expect(await orderOf(page, p.id)).toEqual([a.id, b.id, d.id, c.id]);
+  };
+
+  test('既定（0,1,2… の並び順）では、移動で兄弟を振り直し、新規作成は 0・親の変更は値のまま・複製は元の値 + 1', async ({ page }) => {
+    await openManager(page);
+    await placement(page, false);
   });
 
-  test('新規作成（親を選んで保存）と親の変更は兄弟の末尾、複製は元のすぐ後ろに並ぶ', async ({ page }) => {
+  test('間隔のある値の設定では、新規作成（親を選んで保存）と親の変更は兄弟の末尾、複製は元のすぐ後ろに並ぶ', async ({ page }) => {
     await openManager(page);
+    await withSparse(page, () => placement(page, true));
+  });
+
+  const placement = async (page, sparse) => {
+    // ツリーの並び（menu_order、同じならタイトル順。コアの REST の orderby=menu_order は同じ値の順を決めない）
+    const treeOrder = async (parent) => (await rest(page, { path: `/wpem/v1/tree/children?post_type=page&parent=${parent}` })).nodes.map((x) => x.id);
     const p = await createPage(page, unique('Parent'));
     const q = await createPage(page, unique('Parent'));
     created.push(p.id, q.id);
@@ -339,13 +364,24 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
     await expect(page).toHaveURL(/#\/resource\/\d+/);
     const n = resourceIdFromUrl(page);
     created.push(n);
-    expect((await getPage(page, n)).menu_order).toBe(11);
-    expect(await orderOf(page, p.id)).toEqual([a.id, b.id, n]);
+    // 既定は 0（同じ値の兄弟とはタイトル順）、間隔のある値では末尾（いちばん大きい値 + 10）
+    expect((await getPage(page, n)).menu_order).toBe(sparse ? 11 : 0);
+    expect(await treeOrder(p.id)).toEqual(sparse ? [a.id, b.id, n] : [n, a.id, b.id]);
 
-    // 複製は元のすぐ後ろ（元の値 + 1 では次の兄弟と同じ値になるので、そのときは周りを振り直す）
+    // 複製: 既定は元の値 + 1（次の兄弟と同じ値になり、タイトル順で後ろへ）。間隔のある値では元のすぐ後ろ
     const dup = await rest(page, { path: '/wpem/v1/tree/duplicate', method: 'POST', data: { id: a.id } });
     created.push(dup.id);
-    expect(await orderOf(page, p.id)).toEqual([a.id, dup.id, b.id, n]);
+    expect((await getPage(page, dup.id)).menu_order).toBe(sparse ? 20 : 1);
+    expect(await treeOrder(p.id)).toEqual(sparse ? [a.id, dup.id, b.id, n] : [n, a.id, b.id, dup.id]);
+
+    if (!sparse) {
+      // 移動では、兄弟を 0,1,2… に振り直す（B を先頭へ）
+      const r = await move(page, { id: b.id, target: n, position: 'before' });
+      expect(r.changed.length).toBe(4);
+      expect(await treeOrder(p.id)).toEqual([b.id, n, a.id, dup.id]);
+      const values = await rest(page, { path: `/wp/v2/pages?parent=${p.id}&orderby=menu_order&order=asc&per_page=20&status=publish,draft&context=edit&_fields=id,menu_order` });
+      expect(values.map((x) => x.menu_order)).toEqual([0, 1, 2, 3]);
+    }
 
     // 編集画面で親を変えて保存すると、新しい親の子の末尾へ
     const k = await createPage(page, unique('New'), { parent: q.id, menu_order: 50 });
@@ -359,8 +395,9 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
     await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
     await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
     const moved = await getPage(page, b.id);
-    expect([moved.parent, moved.menu_order]).toEqual([q.id, 60]);
-  });
+    // 既定は値のまま（ここでは 0）、間隔のある値では新しい親の子の末尾
+    expect([moved.parent, moved.menu_order]).toEqual([q.id, sparse ? 60 : 0]);
+  };
 
   test('子ページを含む複製は、一部だけ失敗したかどうかを返す', async ({ page }) => {
     await openManager(page);

@@ -44,6 +44,13 @@ class Rest_Tree {
 	const SEARCH_PAGE = 30;
 
 	/**
+	 * 並び順を間隔のある値で持つか（サイトのオプション。既定はオフ）。オフなら、移動のたびに新しい親の子を 0,1,2… に振り直す
+	 * （従来どおり。「順序」欄に飛んだ値が出ない）。オンなら ORDER_GAP 刻みの値で持ち、移動では動かした 1 件だけを書き換える。
+	 * 切り替えても既存の値は書き換えない。
+	 */
+	const OPTION_SPARSE = 'wpem_sparse_order';
+
+	/**
 	 * 並び順（menu_order）の間隔。移動では、移した 1 件に前後の値の間の値を入れ、ほかの兄弟は書き換えない。
 	 * 前後の値に隙間がないときだけ、その周りの兄弟をこの間隔で振り直す（plan_orders()）。
 	 */
@@ -54,6 +61,13 @@ class Rest_Tree {
 
 	/** menu_order の上限（wp_posts.menu_order は int(11)） */
 	const ORDER_MAX = 2147483647;
+
+	/**
+	 * 並び順を間隔のある値で持つか（OPTION_SPARSE）。
+	 */
+	public static function sparse_order() {
+		return (bool) get_option( self::OPTION_SPARSE, 0 );
+	}
 
 	/**
 	 * ルート登録。
@@ -436,7 +450,8 @@ class Rest_Tree {
 	 * 移動・並び替え。
 	 *
 	 * position=inside なら target の子の末尾へ、before/after なら target の前後へ移動する。
-	 * 並び順は、移したものに前後の兄弟の値の間の値を入れる（plan_orders()。隙間がないときだけ周りの兄弟を振り直す）。
+	 * 並び順は、既定では新しい親の子を 0,1,2… に振り直す（dense_orders()）。間隔のある値の設定（OPTION_SPARSE）がオンなら、
+	 * 移したものに前後の兄弟の値の間の値を入れる（plan_orders()。隙間がないときだけ周りの兄弟を振り直す）。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
@@ -502,7 +517,10 @@ class Rest_Tree {
 		// 兄弟が数千件あっても投稿の全体（本文・メタ）を読まないよう、並び順だけを読む
 		$orders  = self::menu_orders( $ids );
 		$changed = array();
-		foreach ( self::plan_orders( $ids, array_search( $post->ID, $ids, true ), $orders ) as $id => $order ) {
+		$plan    = self::sparse_order()
+			? self::plan_orders( $ids, array_search( $post->ID, $ids, true ), $orders )
+			: self::dense_orders( $ids, $orders );
+		foreach ( $plan as $id => $order ) {
 			$changed[ $id ] = array( 'menu_order' => $order );
 		}
 		if ( (int) $post->post_parent !== $parent ) {
@@ -551,7 +569,7 @@ class Rest_Tree {
 	 * @return \stdClass|\WP_Error
 	 */
 	public static function order_last( $prepared, $request ) {
-		if ( is_wp_error( $prepared ) || 'last' !== $request['wpem_order'] || null !== $request['menu_order'] ) {
+		if ( is_wp_error( $prepared ) || ! self::sparse_order() || 'last' !== $request['wpem_order'] || null !== $request['menu_order'] ) {
 			return $prepared;
 		}
 		$id      = isset( $prepared->ID ) ? (int) $prepared->ID : 0;
@@ -616,7 +634,24 @@ class Rest_Tree {
 	}
 
 	/**
-	 * 兄弟の並び（$ids）の $k 番目に置いたものの並び順を決める。値を変える行（ID => 新しい menu_order）を返す。
+	 * 兄弟を 0,1,2… に振り直すときに値を変える行（ID => 新しい menu_order）。間隔のある値を使わないとき（既定）の方式。
+	 *
+	 * @param int[] $ids    移したあとの兄弟の並び。
+	 * @param int[] $orders いまの並び順（ID => menu_order）。
+	 * @return array<int,int>
+	 */
+	private static function dense_orders( $ids, $orders ) {
+		$out = array();
+		foreach ( $ids as $order => $id ) {
+			if ( ! isset( $orders[ $id ] ) || (int) $orders[ $id ] !== $order ) {
+				$out[ $id ] = $order;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * 兄弟の並び（$ids）の $k 番目に置いたものの並び順を決める（間隔のある値。OPTION_SPARSE がオンのとき）。値を変える行（ID => 新しい menu_order）を返す。
 	 *
 	 * 並び順の値は「間隔のある値」（ORDER_GAP 刻み）として扱い、兄弟をすべて振り直すことはしない。
 	 * 1. いまの値のままで前後の兄弟の値の間に収まるなら、何も変えない。
@@ -818,7 +853,7 @@ class Rest_Tree {
 		if ( is_wp_error( $new ) ) {
 			return $new;
 		}
-		if ( is_post_type_hierarchical( $src->post_type ) ) {
+		if ( self::sparse_order() && is_post_type_hierarchical( $src->post_type ) ) {
 			self::place_after( $new, $src );
 		}
 		$failed  = array();
