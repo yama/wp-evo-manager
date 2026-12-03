@@ -21,6 +21,13 @@ class Rest_Revisions {
 	const NS = Rest_Util::NS;
 
 	/**
+	 * フックの登録（wp-evo-manager.php の plugins_loaded から呼ぶ）。
+	 */
+	public static function init() {
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+	}
+
+	/**
 	 * ルート登録。
 	 */
 	public static function register_routes() {
@@ -28,7 +35,7 @@ class Rest_Revisions {
 			'methods'             => 'GET',
 			'callback'            => array( __CLASS__, 'index' ),
 			'permission_callback' => function ( $req ) {
-				return current_user_can( 'edit_post', (int) $req['post'] );
+				return Rest_Util::post_permission( (int) $req['post'] );
 			},
 			'args'                => array(
 				'post' => array( 'type' => 'integer', 'required' => true, 'minimum' => 1 ),
@@ -41,7 +48,8 @@ class Rest_Revisions {
 			'permission_callback' => function ( $req ) {
 				$rev_id = (int) $req['id']; // wp_get_post_revision() は参照渡しのため変数で渡す
 				$rev    = wp_get_post_revision( $rev_id );
-				return $rev && current_user_can( 'edit_post', $rev->post_parent );
+				// リビジョンでない ID・親のないリビジョンは 404。権限は親の投稿で確かめる
+				return Rest_Util::post_permission( $rev ? (int) $rev->post_parent : null );
 			},
 			'args'                => array(
 				'id' => array( 'type' => 'integer', 'required' => true, 'minimum' => 1 ),
@@ -64,10 +72,7 @@ class Rest_Revisions {
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function index( $req ) {
-		$post = get_post( (int) $req['post'] );
-		if ( ! $post ) {
-			return Rest_Util::content_not_found();
-		}
+		$post = get_post( (int) $req['post'] ); // ないときは permission_callback が 404 にしている
 		if ( ! post_type_supports( $post->post_type, 'revisions' ) ) {
 			return rest_ensure_response( array( 'supported' => false, 'revisions' => array() ) );
 		}
