@@ -1,0 +1,15 @@
+# 改行は LF にそろえる。Windows で clone しても、bin/*.sh などがコンテナの中で CRLF のために動かなくなることがないように
+* text=auto eol=lf
+
+# バイナリ（改行の変換・差分の対象にしない）
+*.png binary
+*.jpg binary
+*.mo  binary
+
+# 生成ファイル。手で直さない（CLAUDE.md の SSOT）。GitHub の PR の差分では畳み、言語の統計からも外す。
+# 衝突したら手で解かず、作り直す（npm run build・./bin/i18n.sh・scripts/e2e-shard.mjs --update）
+plugin/wp-evo-manager/assets/build/app.js     linguist-generated
+plugin/wp-evo-manager/languages/*.pot         linguist-generated
+plugin/wp-evo-manager/languages/*.mo          linguist-generated
+plugin/wp-evo-manager/languages/*.json        linguist-generated
+tests/e2e/shard-durations.json                linguist-generated

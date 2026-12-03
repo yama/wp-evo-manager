@@ -116,6 +116,7 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | E2E テストの補助（通信を止める・失敗させる、WP-CLI、別の権限のユーザー、通知の取得が各ファイルに重複） | 済（2026-12-02）。`tests/e2e/helpers.mjs` の `holdRequests` / `failRequests` / `wp` / `wpEval` / `asRole` / `authFile` / `toast`。`unique()` は通し番号付きで重ならない |
 | ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 済。切り替え点の一覧と意味を app.css の先頭に記載（メディアクエリでは変数を使えないため値は直接書く）。PHP の埋め込みの判定は `Mode::embed_context()` にまとめ、手がかり（Sec-Fetch-Dest・`wpem_classic`・`wpem_embed`・JS）の使い分けを 1 か所に記載 |
 | 設定の REST（`Rest_System::update_settings()` が 174 行の `if ( KEY === $key ) { … continue; }` の連鎖、取得にも別の特別扱いの連鎖。設定を足すたびに両方へ分岐が増える） | 済（2026-12-03）。`setting_fields()` の各項目に `read`（取得）・`sanitize`（保存する値か `WP_Error`）・`save`（保存の仕方）・`rewrite` を持たせ、取得と保存をそれぞれ 1 本のループにした。コアの設定（`core_setting_fields()`。既定で `sanitize_option()` を通す）と当プラグインの設定（`manager_setting_fields()`。通さない）は表を分けた。設定を足すときは表に 1 項目足すだけ。応答の形・エラーの文言・保存の副作用は変えず、`tests/e2e/settings-api.spec.mjs` で確かめる |
+| 設計の全体像の文書・アンインストールの網・REST の登録の揃え（2026-12-03） | 済。層・データの流れ・足すときに触る場所を [architecture.md](architecture.md) に書いた。`uninstall.php` は消す名前をクラスの定数から取り、E2E（`multisite.spec.mjs`）がアンインストール後に `wpem_` で始まるオプション・一時的なキャッシュ・予定・ユーザーメタが残らないことを確かめる。REST のルートの登録は各クラスの `init()` に揃えた（ブートストラップは `init()` の列）。網で見つかった、ツリーからのメニューのキャッシュ（`wpem_tm_`）の消し忘れも直した |
 
 ## 7. カスタムフィールド（2026-12-01）
 

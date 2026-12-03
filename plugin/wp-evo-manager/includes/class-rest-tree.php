@@ -70,16 +70,29 @@ class Rest_Tree {
 	}
 
 	/**
-	 * ルート登録。
+	 * フックの登録（wp-evo-manager.php の plugins_loaded から呼ぶ）。
 	 */
-	public static function register_routes() {
-		// 編集画面からの新規作成・親の変更で、並び順を新しい親の子の末尾にする（画面が wpem_order=last を送ったときだけ）
+	public static function init() {
+		add_action( 'rest_api_init', array( __CLASS__, 'register_order_last' ) );
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+	}
+
+	/**
+	 * 編集画面からの新規作成・親の変更で、並び順を新しい親の子の末尾にする（画面が wpem_order=last を送ったときだけ）。
+	 * 投稿タイプがそろってから（rest_api_init で）、並び順を持つ投稿タイプごとにフィルターを付ける。
+	 */
+	public static function register_order_last() {
 		foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $type ) {
 			if ( is_post_type_hierarchical( $type ) || post_type_supports( $type, 'page-attributes' ) ) {
 				add_filter( "rest_pre_insert_{$type}", array( __CLASS__, 'order_last' ), 10, 2 );
 			}
 		}
+	}
 
+	/**
+	 * ルート登録。
+	 */
+	public static function register_routes() {
 		$type_arg = array(
 			'type'              => 'string',
 			'required'          => true,

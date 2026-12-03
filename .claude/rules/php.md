@@ -13,3 +13,4 @@ paths:
 - REST のルートは `permission_callback` で権限を確かめる。投稿ごとの権限は `current_user_can( 'edit_post', $id )`、作成は投稿タイプの `cap->create_posts`。
 - マルチサイトでも動くようにする（サイトをまたぐ情報はネットワークの管理者だけに見せる）。
 - 変えたら `npm run lint:php`。文字列を変えたら `./bin/i18n.sh`。
+- フックは各クラスの `init()` で付ける（REST のルートも `init()` で `rest_api_init` に）。REST・設定を足すときに触る場所と、REST をどのクラスに置くかは docs/architecture.md。
