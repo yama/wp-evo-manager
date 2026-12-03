@@ -154,7 +154,7 @@ msgstr "今回だけ標準画面で開く"
 #: assets/src/components/ErrorBoundary.jsx:42
 #: assets/src/components/Tree.jsx:876
 #: assets/src/screens/Classic.jsx:193
-#: assets/src/screens/Log.jsx:105
+#: assets/src/screens/Log.jsx:106
 msgid "Reload"
 msgstr "再読み込み"
 
@@ -674,16 +674,16 @@ msgstr "この項目を編集する権限がありません。"
 #: assets/src/components/Tree.jsx:1288
 #: assets/src/components/Tree.jsx:1527
 #: assets/src/lib/content-actions.js:22
-#: assets/src/screens/Dashboard.jsx:28
-#: assets/src/screens/Dashboard.jsx:59
+#: assets/src/screens/Dashboard.jsx:36
+#: assets/src/screens/Dashboard.jsx:67
 #: assets/src/screens/Elements.jsx:161
 #: assets/src/screens/Elements.jsx:430
 #: assets/src/screens/ElementsFields.jsx:168
 #: assets/src/screens/ElementsFields.jsx:249
-#: assets/src/screens/Log.jsx:93
-#: assets/src/screens/Log.jsx:176
-#: assets/src/screens/Log.jsx:179
-#: assets/src/screens/Log.jsx:230
+#: assets/src/screens/Log.jsx:94
+#: assets/src/screens/Log.jsx:177
+#: assets/src/screens/Log.jsx:180
+#: assets/src/screens/Log.jsx:228
 #: assets/src/screens/ResourceEdit.jsx:271
 #: assets/src/screens/ResourceEdit.jsx:612
 #: assets/src/screens/ResourceEdit.jsx:701
@@ -1189,7 +1189,7 @@ msgstr "%1$s（ID: %2$s）"
 #: assets/src/screens/ElementsFields.jsx:192
 #: assets/src/screens/ElementsFields.jsx:379
 #: assets/src/screens/FieldGroupEdit.jsx:301
-#: assets/src/screens/Log.jsx:146
+#: assets/src/screens/Log.jsx:147
 #: assets/src/screens/Media.jsx:142
 msgid "Type"
 msgstr "種類"
@@ -1237,7 +1237,7 @@ msgstr "ツリーで起点にするページをクリックしてください（
 #: assets/src/components/ElementPicker.jsx:145
 #: assets/src/components/TopMenu.jsx:70
 #: assets/src/screens/Elements.jsx:120
-#: assets/src/screens/Log.jsx:88
+#: assets/src/screens/Log.jsx:89
 msgid "Shortcodes"
 msgstr "ショートコード"
 
@@ -1580,14 +1580,14 @@ msgstr "サイト"
 
 #: assets/src/components/TopMenu.jsx:30
 #: assets/src/components/TopMenu.jsx:414
-#: assets/src/screens/Dashboard.jsx:113
+#: assets/src/screens/Dashboard.jsx:290
 msgid "Home"
 msgstr "ホーム"
 
 #: assets/src/components/TopMenu.jsx:31
 #: assets/src/components/TopMenu.jsx:464
 #: assets/src/components/TopMenu.jsx:466
-#: assets/src/screens/Dashboard.jsx:108
+#: assets/src/screens/Dashboard.jsx:285
 msgid "View site"
 msgstr "サイトを表示"
 
@@ -1602,7 +1602,7 @@ msgid "Scheduled posts (site schedule)"
 msgstr "予約投稿（サイトスケジュール）"
 
 #: assets/src/components/TopMenu.jsx:44
-#: assets/src/screens/Log.jsx:103
+#: assets/src/screens/Log.jsx:104
 msgid "Activity"
 msgstr "操作の記録"
 
@@ -1611,8 +1611,8 @@ msgstr "操作の記録"
 msgid "Getting started & help"
 msgstr "はじめに・困ったとき"
 
+#: includes/class-dashboard.php:167
 #: assets/src/components/TopMenu.jsx:53
-#: assets/src/screens/Dashboard.jsx:154
 msgid "Content"
 msgstr "コンテンツ"
 
@@ -1624,7 +1624,7 @@ msgid "%s list"
 msgstr "%s 一覧"
 
 #: assets/src/components/TopMenu.jsx:61
-#: assets/src/screens/Dashboard.jsx:103
+#: assets/src/screens/Dashboard.jsx:280
 #: assets/src/screens/Media.jsx:287
 #: assets/src/screens/Settings.jsx:100
 msgid "Media"
@@ -1664,7 +1664,7 @@ msgid "Profile"
 msgstr "プロフィール"
 
 #: assets/src/components/TopMenu.jsx:96
-#: assets/src/screens/Dashboard.jsx:104
+#: assets/src/screens/Dashboard.jsx:281
 #: assets/src/screens/Users.jsx:41
 #: assets/src/screens/Users.jsx:56
 #: assets/src/screens/Users.jsx:69
@@ -1672,14 +1672,14 @@ msgid "Users"
 msgstr "ユーザー"
 
 #: assets/src/components/TopMenu.jsx:99
-#: assets/src/screens/Dashboard.jsx:106
+#: assets/src/screens/Dashboard.jsx:283
 #: assets/src/screens/Themes.jsx:71
 #: assets/src/screens/Themes.jsx:82
 msgid "Themes"
 msgstr "テーマ"
 
 #: assets/src/components/TopMenu.jsx:100
-#: assets/src/screens/Dashboard.jsx:105
+#: assets/src/screens/Dashboard.jsx:282
 #: assets/src/screens/Plugins.jsx:129
 #: assets/src/screens/Plugins.jsx:140
 msgid "Plugins"
@@ -1694,7 +1694,7 @@ msgid "Appearance & extensions"
 msgstr "外観・拡張"
 
 #: assets/src/components/TopMenu.jsx:107
-#: assets/src/screens/Dashboard.jsx:107
+#: assets/src/screens/Dashboard.jsx:284
 msgid "Settings"
 msgstr "設定"
 
@@ -1729,7 +1729,7 @@ msgid "Permalinks"
 msgstr "パーマリンク"
 
 #: assets/src/components/TopMenu.jsx:116
-#: assets/src/screens/Log.jsx:112
+#: assets/src/screens/Log.jsx:113
 msgid "Evo Manager settings"
 msgstr "Evo 管理画面の設定"
 
@@ -1795,7 +1795,7 @@ msgstr "（未設定）"
 
 #. translators: %s: status
 #: assets/src/components/Tree.jsx:63
-#: assets/src/screens/Log.jsx:38
+#: assets/src/screens/Log.jsx:39
 #, js-format
 msgid "Status: %s"
 msgstr "状態: %s"
@@ -2169,7 +2169,7 @@ msgstr "並び順"
 
 #: assets/src/components/Tree.jsx:1415
 #: assets/src/screens/FieldGroupEdit.jsx:669
-#: assets/src/screens/Log.jsx:145
+#: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:169
 #: assets/src/screens/ResourceEdit.jsx:812
 #: assets/src/screens/ResourceList.jsx:290
@@ -2258,7 +2258,7 @@ msgstr "コンテンツツリー"
 
 #. translators: %d: number of items
 #: assets/src/components/ui.jsx:183
-#: assets/src/screens/Dashboard.jsx:200
+#: assets/src/screens/Dashboard.jsx:134
 #: assets/src/screens/ElementsFields.jsx:142
 #: assets/src/screens/Media.jsx:270
 #: assets/src/screens/Terms.jsx:181
@@ -2785,82 +2785,82 @@ msgstr "WordPress 標準画面"
 msgid "Open in a new tab"
 msgstr "新しいタブで開く"
 
-#: assets/src/screens/Dashboard.jsx:18
+#: assets/src/screens/Dashboard.jsx:26
 msgid "There is no scheduled content."
 msgstr "予約されたコンテンツはありません。"
 
-#: assets/src/screens/Dashboard.jsx:34
+#: assets/src/screens/Dashboard.jsx:42
 msgctxt "scheduled event"
 msgid "Publish"
 msgstr "公開"
 
-#: assets/src/screens/Dashboard.jsx:36
+#: assets/src/screens/Dashboard.jsx:44
 msgctxt "scheduled event"
 msgid "Unpublish"
 msgstr "公開終了"
 
 #. translators: %s: post type name (singular)
-#: assets/src/screens/Dashboard.jsx:99
+#: assets/src/screens/Dashboard.jsx:276
 #, js-format
 msgid "Create %s"
 msgstr "%sを作成"
 
-#: assets/src/screens/Dashboard.jsx:135
+#: includes/class-dashboard.php:163
 msgid "Recently edited content"
 msgstr "最近編集したコンテンツ"
 
-#: assets/src/screens/Dashboard.jsx:137
+#: assets/src/screens/Dashboard.jsx:152
 msgid "Nothing yet."
 msgstr "まだありません。"
 
-#: assets/src/screens/Dashboard.jsx:142
+#: includes/class-dashboard.php:165
 msgid "Site schedule (scheduled publishing and unpublishing)"
 msgstr "サイトスケジュール（予約公開・公開終了）"
 
-#: assets/src/screens/Dashboard.jsx:148
+#: includes/class-dashboard.php:166
 msgid "Your drafts & pending reviews"
 msgstr "あなたの下書き・レビュー待ち"
 
-#: assets/src/screens/Dashboard.jsx:150
+#: assets/src/screens/Dashboard.jsx:154
 msgid "There are no drafts."
 msgstr "下書きはありません。"
 
-#: assets/src/screens/Dashboard.jsx:182
+#: assets/src/screens/Dashboard.jsx:114
 msgid "Comments"
 msgstr "コメント"
 
 #. translators: %d: number of comments
-#: assets/src/screens/Dashboard.jsx:183
+#: assets/src/screens/Dashboard.jsx:115
 #, js-format
 msgid "%d comment is awaiting moderation"
 msgid_plural "%d comments are awaiting moderation"
 msgstr[0] "承認待ちのコメントが %d 件あります"
 
-#: assets/src/screens/Dashboard.jsx:190
+#: includes/class-dashboard.php:168
 msgid "System information"
 msgstr "システム情報"
 
-#: assets/src/screens/Dashboard.jsx:197
+#: assets/src/screens/Dashboard.jsx:131
 msgid "Theme"
 msgstr "テーマ"
 
-#: assets/src/screens/Dashboard.jsx:199
+#: assets/src/screens/Dashboard.jsx:133
 msgid "Active plugins"
 msgstr "有効なプラグイン"
 
-#: assets/src/screens/Dashboard.jsx:201
+#: assets/src/screens/Dashboard.jsx:135
 msgid "Search engines"
 msgstr "検索エンジン"
 
-#: assets/src/screens/Dashboard.jsx:202
+#: assets/src/screens/Dashboard.jsx:136
 msgid "Indexing allowed"
 msgstr "インデックスを許可"
 
-#: assets/src/screens/Dashboard.jsx:202
+#: assets/src/screens/Dashboard.jsx:136
 msgid "Asking search engines not to index"
 msgstr "インデックスしないよう要求中"
 
-#: assets/src/screens/Dashboard.jsx:208
+#: assets/src/screens/Dashboard.jsx:142
 msgid "If something goes wrong, you can <a>switch to the standard admin</a> (URL: <code>/wp-admin/?wpem=classic</code>)."
 msgstr "不具合時は <a>標準の管理画面に切り替え</a> できます（URL: <code>/wp-admin/?wpem=classic</code>）。"
 
@@ -3696,123 +3696,123 @@ msgstr "入力欄の下"
 msgid "Other settings of ACF (hiding parts of the standard edit screen, conditional display of a field, the width of a field, and so on) cannot be changed here. They are kept as they are when you save."
 msgstr "ACF のそのほかの設定（標準の編集画面の一部を隠す・項目の条件付きの表示・項目の幅など）は、ここでは変更できません。保存しても、そのまま残ります。"
 
-#: assets/src/screens/Log.jsx:22
+#: assets/src/screens/Log.jsx:23
 msgid "Shortcode"
 msgstr "ショートコード"
 
-#: assets/src/screens/Log.jsx:31
+#: assets/src/screens/Log.jsx:32
 msgid "Order changed"
 msgstr "並び順を変更"
 
-#: assets/src/screens/Log.jsx:32
+#: assets/src/screens/Log.jsx:33
 msgid "(top level)"
 msgstr "（最上位）"
 
 #. translators: 1: previous parent title, 2: new parent title
-#: assets/src/screens/Log.jsx:34
+#: assets/src/screens/Log.jsx:35
 #, js-format
 msgid "%1$s → %2$s"
 msgstr "%1$s → %2$s"
 
-#: assets/src/screens/Log.jsx:86
+#: assets/src/screens/Log.jsx:87
 #: assets/src/screens/Media.jsx:14
 msgid "All types"
 msgstr "すべての種類"
 
 #. translators: %d: number of log entries
-#: assets/src/screens/Log.jsx:91
+#: assets/src/screens/Log.jsx:92
 #, js-format
 msgid "%d entry"
 msgid_plural "%d entries"
 msgstr[0] "%d 件"
 
 #. translators: %s: content ID
-#: assets/src/screens/Log.jsx:95
+#: assets/src/screens/Log.jsx:96
 #, js-format
 msgid "Showing the history of the item with ID %s."
 msgstr "ID %s のコンテンツの履歴を表示しています。"
 
 #. translators: 1: content title, 2: content ID
-#: assets/src/screens/Log.jsx:98
+#: assets/src/screens/Log.jsx:99
 #, js-format
 msgid "Showing the history of “%1$s” (ID: %2$s)."
 msgstr "「%1$s」（ID: %2$s）の履歴を表示しています。"
 
-#: assets/src/screens/Log.jsx:111
+#: assets/src/screens/Log.jsx:112
 msgid "Recording is turned off, so new activity is not recorded."
 msgstr "記録を止めているため、新しい操作は記録されません。"
 
-#: assets/src/screens/Log.jsx:119
+#: assets/src/screens/Log.jsx:120
 msgid "Show all activity"
 msgstr "すべての操作を表示"
 
-#: assets/src/screens/Log.jsx:125
+#: assets/src/screens/Log.jsx:126
 msgid "All actions"
 msgstr "すべての操作"
 
-#: assets/src/screens/Log.jsx:125
+#: assets/src/screens/Log.jsx:126
 msgid "Filter by action"
 msgstr "操作で絞り込み"
 
-#: assets/src/screens/Log.jsx:126
+#: assets/src/screens/Log.jsx:127
 msgid "Any user"
 msgstr "すべてのユーザー"
 
-#: assets/src/screens/Log.jsx:126
+#: assets/src/screens/Log.jsx:127
 msgid "Filter by user"
 msgstr "ユーザーで絞り込み"
 
-#: assets/src/screens/Log.jsx:127
+#: assets/src/screens/Log.jsx:128
 #: assets/src/screens/Media.jsx:309
 msgid "Filter by type"
 msgstr "種類で絞り込み"
 
-#: assets/src/screens/Log.jsx:128
+#: assets/src/screens/Log.jsx:129
 msgid "Search by title"
 msgstr "タイトルで検索"
 
-#: assets/src/screens/Log.jsx:128
+#: assets/src/screens/Log.jsx:129
 msgid "Search activity"
 msgstr "操作の記録を検索"
 
-#: assets/src/screens/Log.jsx:137
+#: assets/src/screens/Log.jsx:138
 msgid "No activity matches these filters."
 msgstr "条件に合う操作の記録はありません。"
 
-#: assets/src/screens/Log.jsx:137
+#: assets/src/screens/Log.jsx:138
 msgid "No activity has been recorded yet. Creating, editing, publishing or deleting content will show up here."
 msgstr "まだ操作の記録はありません。コンテンツの作成・編集・公開・削除などを行うと、ここに表示されます。"
 
-#: assets/src/screens/Log.jsx:142
+#: assets/src/screens/Log.jsx:143
 msgid "When"
 msgstr "日時"
 
-#: assets/src/screens/Log.jsx:143
+#: assets/src/screens/Log.jsx:144
 #: assets/src/screens/UserEdit.jsx:199
 msgid "User"
 msgstr "ユーザー"
 
-#: assets/src/screens/Log.jsx:144
+#: assets/src/screens/Log.jsx:145
 msgid "Action"
 msgstr "操作"
 
-#: assets/src/screens/Log.jsx:181
+#: assets/src/screens/Log.jsx:182
 msgid "(deleted)"
 msgstr "（削除済み）"
 
-#: assets/src/screens/Log.jsx:183
+#: assets/src/screens/Log.jsx:184
 msgid "Show the history of this item"
 msgstr "このコンテンツの履歴を表示"
 
-#: assets/src/screens/Log.jsx:214
+#: includes/class-dashboard.php:164
 msgid "Recently edited by you"
 msgstr "自分が最近編集したもの"
 
-#: assets/src/screens/Log.jsx:220
+#: assets/src/screens/Log.jsx:218
 msgid "Content you create or edit will appear here."
 msgstr "作成・編集したコンテンツがここに表示されます。"
 
-#: assets/src/screens/Log.jsx:243
+#: assets/src/screens/Log.jsx:241
 msgid "View all activity"
 msgstr "すべての操作を見る"
 
@@ -5737,6 +5737,45 @@ msgstr[0] "さらに表示（タイトルの一致 残り %d 件）"
 #, js-format
 msgid "Search %s in the list"
 msgstr "一覧で%sを検索"
+
+#: includes/class-dashboard.php:78
+msgid "A dashboard widget needs an ID and an array of arguments."
+msgstr "ホームのカードには、ID と引数の配列が必要です。"
+
+#: includes/class-dashboard.php:95
+msgid "A dashboard widget needs a callback that returns its data."
+msgstr "ホームのカードには、データを返す callback が必要です。"
+
+#: includes/class-dashboard.php:234
+msgid "The widget was not found."
+msgstr "カードが見つかりません。"
+
+#: includes/class-dashboard.php:238
+msgid "You are not allowed to view this widget."
+msgstr "このカードを表示する権限がありません。"
+
+#: includes/class-dashboard.php:241
+msgid "This widget is displayed by the admin screen itself."
+msgstr "このカードは、管理画面の側で表示します。"
+
+#: includes/class-dashboard.php:256
+msgid "This widget could not be loaded."
+msgstr "このカードを読み込めませんでした。"
+
+#: assets/src/components/dashboard/renderers.jsx:14
+msgctxt "dashboard state"
+msgid "OK"
+msgstr "正常"
+
+#: assets/src/components/dashboard/renderers.jsx:15
+msgctxt "dashboard state"
+msgid "Warning"
+msgstr "注意"
+
+#: assets/src/components/dashboard/renderers.jsx:16
+msgctxt "dashboard state"
+msgid "Problem"
+msgstr "異常"
 
 #: assets/src/screens/ResourceEdit.jsx:900
 msgid "The display order in the tree and menus (smaller numbers come first). It can also be changed by drag and drop in the tree (the MODX equivalent of the menu index). If you leave it unchanged, a new page, or a page moved to another parent, is placed last."

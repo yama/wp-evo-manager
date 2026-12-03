@@ -1,9 +1,17 @@
 /**
- * ホーム（MODX の welcome 画面: ショートカット・最近編集したコンテンツ・サイトスケジュール・システム情報）。
+ * ホーム（MODX の welcome 画面）。上から、ショートカット → お知らせのバナー → 部品（カード）のグリッド。
+ *
+ * 部品は GET /wpem/v1/dashboard/widgets の一覧の順に並べる（includes/class-dashboard.php。サイトのコードからも登録できる）。
+ * 一覧には見出しなどだけが入り、データは部品ごとに読む:
+ *   - サイトのコードが登録した部品: WidgetCard が GET /wpem/v1/dashboard/widgets/{id} を自分で読み込む
+ *   - 組み込みの部品（client が付いたもの）: ここで GET /wpem/v1/dashboard を 1 回だけ読み、BUILTIN の表示に渡す
+ *     （「自分が最近編集したもの」は MyRecent が /log/recent を自分で読む）
+ * グリッドは左（main）・右（side）の 2 列で、それぞれ縦に積む。wide は 2 列ぶんの幅で、前後の 2 列を区切る。
  */
 import { api, boot, errorMessage, formatDate, STATUS_LABELS } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { Icon, ScreenHeader, Spinner, StatusBadge } from '../components/ui';
+import WidgetCard, { WidgetFrame } from '../components/dashboard/WidgetCard';
 import { MyRecent } from './Log';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
@@ -73,21 +81,190 @@ function ResourceTable({ items, empty, dateField = 'modified', showAuthor = true
   );
 }
 
+/** 件数（種類ごと）と、承認待ちのコメント */
+function CountsTable({ data }) {
+  return (
+    <>
+      <table className="wpem-table wpem-table--compact">
+        <thead>
+          <tr>
+            <th />
+            <th className="wpem-col-num">{STATUS_LABELS.publish}</th>
+            <th className="wpem-col-num">{STATUS_LABELS.draft}</th>
+            <th className="wpem-col-num">{STATUS_LABELS.future}</th>
+            <th className="wpem-col-num">{STATUS_LABELS.trash}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.counts.map((c) => (
+            <tr key={c.name}>
+              <td>
+                <a href={href(`list/${c.name}`)}>{c.label}</a>
+              </td>
+              <td className="wpem-col-num">{c.publish}</td>
+              <td className="wpem-col-num">{c.draft + c.pending}</td>
+              <td className="wpem-col-num">{c.future}</td>
+              <td className="wpem-col-num">{c.trash}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {data.comments.moderated > 0 && (
+        <p>
+          <a href={classicHref(`${boot.site.admin}edit-comments.php?comment_status=moderated`, __('Comments', 'wp-evo-manager'))}>
+            {sprintf(/* translators: %d: number of comments */ _n('%d comment is awaiting moderation', '%d comments are awaiting moderation', data.comments.moderated, 'wp-evo-manager'), data.comments.moderated)}
+          </a>
+        </p>
+      )}
+    </>
+  );
+}
+
+function SystemInfo({ data }) {
+  return (
+    <>
+      <dl className="wpem-dl">
+        <dt>WordPress</dt>
+        <dd>{data.system.wp}</dd>
+        <dt>PHP</dt>
+        <dd>{data.system.php}</dd>
+        <dt>{__('Theme', 'wp-evo-manager')}</dt>
+        <dd>{data.system.theme}</dd>
+        <dt>{__('Active plugins', 'wp-evo-manager')}</dt>
+        <dd>{sprintf(/* translators: %d: number of items */ _n('%d item', '%d items', data.system.plugins, 'wp-evo-manager'), data.system.plugins)}</dd>
+        <dt>{__('Search engines', 'wp-evo-manager')}</dt>
+        <dd>{data.system.public ? __('Indexing allowed', 'wp-evo-manager') : <span className="wpem-text-warning">{__('Asking search engines not to index', 'wp-evo-manager')}</span>}</dd>
+        <dt>Evo Manager</dt>
+        <dd>{boot.version}</dd>
+      </dl>
+      <p className="wpem-muted">
+        {createInterpolateElement(
+          __('If something goes wrong, you can <a>switch to the standard admin</a> (URL: <code>/wp-admin/?wpem=classic</code>).', 'wp-evo-manager'),
+          { a: <a href={boot.urls.classic} />, code: <code /> }
+        )}
+      </p>
+    </>
+  );
+}
+
+/** 組み込みの部品の中身（client の名前ごと）。data は GET /wpem/v1/dashboard の応答 */
+const BUILTIN = {
+  recent: (data) => <ResourceTable items={data.recent} empty={__('Nothing yet.', 'wp-evo-manager')} />,
+  schedule: (data) => <ScheduleTable scheduled={data.scheduled} unpublishing={data.unpublishing || []} />,
+  drafts: (data) => <ResourceTable items={data.drafts} empty={__('There are no drafts.', 'wp-evo-manager')} showAuthor={false} />,
+  counts: (data) => <CountsTable data={data} />,
+  system: (data) => <SystemInfo data={data} />,
+};
+
+/** 組み込みの部品（GET /wpem/v1/dashboard のデータを表示する）。予定は、?focus=schedule のとき読み込んだあとにそこまでスクロールする */
+function BuiltinWidget({ widget, shared, focus }) {
+  const ref = useRef(null);
+  const ready = !!shared.data;
+  useEffect(() => {
+    if (ready && widget.client === 'schedule' && focus === 'schedule' && ref.current) ref.current.scrollIntoView({ behavior: 'smooth' });
+  }, [ready, focus, widget.client]);
+  return (
+    <WidgetFrame ref={ref} widget={widget} className={`wpem-widget--${widget.client}`}>
+      {shared.error ? <div className="wpem-notice wpem-notice--error">{shared.error}</div> : !shared.data ? <Spinner /> : BUILTIN[widget.client](shared.data)}
+    </WidgetFrame>
+  );
+}
+
+function Widget({ widget, shared, focus }) {
+  if (widget.client === 'my-recent') return <MyRecent widget={widget} />;
+  if (widget.client && BUILTIN[widget.client]) return <BuiltinWidget widget={widget} shared={shared} focus={focus} />;
+  if (widget.client) return null; // 知らない組み込みの部品（新しい版のサーバーと古い画面の組み合わせなど）
+  return <WidgetCard widget={widget} />;
+}
+
+/**
+ * 部品を、2 列のまとまりと 2 列ぶんの幅の部品（wide）に分ける。
+ * 例: [wide A, main B, side C, main D, wide E] → [A] [B,D | C] [E]
+ */
+function sections(widgets) {
+  const out = [];
+  let cols = null;
+  widgets.forEach((w) => {
+    if (w.column === 'wide') {
+      out.push({ wide: w });
+      cols = null;
+      return;
+    }
+    if (!cols) {
+      cols = { main: [], side: [] };
+      out.push(cols);
+    }
+    cols[w.column === 'side' ? 'side' : 'main'].push(w);
+  });
+  return out;
+}
+
+const NOTICE_ICONS = { info: 'info-outline', warn: 'warning', urgent: 'warning' };
+
+/** お知らせのバナー（GET /wpem/v1/dashboard/notices） */
+function Notices() {
+  const [notices, setNotices] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    api('/wpem/v1/dashboard/notices')
+      .then((r) => alive && setNotices(r.notices || []))
+      .catch(() => {}); // バナーが読めなくても、ほかの表示は続ける
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!notices.length) return null;
+  return (
+    <div className="wpem-dash-notices">
+      {notices.map((n, i) => (
+        <div key={i} className={`wpem-dash-notice is-${n.level}`} role={n.level === 'urgent' ? 'alert' : undefined}>
+          <Icon name={NOTICE_ICONS[n.level] || 'info-outline'} />
+          <div className="wpem-dash-notice__body">
+            {n.title && (
+              <strong className="wpem-dash-notice__title">
+                {n.href ? (
+                  <a href={n.href} target={n.href.charAt(0) === '#' ? undefined : '_blank'} rel={n.href.charAt(0) === '#' ? undefined : 'noreferrer'}>
+                    {n.title}
+                  </a>
+                ) : (
+                  n.title
+                )}
+              </strong>
+            )}
+            {n.text && <span className="wpem-dash-notice__text">{n.text}</span>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Dashboard({ focus }) {
   const app = useApp();
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-  const scheduleRef = useRef(null);
+  const [widgets, setWidgets] = useState(null);
+  const [listError, setListError] = useState(null);
+  // 組み込みの部品が共有するデータ（GET /wpem/v1/dashboard）
+  const [shared, setShared] = useState({ data: null, error: null });
 
   useEffect(() => {
-    api('/wpem/v1/dashboard')
-      .then(setData)
-      .catch((e) => setError(errorMessage(e)));
+    let alive = true;
+    api('/wpem/v1/dashboard/widgets')
+      .then((r) => {
+        if (!alive) return;
+        const list = r.widgets || [];
+        setWidgets(list);
+        // 組み込みの部品が 1 つもなければ読まない
+        if (list.some((w) => BUILTIN[w.client])) {
+          api('/wpem/v1/dashboard')
+            .then((d) => alive && setShared({ data: d, error: null }))
+            .catch((e) => alive && setShared({ data: null, error: errorMessage(e) }));
+        }
+      })
+      .catch((e) => alive && setListError(errorMessage(e)));
+    return () => {
+      alive = false;
+    };
   }, []);
-
-  useEffect(() => {
-    if (data && focus === 'schedule' && scheduleRef.current) scheduleRef.current.scrollIntoView({ behavior: 'smooth' });
-  }, [data, focus]);
 
   const caps = boot.user.caps;
   const shortcuts = [
@@ -126,90 +303,31 @@ export default function Dashboard({ focus }) {
           )
         )}
       </div>
-      {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
-      {!data && !error && <Spinner />}
-      {data && (
+      <Notices />
+      {listError && <div className="wpem-notice wpem-notice--error">{listError}</div>}
+      {!widgets && !listError && <Spinner />}
+      {widgets && (
         <div className="wpem-dash-grid">
-          <section className="wpem-panel wpem-dash-wide">
-            <h2 className="wpem-panel__title">
-              <Icon name="backup" /> {__('Recently edited content', 'wp-evo-manager')}
-            </h2>
-            <ResourceTable items={data.recent} empty={__('Nothing yet.', 'wp-evo-manager')} />
-          </section>
-          <MyRecent />
-          <section className="wpem-panel" ref={scheduleRef}>
-            <h2 className="wpem-panel__title">
-              <Icon name="clock" /> {__('Site schedule (scheduled publishing and unpublishing)', 'wp-evo-manager')}
-            </h2>
-            <ScheduleTable scheduled={data.scheduled} unpublishing={data.unpublishing || []} />
-          </section>
-          <section className="wpem-panel">
-            <h2 className="wpem-panel__title">
-              <Icon name="edit" /> {__('Your drafts & pending reviews', 'wp-evo-manager')}
-            </h2>
-            <ResourceTable items={data.drafts} empty={__('There are no drafts.', 'wp-evo-manager')} showAuthor={false} />
-          </section>
-          <section className="wpem-panel">
-            <h2 className="wpem-panel__title">
-              <Icon name="chart-bar" /> {__('Content', 'wp-evo-manager')}
-            </h2>
-            <table className="wpem-table wpem-table--compact">
-              <thead>
-                <tr>
-                  <th />
-                  <th className="wpem-col-num">{STATUS_LABELS.publish}</th>
-                  <th className="wpem-col-num">{STATUS_LABELS.draft}</th>
-                  <th className="wpem-col-num">{STATUS_LABELS.future}</th>
-                  <th className="wpem-col-num">{STATUS_LABELS.trash}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.counts.map((c) => (
-                  <tr key={c.name}>
-                    <td>
-                      <a href={href(`list/${c.name}`)}>{c.label}</a>
-                    </td>
-                    <td className="wpem-col-num">{c.publish}</td>
-                    <td className="wpem-col-num">{c.draft + c.pending}</td>
-                    <td className="wpem-col-num">{c.future}</td>
-                    <td className="wpem-col-num">{c.trash}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {data.comments.moderated > 0 && (
-              <p>
-                <a href={classicHref(`${boot.site.admin}edit-comments.php?comment_status=moderated`, __('Comments', 'wp-evo-manager'))}>
-                  {sprintf(/* translators: %d: number of comments */ _n('%d comment is awaiting moderation', '%d comments are awaiting moderation', data.comments.moderated, 'wp-evo-manager'), data.comments.moderated)}
-                </a>
-              </p>
-            )}
-          </section>
-          <section className="wpem-panel">
-            <h2 className="wpem-panel__title">
-              <Icon name="info-outline" /> {__('System information', 'wp-evo-manager')}
-            </h2>
-            <dl className="wpem-dl">
-              <dt>WordPress</dt>
-              <dd>{data.system.wp}</dd>
-              <dt>PHP</dt>
-              <dd>{data.system.php}</dd>
-              <dt>{__('Theme', 'wp-evo-manager')}</dt>
-              <dd>{data.system.theme}</dd>
-              <dt>{__('Active plugins', 'wp-evo-manager')}</dt>
-              <dd>{sprintf(/* translators: %d: number of items */ _n('%d item', '%d items', data.system.plugins, 'wp-evo-manager'), data.system.plugins)}</dd>
-              <dt>{__('Search engines', 'wp-evo-manager')}</dt>
-              <dd>{data.system.public ? __('Indexing allowed', 'wp-evo-manager') : <span className="wpem-text-warning">{__('Asking search engines not to index', 'wp-evo-manager')}</span>}</dd>
-              <dt>Evo Manager</dt>
-              <dd>{boot.version}</dd>
-            </dl>
-            <p className="wpem-muted">
-              {createInterpolateElement(
-                __('If something goes wrong, you can <a>switch to the standard admin</a> (URL: <code>/wp-admin/?wpem=classic</code>).', 'wp-evo-manager'),
-                { a: <a href={boot.urls.classic} />, code: <code /> }
-              )}
-            </p>
-          </section>
+          {sections(widgets).map((s) =>
+            s.wide ? (
+              <div key={s.wide.id} className="wpem-dash-wide">
+                <Widget widget={s.wide} shared={shared} focus={focus} />
+              </div>
+            ) : (
+              <div key={`cols-${(s.main[0] || s.side[0]).id}`} className="wpem-dash-cols">
+                <div className="wpem-dash-col wpem-dash-col--main">
+                  {s.main.map((w) => (
+                    <Widget key={w.id} widget={w} shared={shared} focus={focus} />
+                  ))}
+                </div>
+                <div className="wpem-dash-col wpem-dash-col--side">
+                  {s.side.map((w) => (
+                    <Widget key={w.id} widget={w} shared={shared} focus={focus} />
+                  ))}
+                </div>
+              </div>
+            )
+          )}
         </div>
       )}
       {app.route.query.welcome && <div />}

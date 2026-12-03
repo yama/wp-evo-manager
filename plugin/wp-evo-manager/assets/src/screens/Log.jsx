@@ -10,6 +10,7 @@ import { api, qs, boot, errorMessage, formatDate, relativeTime, STATUS_LABELS } 
 import { useList, useSearchPaging, useHashQuery } from '../lib/hooks';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner } from '../components/ui';
+import { WidgetFrame } from '../components/dashboard/WidgetCard';
 
 const { useState, useEffect } = window.wp.element;
 const { __, _n, sprintf } = window.wp.i18n;
@@ -199,9 +200,9 @@ export default function Log({ query = {} }) {
 }
 
 /**
- * ホームのカード「自分が最近編集したもの」（Dashboard.jsx）。
+ * ホームのカード「自分が最近編集したもの」（Dashboard.jsx の組み込みの部品 my-recent。widget は見出しなど）。
  */
-export function MyRecent() {
+export function MyRecent({ widget }) {
   const [state, setState] = useState({ items: null, error: null });
   useEffect(() => {
     api('/wpem/v1/log/recent')
@@ -209,10 +210,7 @@ export function MyRecent() {
       .catch((e) => setState({ items: [], error: errorMessage(e) }));
   }, []);
   return (
-    <section className="wpem-panel wpem-my-recent">
-      <h2 className="wpem-panel__title">
-        <Icon name="admin-users" /> {__('Recently edited by you', 'wp-evo-manager')}
-      </h2>
+    <WidgetFrame widget={widget} className="wpem-my-recent">
       {state.error && <div className="wpem-notice wpem-notice--error">{state.error}</div>}
       {!state.items ? (
         <Spinner />
@@ -242,6 +240,6 @@ export function MyRecent() {
       <p className="wpem-my-recent__more">
         <a href={href('log')}>{__('View all activity', 'wp-evo-manager')}</a>
       </p>
-    </section>
+    </WidgetFrame>
   );
 }

@@ -50,6 +50,8 @@ require_once WPEM_DIR . 'includes/class-weblink.php';
 require_once WPEM_DIR . 'includes/class-editor-styles.php';
 require_once WPEM_DIR . 'includes/class-tree-menus.php';
 require_once WPEM_DIR . 'includes/class-network.php';
+require_once WPEM_DIR . 'includes/class-dashboard.php';
+require_once WPEM_DIR . 'includes/dashboard-functions.php';
 
 // 有効化: 戻し方の通知・操作の記録のテーブルと予定。無効化: 予定の解除。マルチサイトでネットワークで有効化したときは、すべてのサイトで行う
 register_activation_hook( __FILE__, array( 'WpEvoManager\\Network', 'on_activate' ) );
@@ -80,4 +82,5 @@ add_action( 'plugins_loaded', function () {
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Fields', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Fields_Overview', 'register_routes' ) );
 	add_action( 'rest_api_init', array( 'WpEvoManager\\Rest_Field_Groups', 'register_routes' ) );
+	add_action( 'rest_api_init', array( 'WpEvoManager\\Dashboard', 'register_routes' ) );
 } );
