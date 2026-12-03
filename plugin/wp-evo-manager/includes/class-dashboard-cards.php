@@ -173,7 +173,8 @@ class Dashboard_Cards {
 	 */
 	public static function error_log_path() {
 		$path = '';
-		if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+		// wp_debug_mode() と同じく、WP_DEBUG_LOG は WP_DEBUG がオンのときだけ効く（オフなら PHP の error_log を見る）
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
 			if ( in_array( strtolower( (string) WP_DEBUG_LOG ), array( 'true', '1' ), true ) ) {
 				$path = WP_CONTENT_DIR . '/debug.log';
 			} elseif ( is_string( WP_DEBUG_LOG ) ) {
