@@ -14,6 +14,10 @@
  *   Delete: ゴミ箱へ（確認と「元に戻す」付き）
  * - 状態の色分けは MODX の tree.css（unpublishedNode / deletedNode など）にならう
  * - ほかのユーザーが編集中の項目には鍵の印（標準の一覧の印にあたる）。表示中の項目のロックを定期的に確かめる（lib/edit-lock.js の useLockMarks）
+ *
+ * このファイルが持つのは、枝の読み込みと開閉・右クリックメニューと操作（action）・ゴミ箱の帯・値を選ぶモード・描画。
+ * 検索・ドラッグ＆ドロップ・選択と一括操作・キーボード操作は tree/use-tree-*.js のフック（計算は lib/tree-*.js）。
+ * フックにはエフェクトを持つものがあるので、呼ぶ順を入れ替えない（Esc の層は登録の順に積まれる。lib/keys.js）
  */
 import { api, boot, qs, errorMessage, STATUS_LABELS, formatDate, updateBoot } from '../lib/api';
 import { storageGet, storageSet, storageGetJSON, storageSetJSON } from '../lib/storage';
@@ -21,15 +25,17 @@ import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
 import { trashWithUndo, restore, deletePermanently, setStatus, contentChanged } from '../lib/content-actions';
-import { keyOf, parentOf, ancestorsOf } from '../lib/tree-cache';
+import { keyOf, ancestorsOf } from '../lib/tree-cache';
 import { useEscapeLayer, useShortcut } from '../lib/keys';
 import { useLockMarks } from '../lib/edit-lock';
 import { searchHasMore, searchSetSize, searchListTypes } from '../lib/tree-search';
 import { useTreeSearch } from './tree/use-tree-search';
 import { useTreeDnd } from './tree/use-tree-dnd';
 import { useTreeSelection } from './tree/use-tree-selection';
+import { visibleItems } from '../lib/tree-keyboard';
+import { useTreeKeyboard, focusTreeItem } from './tree/use-tree-keyboard';
 
-const { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback } = window.wp.element;
+const { Fragment, useState, useEffect, useRef, useCallback } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const EXPANDED_KEY = 'wpem.tree.expanded';
@@ -125,9 +131,6 @@ function SearchStatus({ results: r }) {
   );
 }
 
-/** 文字の入力で項目を探すとき、続けて打った文字をひとまとまりとして扱う時間 */
-const TYPE_AHEAD_MS = 700;
-
 /**
  * 子の一覧の開閉アニメーション（MODX 1.3 のツリーにならう）。
  * 高さを 0 から中身の高さまで伸び縮みさせる（grid-template-rows: 0fr ⇔ 1fr）。閉じるときは縮み終わってから中身を外す。
@@ -191,14 +194,11 @@ export default function Tree() {
     }, 200);
   }, []);
   useEffect(() => () => window.clearTimeout(archiveTimer.current), []);
-  // キーボード操作: Tab で入る項目（枝のキーと同じ「種類:ID」。見出しは ID が 0）
-  const [focusKey, setFocusKey] = useState(null);
+  // キーボード操作（tree/use-tree-keyboard.js）と共有する ref: ツリーの ul と、Tab で入る項目のキー。
+  // フックより前で宣言するエフェクト（treeBus の focus-tree）も使うので、ここで持ってフックへ渡す
   const treeRef = useRef(null);
   const searchRef = useRef(null);
-  const treeFocusRef = useRef(false); // フォーカスがツリーの中にあるか（項目が消えたときに、代わりの項目へ移すため）
-  const prevVisibleRef = useRef({ results: false, keys: [] });
   const activeKeyRef = useRef(null);
-  const typeRef = useRef({ buf: '', timer: 0 });
   const cacheRef = useRef(cache);
   const reqRef = useRef({}); // 枝ごとの最新の要求の番号（load を参照）
   // ゴミ箱の件数の要求の番号（種類ごと）。issued: 最後に送った要求、applied: 件数を反映した要求。
@@ -352,7 +352,7 @@ export default function Tree() {
           });
         }
         // キーボードのショートカット（index.jsx がツリーを見える状態にしてから知らせる）
-        if (ev.kind === 'focus-tree') window.setTimeout(() => focusDom(activeKeyRef.current), 0);
+        if (ev.kind === 'focus-tree') window.setTimeout(() => focusTreeItem(treeRef.current, activeKeyRef.current), 0);
         if (ev.kind === 'focus-search') {
           window.setTimeout(() => {
             if (!searchRef.current) return;
@@ -691,96 +691,9 @@ export default function Tree() {
   // ---- キーボード操作 ----
   // 見えている項目を上から順に並べたもの（見出しとノード。検索中は検索結果）。
   // 矢印キーの行き先と、Tab で入る 1 項目（roving tabindex）を決めるのに使う
-  const visible = [];
-  if (results) {
-    results.nodes.forEach((node) => visible.push({ key: keyOf(node.type, node.id), kind: 'result', node, t: types.find((x) => x.name === node.type), parentKey: null }));
-  } else {
-    types.forEach((t) => {
-      const rootKey = keyOf(t.name, 0);
-      visible.push({ key: rootKey, kind: 'root', t, parentKey: null, expandable: true });
-      const walk = (parent, parentKey, guard) => {
-        const c = cache[keyOf(t.name, parent)];
-        if (!c || guard > 100 || !expanded.has(keyOf(t.name, parent))) return;
-        c.nodes.forEach((node) => {
-          const key = keyOf(t.name, node.id);
-          const expandable = !!(t.hierarchical && node.children > 0);
-          visible.push({ key, kind: 'node', t, node, parentKey, expandable });
-          if (expandable) walk(node.id, key, guard + 1);
-        });
-      };
-      walk(0, rootKey, 0);
-    });
-  }
-  const visibleKeys = visible.map((v) => v.key);
+  const visible = visibleItems(types, cache, expanded, results);
   // 表示中の項目のうち、ほかのユーザーが編集中のもの（id → ユーザー）
   const locks = useLockMarks(visible.filter((v) => v.node).map((v) => v.node.id));
-  // Tab で入る項目。覚えている項目が見えなくなっていたら代わりを決める:
-  //   閉じた枝の中にある → 見えているいちばん近い祖先 / なくなった（ゴミ箱へ移したなど）→ 同じ位置に来た項目 /
-  //   どちらでもない（最初など）→ 右ペインで開いているもの、なければ先頭
-  let activeKey = focusKey;
-  if (!visibleKeys.includes(activeKey)) {
-    activeKey = null;
-    const prev = prevVisibleRef.current;
-    if (focusKey && prev.results === !!results) {
-      const [type, idStr] = focusKey.split(':');
-      const id = parseInt(idStr, 10) || 0;
-      if (!results && id && parentOf(cache, type, id) !== null) {
-        const up = [...ancestorsOf(cache, type, id), 0].map((a) => keyOf(type, a)).find((k) => visibleKeys.includes(k));
-        if (up) activeKey = up;
-      }
-      const was = prev.keys.indexOf(focusKey);
-      if (!activeKey && was >= 0 && visibleKeys.length) activeKey = visibleKeys[Math.min(was, visibleKeys.length - 1)];
-    }
-    const cur = app.current ? keyOf(app.current.type, app.current.id) : null;
-    if (!activeKey) activeKey = cur && visibleKeys.includes(cur) ? cur : visibleKeys[0] || null;
-  }
-  activeKeyRef.current = activeKey;
-
-  /** その項目へフォーカスを移す（li は子の一覧も含むので、スクロールは行だけを見える位置へ） */
-  const focusDom = (key) => {
-    const el = key && treeRef.current && [...treeRef.current.querySelectorAll('[role="treeitem"]')].find((x) => x.dataset.key === key);
-    if (!el) return;
-    el.focus({ preventScroll: true });
-    const row = el.querySelector('.wpem-node');
-    if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
-  };
-  const focusItem = (key) => {
-    setFocusKey(key);
-    focusDom(key);
-  };
-
-  useLayoutEffect(() => {
-    prevVisibleRef.current = { results: !!results, keys: visibleKeys };
-    if (activeKey !== focusKey) setFocusKey(activeKey);
-    // フォーカスのあった項目がなくなった・閉じた枝に隠れたら、代わりの項目へ移す（フォーカスが行き場をなくさないように）
-    if (!treeFocusRef.current || !activeKey) return;
-    const a = document.activeElement;
-    const inTree = a && treeRef.current && treeRef.current.contains(a);
-    const gone = !a || a === document.body || (inTree && a.matches('[role="treeitem"]') && !visibleKeys.includes(a.dataset.key));
-    if (gone) focusDom(activeKey);
-  });
-
-  const onTreeFocus = (e) => {
-    treeFocusRef.current = true;
-    const li = e.target.closest('[role="treeitem"]');
-    if (!li) return;
-    // 中のボタンをマウスで押したときも、Tab で入る項目はその項目にする
-    if (e.target !== li && !e.target.matches('.wpem-node__label, .wpem-node__toggle')) return;
-    if (li.dataset.key !== focusKey) setFocusKey(li.dataset.key);
-  };
-  /** 行の中のボタンにフォーカスがあれば、その項目（li）を返す */
-  const itemOfButton = (el) => (el && el.matches && el.matches('.wpem-node__label, .wpem-node__toggle') ? el.closest('[role="treeitem"]') : null);
-  // 中のボタンをクリックしたあとは、項目へフォーカスを移す（続けて矢印キーなどで操作できる）。
-  // 押した時点（mousedown）で移すと、ブラウザがドラッグを始めなくなるので、クリックが済んでから移す
-  const onTreeClick = (e) => {
-    const li = itemOfButton(e.target.closest('button'));
-    if (li && li.isConnected && treeRef.current && treeRef.current.contains(document.activeElement)) li.focus({ preventScroll: true });
-  };
-  const onTreeBlur = (e) => {
-    // ツリーの外へ移った（Tab・クリック）ときだけ「ツリーの外」とする。項目が消えてフォーカスを失ったときは、代わりの項目へ移す
-    const to = e.relatedTarget;
-    if (to ? !e.currentTarget.contains(to) : e.target.isConnected && document.activeElement !== e.target) treeFocusRef.current = false;
-  };
 
   /** キーボードで右クリックメニューを開く（項目の行のすぐ下に出す） */
   const openMenuFor = (item, li) => {
@@ -803,125 +716,40 @@ export default function Tree() {
     return many ? bulkTrash() : action('trash', item.node, item.t);
   };
 
-  /** 文字の入力: その文字（続けて打った文字）で始まる次の項目へ。同じ文字の連打は、その文字で始まる項目を順に巡る */
-  const typeAhead = (ch, idx) => {
-    const ta = typeRef.current;
-    window.clearTimeout(ta.timer);
-    ta.buf += ch.toLocaleLowerCase();
-    ta.timer = window.setTimeout(() => {
-      ta.buf = '';
-    }, TYPE_AHEAD_MS);
-    const chars = [...ta.buf];
-    const same = chars.every((c) => c === chars[0]);
-    const q = same ? chars[0] : ta.buf;
-    const start = same ? idx + 1 : idx;
-    const titleOf = (v) => String(v.kind === 'root' ? v.t.label : v.node.title || '').toLocaleLowerCase();
-    for (let i = 0; i < visible.length; i++) {
-      const v = visible[(start + i) % visible.length];
-      if (titleOf(v).startsWith(q)) {
-        focusItem(v.key);
-        return;
-      }
-    }
+  /** Enter: 開く（クリックと同じ。見出しは一覧、検索結果は編集画面、ノードは開くか選ぶかを振り分ける） */
+  const activateItem = (item) => {
+    if (item.kind === 'root') openRoot(item.t);
+    else if (item.kind === 'result') open(item.node);
+    else onNodeClick({}, item.node);
   };
 
-  const onTreeKeyDown = (e) => {
-    let li = e.target;
-    if (e.isComposing || !li.matches) return;
-    // 行の中のボタンにフォーカスが残っているとき（ドラッグしたあとなど）は、項目へ移してから受ける
-    const owner = itemOfButton(li);
-    if (owner) {
-      owner.focus({ preventScroll: true });
-      li = owner;
-    }
-    if (!li.matches('[role="treeitem"]')) return;
-    const idx = visibleKeys.indexOf(li.dataset.key);
-    if (idx < 0) return;
-    const item = visible[idx];
-    const { node, t } = item;
-    const mod = e.ctrlKey || e.metaKey || e.altKey;
-    // macOS のノート型には Delete キーがないので、Cmd+Backspace（Finder と同じ）でも受ける
-    if ((e.key === 'Delete' && !mod && !e.shiftKey) || (e.key === 'Backspace' && e.metaKey && !e.ctrlKey && !e.altKey)) {
-      e.preventDefault();
-      trashFocused(item);
-      return;
-    }
-    if ((e.key === 'F10' && e.shiftKey && !mod) || e.key === 'ContextMenu') {
-      e.preventDefault();
-      openMenuFor(item, li);
-      return;
-    }
-    if (mod) return;
-    const isOpen = item.expandable && expanded.has(item.key);
-    switch (e.key) {
-      case 'ArrowDown':
-      case 'ArrowUp': {
-        e.preventDefault();
-        const next = visible[idx + (e.key === 'ArrowDown' ? 1 : -1)];
-        if (!next) return;
-        if (e.shiftKey && !app.pick && item.kind === 'node' && next.kind === 'node' && next.t === t) extendSelection(node, next.node);
-        focusItem(next.key);
-        return;
-      }
-      case 'ArrowRight':
-        e.preventDefault();
-        if (!item.expandable) return;
-        if (!isOpen) toggle(t.name, node ? node.id : 0);
-        else if (visible[idx + 1] && visible[idx + 1].parentKey === item.key) focusItem(visible[idx + 1].key);
-        return;
-      case 'ArrowLeft':
-        e.preventDefault();
-        if (isOpen) toggle(t.name, node ? node.id : 0);
-        else if (item.parentKey) focusItem(item.parentKey);
-        return;
-      case 'Home':
-        e.preventDefault();
-        focusItem(visibleKeys[0]);
-        return;
-      case 'End':
-        e.preventDefault();
-        focusItem(visibleKeys[visibleKeys.length - 1]);
-        return;
-      case 'Enter':
-        e.preventDefault();
-        if (item.kind === 'root') openRoot(t);
-        else if (item.kind === 'result') open(node);
-        else onNodeClick({}, node);
-        return;
-      case ' ':
-        e.preventDefault();
-        if (item.kind === 'node' && !app.pick) toggleSelect(node);
-        return;
-      default:
-    }
-    // 「/」「?」は画面全体のショートカット（lib/keys.js）に任せる
-    if (e.key.length === 1 && e.key !== '/' && e.key !== '?') {
-      e.preventDefault();
-      typeAhead(e.key, idx);
-    }
-  };
-
-  // メニューキー・Shift+F10 を離したときにブラウザが出す右クリックメニューを止め、自前のメニューを出す
-  const onTreeContextMenu = (e) => {
-    const li = e.target;
-    if (!li.matches || !li.matches('[role="treeitem"]')) return;
-    e.preventDefault();
-    const item = visible.find((v) => v.key === li.dataset.key);
-    if (item && !menu) openMenuFor(item, li);
-  };
-
-  const treeProps = { ref: treeRef, onKeyDown: onTreeKeyDown, onClick: onTreeClick, onFocus: onTreeFocus, onBlur: onTreeBlur, onContextMenu: onTreeContextMenu };
-  /** 項目（li[role=treeitem]）に共通の属性。Tab で入れるのは 1 つだけ */
-  const itemProps = (key) => ({ 'data-key': key, tabIndex: key === activeKey ? 0 : -1 });
+  const picking = !!app.pick;
+  // キーとフォーカスの扱いはフックが持ち、開く・選ぶ・メニュー・ゴミ箱の中身はここから渡す
+  const { treeProps, itemProps } = useTreeKeyboard({
+    treeRef,
+    activeKeyRef,
+    visible,
+    searching: !!results,
+    cache,
+    expanded,
+    currentKey: app.current ? keyOf(app.current.type, app.current.id) : null,
+    picking,
+    menuOpen: !!menu,
+    toggle,
+    onActivate: activateItem,
+    onToggleSelect: toggleSelect,
+    onExtendSelection: extendSelection,
+    onDelete: trashFocused,
+    onMenu: openMenuFor,
+  });
 
   // 値を選ぶモード（親の選択・一括移動の移動先）: 始まったらツリーへフォーカスを移し（Enter で選ぶ）、終わったら元の場所へ戻す。
   // 編集画面の「ツリーから選択」は Esc でやめられる（一括移動の移動先の Esc は、上の選択の解除と同じ層で受ける）
-  const picking = !!app.pick;
   useEscapeLayer(() => app.cancelPick(), picking && !app.pick.bulk);
   useEffect(() => {
     if (!picking) return undefined;
     const opener = document.activeElement;
-    focusDom(activeKeyRef.current);
+    focusTreeItem(treeRef.current, activeKeyRef.current);
     return () => {
       const a = document.activeElement;
       const lost = !a || a === document.body || (treeRef.current && treeRef.current.contains(a));
