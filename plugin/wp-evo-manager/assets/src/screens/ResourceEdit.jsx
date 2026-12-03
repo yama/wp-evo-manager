@@ -9,7 +9,8 @@
  * 編集ロック（lib/edit-lock.js・components/EditLock.jsx）: 既存のコンテンツを開くとロックを取り、ほかのユーザーが編集中なら
  * 引き継ぐ・閲覧だけ・戻るを選んでもらう。ロックを持っていない間（閲覧だけ・引き継がれた）は保存しない。
  * 状態を役目ごとに分けたフックは screens/resource-edit/use-resource-<名前>.js（読み込みと画面の値は use-resource-load.js、
- * 未保存の状態は use-resource-dirty.js、親ページの表示名は use-resource-parent-title.js）。
+ * 未保存の状態は use-resource-dirty.js、外からの操作への追従は use-resource-external-changes.js、
+ * 親ページの表示名は use-resource-parent-title.js）。
  */
 import { api, boot, postType, typePath, qs, errorMessage, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
@@ -28,6 +29,7 @@ import { pickMedia, canPickMedia } from '../lib/media';
 import { useEditLock } from '../lib/edit-lock';
 import { useResourceLoad, resourceFromRest } from './resource-edit/use-resource-load';
 import { useResourceDirty } from './resource-edit/use-resource-dirty';
+import { useResourceExternalChanges } from './resource-edit/use-resource-external-changes';
 import { useResourceParentTitle } from './resource-edit/use-resource-parent-title';
 import { buildPayload as buildResourcePayload, validateUnpublish, toLocalInput, UNPUBLISH_NOT_FUTURE, UNPUBLISH_NOT_AFTER_PUBLISH } from '../lib/resource-payload';
 
@@ -69,43 +71,9 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const lock = useEditLock(res ? res.id : 0, !!res && res.status !== 'trash');
   const lockBlocks = ['locked', 'viewing', 'lost', 'idle'].includes(lock.status);
 
-  // この画面の外からの操作（ツリーのドラッグ＆ドロップ・右クリックメニュー・一括操作と、その「元に戻す」）が、この画面のコンテンツを変えたとき
-  // （lib/content-actions.js の contentChanged が知らせる。操作ごとの追従のしかたは、そこの CHANGES を参照）:
-  //   - もう開けない（完全に削除した）: 一覧へ移る
-  //   - ゴミ箱へ移した・ゴミ箱から戻した、または未保存の変更がない: 画面ごと読み込み直す
-  //   - 未保存の変更がある: 入力中の内容は残したまま、その操作が変えた項目（ev.fields。状態、親と並び順、並び順だけ）だけをサーバーの値に合わせる。
-  //     保存はこれらの項目も送る（buildPayload。親と並び順は、この画面で変えたとき）ので、合わせないと、保存したときに古い値で操作を打ち消してしまう。
-  //     操作が変えていない項目は、未保存の変更かもしれないので触らない（状態を変えて未保存のまま移動しても、状態の変更は残る）
-  useEffect(
-    () =>
-      app.treeBus.on(async (ev) => {
-        const cur = resRef.current;
-        if (ev.kind !== 'content-changed' || !cur || !cur.id || !ev.ids.includes(cur.id)) return;
-        if (ev.gone) {
-          app.navigate(href(`list/${cur.type}`), { force: true });
-          return;
-        }
-        if (ev.reload || !app.isDirty()) {
-          app.navigate(href(`resource/${cur.id}`), { force: true });
-          return;
-        }
-        const fields = (ev.fields || []).filter((f) => ['status', 'parent', 'menu_order'].includes(f));
-        if (!fields.length) return;
-        try {
-          const r = await api(qs(`${typePath(cur.type)}/${cur.id}`, { context: 'edit', _fields: 'id,status,parent,menu_order,link' }));
-          if (!aliveRef.current || !resRef.current || resRef.current.id !== r.id) return;
-          const server = { status: r.status, parent: r.parent || 0, menu_order: r.menu_order || 0 };
-          // link は入力する項目ではない（状態や親で変わる表示用の URL）ので、いつも合わせる
-          const patch = { link: r.link };
-          fields.forEach((f) => (patch[f] = server[f]));
-          setRes((prev) => (prev ? { ...prev, ...patch } : prev));
-          setOrig((prev) => (prev ? { ...prev, ...patch } : prev));
-        } catch (e) {
-          /* 取り込めなくても、入力中の内容はそのまま残す */
-        }
-      }),
-    []
-  );
+  // この画面の外からの操作（ツリー・一括操作と、その「元に戻す」）への追従。treeBus の購読は最初の描画の引数を使い続けるので、
+  // ref と useState の setter だけを渡す（res・patchRes・dirty を渡さない）。エフェクトの順を変えないよう、useEditLock の後・親ページの表示名の前で呼ぶ
+  useResourceExternalChanges({ app, resRef, aliveRef, setRes, setOrig });
 
   // 親ページの表示名（「タイトル (ID)」。親が変わるたびに取る）。エフェクトの順を変えないよう、treeBus のエフェクトの後・未保存の状態の前で呼ぶ
   const parentTitle = useResourceParentTitle({ res, type, t });
