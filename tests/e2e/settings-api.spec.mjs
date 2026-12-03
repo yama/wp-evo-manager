@@ -25,7 +25,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('設定の REST', () => {
   const KEYS = [
-    'blogdescription', 'timezone_string', 'gmt_offset', 'admin_email', 'default_role', 'WPLANG', 'page_on_front', 'permalink_structure',
+    'blogdescription', 'timezone_string', 'gmt_offset', 'admin_email', 'default_role', 'WPLANG', 'page_on_front', 'posts_per_page', 'permalink_structure',
     'wpem_default_mode', 'wpem_log_enabled', 'wpem_sparse_order', 'wpem_editor_css_mode',
     'wpem_site_status', 'wpem_offline_mode', 'wpem_offline_page', 'wpem_offline_message', 'wpem_offline_roles',
   ];
@@ -120,6 +120,24 @@ test.describe('設定の REST', () => {
     const named = await saveSettings(page, { timezone_string: 'Asia/Tokyo' });
     expect(named.values.timezone_string).toBe('Asia/Tokyo');
     expect(rawOptions(['timezone_string']).timezone_string).toBe('Asia/Tokyo');
+  });
+
+  test('タイムゾーンが UTC オフセットかは、sanitize_option() の前の値で決める（フィルターが名前を UTC+x に変えても gmt_offset にしない）', async ({ page }) => {
+    await openManager(page);
+    await saveSettings(page, { timezone_string: 'Asia/Tokyo' });
+    const before = rawOptions(['timezone_string', 'gmt_offset']);
+    // フィルターは、この PHP の実行の中だけで足す（REST の要求も同じ実行の中で、管理者として送る）
+    const out = JSON.parse(
+      wpPhp(
+        `wp_set_current_user( get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] ); ` +
+          `add_filter( 'sanitize_option_timezone_string', function ( $value ) { return 'Asia/Kolkata' === $value ? 'UTC+5' : $value; } ); ` +
+          `$req = new WP_REST_Request( 'POST', '/wpem/v1/settings' ); $req->set_header( 'Content-Type', 'application/json' ); $req->set_body( wp_json_encode( array( 'timezone_string' => 'Asia/Kolkata' ) ) ); ` +
+          `$res = rest_do_request( $req ); echo wp_json_encode( array( 'status' => $res->get_status(), 'updated' => $res->get_data()['updated'] ) );`,
+      ),
+    );
+    expect(out).toEqual({ status: 200, updated: ['timezone_string'] });
+    // update_option() がもう一度 sanitize_option() を通し、名前でない UTC+5 を拒むので、前の値が残る
+    expect(rawOptions(['timezone_string', 'gmt_offset'])).toEqual(before);
   });
 
   test('パーマリンクの設定を保存すると、書き換えの規則を作り直す', async ({ page }) => {

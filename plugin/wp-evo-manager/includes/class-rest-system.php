@@ -122,10 +122,11 @@ class Rest_System {
 					$offset = (float) get_option( 'gmt_offset' );
 					return 'UTC' . ( $offset >= 0 ? '+' : '' ) . $offset;
 				},
-				// UTC オフセットはタイムゾーンの名前ではないので、sanitize_option() を通さずに save へ渡す
+				// UTC オフセットはタイムゾーンの名前ではないので、sanitize_option() を通さず、gmt_offset に保存する値（配列）にして save へ渡す。
+				// オフセットかどうかは、sanitize_option() の前の入力で決める（フィルターが名前を UTC+x の形に変えても、オフセットとしては保存しない）
 				'sanitize' => function ( $value ) {
-					if ( preg_match( self::UTC_OFFSET_PATTERN, $value ) ) {
-						return $value;
+					if ( preg_match( self::UTC_OFFSET_PATTERN, $value, $m ) ) {
+						return array( 'gmt_offset' => (float) $m[1] );
 					}
 					$check = self::core_check(
 						'timezone_string',
@@ -138,8 +139,8 @@ class Rest_System {
 				},
 				// 標準画面と同様、UTC オフセットは gmt_offset に保存する。
 				'save'     => function ( $value ) {
-					if ( preg_match( self::UTC_OFFSET_PATTERN, $value, $m ) ) {
-						update_option( 'gmt_offset', (float) $m[1] );
+					if ( is_array( $value ) ) {
+						update_option( 'gmt_offset', $value['gmt_offset'] );
 						update_option( 'timezone_string', '' );
 						return;
 					}
