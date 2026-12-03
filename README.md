@@ -5,8 +5,8 @@ WordPress の管理画面を、MODX Evolution のような「左にコンテン�
 [![CI](https://github.com/yama/wp-evo-manager/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yama/wp-evo-manager/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/yama/wp-evo-manager?include_prereleases)](https://github.com/yama/wp-evo-manager/releases)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
-[![WordPress 6.4+](https://img.shields.io/badge/WordPress-6.4%2B%20(tested%207.1)-21759b?logo=wordpress)](plugin/wp-evo-manager/readme.txt)
-[![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white)](plugin/wp-evo-manager/readme.txt)
+[![WordPress 7.0+](https://img.shields.io/badge/WordPress-7.0%2B%20(tested%207.1)-21759b?logo=wordpress)](plugin/wp-evo-manager/readme.txt)
+[![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%2B-777bb4?logo=php&logoColor=white)](plugin/wp-evo-manager/readme.txt)
 
 <img src="docs/images/screenshot.png" alt="Evo 管理画面: 左にコンテンツツリー、右に固定ページの編集画面" width="78%"> <img src="docs/images/screenshot-mobile.png" alt="スマホ幅の固定ページ一覧" width="20%">
 
@@ -37,8 +37,8 @@ WordPress の管理画面を、MODX Evolution のような「左にコンテン�
 
 ## 動作要件
 
-- WordPress 6.4 以上
-- PHP 7.4 以上
+- WordPress 7.0 以上
+- PHP 8.3 以上
 - マルチサイトでも使えます（サブディレクトリ型で、サイトごとの有効化・ネットワークでの有効化を確認。ユーザーをサイトから外す操作などは標準の画面で行います）
 
 ## インストール

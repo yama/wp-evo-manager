@@ -12,6 +12,12 @@ import { MANAGER, pageIdBySlug, openManager, wp } from './helpers.mjs';
 
 const OPTIONS = { maxDiffPixelRatio: 0.002, animations: 'disabled' };
 
+// 固定ページの一覧は、ID の新しい順で開く。
+// 既定の並び（日付の新しい順）では、同じ秒に作られたページ（WooCommerce が有効にしたときに作る 5 件や、
+// サンプルデータの bin/setup.sh で続けて作るページ）の順番が決まらず、実行ごとに行が入れ替わるため。
+// ID は重ならず、サンプルデータを入れる順番で決まる（PC 幅の一覧では ID の列をそのまま比べている）
+const PAGE_LIST = 'list/page?orderby=id&order=desc';
+
 async function show(page, route, ready) {
   await page.goto('about:blank');
   await page.goto(`${MANAGER}#/${route}`);
@@ -102,7 +108,7 @@ test.describe('見た目の比較', () => {
   });
 
   test('固定ページの一覧', async ({ page }) => {
-    await show(page, 'list/page', '.wpem-table tbody tr');
+    await show(page, PAGE_LIST, '.wpem-table tbody tr');
     await snap(page, 'list-page.png');
   });
 
@@ -132,7 +138,7 @@ test.describe('見た目の比較', () => {
 
   test('スマホ幅: 一覧とメニュー', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await show(page, 'list/page', '.wpem-table tbody tr');
+    await show(page, PAGE_LIST, '.wpem-table tbody tr');
     await snap(page, 'mobile-list.png');
     await page.locator('.wpem-topbar__menu-toggle').click();
     await page.locator('.wpem-menu__top > button', { hasText: 'コンテンツ' }).click();
