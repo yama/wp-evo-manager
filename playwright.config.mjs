@@ -12,7 +12,7 @@ export default defineConfig({
   ...(multisite
     ? { testMatch: '**/multisite.spec.mjs' }
     : {
-        // 見た目の比較は、CI では別のジョブで流す（E2E は 4 つに分けて流すため、見た目の比較は 1 か所だけにする）
+        // 見た目の比較は、CI では別のジョブで流す（E2E は 6 つに分けて流すため、見た目の比較は 1 か所だけにする）
         testIgnore: ['**/multisite.spec.mjs', ...(process.env.E2E_SKIP_VISUAL ? ['**/visual.spec.mjs'] : [])],
       }),
   timeout: 90_000,
