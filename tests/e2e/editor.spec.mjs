@@ -1,10 +1,15 @@
 // リソース編集画面: 新規作成・保存・HTML/リッチテキスト切替・親の選択・保存後の動作
 import { test, expect } from '@playwright/test';
 import { openManager, rest, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage } from './helpers.mjs';
-import { pageIdBySlug, holdRequests } from './helpers.mjs';
+import { pageIdBySlug, holdRequests, wpPhp } from './helpers.mjs';
 
 test.describe('リソース編集', () => {
   const created = [];
+  // サンプルの「会社案内」を admin で開くテストがある。ほかのファイルのテストでほかのユーザーが開いたロックが残っていると、
+  // 「編集中です」の確認が出て操作できないので、前もって外しておく（どのファイルのあとに流れても同じ前提にする）
+  test.beforeEach(() => {
+    wpPhp(`$p = get_page_by_path( 'about' ); if ( $p ) { delete_post_meta( $p->ID, '_edit_lock' ); }`);
+  });
   test.afterEach(async ({ page }) => {
     await deletePages(page, created.splice(0));
   });
