@@ -10,7 +10,7 @@ test.describe('デザイン・レイアウト', () => {
     expect(await icon.evaluate((e) => getComputedStyle(e).fontSize)).toBe('16px');
   });
 
-  test('共通の規則（.wpem-table td・入力欄の font: inherit）に負けず、件数の列は右寄せ、コードとパスワードの欄は等幅になる', async ({ page }) => {
+  test('共通の規則（.wpem-table td・入力欄の font: inherit）に負けず、件数の列は右寄せ、コード・パスワード・メディアの URL の欄は等幅になる', async ({ page }) => {
     const style = (locator, prop) => locator.evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
     await openManager(page, 'terms/category');
     await expect(page.locator('.wpem-table td.wpem-num').first()).toBeVisible();
@@ -28,6 +28,14 @@ test.describe('デザイン・レイアウト', () => {
     expect(await style(pass, 'font-family')).toMatch(/monospace/);
     // ほかの入力欄は等幅にしない
     expect(await style(page.locator('input.wpem-input').first(), 'font-family')).not.toMatch(/monospace/);
+
+    // メディアの詳細の URL 欄（サンプルの画像を使う）
+    await openManager(page, 'media');
+    await page.locator('.wpem-media-item').first().click();
+    const url = page.locator('.wpem-media-url input.wpem-input');
+    await expect(url).toBeVisible();
+    expect(await style(url, 'font-family')).toMatch(/monospace/);
+    expect(await style(page.locator('.wpem-media-detail fieldset.wpem-form input.wpem-input').first(), 'font-family')).not.toMatch(/monospace/);
   });
 
   test('一覧をスクロールしても、表の見出し行が見出しの帯の下に残る', async ({ page }) => {
