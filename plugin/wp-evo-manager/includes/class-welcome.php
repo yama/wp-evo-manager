@@ -126,7 +126,7 @@ class Welcome {
 	 * 通知を閉じる。
 	 */
 	public static function handle_dismiss() {
-		if ( empty( $_GET['wpem_dismiss_notice'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( empty( $_GET['wpem_dismiss_notice'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 値があるかを見るだけ（直後に check_admin_referer() する）
 			return;
 		}
 		check_admin_referer( 'wpem_dismiss_notice' );

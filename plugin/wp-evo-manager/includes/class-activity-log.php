@@ -164,7 +164,7 @@ class Activity_Log {
 		global $wpdb;
 		$table = self::table();
 		// 当プラグインのテーブルの整理。WordPress の API では扱えず、結果をキャッシュする読み取りでもない
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- 当プラグインのテーブル（WordPress の API では扱えない）の整理
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', $table, gmdate( 'Y-m-d H:i:s', time() - self::KEEP_DAYS * DAY_IN_SECONDS ) ) );
 		// 新しい順（一覧と同じ created_at, id の順）で KEEP_ROWS 件目より後ろ（古いもの）を消す。
 		// 更新の記録はまとめるときに created_at だけを新しくするので、ID の順では最近の操作を消してしまう
@@ -207,7 +207,7 @@ class Activity_Log {
 		$user_id     = isset( $data['user_id'] ) ? (int) $data['user_id'] : get_current_user_id();
 		$object_type = isset( $data['object_type'] ) ? (string) $data['object_type'] : 'post';
 		// 当プラグインのテーブルへの書き込み（WordPress の API では扱えない）
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- 当プラグインのテーブル（WordPress の API では扱えない）への書き込み
 		$ok = $wpdb->insert(
 			self::table(),
 			array(
@@ -350,11 +350,11 @@ class Activity_Log {
 	private static function add_update( $post ) {
 		global $wpdb;
 		// 記録の直前の 1 件を見るだけの読み取り（書き込みの判断に使うのでキャッシュしない）
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 当プラグインのテーブル（WordPress の API では扱えない）の読み取り。書き込みの判断に使うのでキャッシュしない
 		$last = $wpdb->get_row( $wpdb->prepare( 'SELECT id, user_id, action, created_at FROM %i WHERE object_type = %s AND object_id = %d ORDER BY id DESC LIMIT 1', self::table(), 'post', $post->ID ) );
 		if ( $last && 'updated' === $last->action && (int) $last->user_id === get_current_user_id()
 			&& strtotime( $last->created_at . ' UTC' ) >= time() - self::COALESCE_SECONDS ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 当プラグインのテーブル（WordPress の API では扱えない）の更新
 			$wpdb->update(
 				self::table(),
 				array( 'created_at' => gmdate( 'Y-m-d H:i:s' ), 'title' => self::snapshot( $post->post_title ) ),
@@ -620,7 +620,7 @@ class Activity_Log {
 		// 当プラグインのテーブルの読み取り。条件はすべて prepare() のプレースホルダーで渡す（条件の数に応じて組み立てて
 		// いるため、置き換えの数は静的には数えられない）。操作のたびに変わる一覧なのでキャッシュしない
 		// （$from は固定の SQL 片とプレースホルダーだけでできていて、値は含まない）
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- 当プラグインのテーブル（WordPress の API では扱えない）の読み取り。条件の数に応じて組み立てたプレースホルダー（値はすべて prepare() で渡す）
 		if ( $visible['exact'] ) {
 			$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) {$from}", $args ) );
 			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT l.* {$from} ORDER BY l.created_at DESC, l.id DESC LIMIT %d OFFSET %d", array_merge( $args, array( $per_page, ( $page - 1 ) * $per_page ) ) ) );
@@ -731,7 +731,7 @@ class Activity_Log {
 		for ( $offset = 0; count( $items ) < 10; $offset += $batch ) {
 			// 当プラグインのテーブルの読み取り（操作のたびに変わるのでキャッシュしない）
 			// （IN の %s は投稿タイプの数だけ並べたもの）
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- 当プラグインのテーブル（WordPress の API では扱えない）の読み取り。IN (...) のプレースホルダーを件数に応じて組み立てている（値はすべて prepare() で渡す）
 			$rows = $wpdb->get_results( $wpdb->prepare(
 				"SELECT l.object_id, MAX(l.created_at) AS last_at FROM %i l INNER JOIN %i p ON p.ID = l.object_id WHERE l.user_id = %d AND l.object_type = %s AND l.action <> %s AND p.post_status <> %s AND p.post_type IN ({$type_ph}) GROUP BY l.object_id ORDER BY last_at DESC, l.object_id DESC LIMIT %d OFFSET %d",
 				array_merge( array( self::table(), $wpdb->posts, get_current_user_id(), 'post', 'deleted', 'trash' ), $types, array( $batch, $offset ) )
@@ -774,7 +774,7 @@ class Activity_Log {
 		}
 		$users = array();
 		if ( $admin ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 当プラグインのテーブル（WordPress の API では扱えない）の読み取り（管理者の絞り込みの候補）
 			$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0 LIMIT 200', self::table() ) );
 			foreach ( $ids as $id ) {
 				$u = get_userdata( (int) $id );

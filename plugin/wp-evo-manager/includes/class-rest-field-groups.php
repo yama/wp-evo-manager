@@ -292,7 +292,7 @@ class Rest_Field_Groups {
 			return 0;
 		}
 		// 件数だけを引く（メタのキーと値での集計は WP_Query では全件を読むことになる）。保存のたびに変わるのでキャッシュしない
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 件数だけの集計（WP_Query では全件を読む）。保存のたびに変わるのでキャッシュしない
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s", '_' . $name, $key ) );
 	}
 

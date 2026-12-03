@@ -184,7 +184,7 @@ class Rest_Elements {
 		foreach ( get_posts( array(
 			'post_type'      => 'wp_block',
 			'post_status'    => array( 'publish', 'draft', 'private' ),
-			'posts_per_page' => 200,
+			'posts_per_page' => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- 部品の一覧に並べるパターンの上限（管理画面の表示用）
 			'orderby'        => 'title',
 			'order'          => 'ASC',
 		) ) as $p ) {
@@ -210,7 +210,7 @@ class Rest_Elements {
 	private static function forms() {
 		$out = array();
 		if ( post_type_exists( 'wpcf7_contact_form' ) && current_user_can( 'wpcf7_read_contact_forms' ) ) {
-			foreach ( get_posts( array( 'post_type' => 'wpcf7_contact_form', 'posts_per_page' => 200, 'orderby' => 'title', 'order' => 'ASC' ) ) as $p ) {
+			foreach ( get_posts( array( 'post_type' => 'wpcf7_contact_form', 'posts_per_page' => 200, 'orderby' => 'title', 'order' => 'ASC' ) ) as $p ) { // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- 部品の一覧に並べるフォームの上限（管理画面の表示用）
 				$out[] = array(
 					'id'       => $p->ID,
 					'title'    => $p->post_title,
@@ -243,7 +243,7 @@ class Rest_Elements {
 		$statuses = array( 'publish', 'future', 'draft', 'pending', 'private' );
 		$st_ph    = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
 		// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- IN (...) のプレースホルダーを件数に応じて組み立てている（値はすべて prepare() で渡す）
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ($type_ph) AND post_status IN ($st_ph) AND post_content LIKE %s ORDER BY post_modified DESC LIMIT %d", array_merge( $types, $statuses, array( '%' . $wpdb->esc_like( $needle ) . '%', self::USAGE_LIMIT + 1 ) ) ) );
 
 		$items = array();

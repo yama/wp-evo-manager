@@ -155,6 +155,7 @@ GitHub Actions（`.github/workflows/ci.yml`）で、プルリクエストと mai
 | 見た目の比較 | 別のジョブに分け、一致しなければジョブを失敗にする（2026-12-02 から。それまでは失敗にしていなかった）。基準画像は CI の環境で作る（`workflow_dispatch` の `update_snapshots`）。しきい値は変えず、流すたびに変わる部分（日付・件数・ID など）だけを隠す | 開発環境で作った基準画像は、入っているプラグイン（ツリーの WooCommerce のページなど）やサンプルデータの ID の違いで CI と一致しなかった。CI の環境で作り直し、続けて 2 回以上一致することを確かめてから失敗の扱いに戻した |
 | フォント | Playwright の `--with-deps` が入れるもの（WenQuanYi Zen Hei・IPA ゴシックなど）と DejaVu だけにする。Noto Sans CJK は足さない | 開発環境と同じ組み合わせにして、手元で見た目の比較を流したときの差を小さくする。日本語フォントを足すと描画が基準画像から離れる |
 | Plugin Check | JSON の出力を読み、エラーがあるときだけ失敗にする | `wp plugin check` の終了コードは結果を表さない。残している警告（[開発](development.md#wordpressorg-向けの確認) 参照）で止めない |
+| phpcs | lint のジョブで `npm run lint:phpcs` を流す（2026-12-04 から）。基準は WordPress-Extra と PHPCompatibilityWP（`testVersion 8.3-`・`minimum_wp_version 7.0`）で、テキストドメインと接頭辞（`WpEvoManager`・`wpem`）を設定する。配列の書き方・関数の呼び出しの改行・桁そろえ・Yoda 条件・コメントの句点などの見た目の規則は外し、対象は配布する `plugin/wp-evo-manager/` だけ（`dev/` は外す） | `.claude/rules/php.md` の決まり（エスケープ・prepare・テキストドメイン・接頭辞）がレビュー頼みだった。見た目の規則は今のコードで 1,000 件を超えて出て、入れるだけで全体を書き換える PR になる。`dev/` は配布しない開発用のスクリプトで、ファイルの直下の変数が接頭辞の規則にすべて当たる。Plugin Check は WordPress.org の審査に近いが、エラーだけで止めていて警告は通すため、手元で速く流せる phpcs を別に持つ |
 | 翻訳 | `.po` の未翻訳・fuzzy・`.pot` との食い違いを Node.js のスクリプトで確かめる。`./bin/i18n.sh` の作り直しとの比較はしない | 作り直すと日時や WP-CLI の版が書き込まれ、内容が同じでも差分が出る |
 
 ## 9. 公開終了日時（2026-12-02）

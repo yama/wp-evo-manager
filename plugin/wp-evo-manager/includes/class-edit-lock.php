@@ -83,7 +83,7 @@ class Edit_Lock {
 	 */
 	public static function window() {
 		/** This filter is documented in wp-admin/includes/ajax-actions.php */
-		return max( 10, (int) apply_filters( 'wp_check_post_lock_window', 150 ) );
+		return max( 10, (int) apply_filters( 'wp_check_post_lock_window', 150 ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- コアのフィルター（標準の編集ロックと同じ値を使う）
 	}
 
 	/**
@@ -149,7 +149,7 @@ class Edit_Lock {
 	 */
 	private static function can_take_over( $post, $by ) {
 		/** This filter is documented in wp-admin/includes/post.php */
-		return (bool) apply_filters( 'override_post_lock', true, $post, get_userdata( $by['id'] ) );
+		return (bool) apply_filters( 'override_post_lock', true, $post, get_userdata( $by['id'] ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- コアのフィルター（標準の編集ロックと同じ判断にする）
 	}
 
 	/**

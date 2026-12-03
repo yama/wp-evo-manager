@@ -367,7 +367,7 @@ class Rest_Tree {
 		$statuses = self::statuses( $trash );
 		$st_ph    = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
 		// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- IN (...) のプレースホルダーを件数に応じて組み立てている（値はすべて prepare() で渡す）
 		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->posts} c ON c.post_parent = p.ID AND c.post_type = p.post_type AND c.post_status IN ($st_ph) WHERE p.post_type = %s AND p.post_parent = %d AND p.post_status IN ($st_ph) LIMIT 1000", array_merge( $statuses, array( $type, $parent ), $statuses ) ) );
 		return array_map( 'intval', $ids );
 	}
@@ -390,7 +390,7 @@ class Rest_Tree {
 		$id_ph    = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 		$st_ph    = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
 		// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- IN (...) のプレースホルダーを件数に応じて組み立てている（値はすべて prepare() で渡す）
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_parent, COUNT(*) AS c FROM {$wpdb->posts} WHERE post_type = %s AND post_parent IN ($id_ph) AND post_status IN ($st_ph) GROUP BY post_parent", array_merge( array( $type ), $ids, $statuses ) ) );
 		$out  = array();
 		foreach ( $rows as $r ) {
@@ -601,7 +601,7 @@ class Rest_Tree {
 			return $prepared;
 		}
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 兄弟の並び順の最大値だけを読む（WP_Query では全件を読む）。保存の直前の値が要るのでキャッシュしない
 		$max   = $wpdb->get_var( $wpdb->prepare( "SELECT MAX(menu_order) FROM {$wpdb->posts} WHERE post_type = %s AND post_parent = %d AND ID <> %d AND post_status NOT IN ('auto-draft','inherit')", $type, $parent, $id ) );
 		$order = ( null === $max ? 0 : (int) $max ) + self::ORDER_GAP;
 		if ( $order > self::ORDER_MAX ) {
@@ -664,7 +664,7 @@ class Rest_Tree {
 			return true;
 		}
 		global $wpdb;
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- 並び順の一括の保存をトランザクションで行う（WordPress の API にはない）
 		// query() は失敗すると false を返す（成功時の 0 と区別するため === で判定する）
 		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
 			// 何も変更していない
@@ -820,7 +820,7 @@ class Rest_Tree {
 		foreach ( array_chunk( array_map( 'intval', $ids ), 1000 ) as $chunk ) {
 			$ph = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
 			// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
-			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- IN (...) のプレースホルダーを件数に応じて組み立てている（値はすべて prepare() で渡す）
 			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT ID, menu_order FROM {$wpdb->posts} WHERE ID IN ($ph)", $chunk ) );
 			foreach ( $rows as $r ) {
 				$out[ (int) $r->ID ] = (int) $r->menu_order;
@@ -850,14 +850,14 @@ class Rest_Tree {
 			$ph  = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 			$sql = "UPDATE {$wpdb->posts} SET menu_order = CASE ID " . implode( ' ', $cases ) . " END WHERE ID IN ($ph)";
 			// CASE と IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
-			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- CASE と IN (...) のプレースホルダーを件数に応じて組み立てている（値はすべて prepare() で渡す）
 			if ( false === $wpdb->query( $wpdb->prepare( $sql, array_merge( $values, $ids ) ) ) ) {
 				return false;
 			}
 		}
 		foreach ( $changed as $id => $data ) {
 			if ( isset( $data['post_parent'] ) ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 並び順と一緒に、呼び出し側のトランザクションの中で親を書き換える
 				if ( false === $wpdb->update( $wpdb->posts, array( 'post_parent' => (int) $data['post_parent'] ), array( 'ID' => (int) $id ), array( '%d' ), array( '%d' ) ) ) {
 					return false;
 				}
@@ -981,7 +981,7 @@ class Rest_Tree {
 		while ( $level && $count < $stop ) {
 			$id_ph = implode( ',', array_fill( 0, count( $level ), '%d' ) );
 			// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
-			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- IN (...) のプレースホルダーを件数に応じて組み立てている（値はすべて prepare() で渡す）
 			$level  = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_parent IN ($id_ph) AND post_status IN ($st_ph) LIMIT %d", array_merge( array( $post->post_type ), $level, $statuses, array( $stop - $count ) ) ) ) );
 			$count += count( $level );
 		}
@@ -1239,7 +1239,7 @@ class Rest_Tree {
 				if ( $query->get( 'wpem_search' ) && $state['own'] ) {
 					$ph = implode( ',', array_fill( 0, count( $state['own'] ), '%s' ) );
 					// IN (...) のプレースホルダーは件数に応じて組み立てているため、置き換えの数は静的には数えられない
-					// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- IN (...) のプレースホルダーを件数に応じて組み立てている（値はすべて prepare() で渡す）
 					$where .= $wpdb->prepare( " AND ({$wpdb->posts}.post_type NOT IN ($ph) OR {$wpdb->posts}.post_author = %d)", array_merge( $state['own'], array( get_current_user_id() ) ) );
 				}
 				return $where;
