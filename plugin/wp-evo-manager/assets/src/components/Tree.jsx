@@ -20,7 +20,7 @@ import { storageGetJSON, storageSetJSON } from '../lib/storage';
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
-import { trashWithUndo, trashManyWithUndo, restore, deletePermanently, setStatus, setStatusManyWithUndo, moveWithUndo, moveManyWithUndo } from '../lib/content-actions';
+import { trashWithUndo, trashManyWithUndo, restore, deletePermanently, setStatus, setStatusManyWithUndo, moveWithUndo, moveManyWithUndo, contentChanged } from '../lib/content-actions';
 import { keyOf, nodesOfType, parentOf, ancestorsOf, isUnder, orderedNodes } from '../lib/tree-cache';
 import { useEscapeLayer, useShortcut } from '../lib/keys';
 import { useLockMarks } from '../lib/edit-lock';
@@ -179,6 +179,9 @@ export default function Tree() {
   const [cache, setCache] = useState({});
   const [expanded, setExpanded] = useState(loadExpanded);
   const [showTrash, setShowTrash] = useState(false);
+  // 種類ごとのゴミ箱の件数（子の取得の応答の trashed。最後に届いたもの）
+  const [trashCounts, setTrashCounts] = useState({});
+  const [emptying, setEmptying] = useState(false);
   const [orderby, setOrderby] = useState('menu_order');
   const [menu, setMenu] = useState(null);
   const [drop, setDrop] = useState(null); // { id, type, pos }
@@ -236,6 +239,7 @@ export default function Tree() {
           orderby: optsRef.current.orderby,
         })
       );
+      if (typeof r.trashed === 'number') setTrashCounts((m) => (m[type] === r.trashed ? m : { ...m, [type]: r.trashed }));
       if (!latest()) return r.nodes;
       setCache((c) => {
         const before = more && c[key] ? c[key].nodes : [];
@@ -275,6 +279,12 @@ export default function Tree() {
       return;
     }
     reloadAll();
+    // ゴミ箱の表示に切り替えたら、まだ読み込んでいない種類の件数も知るため、見出しの直下を読み込んでおく（開きはしない）
+    if (showTrash) {
+      types.forEach((t) => {
+        if (!cacheRef.current[keyOf(t.name, 0)]) load(t.name, 0);
+      });
+    }
   }, [showTrash, orderby]);
 
   const setExpand = (key, on) => {
@@ -282,6 +292,23 @@ export default function Tree() {
       const n = new Set(s);
       if (on) n.add(key);
       else n.delete(key);
+      saveExpanded(n);
+      return n;
+    });
+  };
+
+  /**
+   * 「開いている項目までを開く」（MODX のツリーのボタンにならう）。右ペインで開いている項目があれば、その祖先の枝だけを開いて
+   * 項目を見える位置へ（reveal と同じ）。開いている項目がなければ（一覧・設定など）、種類の見出しより下をすべて閉じる
+   */
+  const revealCurrent = () => {
+    const cur = currentRef.current;
+    if (cur && cur.id) {
+      app.revealInTree(cur.id, cur.type);
+      return;
+    }
+    setExpanded((s) => {
+      const n = new Set(types.map((t) => keyOf(t.name, 0)).filter((k) => s.has(k)));
       saveExpanded(n);
       return n;
     });
@@ -683,10 +710,7 @@ export default function Tree() {
             danger: true,
           });
           if (!ok) return undefined;
-          const r = await api({ path: '/wpem/v1/tree/empty-trash', method: 'POST', data: { post_type: t.name } });
-          /* translators: %d: number of items */
-          app.toast(sprintf(_n('%d item was deleted.', '%d items were deleted.', r.deleted, 'wp-evo-manager'), r.deleted), 'success');
-          return reloadAll(t.name);
+          return emptyTrash([t]);
         }
         default:
           return undefined;
@@ -695,6 +719,77 @@ export default function Tree() {
       app.toast(errorMessage(e), 'error');
       return undefined;
     }
+  };
+
+  /**
+   * ゴミ箱を空にする（確認は呼ぶ側で済ませる）。サーバーは 1 回に 500 件まで削除するので、続きがある間は繰り返し呼ぶ
+   * （Rest_Tree::empty_trash）。削除できないもの（ほかの人の投稿など）が残ったら、その件数も知らせる
+   */
+  const emptyTrash = async (targetTypes) => {
+    setEmptying(true);
+    let deleted = 0;
+    let skipped = 0;
+    try {
+      for (const t of targetTypes) {
+        // 念のための上限（1 回に 500 件なので 10 万件分）。削除が進まなければ止める
+        for (let i = 0; i < 200; i++) {
+          const r = await api({ path: '/wpem/v1/tree/empty-trash', method: 'POST', data: { post_type: t.name } });
+          deleted += r.deleted;
+          // 開いている編集画面のものを削除したら、一覧へ移る（lib/content-actions.js の contentChanged）
+          contentChanged(app, 'delete', r.ids || [], t.name);
+          if (!r.more || r.deleted === 0) {
+            skipped += r.skipped;
+            break;
+          }
+        }
+      }
+      /* translators: %d: number of items */
+      const done = sprintf(_n('%d item was deleted.', '%d items were deleted.', deleted, 'wp-evo-manager'), deleted);
+      if (skipped > 0) {
+        /* translators: %d: number of items */
+        const left = sprintf(_n('%d item could not be deleted because you do not have permission.', '%d items could not be deleted because you do not have permission.', skipped, 'wp-evo-manager'), skipped);
+        app.toast(`${done} ${left}`, 'info');
+      } else {
+        app.toast(done, 'success');
+      }
+    } catch (e) {
+      app.toast(errorMessage(e), 'error');
+    } finally {
+      setEmptying(false);
+      targetTypes.forEach((t) => {
+        reloadAll(t.name);
+        // 見出しを読み込んでいなければ件数が更新されないので、見出しの直下も読み込む
+        if (!cacheRef.current[keyOf(t.name, 0)]) load(t.name, 0);
+      });
+    }
+  };
+
+  // ゴミ箱の表示中に出す帯: ゴミ箱に何かある種類と、そのうち削除できる種類
+  const trashTypes = types.filter((t) => trashCounts[t.name] > 0);
+  const trashTotal = trashTypes.reduce((sum, t) => sum + trashCounts[t.name], 0);
+  const trashDeletable = trashTypes.filter((t) => t.caps.delete);
+  const trashLine = (t) =>
+    /* translators: 1: post type name, 2: number of items in the trash */
+    sprintf(_n('%1$s: %2$d item', '%1$s: %2$d items', trashCounts[t.name], 'wp-evo-manager'), t.label, trashCounts[t.name]);
+  const emptyAllTrash = async () => {
+    if (!trashDeletable.length) return;
+    const ok = await app.confirm({
+      title: __('Empty trash', 'wp-evo-manager'),
+      message: (
+        <Fragment>
+          <p>{__('Everything in the trash below will be permanently deleted. This action cannot be undone.', 'wp-evo-manager')}</p>
+          <ul className="wpem-confirm-list">
+            {trashDeletable.map((t) => (
+              <li key={t.name}>{trashLine(t)}</li>
+            ))}
+          </ul>
+        </Fragment>
+      ),
+      okLabel: __('Empty', 'wp-evo-manager'),
+      danger: true,
+    });
+    if (!ok) return;
+    await emptyTrash(trashDeletable);
   };
 
   const nodeMenuItems = (node) => {
@@ -738,7 +833,7 @@ export default function Tree() {
   };
 
   const rootMenuItems = (t) => {
-    const c = cache[keyOf(t.name, 0)];
+    const n = trashCounts[t.name] || 0;
     return [
       { header: t.label },
       { id: 'root-new', label: __('Create new', 'wp-evo-manager'), icon: 'plus-alt2', disabled: !t.caps.create },
@@ -749,10 +844,10 @@ export default function Tree() {
       {
         id: 'root-empty-trash',
         /* translators: %s: number of items in the trash */
-        label: c && c.trashed ? sprintf(__('Empty trash (%s)', 'wp-evo-manager'), c.trashed) : __('Empty trash', 'wp-evo-manager'),
+        label: n ? sprintf(__('Empty trash (%s)', 'wp-evo-manager'), n) : __('Empty trash', 'wp-evo-manager'),
         icon: 'trash',
         danger: true,
-        disabled: !t.caps.delete || !(c && c.trashed),
+        disabled: !t.caps.delete || !n || emptying,
       },
     ];
   };
@@ -1241,6 +1336,7 @@ export default function Tree() {
   // 移動先を選んでいる間は、ほかの一括操作を押せない（「キャンセル」か Esc でやめてから）
   const bulkPicking = !!(app.pick && app.pick.bulk);
 
+  const revealLabel = __('Show the open item in the tree (collapse others)', 'wp-evo-manager');
   /* translators: %s: post type name */
   const newLabel = pageType ? sprintf(__('Create new %s', 'wp-evo-manager'), pageType.singular || pageType.label) : '';
 
@@ -1264,6 +1360,10 @@ export default function Tree() {
             <Icon name="admin-links" />
           </button>
         )}
+        {/* 開いている項目までを開き、ほかの枝は閉じる（MODX のツリーのボタンにならう。開いている項目がなければ見出しより下を閉じる） */}
+        <button type="button" className="wpem-tree-btn wpem-tree-btn--reveal" title={revealLabel} aria-label={revealLabel} onClick={revealCurrent}>
+          <Icon name="location" />
+        </button>
         <button type="button" className="wpem-tree-btn" title={__('Reload tree', 'wp-evo-manager')} onClick={() => reloadAll()}>
           <Icon name="update" />
         </button>
@@ -1278,6 +1378,33 @@ export default function Tree() {
           <option value="id">ID</option>
         </select>
       </div>
+      {showTrash && (
+        <div className="wpem-tree-trash" role="group" aria-label={__('Trash', 'wp-evo-manager')}>
+          <div className="wpem-tree-trash__counts" role="status">
+            {trashTotal > 0 ? (
+              <ul>
+                {trashTypes.map((t) => (
+                  <li key={t.name} data-type={t.name}>
+                    {trashLine(t)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              __('The trash is empty.', 'wp-evo-manager')
+            )}
+          </div>
+          <button
+            type="button"
+            className="wpem-tree-bulk__btn is-danger"
+            disabled={emptying || !trashDeletable.length}
+            title={trashTotal > 0 && !trashDeletable.length ? __('You do not have permission to delete these items.', 'wp-evo-manager') : undefined}
+            onClick={emptyAllTrash}
+          >
+            <Icon name="trash" />
+            <span>{__('Empty trash', 'wp-evo-manager')}</span>
+          </button>
+        </div>
+      )}
       <div className="wpem-tree-search">
         <Icon name="search" />
         <input ref={searchRef} type="search" placeholder={__('Search by title or ID', 'wp-evo-manager')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={__('Search content', 'wp-evo-manager')} />

@@ -1,6 +1,6 @@
 // リソースツリー: 表示・状態の区別・ドラッグ＆ドロップ・右クリックメニュー
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage, toast, wpPhp, authFile } from './helpers.mjs';
 
 test.describe('リソースツリー', () => {
   const created = [];
@@ -394,5 +394,124 @@ test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
     await expect(page).toHaveURL(/#\/new\/manual/);
     // 「すべて折りたたむ」は置かない（自動で閉じるため）
     await expect(page.locator('.wpem-tree-toolbar [title="すべて折りたたむ"]')).toHaveCount(0);
+  });
+
+  test('「開いている項目までを開く」は、開いている項目の祖先だけを開いてほかの枝を閉じる。開いている項目がなければ見出しより下を閉じる', async ({ page }) => {
+    await openManager(page);
+    const a = await createPage(page, unique('Parent'));
+    const b = await createPage(page, unique('Child'), { parent: a.id });
+    const c = await createPage(page, unique('Child'), { parent: b.id });
+    created.push(c.id, b.id, a.id);
+    const button = page.getByRole('button', { name: '開いている項目までを開く（ほかは閉じる）' });
+    const pagesRoot = page.locator('.wpem-tree__root', { hasText: '固定ページ' }).first();
+    const target = page.locator(`.wpem-tree .wpem-node[data-node-id="${c.id}"]`);
+
+    // 深い階層のページを右ペインで開き、ツリーでは別の枝を開く（開いている項目までの枝は閉じる）
+    await openManager(page, `resource/${c.id}`);
+    await expect(page.locator('.wpem-screen-title')).toBeVisible();
+    await ensurePagesExpanded(page);
+    await item(page, '会社案内').locator('> .wpem-node .wpem-node__toggle').click();
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
+    await expect(target).toHaveCount(0);
+
+    await button.click();
+    await expect(page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${a.id}"])`)).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${b.id}"])`)).toHaveAttribute('aria-expanded', 'true');
+    await expect(target).toBeVisible();
+    await expect(target).toHaveClass(/is-selected/);
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'false');
+
+    // 一覧の画面（開いている項目がない）では、種類の見出しより下をすべて閉じる（見出しは開いたまま）
+    await openManager(page, 'list/page');
+    await ensurePagesExpanded(page);
+    await item(page, '会社案内').locator('> .wpem-node .wpem-node__toggle').click();
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
+    await button.click();
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'false');
+    await expect(pagesRoot).toHaveAttribute('aria-expanded', 'true');
+    // 閉じた状態は再読み込みしても残る
+    await page.reload();
+    await expect(pagesRoot).toHaveAttribute('aria-expanded', 'true');
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+test.describe('ゴミ箱の帯（ゴミ箱を空にする）', () => {
+  // テストの前からゴミ箱にあるもの（手元の環境のデータなど）は消さないよう、テストの間だけゴミ箱の外（仮の状態）へ退避する
+  test.beforeEach(() => {
+    wpPhp(`global $wpdb; $wpdb->query( "UPDATE {$wpdb->posts} SET post_status = 'wpem_e2e_parked' WHERE post_status = 'trash'" );`);
+  });
+  const created = [];
+  test.afterEach(async ({ page }) => {
+    // 消えずに残ったテストのデータを消してから、退避したものをゴミ箱へ戻す
+    for (const id of created.splice(0)) {
+      // eslint-disable-next-line no-await-in-loop
+      await rest(page, { path: `/wp/v2/posts/${id}?force=true`, method: 'DELETE' }).catch(() => {});
+      // eslint-disable-next-line no-await-in-loop
+      await rest(page, { path: `/wp/v2/pages/${id}?force=true`, method: 'DELETE' }).catch(() => {});
+    }
+    wpPhp(`global $wpdb; $wpdb->query( "UPDATE {$wpdb->posts} SET post_status = 'trash' WHERE post_status = 'wpem_e2e_parked'" );`);
+  });
+  const trashToggle = (page) => page.locator('.wpem-tree-btn[title="ゴミ箱の中身を表示"]');
+  const bar = (page) => page.locator('.wpem-tree-trash');
+  const emptyButton = (page) => bar(page).getByRole('button', { name: 'ゴミ箱を空にする' });
+  const trashPost = (page, kind, id) => rest(page, { path: `/wp/v2/${kind}/${id}`, method: 'DELETE' });
+
+  test('ゴミ箱の表示中は、種類ごとの件数と「ゴミ箱を空にする」を出し、空にすると件数が 0 になる', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Parent'));
+    const post = await rest(page, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('Post'), status: 'publish' } });
+    created.push(p.id, post.id);
+    await trashPost(page, 'pages', p.id);
+    await trashPost(page, 'posts', post.id);
+
+    // ゴミ箱の中の固定ページを右ペインで開いておく（完全に削除したら一覧へ移る）
+    await openManager(page, `resource/${p.id}`);
+    await expect(page.locator('.wpem-notice--warning')).toBeVisible();
+    await expect(bar(page)).toHaveCount(0);
+    await trashToggle(page).click();
+    await expect(bar(page).locator('li[data-type="page"]')).toHaveText('固定ページ: 1 件');
+    await expect(bar(page).locator('li[data-type="post"]')).toContainText(': 1 件');
+    // ゴミ箱が空の種類は出さない
+    await expect(bar(page).locator('li[data-type="manual"]')).toHaveCount(0);
+
+    await emptyButton(page).click();
+    const modal = page.locator('.wpem-modal');
+    await expect(modal).toContainText('元に戻せません');
+    await expect(modal).toContainText('固定ページ: 1 件');
+    await modal.locator('.wpem-btn--danger').click();
+    await expect(toast(page, '2 件を削除しました。')).toBeVisible();
+    await expect(page).toHaveURL(/#\/list\/page/);
+    await expect(bar(page)).toContainText('ゴミ箱は空です。');
+    await expect(emptyButton(page)).toBeDisabled();
+    const gone = await restError(page, { path: `/wp/v2/pages/${p.id}?context=edit` });
+    expect(gone.status).toBe(404);
+  });
+
+  test('削除する権限がないものは残し、その件数を知らせる（投稿者）', async ({ page, browser }) => {
+    await openManager(page);
+    const authorId = parseInt(wpPhp("echo get_user_by( 'login', 'author' )->ID;"), 10);
+    const own = await rest(page, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('Post'), status: 'publish', author: authorId } });
+    const others = await rest(page, { path: '/wp/v2/posts', method: 'POST', data: { title: unique('Post'), status: 'publish' } });
+    created.push(own.id, others.id);
+    await trashPost(page, 'posts', own.id);
+    await trashPost(page, 'posts', others.id);
+
+    const context = await browser.newContext({ storageState: authFile('author') });
+    try {
+      const ap = await context.newPage();
+      await openManager(ap);
+      await trashToggle(ap).click();
+      await expect(bar(ap).locator('li[data-type="post"]')).toContainText(': 2 件');
+      await emptyButton(ap).click();
+      await ap.locator('.wpem-modal .wpem-btn--danger').click();
+      await expect(toast(ap, '1 件を削除しました。 権限がないため 1 件は削除できませんでした。')).toBeVisible();
+      await expect(bar(ap).locator('li[data-type="post"]')).toContainText(': 1 件');
+    } finally {
+      await context.close();
+    }
+    // ほかの人の投稿はゴミ箱に残り、自分の投稿は消えている
+    expect((await rest(page, { path: `/wp/v2/posts/${others.id}?context=edit` })).status).toBe('trash');
+    expect((await restError(page, { path: `/wp/v2/posts/${own.id}?context=edit` })).status).toBe(404);
   });
 });

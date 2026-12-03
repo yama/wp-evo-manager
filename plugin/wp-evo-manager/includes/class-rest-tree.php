@@ -824,28 +824,63 @@ class Rest_Tree {
 		return rest_ensure_response( array( 'node' => self::node( get_post( $post->ID ) ) ) );
 	}
 
+	/** ゴミ箱を空にするとき、1 回の要求で完全に削除する上限 */
+	const EMPTY_TRASH_LIMIT = 500;
+
 	/**
 	 * ゴミ箱を空にする（削除権限のあるものだけ）。
+	 *
+	 * 1 回の要求で削除するのは EMPTY_TRASH_LIMIT 件まで。削除できないもの（ほかの人の投稿など）は飛ばして先を調べるので、
+	 * 削除できないものが上限より多くても、その先の削除できるものに届く。
+	 * 応答: deleted（削除した件数）、ids（削除したものの ID。開いている編集画面を追従させるため）、
+	 * skipped（調べた中で削除できなかった件数）、more（上限に達したので、まだ残っているかもしれない）。
+	 * 画面は more が true の間（かつ deleted が 0 でない間）繰り返し呼ぶ。more が false の応答の skipped は、
+	 * ゴミ箱に残った削除できないものの件数になる（すべて調べ終えているため）。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function empty_trash( $req ) {
-		$ids     = get_posts( array(
-			'post_type'      => (string) $req['post_type'],
-			'post_status'    => 'trash',
-			'posts_per_page' => 500,
-			'fields'         => 'ids',
-		) );
-		$deleted = 0;
+		$type    = (string) $req['post_type'];
+		$deleted = array();
 		$skipped = 0;
-		foreach ( $ids as $id ) {
-			if ( current_user_can( 'delete_post', $id ) && wp_delete_post( $id, true ) ) {
-				++$deleted;
-			} else {
-				++$skipped;
+		$more    = false;
+		for ( ;; ) {
+			// 削除したものはゴミ箱から消えるので、飛ばした件数だけずらせば次の未確認のものから読める
+			$ids = get_posts( array(
+				'post_type'        => $type,
+				'post_status'      => 'trash',
+				'posts_per_page'   => self::EMPTY_TRASH_LIMIT,
+				'offset'           => $skipped,
+				'orderby'          => 'ID',
+				'order'            => 'ASC',
+				'fields'           => 'ids',
+				'suppress_filters' => true,
+			) );
+			if ( ! $ids ) {
+				break;
+			}
+			foreach ( $ids as $id ) {
+				if ( count( $deleted ) >= self::EMPTY_TRASH_LIMIT ) {
+					$more = true;
+					break 2;
+				}
+				if ( current_user_can( 'delete_post', $id ) && wp_delete_post( $id, true ) ) {
+					$deleted[] = (int) $id;
+				} else {
+					++$skipped;
+				}
+			}
+			// 読んだ件数が一度に読む数より少なければ、最後まで調べ終えた
+			if ( count( $ids ) < self::EMPTY_TRASH_LIMIT ) {
+				break;
 			}
 		}
-		return rest_ensure_response( array( 'deleted' => $deleted, 'skipped' => $skipped ) );
+		return rest_ensure_response( array(
+			'deleted' => count( $deleted ),
+			'ids'     => $deleted,
+			'skipped' => $skipped,
+			'more'    => $more,
+		) );
 	}
 
 	/**
