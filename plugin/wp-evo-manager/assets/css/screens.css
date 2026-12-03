@@ -24,10 +24,6 @@
   flex: 1;
   min-width: 0;
 }
-/* 等幅。app.css の #wpem-root input[type="text"].wpem-input（font: inherit）と同じ詳細度にし、後に読み込むこちらを勝たせる */
-#wpem-root .wpem-password input.wpem-input {
-  font-family: Consolas, Monaco, monospace;
-}
 
 /* ===== メディア ===== */
 .wpem-media-url {
@@ -38,10 +34,6 @@
 .wpem-media-url .wpem-input {
   flex: 1;
   min-width: 0;
-}
-/* 等幅。app.css の #wpem-root input[type="text"].wpem-input（font: inherit）と同じ詳細度にし、後に読み込むこちらを勝たせる */
-#wpem-root .wpem-media-url input.wpem-input {
-  font-family: Consolas, Monaco, monospace;
 }
 .wpem-media.is-dragover .wpem-dropzone {
   border-color: var(--wpem-accent, #1d6fa5);
