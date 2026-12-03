@@ -20,12 +20,13 @@ import { storageGet, storageSet, storageGetJSON, storageSetJSON } from '../lib/s
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
-import { trashWithUndo, trashManyWithUndo, restore, deletePermanently, setStatus, setStatusManyWithUndo, moveWithUndo, moveManyWithUndo, contentChanged } from '../lib/content-actions';
+import { trashWithUndo, trashManyWithUndo, restore, deletePermanently, setStatus, setStatusManyWithUndo, moveManyWithUndo, contentChanged } from '../lib/content-actions';
 import { keyOf, nodesOfType, parentOf, ancestorsOf, isUnder, orderedNodes } from '../lib/tree-cache';
 import { useEscapeLayer, useShortcut } from '../lib/keys';
 import { useLockMarks } from '../lib/edit-lock';
 import { searchHasMore, searchSetSize, searchListTypes } from '../lib/tree-search';
 import { useTreeSearch } from './tree/use-tree-search';
+import { useTreeDnd } from './tree/use-tree-dnd';
 
 const { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
@@ -189,7 +190,6 @@ export default function Tree() {
     }, 200);
   }, []);
   useEffect(() => () => window.clearTimeout(archiveTimer.current), []);
-  const [drop, setDrop] = useState(null); // { id, type, pos }
   // 複数選択: id → ノード（1 つの種類の中だけ）。selMode は選択モード（修飾キーなしのクリック・タップで切り替える）
   const [sel, setSel] = useState(() => new Map());
   const [selMode, setSelMode] = useState(false);
@@ -203,7 +203,6 @@ export default function Tree() {
   const prevVisibleRef = useRef({ results: false, keys: [] });
   const activeKeyRef = useRef(null);
   const typeRef = useRef({ buf: '', timer: 0 });
-  const dragRef = useRef(null);
   const cacheRef = useRef(cache);
   const reqRef = useRef({}); // 枝ごとの最新の要求の番号（load を参照）
   // ゴミ箱の件数の要求の番号（種類ごと）。issued: 最後に送った要求、applied: 件数を反映した要求。
@@ -836,57 +835,8 @@ export default function Tree() {
   };
 
   // ---- ドラッグ＆ドロップ ----
-  const onDragStart = (e, node) => {
-    dragRef.current = node;
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', String(node.id));
-  };
-  const onDragEnd = () => {
-    dragRef.current = null;
-    setDrop(null);
-  };
-  const onDragOver = (e, node) => {
-    const src = dragRef.current;
-    if (!src || src.type !== node.type || src.id === node.id) return;
-    e.preventDefault();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const y = (e.clientY - rect.top) / rect.height;
-    const pos = node.status === 'trash' ? (y < 0.5 ? 'before' : 'after') : y < 0.25 ? 'before' : y > 0.75 ? 'after' : 'inside';
-    if (!drop || drop.id !== node.id || drop.pos !== pos) setDrop({ id: node.id, type: node.type, pos });
-  };
-  const onRootDragOver = (e, t) => {
-    const src = dragRef.current;
-    if (!src || src.type !== t.name || !t.hierarchical) return;
-    e.preventDefault();
-    if (!drop || drop.id !== 0 || drop.type !== t.name) setDrop({ id: 0, type: t.name, pos: 'inside' });
-  };
-  const doDrop = async (e, target) => {
-    e.preventDefault();
-    const src = dragRef.current;
-    const d = drop;
-    onDragEnd();
-    if (!src || !d) return;
-    const newParent = d.pos === 'inside' ? d.id : target.parent;
-    // 移動元・移動先の親と、子の数が変わる祖父母を再読み込みする（移したあとと、元に戻したあと）
-    let parents;
-    const refreshMoved = () => {
-      if (!parents) {
-        parents = [src.parent, newParent];
-        [src.parent, newParent].forEach((p) => {
-          const gp = p ? parentOf(cacheRef.current, src.type, p) : null;
-          if (gp !== null) parents.push(gp);
-        });
-      }
-      refreshParents(src.type, parents);
-    };
-    // 編集画面で開いているコンテンツ（移したもの・並び順が振り直された兄弟）への追従は moveWithUndo が知らせる
-    const moved = await moveWithUndo(app, src, { target: d.id, position: d.pos }, { onMoved: refreshMoved });
-    if (moved && d.pos === 'inside' && d.id) {
-      // 子にした場合は移動先を展開して子を読み込む
-      setExpand(keyOf(src.type, d.id), true);
-      load(src.type, d.id);
-    }
-  };
+  // drop: 落とす先の候補 { id, type, pos }。枝の読み込み・開閉（load・setExpand）と読み込み直し（refreshParents）は、ほかの操作と共有するので渡す
+  const { drop, isDragging, nodeDragProps, rootDragProps } = useTreeDnd({ app, cacheRef, load, setExpand, refreshParents });
 
   // ---- キーボード操作 ----
   // 見えている項目を上から順に並べたもの（見出しとノード。検索中は検索結果）。
@@ -1196,16 +1146,12 @@ export default function Tree() {
         aria-current={selectedId === node.id ? 'page' : undefined}
       >
         <div
-          className={`wpem-node is-${node.status} ${selectedId === node.id ? 'is-selected' : ''} ${checked ? 'is-checked' : ''} ${dropCls} ${dragRef.current && dragRef.current.id === node.id ? 'is-dragging' : ''}`}
+          className={`wpem-node is-${node.status} ${selectedId === node.id ? 'is-selected' : ''} ${checked ? 'is-checked' : ''} ${dropCls} ${isDragging(node) ? 'is-dragging' : ''}`}
           style={{ '--depth': depth }}
           data-node-id={node.id}
           title={nodeTooltip(node, locks[node.id])}
           draggable={draggable}
-          onDragStart={(e) => onDragStart(e, node)}
-          onDragEnd={onDragEnd}
-          onDragOver={(e) => onDragOver(e, node)}
-          onDragLeave={() => drop && drop.id === node.id && setDrop(null)}
-          onDrop={(e) => doDrop(e, node)}
+          {...nodeDragProps(node)}
           onContextMenu={(e) => {
             e.preventDefault();
             setMenu({ x: e.clientX, y: e.clientY, items: nodeMenuItems(node), onSelect: (id) => action(id, node, t) });
@@ -1282,9 +1228,7 @@ export default function Tree() {
               : /* translators: %s: post type name */
                 sprintf(__('%s (click to show the list)', 'wp-evo-manager'), t.label)
           }
-          onDragOver={(e) => onRootDragOver(e, t)}
-          onDragLeave={() => drop && drop.id === 0 && setDrop(null)}
-          onDrop={(e) => doDrop(e, { id: 0, parent: 0 })}
+          {...rootDragProps(t)}
           onContextMenu={(e) => {
             e.preventDefault();
             openRootMenu({ x: e.clientX, y: e.clientY }, t);
