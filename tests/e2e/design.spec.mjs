@@ -1,4 +1,4 @@
-// デザイン・レイアウトの「高」の修正: ツリーのアイコン・固定見出し・フォーカス表示・スマホ幅
+// デザイン・レイアウトの「高」の修正: ツリーのアイコン・固定見出し・フォーカス表示・スマホ幅、詳細度で負けていた指定
 import { test, expect } from '@playwright/test';
 import { MANAGER, openManager } from './helpers.mjs';
 
@@ -8,6 +8,26 @@ test.describe('デザイン・レイアウト', () => {
     const icon = page.locator('.wpem-node:not(.wpem-node--root) .wpem-node__icon').first();
     await expect(icon).toBeVisible();
     expect(await icon.evaluate((e) => getComputedStyle(e).fontSize)).toBe('16px');
+  });
+
+  test('共通の規則（.wpem-table td・入力欄の font: inherit）に負けず、件数の列は右寄せ、コードとパスワードの欄は等幅になる', async ({ page }) => {
+    const style = (locator, prop) => locator.evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
+    await openManager(page, 'terms/category');
+    await expect(page.locator('.wpem-table td.wpem-num').first()).toBeVisible();
+    expect(await style(page.locator('.wpem-table th.wpem-num'), 'text-align')).toBe('right');
+    expect(await style(page.locator('.wpem-table td.wpem-num').first(), 'text-align')).toBe('right');
+
+    await openManager(page, 'settings/manager');
+    const code = page.locator('textarea.wpem-input.wpem-code').first();
+    await expect(code).toBeVisible();
+    expect(await style(code, 'font-family')).toMatch(/monospace/);
+
+    await openManager(page, 'user/new');
+    const pass = page.locator('.wpem-password input.wpem-input');
+    await expect(pass).toBeVisible();
+    expect(await style(pass, 'font-family')).toMatch(/monospace/);
+    // ほかの入力欄は等幅にしない
+    expect(await style(page.locator('input.wpem-input').first(), 'font-family')).not.toMatch(/monospace/);
   });
 
   test('一覧をスクロールしても、表の見出し行が見出しの帯の下に残る', async ({ page }) => {
