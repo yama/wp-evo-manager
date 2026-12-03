@@ -263,6 +263,7 @@ function PageField({ f, value, onChange, titles, onTitle }) {
       const a = appRef.current;
       if (a.pick && a.pick.purpose === `setting-${f.key}`) a.cancelPick();
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 画面から外れるときだけ動かす。f.key は項目ごとに決まった値で、最新の app は appRef で見る
     []
   );
   let label = __('(not selected)', 'wp-evo-manager');

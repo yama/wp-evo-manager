@@ -7,7 +7,7 @@ import { copyText } from '../lib/elements';
 import { useList, useSearchPaging, useHashQuery, useDirtyForm, useLoad } from '../lib/hooks';
 import { Icon, Button, ScreenHeader, Field, TextInput, Select, Pagination, EmptyState, Spinner, Notice } from '../components/ui';
 
-const { useState, useEffect, useRef } = window.wp.element;
+const { useState, useRef } = window.wp.element;
 const { __, _n, sprintf } = window.wp.i18n;
 
 const TYPE_OPTIONS = [

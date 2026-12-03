@@ -37,6 +37,7 @@ export default function ContextMenu({ x, y, items, onSelect, onClose }) {
       const lost = !active || active === document.body || (ref.current && ref.current.contains(active));
       if (lost && opener && opener !== document.body && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 閉じるとき（画面から外れるとき）だけ動かす。opener は開いたときに覚えた要素（useState の初期値）で変わらない
     []
   );
 

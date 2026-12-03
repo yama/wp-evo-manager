@@ -508,7 +508,6 @@ test.describe('カスタムフィールド', () => {
 
     // 正しい値は保存される。同じ値をもう一度送っても（update_post_meta() は false を返す）失敗にしない
     for (let i = 0; i < 2; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       r = await postFields(page, id, { meta: { wpemdev_layout: 'wide', wpemdev_priority: '5' } });
       expect(r.has_errors).toBe(false);
       expect(r.saved).toBe(2);
@@ -517,7 +516,6 @@ test.describe('カスタムフィールド', () => {
     }
     // 数値を空にすると、メタを消して既定値に戻す。もともと無いときも失敗にしない
     for (let i = 0; i < 2; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       r = await postFields(page, id, { meta: { wpemdev_priority: '' } });
       expect(r.has_errors).toBe(false);
       expect(meta(r, 'wpemdev_priority').value).toBe('');
@@ -766,7 +764,6 @@ test.describe('カスタムフィールド', () => {
     } finally {
       if (postId) await rest(page, { path: `/wp/v2/posts/${postId}?force=true`, method: 'DELETE' }).catch(() => {});
       for (const mediaId of mediaIds) {
-        // eslint-disable-next-line no-await-in-loop
         await rest(page, { path: `/wp/v2/media/${mediaId}?force=true`, method: 'DELETE' }).catch(() => {});
       }
     }

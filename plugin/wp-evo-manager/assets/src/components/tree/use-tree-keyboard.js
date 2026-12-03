@@ -89,6 +89,7 @@ export function useTreeKeyboard({
   };
 
   // 依存の配列なし: 描画のたびに、見えていた項目を覚え直す（次の描画で「なくなった項目と同じ位置」を求めるのに使う）
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 依存の配列はわざと書かない（描画のたびに覚え直す）。setFocusKey は activeKey と違うときだけ呼ぶので、繰り返さない
   useLayoutEffect(() => {
     prevVisibleRef.current = { results: searching, keys: visibleKeys };
     if (activeKey !== focusKey) setFocusKey(activeKey);

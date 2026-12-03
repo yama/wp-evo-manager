@@ -36,6 +36,9 @@ jobs:
 
       - run: npm ci
 
+      - name: ESLint（未定義・使わない変数、フックの決まりと依存の配列、JSX の基本。eslint.config.mjs）
+        run: npm run lint:js
+
       - name: PHP の構文チェック
         run: npm run lint:php
 

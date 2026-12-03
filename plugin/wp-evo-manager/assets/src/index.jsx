@@ -92,7 +92,7 @@ function App() {
   /** 未保存の変更があれば、破棄して移動してよいか確かめる（false なら移動しない）。 */
   const confirmLeave = useCallback(() => {
     if (!dirtyRef.current) return true;
-    // eslint-disable-next-line no-alert
+    // eslint-disable-next-line no-alert -- 画面を離れる前に同期で答えを待つ（ConfirmDialog は非同期で、ハッシュの変更を止められない）
     if (!window.confirm(__('You have unsaved changes. Discard them and leave?', 'wp-evo-manager'))) return false;
     dirtyRef.current = false;
     return true;
@@ -129,7 +129,7 @@ function App() {
       window.removeEventListener('hashchange', onHash);
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
-  }, []);
+  }, [confirmLeave, showRoute]);
 
   /**
    * 通知。options.action = { label, onClick } で「元に戻す」などの操作ボタンを付けられる（その場合は長めに表示）。

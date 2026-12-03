@@ -25,6 +25,7 @@ export default function RevisionsPanel({ resource, onRestored, onCount, readOnly
   const { data, error } = useList(() => api(qs('/wpem/v1/revisions', { post: resource.id })), [resource.id, resource.modified]);
   useEffect(() => {
     if (data && onCount) onCount(data.revisions.filter((x) => !x.autosave).length);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 件数は data が変わったときだけ知らせる。onCount は親が描画のたびに作り直すことがあり、足すとそのたびに呼ぶ
   }, [data]);
 
   const restore = async (rev) => {

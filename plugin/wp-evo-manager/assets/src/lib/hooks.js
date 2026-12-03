@@ -76,6 +76,7 @@ export function useHashQuery(route, query) {
   const key = JSON.stringify(query);
   useEffect(() => {
     app.replaceHash(href(route, query));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- query は描画のたびに新しいオブジェクトなので、中身を文字列にした key で比べる。app も状態が変わるたびに新しくなる
   }, [route, key]);
 }
 
@@ -187,6 +188,7 @@ export function useLoad(run, deps) {
       alive = false;
       if (typeof cleanup === 'function') cleanup();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- useEffect と同じ決まりのフックで、依存は呼び出し側が deps で渡す。run は描画のたびに作り直す関数
   }, deps);
 }
 

@@ -73,11 +73,8 @@ test.describe('マルチサイト', () => {
 
     // 同じ名前の画面（index.php・plugins.php・users.php・themes.php）も、ネットワーク管理では標準の画面のまま
     for (const screen of ['', 'index.php', 'plugins.php', 'users.php', 'themes.php', 'sites.php']) {
-      // eslint-disable-next-line no-await-in-loop
       await page.goto(`/wp-admin/network/${screen}`);
-      // eslint-disable-next-line no-await-in-loop
       await expect(page, screen || 'network/').toHaveURL(new RegExp(`/wp-admin/network/${screen.replace('.', '\\.')}$`));
-      // eslint-disable-next-line no-await-in-loop
       await expect(page.locator('body.network-admin')).toBeVisible();
     }
     // ネットワークのプラグインの管理で、当プラグインがネットワークで有効になっている

@@ -22,7 +22,6 @@ const ROUTES = [
 async function statuses(page, post, rev) {
   const out = [];
   for (const [name, build] of ROUTES) {
-    // eslint-disable-next-line no-await-in-loop
     const e = await restError(page, build(post, rev));
     out.push([name, e && e.status, e && e.code]);
   }

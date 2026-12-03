@@ -1,6 +1,6 @@
 // 操作の流れの改善（段階 2）: 公開ボタン・未保存の表示・元に戻す・一覧のページ保持・リビジョン比較
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, ensurePagesExpanded, treeNode, unique, toast, holdRequests, resourceIdFromUrl, getPage, classicFrame } from './helpers.mjs';
+import { openManager, createPage, deletePages, ensurePagesExpanded, treeNode, unique, toast, holdRequests, resourceIdFromUrl, getPage, classicFrame } from './helpers.mjs';
 
 test.describe('操作の流れ', () => {
   const created = [];

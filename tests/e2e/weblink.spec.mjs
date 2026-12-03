@@ -119,7 +119,6 @@ test.describe('リンクだけのページ', () => {
     const p = await createPage(page, unique('検証'));
     created.push(p.id);
     for (const url of ['javascript:alert(1)', '//evil.example/x', 'ftp://example.com/', 'example.com', 'data:text/html,x', 'https://', '']) {
-      // eslint-disable-next-line no-await-in-loop
       const e = await restError(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { title: '書き換えない', wpem_link: { enabled: true, url, post_id: 0, status: 302 } } });
       expect(e, url).not.toBeNull();
       expect(e.code, url).toBe('wpem_invalid_link');
@@ -130,7 +129,6 @@ test.describe('リンクだけのページ', () => {
     // クエリ文字列・フラグメント付き、?page_id= の形でも、同じページに着くなら自分自身（転送を繰り返すため）
     const path = new URL(p.link).pathname;
     for (const url of [`${p.link}?ref=link`, `${path}?ref=link`, `${p.link}#top`, `/?page_id=${p.id}`]) {
-      // eslint-disable-next-line no-await-in-loop
       expect((await restError(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { wpem_link: { enabled: true, url, post_id: 0 } } })).code, url).toBe('wpem_invalid_link');
     }
     expect((await restError(page, { path: `/wp/v2/pages/${p.id}`, method: 'POST', data: { wpem_link: { enabled: true, url: '', post_id: 99999999 } } })).code).toBe('wpem_invalid_link');
@@ -262,7 +260,6 @@ test.describe('リンクだけのページ', () => {
       expect(linked).toBe('1');
     } finally {
       for (const id of [a.id, b.id]) {
-        // eslint-disable-next-line no-await-in-loop
         await rest(page, { path: `/wp/v2/posts/${id}?force=true`, method: 'DELETE' }).catch(() => {});
       }
     }
@@ -276,7 +273,6 @@ test.describe('リンクだけのページ', () => {
     await setLink(page, a.id, { enabled: true, url: '', post_id: b.id, status: 302 });
     await setLink(page, b.id, { enabled: true, url: '', post_id: a.id, status: 302 });
     for (const url of [a.link, b.link]) {
-      // eslint-disable-next-line no-await-in-loop
       const res = await anonGet(playwright, url, { maxRedirects: 5 });
       expect(res.status, url).toBe(200);
     }
@@ -293,7 +289,6 @@ test.describe('リンクだけのページ', () => {
     await setLink(page, b.id, { enabled: true, url: path(c), post_id: 0, status: 302 });
     await setLink(page, c.id, { enabled: true, url: path(a), post_id: 0, status: 302 });
     for (const url of [a.link, b.link, c.link]) {
-      // eslint-disable-next-line no-await-in-loop
       const res = await anonGet(playwright, url, { maxRedirects: 5 });
       expect(res.status, url).toBe(200);
     }

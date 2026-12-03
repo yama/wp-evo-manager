@@ -131,6 +131,7 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
     setOrphans([]);
     setSent(null);
     load().catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- postId が変わったときだけ読み直す。load は描画のたびに作り直す関数で、足すと描画のたびに読み直す
   }, [postId]);
 
   // 編集画面の保存から呼ばれる

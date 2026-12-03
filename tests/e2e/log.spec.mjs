@@ -184,7 +184,6 @@ test.describe('操作の記録', () => {
     await openManager(page);
     // 記録を 2 ページ（1 ページ 30 件）以上にする（作成と公開で 1 件につき 2 件）
     for (let i = 0; i < 16; i++) {
-      // eslint-disable-next-line no-await-in-loop
       const p = await createPage(page, unique('Log'));
       created.push(p.id);
     }

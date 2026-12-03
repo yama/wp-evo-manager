@@ -89,7 +89,7 @@
 
   function requestClose() {
     if (!root) return;
-    // eslint-disable-next-line no-alert
+    // eslint-disable-next-line no-alert -- 公開ページでは React を読み込まないので、ブラウザの標準の確認を使う
     if (state.dirty && !window.confirm(i18n.__('You have unsaved changes. Discard them and close?', 'wp-evo-manager'))) return;
     finish();
   }

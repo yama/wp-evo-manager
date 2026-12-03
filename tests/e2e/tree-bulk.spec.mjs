@@ -25,7 +25,6 @@ test.describe('ツリーの複数選択と一括操作', () => {
     created.push(p.id, q.id);
     const kids = [];
     for (const [i, name] of names.entries()) {
-      // eslint-disable-next-line no-await-in-loop
       const k = await createPage(page, unique(`Bulk-${name}`), { parent: p.id, menu_order: i, status: statuses[name] || 'publish' });
       kids.push(k);
       created.unshift(k.id);

@@ -128,6 +128,7 @@ export function useTreeBranches({ app, types, onRefresh, onFocusTree, onFocusSea
       const { type, parent } = parseBranchKey(k);
       if (types.find((t) => t.name === type)) load(type, parent);
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 初回に 1 度だけ読み込む（開閉のたびに読み直さない）
   }, []);
 
   // 表示オプション変更時は読み込み済みをすべて再取得
@@ -153,6 +154,7 @@ export function useTreeBranches({ app, types, onRefresh, onFocusTree, onFocusSea
         if (!cacheRef.current[keyOf(t.name, 0)]) load(t.name, 0);
       });
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 表示の切り替え（showTrash・orderby）のときだけ読み直す。load・reloadAll は変わらない関数（useCallback）
   }, [showTrash, orderby]);
 
   const setExpand = (key, on) => {
@@ -235,6 +237,7 @@ export function useTreeBranches({ app, types, onRefresh, onFocusTree, onFocusSea
         }
         return undefined;
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 購読は 1 つを使い続ける（購読し直すと、要求を受ける順がほかの購読との間で変わる）。最初の描画の関数を使い、最新の値は ref で見る
     [reloadAll, load]
   );
 

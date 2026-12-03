@@ -114,6 +114,7 @@ function RichEditor({ id, initial, onChange, apiRef, insertRef, bodyClass }) {
         /* noop */
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- エディタは id ごとに 1 度だけ作る。apiRef・insertRef は親の ref、bodyClass は作るときの値を使う（足すと TinyMCE を作り直す）
   }, [id]);
 
   return <textarea id={id} className="wpem-content-textarea" defaultValue={initial} onChange={(e) => onChange(e.target.value)} />;
@@ -178,6 +179,7 @@ export function HtmlEditor({ id, label, initial, onChange, apiRef, insertRef, he
       if (apiRef) apiRef.current = null;
       if (insertRef) insertRef.current = null;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- エディタは id ごとに 1 度だけ作る。apiRef・insertRef は親の ref、height・label は作るときの値を使う（足すと CodeMirror を作り直す）
   }, [id]);
 
   return (

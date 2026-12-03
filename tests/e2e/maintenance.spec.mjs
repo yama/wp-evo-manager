@@ -89,7 +89,6 @@ test.describe('サイトの停止', () => {
     await expect(toast(page, '設定を保存しました').first()).toBeVisible();
 
     for (const path of ['/', '/contact/', `/${unique('no-such')}/`, '/?s=test']) {
-      // eslint-disable-next-line no-await-in-loop
       const res = await anonGet(playwright, path);
       expect(res.status, path).toBe(503);
       expect(res.headers['retry-after'], path).toBe('3600');
@@ -151,7 +150,6 @@ test.describe('サイトの停止', () => {
     expect(feed.headers['retry-after']).toBe('3600');
     // キャッシュの確認付きの要求（WordPress がふだん 304 を返すもの）も 503
     for (const headers of [{ 'If-Modified-Since': 'Fri, 01 Jan 2100 00:00:00 GMT' }, { 'If-None-Match': '"x"', 'If-Modified-Since': 'Fri, 01 Jan 2100 00:00:00 GMT' }]) {
-      // eslint-disable-next-line no-await-in-loop
       const cond = await anonGet(playwright, '/feed/', { headers });
       expect(cond.status, JSON.stringify(headers)).toBe(503);
       expect(cond.headers['retry-after']).toBe('3600');

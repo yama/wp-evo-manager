@@ -81,6 +81,7 @@ export default function Terms({ taxonomy: taxName }) {
     const f = filter.trim().toLowerCase();
     if (!f) return list;
     return list.filter((t) => decodeEntities(t.name).toLowerCase().includes(f) || (t.slug || '').toLowerCase().includes(f));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- tax は taxName から引く値で、taxName が変わると terms も読み直すので、terms で足りる
   }, [terms, filter]);
 
   if (!tax) {

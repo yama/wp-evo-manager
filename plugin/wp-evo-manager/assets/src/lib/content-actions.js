@@ -132,7 +132,6 @@ export async function runEach(items, run) {
   const failed = [];
   for (const item of items) {
     try {
-      // eslint-disable-next-line no-await-in-loop
       done.push(await run(item));
     } catch (e) {
       failed.push({ item, message: errorMessage(e) });
