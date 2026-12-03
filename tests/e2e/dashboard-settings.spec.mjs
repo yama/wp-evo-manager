@@ -2,18 +2,15 @@
 // カードの表示・非表示と並び（あとから登録したカードの位置・登録されていない ID の扱い）、権限、設定で書くお知らせ（期限・相手・リンク先）。
 // 設定はサイトのオプション（wpem_dashboard_layout・wpem_dashboard_notices）なので、テストのたびに消して元に戻す
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, wpPhp, asRole } from './helpers.mjs';
+import { openManager, rest, restError, wpPhp, asRole, BUILTIN_WIDGETS as BUILTIN, dashboardCard as card, widgetIds } from './helpers.mjs';
 
-const card = (page, id) => page.locator(`.wpem-widget[data-widget="${id}"]`);
 const row = (page, id) => page.locator(`.wpem-dash-layout [data-card="${id}"]`);
-const BUILTIN = ['recent', 'my-recent', 'schedule', 'drafts', 'usual-folders', 'counts', 'system', 'error-log'];
 
 function resetOptions() {
   wpPhp(`delete_option( 'wpem_dashboard_layout' ); delete_option( 'wpem_dashboard_notices' );`);
 }
 
 const saveDash = (page, data) => rest(page, { path: '/wpem/v1/dashboard/settings', method: 'POST', data });
-const widgetIds = async (page) => (await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id);
 const noticeTitles = async (page) => (await rest(page, { path: '/wpem/v1/dashboard/notices' })).notices.map((n) => n.title);
 
 /** 設定画面（Evo 管理画面の節）を開き、ダッシュボードの節が読み込まれるのを待つ */

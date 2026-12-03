@@ -3,10 +3,9 @@
 // 最初から入れるカード（いつものフォルダ・エラーの記録。includes/class-dashboard-cards.php）。
 // 確かめ用の部品は dev/mu-plugins/wpem-dev-dashboard.php が、クッキー wpem_e2e_dashboard があるときだけ登録する
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, rest, restError, authFile, wpPhp, asRole, unique } from './helpers.mjs';
+import { MANAGER, openManager, rest, restError, authFile, wpPhp, asRole, unique, BUILTIN_WIDGETS, dashboardCard as card, widgetIds } from './helpers.mjs';
 
 const COOKIE = 'wpem_e2e_dashboard';
-const card = (page, id) => page.locator(`.wpem-widget[data-widget="${id}"]`);
 
 /** 確かめ用の部品を登録させるクッキーを付ける */
 async function withTestWidgets(context, baseURL) {
@@ -59,7 +58,7 @@ test.describe('ホームの部品', () => {
     await openManager(page);
     const list = await rest(page, { path: '/wpem/v1/dashboard/widgets' });
     const ids = list.widgets.map((w) => w.id);
-    expect(ids.slice(0, 8)).toEqual(['recent', 'my-recent', 'schedule', 'drafts', 'usual-folders', 'counts', 'system', 'error-log']);
+    expect(ids.slice(0, BUILTIN_WIDGETS.length)).toEqual(BUILTIN_WIDGETS);
     // 一覧は見出しなどだけで、データは含めない
     expect(Object.keys(list.widgets[0]).sort()).toEqual(['client', 'column', 'icon', 'id', 'note', 'title']);
 
@@ -94,7 +93,7 @@ test.describe('ホームの部品', () => {
 
   test('権限のないユーザー（投稿者）には、部品を出さない', async ({ browser, baseURL }) => {
     await asRoleWithTestWidgets(browser, baseURL, 'author', async (page) => {
-      const ids = (await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id);
+      const ids = await widgetIds(page);
       expect(ids).toContain('recent');
       expect(ids).not.toContain('wpem-dev-sample'); // edit_others_posts
       expect(ids).not.toContain('wpem-e2e-admin'); // 関数で決める権限
@@ -105,7 +104,7 @@ test.describe('ホームの部品', () => {
     });
     // 編集者には出す（関数で決める部品は管理者だけ）
     await asRoleWithTestWidgets(browser, baseURL, 'editor', async (page) => {
-      const ids = (await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id);
+      const ids = await widgetIds(page);
       expect(ids).toContain('wpem-dev-sample');
       expect(ids).not.toContain('wpem-e2e-admin');
     });
@@ -120,7 +119,7 @@ test.describe('ホームの部品', () => {
       await openManager(page);
       expect((await rest(page, { path: '/wpem/v1/dashboard/widgets/wpem-e2e-null' })).blocks).toEqual([]);
       // 一覧に載っていても、中身がないとわかったらカードを消す
-      expect((await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id)).toContain('wpem-e2e-null');
+      expect(await widgetIds(page)).toContain('wpem-e2e-null');
       await expect(card(page, 'wpem-e2e-cache').locator('.wpem-kpi')).toBeVisible();
       await expect(card(page, 'wpem-e2e-null')).toHaveCount(0);
       await expect(card(page, 'wpem-e2e-admin').locator('.wpem-widget-list__item')).toHaveText('管理者だけ');
@@ -576,7 +575,7 @@ test.describe('ホームの部品', () => {
 
     test('管理者でないユーザー（編集者）には出さない', async ({ browser }) => {
       await asRole(browser, 'editor', async (page) => {
-        const ids = (await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id);
+        const ids = await widgetIds(page);
         expect(ids).toContain('usual-folders');
         expect(ids).not.toContain('error-log');
         expect((await restError(page, { path: '/wpem/v1/dashboard/widgets/error-log' })).status).toBe(403);

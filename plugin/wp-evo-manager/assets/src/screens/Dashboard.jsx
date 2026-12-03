@@ -3,15 +3,17 @@
  *
  * 部品は GET /wpem/v1/dashboard/widgets の一覧の順に並べる（includes/class-dashboard.php。サイトのコードからも登録できる）。
  * 一覧には見出しなどだけが入り、データは部品ごとに読む:
- *   - サイトのコードが登録した部品: WidgetCard が GET /wpem/v1/dashboard/widgets/{id} を自分で読み込む
+ *   - callback でデータを作る部品（サイトのコードと、組み込みのいつものフォルダ・エラーの記録）: WidgetCard が
+ *     GET /wpem/v1/dashboard/widgets/{id} を自分で読み込む
  *   - 組み込みの部品（client が付いたもの）: ここで GET /wpem/v1/dashboard を 1 回だけ読み、BUILTIN の表示に渡す
  *     （「自分が最近編集したもの」は MyRecent が /log/recent を自分で読む）
  * グリッドは左（main）・右（side）の 2 列で、それぞれ縦に積む。wide は 2 列ぶんの幅で、前後の 2 列を区切る。
  */
 import { api, boot, errorMessage, formatDate, STATUS_LABELS } from '../lib/api';
-import { useApp, href, classicHref } from '../lib/app-context';
+import { href, classicHref } from '../lib/app-context';
 import { Icon, ScreenHeader, Spinner, StatusBadge } from '../components/ui';
 import WidgetCard, { WidgetFrame } from '../components/dashboard/WidgetCard';
+import { MaybeLink } from '../components/dashboard/renderers';
 import { MyRecent } from './Log';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
@@ -201,17 +203,6 @@ function sections(widgets) {
 
 const NOTICE_ICONS = { info: 'info-outline', warn: 'warning', urgent: 'warning' };
 
-/** バナーのリンク（href が空なら文字だけ）。Evo 管理画面の中（#/…）は同じタブ、ほかは新しいタブで開く */
-function NoticeLink({ href, children }) {
-  if (!href) return children;
-  const inside = href.charAt(0) === '#';
-  return (
-    <a href={href} target={inside ? undefined : '_blank'} rel={inside ? undefined : 'noreferrer'}>
-      {children}
-    </a>
-  );
-}
-
 /** お知らせのバナー（GET /wpem/v1/dashboard/notices） */
 function Notices() {
   const [notices, setNotices] = useState([]);
@@ -234,12 +225,12 @@ function Notices() {
             {/* リンクはタイトルに付ける。タイトルがなければ本文に付ける（リンクが消えないように） */}
             {n.title && (
               <strong className="wpem-dash-notice__title">
-                <NoticeLink href={n.href}>{n.title}</NoticeLink>
+                <MaybeLink href={n.href}>{n.title}</MaybeLink>
               </strong>
             )}
             {n.text && (
               <span className="wpem-dash-notice__text">
-                <NoticeLink href={n.title ? '' : n.href}>{n.text}</NoticeLink>
+                <MaybeLink href={n.title ? '' : n.href}>{n.text}</MaybeLink>
               </span>
             )}
           </div>
@@ -250,7 +241,6 @@ function Notices() {
 }
 
 export default function Dashboard({ focus }) {
-  const app = useApp();
   const [widgets, setWidgets] = useState(null);
   const [listError, setListError] = useState(null);
   // 組み込みの部品が共有するデータ（GET /wpem/v1/dashboard）
@@ -340,7 +330,6 @@ export default function Dashboard({ focus }) {
           )}
         </div>
       )}
-      {app.route.query.welcome && <div />}
     </div>
   );
 }

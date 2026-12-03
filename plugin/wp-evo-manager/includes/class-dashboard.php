@@ -199,8 +199,8 @@ class Dashboard {
 			return $out;
 		};
 		return array(
-			'order'  => $clean( isset( $input['order'] ) ? $input['order'] : array() ),
-			'hidden' => $clean( isset( $input['hidden'] ) ? $input['hidden'] : array() ),
+			'order'  => $clean( $input['order'] ?? array() ),
+			'hidden' => $clean( $input['hidden'] ?? array() ),
 		);
 	}
 
@@ -323,16 +323,26 @@ class Dashboard {
 			if ( $w['hidden'] || ! self::can_view( $w ) ) {
 				continue;
 			}
-			$out[] = array(
-				'id'     => (string) $id,
-				'title'  => wp_strip_all_tags( (string) $w['title'] ),
-				'note'   => wp_strip_all_tags( (string) $w['note'] ),
-				'icon'   => sanitize_key( (string) $w['icon'] ),
-				'column' => $w['column'],
-				'client' => (string) $w['client'],
-			);
+			$out[] = self::summary( $id, $w ) + array( 'client' => (string) $w['client'] );
 		}
 		return rest_ensure_response( array( 'widgets' => $out ) );
+	}
+
+	/**
+	 * カードの見出しなど（ホームの一覧と設定画面の一覧で共通の項目）。
+	 *
+	 * @param string|int $id 部品の ID（数字だけの ID は配列のキーで整数になっている）。
+	 * @param array      $w  部品の引数。
+	 * @return array{id: string, title: string, note: string, icon: string, column: string}
+	 */
+	private static function summary( $id, $w ) {
+		return array(
+			'id'     => (string) $id,
+			'title'  => wp_strip_all_tags( (string) $w['title'] ),
+			'note'   => wp_strip_all_tags( (string) $w['note'] ),
+			'icon'   => sanitize_key( (string) $w['icon'] ),
+			'column' => $w['column'],
+		);
 	}
 
 	/**
@@ -406,9 +416,18 @@ class Dashboard {
 	 * @param string $locale 表示の言語。
 	 */
 	private static function key_for( $id, $user, $locale ) {
-		$gen = get_option( self::CACHE_GEN_OPTION, array() );
-		$gen = is_array( $gen ) && isset( $gen[ $id ] ) ? (int) $gen[ $id ] : 0;
+		$gen = (int) ( self::cache_generations()[ $id ] ?? 0 );
 		return self::CACHE_PREFIX . md5( $id . '|' . $gen . '|' . $user . '|' . $locale );
+	}
+
+	/**
+	 * キャッシュの世代（オプション CACHE_GEN_OPTION。部品の ID => 数）。
+	 *
+	 * @return array<string,int>
+	 */
+	private static function cache_generations() {
+		$gen = get_option( self::CACHE_GEN_OPTION, array() );
+		return is_array( $gen ) ? $gen : array();
 	}
 
 	/**
@@ -426,9 +445,8 @@ class Dashboard {
 			return;
 		}
 		if ( null === $user_id || ! $widgets[ $id ]['per_user'] ) {
-			$gen        = get_option( self::CACHE_GEN_OPTION, array() );
-			$gen        = is_array( $gen ) ? $gen : array();
-			$gen[ $id ] = ( isset( $gen[ $id ] ) ? (int) $gen[ $id ] : 0 ) + 1;
+			$gen        = self::cache_generations();
+			$gen[ $id ] = (int) ( $gen[ $id ] ?? 0 ) + 1;
 			update_option( self::CACHE_GEN_OPTION, $gen, true );
 			return;
 		}
@@ -520,74 +538,107 @@ class Dashboard {
 	 * @return array|null
 	 */
 	private static function normalize_block( $type, $data ) {
-		if ( 'html' === $type ) {
-			$html = is_scalar( $data ) ? trim( wp_kses_post( (string) $data ) ) : '';
-			return '' === $html ? null : array( 'type' => 'html', 'html' => $html );
+		return match ( $type ) {
+			'html'  => self::html_block( $data ),
+			'table' => self::table_block( $data ),
+			default => self::items_block( $type, $data ),
+		};
+	}
+
+	/**
+	 * html の型: wp_kses_post() を通した HTML。
+	 *
+	 * @param mixed $data 中身。
+	 * @return array|null
+	 */
+	private static function html_block( $data ) {
+		$html = is_scalar( $data ) ? trim( wp_kses_post( (string) $data ) ) : '';
+		return '' === $html ? null : array( 'type' => 'html', 'html' => $html );
+	}
+
+	/**
+	 * table の型: 見出し（columns）と行（rows。MAX_ROWS 行まで。配列でない行は捨てる）。
+	 *
+	 * @param mixed $data 中身。
+	 * @return array|null
+	 */
+	private static function table_block( $data ) {
+		if ( ! is_array( $data ) || empty( $data['rows'] ) || ! is_array( $data['rows'] ) ) {
+			return null;
 		}
-		if ( 'table' === $type ) {
-			if ( ! is_array( $data ) || empty( $data['rows'] ) || ! is_array( $data['rows'] ) ) {
-				return null;
+		$columns = array_map( array( __CLASS__, 'text' ), is_array( $data['columns'] ?? null ) ? array_values( $data['columns'] ) : array() );
+		$rows    = array();
+		foreach ( array_slice( array_values( $data['rows'] ), 0, self::MAX_ROWS ) as $row ) {
+			if ( is_array( $row ) ) {
+				$rows[] = array_map( array( __CLASS__, 'cell' ), array_values( $row ) );
 			}
-			$columns = array();
-			foreach ( isset( $data['columns'] ) && is_array( $data['columns'] ) ? $data['columns'] : array() as $c ) {
-				$columns[] = self::text( $c );
-			}
-			$rows = array();
-			foreach ( array_slice( array_values( $data['rows'] ), 0, self::MAX_ROWS ) as $row ) {
-				if ( ! is_array( $row ) ) {
-					continue;
-				}
-				$cells = array();
-				foreach ( array_values( $row ) as $cell ) {
-					$cells[] = self::cell( $cell );
-				}
-				$rows[] = $cells;
-			}
-			return $rows ? array( 'type' => 'table', 'columns' => $columns, 'rows' => $rows ) : null;
 		}
+		return $rows ? array( 'type' => 'table', 'columns' => $columns, 'rows' => $rows ) : null;
+	}
+
+	/**
+	 * 項目の並びの型（kpis・bars・list）: MAX_ROWS 件まで、1 件ずつ item() で検証する。
+	 *
+	 * @param string $type 型。
+	 * @param mixed  $data 中身。
+	 * @return array|null
+	 */
+	private static function items_block( $type, $data ) {
 		if ( ! is_array( $data ) ) {
 			return null;
 		}
 		$items = array();
 		foreach ( array_slice( array_values( $data ), 0, self::MAX_ROWS ) as $item ) {
-			if ( ! is_array( $item ) ) {
-				continue;
-			}
-			if ( 'kpis' === $type ) {
-				if ( ! isset( $item['value'] ) || ! is_scalar( $item['value'] ) ) {
-					continue;
-				}
-				$items[] = array(
-					'label' => self::text( isset( $item['label'] ) ? $item['label'] : '' ),
-					'value' => self::value( $item['value'] ),
-					'unit'  => self::text( isset( $item['unit'] ) ? $item['unit'] : '' ),
-					'state' => self::state( isset( $item['state'] ) ? $item['state'] : '' ),
-					'href'  => self::url( isset( $item['href'] ) ? $item['href'] : '' ),
-				);
-			} elseif ( 'bars' === $type ) {
-				if ( ! isset( $item['value'] ) || ! is_numeric( $item['value'] ) ) {
-					continue;
-				}
-				$items[] = array(
-					'label' => self::text( isset( $item['label'] ) ? $item['label'] : '' ),
-					'value' => 0 + $item['value'],
-					'href'  => self::url( isset( $item['href'] ) ? $item['href'] : '' ),
-				);
-			} elseif ( 'list' === $type ) {
-				$title = self::text( isset( $item['title'] ) ? $item['title'] : '' );
-				if ( '' === $title ) {
-					continue;
-				}
-				$items[] = array(
-					'title' => $title,
-					'href'  => self::url( isset( $item['href'] ) ? $item['href'] : '' ),
-					'meta'  => self::text( isset( $item['meta'] ) ? $item['meta'] : '' ),
-					'badge' => self::text( isset( $item['badge'] ) ? $item['badge'] : '' ),
-					'state' => self::state( isset( $item['state'] ) ? $item['state'] : '' ),
-				);
+			$clean = is_array( $item ) ? self::item( $type, $item ) : null;
+			if ( null !== $clean ) {
+				$items[] = $clean;
 			}
 		}
 		return $items ? array( 'type' => $type, 'items' => $items ) : null;
+	}
+
+	/**
+	 * 項目の 1 件。出せないもの（kpis は値がない・bars は値が数でない・list は見出しがない）は null。
+	 *
+	 * @param string $type 型（kpis・bars・list）。
+	 * @param array  $item 項目。
+	 * @return array|null
+	 */
+	private static function item( $type, $item ) {
+		if ( 'kpis' === $type ) {
+			if ( ! isset( $item['value'] ) || ! is_scalar( $item['value'] ) ) {
+				return null;
+			}
+			return array(
+				'label' => self::text( $item['label'] ?? '' ),
+				'value' => self::value( $item['value'] ),
+				'unit'  => self::text( $item['unit'] ?? '' ),
+				'state' => self::state( $item['state'] ?? '' ),
+				'href'  => self::url( $item['href'] ?? '' ),
+			);
+		}
+		if ( 'bars' === $type ) {
+			if ( ! isset( $item['value'] ) || ! is_numeric( $item['value'] ) ) {
+				return null;
+			}
+			return array(
+				'label' => self::text( $item['label'] ?? '' ),
+				'value' => 0 + $item['value'],
+				'href'  => self::url( $item['href'] ?? '' ),
+			);
+		}
+		// list
+		$title = self::text( $item['title'] ?? '' );
+		if ( '' === $title ) {
+			return null;
+		}
+		return array(
+			'title' => $title,
+			'href'  => self::url( $item['href'] ?? '' ),
+			'meta'  => self::text( $item['meta'] ?? '' ),
+			'badge' => self::text( $item['badge'] ?? '' ),
+			'state' => self::state( $item['state'] ?? '' ),
+		);
 	}
 
 	/**
@@ -598,9 +649,9 @@ class Dashboard {
 	private static function cell( $cell ) {
 		if ( is_array( $cell ) ) {
 			return array(
-				'text'  => self::text( isset( $cell['text'] ) ? $cell['text'] : '' ),
-				'href'  => self::url( isset( $cell['href'] ) ? $cell['href'] : '' ),
-				'state' => self::state( isset( $cell['state'] ) ? $cell['state'] : '' ),
+				'text'  => self::text( $cell['text'] ?? '' ),
+				'href'  => self::url( $cell['href'] ?? '' ),
+				'state' => self::state( $cell['state'] ?? '' ),
 			);
 		}
 		return self::value( $cell );
@@ -651,7 +702,7 @@ class Dashboard {
 			return '';
 		}
 		$v = trim( $v );
-		if ( '#' === $v[0] ) {
+		if ( str_starts_with( $v, '#' ) ) {
 			return preg_match( '~^#/[^\s"<>]*$~', $v ) ? $v : '';
 		}
 		return (string) esc_url_raw( $v, array( 'http', 'https' ) );
@@ -678,20 +729,37 @@ class Dashboard {
 			if ( ! is_array( $n ) ) {
 				continue;
 			}
-			$title = self::text( isset( $n['title'] ) ? $n['title'] : '' );
-			$text  = self::multiline( isset( $n['text'] ) ? $n['text'] : '' );
+			$title = self::text( $n['title'] ?? '' );
+			$text  = self::multiline( $n['text'] ?? '' );
 			if ( '' === $title && '' === $text ) {
 				continue;
 			}
-			$level = isset( $n['level'] ) && in_array( $n['level'], self::LEVELS, true ) ? $n['level'] : 'info';
 			$out[] = array(
-				'level' => $level,
+				'level' => self::level( $n['level'] ?? '' ),
 				'title' => $title,
 				'text'  => $text,
-				'href'  => self::url( isset( $n['href'] ) ? $n['href'] : '' ),
+				'href'  => self::url( $n['href'] ?? '' ),
 			);
 		}
 		return rest_ensure_response( array( 'notices' => $out ) );
+	}
+
+	/**
+	 * お知らせの重要度（info・warn・urgent。ほかは info）。
+	 *
+	 * @param mixed $v 値。
+	 */
+	private static function level( $v ) {
+		return in_array( $v, self::LEVELS, true ) ? $v : 'info';
+	}
+
+	/**
+	 * お知らせを見せる相手（all・admins。ほかは all）。
+	 *
+	 * @param mixed $v 値。
+	 */
+	private static function notice_audience( $v ) {
+		return in_array( $v, self::AUDIENCES, true ) ? $v : 'all';
 	}
 
 	/**
@@ -740,14 +808,14 @@ class Dashboard {
 			if ( ! is_array( $n ) ) {
 				continue;
 			}
-			$expires = isset( $n['expires'] ) && is_string( $n['expires'] ) ? self::parse_expires( $n['expires'] ) : '';
+			$expires = is_string( $n['expires'] ?? null ) ? self::parse_expires( $n['expires'] ) : '';
 			$out[]   = array(
-				'title'    => self::text( isset( $n['title'] ) ? $n['title'] : '' ),
-				'text'     => self::multiline( isset( $n['text'] ) ? $n['text'] : '' ),
-				'level'    => isset( $n['level'] ) && in_array( $n['level'], self::LEVELS, true ) ? $n['level'] : 'info',
-				'href'     => self::notice_url( isset( $n['href'] ) ? $n['href'] : '' ),
+				'title'    => self::text( $n['title'] ?? '' ),
+				'text'     => self::multiline( $n['text'] ?? '' ),
+				'level'    => self::level( $n['level'] ?? '' ),
+				'href'     => self::notice_url( $n['href'] ?? '' ),
 				'expires'  => is_string( $expires ) ? $expires : '',
-				'audience' => isset( $n['audience'] ) && 'admins' === $n['audience'] ? 'admins' : 'all',
+				'audience' => self::notice_audience( $n['audience'] ?? '' ),
 			);
 		}
 		return $out;
@@ -794,12 +862,7 @@ class Dashboard {
 	public static function rest_get_settings() {
 		$widgets = array();
 		foreach ( self::ordered() as $id => $w ) {
-			$widgets[] = array(
-				'id'       => (string) $id,
-				'title'    => wp_strip_all_tags( (string) $w['title'] ),
-				'note'     => wp_strip_all_tags( (string) $w['note'] ),
-				'icon'     => sanitize_key( (string) $w['icon'] ),
-				'column'   => $w['column'],
+			$widgets[] = self::summary( $id, $w ) + array(
 				'priority' => $w['priority'],
 				'hidden'   => $w['hidden'],
 				'visible'  => self::can_view( $w ), // いまの管理者に見えるか
@@ -906,12 +969,12 @@ class Dashboard {
 			if ( ! is_array( $n ) ) {
 				return new \WP_Error( 'wpem_notice_invalid', $where . __( 'Invalid value.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 			}
-			$title = mb_substr( self::text( isset( $n['title'] ) ? $n['title'] : '' ), 0, self::MAX_NOTICE_TITLE );
-			$text  = mb_substr( self::multiline( isset( $n['text'] ) ? $n['text'] : '' ), 0, self::MAX_NOTICE_TEXT );
+			$title = mb_substr( self::text( $n['title'] ?? '' ), 0, self::MAX_NOTICE_TITLE );
+			$text  = mb_substr( self::multiline( $n['text'] ?? '' ), 0, self::MAX_NOTICE_TEXT );
 			if ( '' === $title && '' === $text ) {
 				return new \WP_Error( 'wpem_notice_empty', $where . __( 'Enter a title or a message.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 			}
-			$href = isset( $n['href'] ) && is_string( $n['href'] ) ? trim( $n['href'] ) : '';
+			$href = is_string( $n['href'] ?? null ) ? trim( $n['href'] ) : '';
 			if ( '' !== $href ) {
 				$clean = self::notice_url( $href );
 				if ( '' === $clean ) {
@@ -919,17 +982,17 @@ class Dashboard {
 				}
 				$href = $clean;
 			}
-			$expires = self::parse_expires( isset( $n['expires'] ) && is_string( $n['expires'] ) ? $n['expires'] : '' );
+			$expires = self::parse_expires( is_string( $n['expires'] ?? null ) ? $n['expires'] : '' );
 			if ( is_wp_error( $expires ) ) {
 				return new \WP_Error( $expires->get_error_code(), $where . $expires->get_error_message(), array( 'status' => 400 ) );
 			}
 			$out[] = array(
 				'title'    => $title,
 				'text'     => $text,
-				'level'    => isset( $n['level'] ) && in_array( $n['level'], self::LEVELS, true ) ? $n['level'] : 'info',
+				'level'    => self::level( $n['level'] ?? '' ),
 				'href'     => $href,
 				'expires'  => $expires,
-				'audience' => isset( $n['audience'] ) && in_array( $n['audience'], self::AUDIENCES, true ) ? $n['audience'] : 'all',
+				'audience' => self::notice_audience( $n['audience'] ?? '' ),
 			);
 		}
 		return $out;
