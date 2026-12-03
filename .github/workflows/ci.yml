@@ -174,7 +174,9 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-visual
           PLAYWRIGHT_HTML_OPEN: never
-          UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
+          # =all: 許容の範囲（maxDiffPixelRatio）で一致する画像も撮り直す。値を付けない --update-snapshots は "changed" と同じで、
+          # 許容の範囲を超えた画像しか書き換えないため、小さな見た目の変更（ボタン 1 つなど）が基準画像に入らないまま残る
+          UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots && '--update-snapshots=all' || '' }}
         # 描画の一時的な揺れ（フォントの読み込みの遅れなど）に備えて 1 回だけやり直す
         run: npx playwright test tests/e2e/visual.spec.mjs --retries=1 --reporter=list,html --output=test-results-visual $UPDATE_SNAPSHOTS
 
