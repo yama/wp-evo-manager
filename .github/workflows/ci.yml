@@ -39,6 +39,15 @@ jobs:
       - name: PHP の構文チェック
         run: npm run lint:php
 
+      # Composer の依存（phpcs と規約）は composer.lock が変わらないかぎり同じなので、vendor/ をそのまま残す
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+
+      - name: phpcs（エスケープ・prepare・テキストドメイン・接頭辞・PHP の互換。phpcs.xml.dist）
+        run: npm run lint:phpcs
+
       - name: ビルド済みファイル（assets/build）が最新か
         run: |
           npm run build

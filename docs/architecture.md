@@ -38,7 +38,7 @@
 |---|---|
 | `index.jsx` | シェル: 上部メニュー・ツリー・右ペインの枠、ハッシュでの画面の切り替え、未保存の確認、通知・確認ダイアログ、ツリーとの連絡（`treeBus`）。これらを `AppContext` で配る |
 | `screens/` | 右ペインの画面（1 つのルートに 1 つ）。`screens/Router.jsx` がハッシュ（`#/resource/12` など。一覧は先頭のコメント）から選ぶ。`resource-edit/` は編集画面（`ResourceEdit.jsx`）の状態を役目ごとに分けたフック（`use-resource-<名前>.js`。ツリーの `components/tree/` と同じ分け方で、画面の隣に置く）: 未保存の状態（`use-resource-dirty.js`）。状態を持たない計算は `lib/resource-<名前>.js`（単体テスト付き） |
-| `components/` | 画面をまたいで使う部品。`ui.jsx` は小さな共通部品（`Button`・`Field`・`Modal`・`EmptyState` など）、ほかはツリー・上部メニュー・本文エディタ・カスタムフィールドなどの大きな部品。`dashboard/` はホームのカード、`tree/` はツリー（`Tree.jsx`）の状態を役目ごとに分けたフック（`use-tree-<名前>.js`）: 検索（`use-tree-search.js`）・ドラッグ＆ドロップ（`use-tree-dnd.js`）・選択と一括操作（`use-tree-selection.js`）・キーボード操作とフォーカス（`use-tree-keyboard.js`）。それぞれの状態を持たない計算は `lib/tree-<名前>.js`（単体テスト付き）、読み込み済みの枝をたどる関数は `lib/tree-cache.js`。`Tree.jsx` は、枝の読み込みと開閉・右クリックメニューと操作・描画を持ち、フックをつなぐ |
+| `components/` | 画面をまたいで使う部品。`ui.jsx` は小さな共通部品（`Button`・`Field`・`Modal`・`EmptyState` など）、ほかはツリー・上部メニュー・本文エディタ・カスタムフィールドなどの大きな部品。`dashboard/` はホームのカード、`tree/` はツリー（`Tree.jsx`）の状態を役目ごとに分けたフック（`use-tree-<名前>.js`）: 枝の読み込みと開閉（`use-tree-branches.js`。ほかのフックの土台で、右ペインからの要求 `treeBus` もここで受ける）・検索（`use-tree-search.js`）・ドラッグ＆ドロップ（`use-tree-dnd.js`）・選択と一括操作（`use-tree-selection.js`）・キーボード操作とフォーカス（`use-tree-keyboard.js`）。それぞれの状態を持たない計算は `lib/tree-<名前>.js`（単体テスト付き）、読み込み済みの枝をたどる関数は `lib/tree-cache.js`。`Tree.jsx` は、右クリックメニューと操作・値を選ぶモード・描画を持ち、フックをつなぐ |
 | `lib/` | 状態を持たない処理とフック。REST（`api.js`）・ブラウザへの保存（`storage.js`）・アプリの状態（`app-context.js`）・コンテンツの操作（`content-actions.js`）・共通のフック（`hooks.js`）・キー操作（`keys.js`）・編集ロック（`edit-lock.js`）など。各ファイルの先頭のコメントに役目を書いている |
 
 CSS は `assets/css/app.css`（シェルと画面共通の部品。先頭に目次）と `assets/css/screens.css`（画面ごと）。公開ページのクイック編集は `assets/js/quick.js`・`assets/css/quick.css`（ビルドしない）。
@@ -86,7 +86,7 @@ CSS は `assets/css/app.css`（シェルと画面共通の部品。先頭に目�
 | ホームのカード（サイトのコードから） | 当プラグインのコードは変えない。`wpem_dashboard_setup` で `wpem_register_dashboard_widget()`（[ホームのカード](dashboard.md)） | `dev/mu-plugins/wpem-dev-dashboard.php` |
 | ホームのカード（組み込み・サーバーでデータを作る） | `Dashboard_Cards::register()` に登録と `callback`。表示は型ごとの共通の表示（`components/dashboard/renderers.jsx`）に任せる | いつものフォルダ（`Dashboard_Cards::usual_folders()`） |
 | ホームのカード（組み込み・画面の側で表示する） | `Dashboard::register_builtin()` に `client` を付けて登録、`screens/Dashboard.jsx` の `BUILTIN` に表示、データは `GET /wpem/v1/dashboard`（`Rest_System::dashboard()`） | 予定（`schedule`） |
-| ブラウザに保存する値 | キーは `wpem.` で始め、`lib/storage.js` の先頭の一覧に足す。読み書きは `storageGet`・`storageSet`（JSON は `storageGetJSON`・`storageSetJSON`）。キーは使う部品の定数にする | ツリーの「自動開閉」（`components/Tree.jsx` の `AUTO_COLLAPSE_KEY`） |
+| ブラウザに保存する値 | キーは `wpem.` で始め、`lib/storage.js` の先頭の一覧に足す。読み書きは `storageGet`・`storageSet`（JSON は `storageGetJSON`・`storageSetJSON`）。キーは使う部品の定数にする | ツリーの「自動開閉」（`components/tree/use-tree-branches.js` の `AUTO_COLLAPSE_KEY`） |
 | 翻訳の文字列 | 英語で書き、PHP は `__( '...', 'wp-evo-manager' )`、JS は `window.wp.i18n`。`./bin/i18n.sh` → `.po` の未翻訳に日本語 → もう一度 `./bin/i18n.sh`（[開発の「翻訳」](development.md#翻訳)） | — |
 
 どれも、振る舞いを変えたら E2E を足すか直し、機能の説明（docs/features.md など）を同じ PR で直します（[CLAUDE.md](../CLAUDE.md) の「変更するときに必ずすること」）。
