@@ -44,9 +44,42 @@ class Rest_Tree {
 	const SEARCH_PAGE = 30;
 
 	/**
+	 * 並び順を間隔のある値で持つか（サイトのオプション。既定はオフ）。オフなら、移動のたびに新しい親の子を 0,1,2… に振り直す
+	 * （従来どおり。「順序」欄に飛んだ値が出ない）。オンなら ORDER_GAP 刻みの値で持ち、移動では動かした 1 件だけを書き換える。
+	 * 切り替えても既存の値は書き換えない。
+	 */
+	const OPTION_SPARSE = 'wpem_sparse_order';
+
+	/**
+	 * 並び順（menu_order）の間隔。移動では、移した 1 件に前後の値の間の値を入れ、ほかの兄弟は書き換えない。
+	 * 前後の値に隙間がないときだけ、その周りの兄弟をこの間隔で振り直す（plan_orders()）。
+	 */
+	const ORDER_GAP = 10;
+
+	/** 振り直すときに許す、いちばん詰まった間隔（これより詰まるなら、振り直す範囲を広げる） */
+	const ORDER_MIN_STEP = 5;
+
+	/** menu_order の上限（wp_posts.menu_order は int(11)） */
+	const ORDER_MAX = 2147483647;
+
+	/**
+	 * 並び順を間隔のある値で持つか（OPTION_SPARSE）。
+	 */
+	public static function sparse_order() {
+		return (bool) get_option( self::OPTION_SPARSE, 0 );
+	}
+
+	/**
 	 * ルート登録。
 	 */
 	public static function register_routes() {
+		// 編集画面からの新規作成・親の変更で、並び順を新しい親の子の末尾にする（画面が wpem_order=last を送ったときだけ）
+		foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $type ) {
+			if ( is_post_type_hierarchical( $type ) || post_type_supports( $type, 'page-attributes' ) ) {
+				add_filter( "rest_pre_insert_{$type}", array( __CLASS__, 'order_last' ), 10, 2 );
+			}
+		}
+
 		$type_arg = array(
 			'type'              => 'string',
 			'required'          => true,
@@ -428,8 +461,9 @@ class Rest_Tree {
 	/**
 	 * 移動・並び替え。
 	 *
-	 * position=inside なら target の子の末尾へ、before/after なら target の前後へ移動し、
-	 * 新しい親の子の menu_order を 0 から振り直す。
+	 * position=inside なら target の子の末尾へ、before/after なら target の前後へ移動する。
+	 * 並び順は、既定では新しい親の子を 0,1,2… に振り直す（dense_orders()）。間隔のある値の設定（OPTION_SPARSE）がオンなら、
+	 * 移したものに前後の兄弟の値の間の値を入れる（plan_orders()。隙間がないときだけ周りの兄弟を振り直す）。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
@@ -495,18 +529,17 @@ class Rest_Tree {
 		// 兄弟が数千件あっても投稿の全体（本文・メタ）を読まないよう、並び順だけを読む
 		$orders  = self::menu_orders( $ids );
 		$changed = array();
-		foreach ( $ids as $order => $id ) {
-			$needs_parent = ( $id === $post->ID && (int) $post->post_parent !== $parent );
-			if ( isset( $orders[ $id ] ) && $orders[ $id ] === $order && ! $needs_parent ) {
-				continue;
-			}
-			$changed[ $id ] = array(
-				'ID'         => $id,
-				'menu_order' => $order,
+		$plan    = self::sparse_order()
+			? self::plan_orders( $ids, array_search( $post->ID, $ids, true ), $orders )
+			: self::dense_orders( $ids, $orders );
+		foreach ( $plan as $id => $order ) {
+			$changed[ $id ] = array( 'menu_order' => $order );
+		}
+		if ( (int) $post->post_parent !== $parent ) {
+			$changed[ $post->ID ] = array(
+				'menu_order'  => isset( $changed[ $post->ID ] ) ? $changed[ $post->ID ]['menu_order'] : (int) $orders[ $post->ID ],
+				'post_parent' => $parent,
 			);
-			if ( $needs_parent ) {
-				$changed[ $id ]['post_parent'] = $parent;
-			}
 		}
 		// 権限の確認（edit_post）は投稿を読むので、変える行だけをまとめて読み込んでおく
 		_prime_post_caches( array_keys( $changed ), false, false );
@@ -516,32 +549,9 @@ class Rest_Tree {
 				return new \WP_Error( 'wpem_forbidden', sprintf( __( 'Cannot reorder because you do not have permission to edit “%s”.', 'wp-evo-manager' ), get_the_title( $id ) ), array( 'status' => 403 ) );
 			}
 		}
-		// 並び順と親だけを更新する。wp_update_post() は投稿全体を保存し直すため、現在のテーマにない
-		// ページテンプレートが設定されたページ（テーマ変更後やページビルダーのページ）があると
-		// invalid_page_template で失敗し、並び替えが途中までしか反映されない。そのため列を直接更新する。
-		// 途中の 1 行が失敗して並びが中途半端にならないよう、まとめて適用し、失敗したらすべて取り消す。
-		global $wpdb;
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery
-		// query() は失敗すると false を返す（成功時の 0 と区別するため === で判定する）
-		if ( $changed && false === $wpdb->query( 'START TRANSACTION' ) ) {
-			// 何も変更していない
-			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order (the database transaction could not be started).', 'wp-evo-manager' ), array( 'status' => 500 ) );
-		}
-		if ( $changed && ! self::update_orders( $changed ) ) {
-			$wpdb->query( 'ROLLBACK' );
-			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order. The changes were rolled back.', 'wp-evo-manager' ), array( 'status' => 500 ) );
-		}
-		if ( $changed && false === $wpdb->query( 'COMMIT' ) ) {
-			// 確定できなかった（MySQL では確定に失敗したトランザクションは反映されない）。念のため取り消しを送る
-			$wpdb->query( 'ROLLBACK' );
-			foreach ( array_keys( $changed ) as $id ) {
-				clean_post_cache( $id );
-			}
-			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order. The changes were rolled back.', 'wp-evo-manager' ), array( 'status' => 500 ) );
-		}
-		// phpcs:enable
-		foreach ( array_keys( $changed ) as $id ) {
-			clean_post_cache( $id );
+		$written = self::write_orders( $changed );
+		if ( is_wp_error( $written ) ) {
+			return $written;
 		}
 		if ( $changed ) {
 			// clean_post_cache() が clean_post_cache アクションを発火するため、キャッシュ系プラグインはそれで追随できる。
@@ -557,6 +567,213 @@ class Rest_Tree {
 			// 「元に戻す」ときに送る移動先（expect_parent で元の親が変わっていないことを確かめる）
 			'undo'    => $undo,
 		) );
+	}
+
+	/**
+	 * コアの REST での保存の前に、並び順を兄弟の末尾（いちばん大きい値 + ORDER_GAP。兄弟がなければ ORDER_GAP）にする。
+	 *
+	 * Evo 管理画面の編集画面が、新規作成と、親を変えた保存で「順序」欄を変えていないときに wpem_order=last を送る
+	 * （値を 0 のまま作ると先頭に、親を変えただけだと元の親での値のまま、新しい親の子の途中に入るため）。
+	 * menu_order を送ったとき、親を変えない更新、標準の画面・ブロックエディタからの保存では何もしない。
+	 *
+	 * @param \stdClass|\WP_Error $prepared 保存する投稿。
+	 * @param \WP_REST_Request    $request  リクエスト。
+	 * @return \stdClass|\WP_Error
+	 */
+	public static function order_last( $prepared, $request ) {
+		if ( is_wp_error( $prepared ) || ! self::sparse_order() || 'last' !== $request['wpem_order'] || null !== $request['menu_order'] ) {
+			return $prepared;
+		}
+		$id      = isset( $prepared->ID ) ? (int) $prepared->ID : 0;
+		$current = $id ? get_post( $id ) : null;
+		if ( $current && ( ! isset( $prepared->post_parent ) || (int) $prepared->post_parent === (int) $current->post_parent ) ) {
+			return $prepared;
+		}
+		$type   = $current ? $current->post_type : ( isset( $prepared->post_type ) ? $prepared->post_type : '' );
+		$parent = isset( $prepared->post_parent ) ? (int) $prepared->post_parent : 0;
+		if ( ! $type ) {
+			return $prepared;
+		}
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$max   = $wpdb->get_var( $wpdb->prepare( "SELECT MAX(menu_order) FROM {$wpdb->posts} WHERE post_type = %s AND post_parent = %d AND ID <> %d AND post_status NOT IN ('auto-draft','inherit')", $type, $parent, $id ) );
+		$order = ( null === $max ? 0 : (int) $max ) + self::ORDER_GAP;
+		if ( $order > self::ORDER_MAX ) {
+			// 兄弟に上限に近い値（標準の画面で入れたものなど）があり、その後ろに値を取れない: 兄弟を 10, 20, 30… に振り直してから末尾へ
+			$order = self::renumber_for_last( $type, $parent, $id );
+			if ( is_wp_error( $order ) ) {
+				return $order;
+			}
+		}
+		$prepared->menu_order = $order;
+		return $prepared;
+	}
+
+	/**
+	 * 兄弟（$exclude を除く）を ORDER_GAP 刻みに振り直し、その末尾に置く値を返す（order_last() で上限を超えるとき）。
+	 * 振り直しの要る兄弟に編集できないものがある・書き込めないときは、保存を止めるエラーを返す（黙って先頭側に入れないように）。
+	 *
+	 * @param string $type    投稿タイプ。
+	 * @param int    $parent  親。
+	 * @param int    $exclude 保存するもの（既存なら ID）。
+	 * @return int|\WP_Error
+	 */
+	private static function renumber_for_last( $type, $parent, $exclude ) {
+		$ids  = self::sibling_ids( $type, $parent, $exclude );
+		$last = self::ORDER_GAP * ( count( $ids ) + 1 );
+		$fail = new \WP_Error( 'wpem_order_full', __( 'Could not place it last because the order values of its siblings are too large. Set the “Order” value yourself, or reorder the siblings in the tree.', 'wp-evo-manager' ), array( 'status' => 409 ) );
+		if ( $last > self::ORDER_MAX ) {
+			return $fail;
+		}
+		$orders  = self::menu_orders( $ids );
+		$changed = array();
+		foreach ( $ids as $i => $sid ) {
+			$v = self::ORDER_GAP * ( $i + 1 );
+			if ( ! isset( $orders[ $sid ] ) || $orders[ $sid ] !== $v ) {
+				$changed[ $sid ] = array( 'menu_order' => $v );
+			}
+		}
+		_prime_post_caches( array_keys( $changed ), false, false );
+		foreach ( array_keys( $changed ) as $sid ) {
+			if ( ! current_user_can( 'edit_post', $sid ) ) {
+				return $fail;
+			}
+		}
+		return is_wp_error( self::write_orders( $changed ) ) ? $fail : $last;
+	}
+
+	/**
+	 * 並び順（と親）を書き込み、キャッシュを消す。
+	 *
+	 * 並び順と親だけを更新する。wp_update_post() は投稿全体を保存し直すため、現在のテーマにない
+	 * ページテンプレートが設定されたページ（テーマ変更後やページビルダーのページ）があると
+	 * invalid_page_template で失敗し、並び替えが途中までしか反映されない。そのため列を直接更新する。
+	 * 途中の 1 行が失敗して並びが中途半端にならないよう、まとめて適用し、失敗したらすべて取り消す。
+	 *
+	 * @param array $changed ID => array( 'menu_order' => int, 'post_parent' => int（変えるときだけ） )。
+	 * @return true|\WP_Error
+	 */
+	private static function write_orders( $changed ) {
+		if ( ! $changed ) {
+			return true;
+		}
+		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery
+		// query() は失敗すると false を返す（成功時の 0 と区別するため === で判定する）
+		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			// 何も変更していない
+			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order (the database transaction could not be started).', 'wp-evo-manager' ), array( 'status' => 500 ) );
+		}
+		if ( ! self::update_orders( $changed ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order. The changes were rolled back.', 'wp-evo-manager' ), array( 'status' => 500 ) );
+		}
+		if ( false === $wpdb->query( 'COMMIT' ) ) {
+			// 確定できなかった（MySQL では確定に失敗したトランザクションは反映されない）。念のため取り消しを送る
+			$wpdb->query( 'ROLLBACK' );
+			foreach ( array_keys( $changed ) as $id ) {
+				clean_post_cache( $id );
+			}
+			return new \WP_Error( 'wpem_move_failed', __( 'Could not save the order. The changes were rolled back.', 'wp-evo-manager' ), array( 'status' => 500 ) );
+		}
+		// phpcs:enable
+		foreach ( array_keys( $changed ) as $id ) {
+			clean_post_cache( $id );
+		}
+		return true;
+	}
+
+	/**
+	 * 兄弟を 0,1,2… に振り直すときに値を変える行（ID => 新しい menu_order）。間隔のある値を使わないとき（既定）の方式。
+	 *
+	 * @param int[] $ids    移したあとの兄弟の並び。
+	 * @param int[] $orders いまの並び順（ID => menu_order）。
+	 * @return array<int,int>
+	 */
+	private static function dense_orders( $ids, $orders ) {
+		$out = array();
+		foreach ( $ids as $order => $id ) {
+			if ( ! isset( $orders[ $id ] ) || (int) $orders[ $id ] !== $order ) {
+				$out[ $id ] = $order;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * 兄弟の並び（$ids）の $k 番目に置いたものの並び順を決める（間隔のある値。OPTION_SPARSE がオンのとき）。値を変える行（ID => 新しい menu_order）を返す。
+	 *
+	 * 並び順の値は「間隔のある値」（ORDER_GAP 刻み）として扱い、兄弟をすべて振り直すことはしない。
+	 * 1. いまの値のままで前後の兄弟の値の間に収まるなら、何も変えない。
+	 * 2. 前後の値に隙間があれば、移したもの 1 件だけに間の値を入れる（前の値と次の値の中間。末尾なら前の値 + ORDER_GAP、
+	 *    先頭なら次の値 - ORDER_GAP（0 未満にはしない））。
+	 * 3. 隙間がなければ、移したものを中心に範囲を倍々に広げ、その範囲の外側の値の間に ORDER_MIN_STEP 以上の間隔で
+	 *    収まったところで、範囲の中だけを等間隔（最大 ORDER_GAP）に振り直す。末尾まで広がった範囲は ORDER_GAP 刻み。
+	 *    0,1,2… と詰まった既存の並び順では、末尾以外への移動で一度その兄弟を振り直すことになる（以後は 1 件で済む）。
+	 *
+	 * 範囲の外の兄弟は値を変えないので、標準の画面の「順序」欄で入力した値（同じ値が並ぶ場合も）もそのまま残る。
+	 * 同じ値の兄弟はタイトル順に並ぶ（$ids はその順。sibling_ids()）ので、移したものだけは前後と違う値にする。
+	 *
+	 * @param int[] $ids    移したあとの兄弟の並び（移したものを含む）。
+	 * @param int   $k      移したものの位置。
+	 * @param int[] $orders いまの並び順（ID => menu_order）。
+	 * @return array<int,int>
+	 */
+	public static function plan_orders( $ids, $k, $orders ) {
+		$n   = count( $ids );
+		$val = function ( $i ) use ( $ids, $orders ) {
+			return isset( $orders[ $ids[ $i ] ] ) ? (int) $orders[ $ids[ $i ] ] : 0;
+		};
+		$cur  = $val( $k );
+		$prev = $k > 0 ? $val( $k - 1 ) : null;
+		$next = $k < $n - 1 ? $val( $k + 1 ) : null;
+		if ( ( null === $prev || $prev < $cur ) && ( null === $next || $cur < $next ) ) {
+			return array();
+		}
+
+		$x = null;
+		if ( null === $prev ) {
+			if ( $next >= self::ORDER_GAP ) {
+				$x = $next - self::ORDER_GAP;
+			} elseif ( $next > 0 ) {
+				$x = intdiv( $next, 2 );
+			}
+		} elseif ( null === $next ) {
+			if ( $prev <= self::ORDER_MAX - self::ORDER_GAP ) {
+				$x = $prev + self::ORDER_GAP;
+			}
+		} elseif ( $next - $prev >= 2 ) {
+			$x = $prev + intdiv( $next - $prev, 2 );
+		}
+		if ( null !== $x ) {
+			return array( $ids[ $k ] => $x );
+		}
+
+		// 隙間がない: 振り直す範囲を広げる。末尾まで広がれば上限はないので、必ず止まる
+		for ( $grow = 1; ; $grow *= 2 ) {
+			$lo    = max( 0, $k - $grow );
+			$hi    = min( $n - 1, $k + $grow );
+			$low   = $lo > 0 ? $val( $lo - 1 ) : 0;
+			$count = $hi - $lo + 1;
+			if ( $hi === $n - 1 ) {
+				$step = self::ORDER_GAP;
+				$fits = $low + $step * $count <= self::ORDER_MAX;
+			} else {
+				$step = min( self::ORDER_GAP, intdiv( $val( $hi + 1 ) - $low, $count + 1 ) );
+				$fits = $step >= self::ORDER_MIN_STEP;
+			}
+			if ( $fits || ( 0 === $lo && $hi === $n - 1 ) ) {
+				break;
+			}
+		}
+		$out = array();
+		for ( $i = $lo; $i <= $hi; $i++ ) {
+			$v = $low + $step * ( $i - $lo + 1 );
+			if ( $i === $k || $val( $i ) !== $v ) {
+				$out[ $ids[ $i ] ] = $v;
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -686,6 +903,15 @@ class Rest_Tree {
 		if ( is_wp_error( $new ) ) {
 			return $new;
 		}
+		// 元のすぐ後ろに並べられなかったとき（並び順の書き込みの失敗）は、複製は作ったまま理由を返す
+		// （全体のエラーにすると、やり直しで複製が増えるため）
+		$order_error = '';
+		if ( self::sparse_order() && is_post_type_hierarchical( $src->post_type ) ) {
+			$placed = self::place_after( $new, $src );
+			if ( is_wp_error( $placed ) ) {
+				$order_error = $placed->get_error_message();
+			}
+		}
 		$failed  = array();
 		$skipped = array();
 		$hidden  = 0;
@@ -701,7 +927,36 @@ class Rest_Tree {
 			'failed'         => $failed,
 			'skipped'        => $skipped,
 			'skipped_hidden' => $hidden,
+			'order_error'    => $order_error,
 		) );
+	}
+
+	/**
+	 * 複製したものを、元のすぐ後ろに並べる（作るときの「元の値 + 1」は、詰まった並び順では次の兄弟と同じ値になり、
+	 * タイトル順で前後するため）。間に隙間があれば複製の 1 件だけを書き換える（plan_orders()）。
+	 * 振り直しの要る兄弟に編集できないものがあれば並べ直さない（複製は元の値 + 1 のまま）。
+	 *
+	 * @param int      $id  複製。
+	 * @param \WP_Post $src 元。
+	 * @return true|\WP_Error 並び順を書き込めなかったら WP_Error（並べ直さないと決めたときは true）。
+	 */
+	private static function place_after( $id, $src ) {
+		$ids = self::sibling_ids( $src->post_type, (int) $src->post_parent, $id );
+		$at  = array_search( (int) $src->ID, $ids, true );
+		if ( false === $at ) {
+			return true;
+		}
+		array_splice( $ids, $at + 1, 0, array( $id ) );
+		$plan = self::plan_orders( $ids, $at + 1, self::menu_orders( $ids ) );
+		_prime_post_caches( array_keys( $plan ), false, false );
+		$changed = array();
+		foreach ( $plan as $pid => $order ) {
+			if ( $pid !== $id && ! current_user_can( 'edit_post', $pid ) ) {
+				return true;
+			}
+			$changed[ $pid ] = array( 'menu_order' => $order );
+		}
+		return self::write_orders( $changed );
 	}
 
 	/**

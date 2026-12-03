@@ -13,6 +13,15 @@ inputs:
 runs:
   using: composite
   steps:
+    # コンテナのイメージの取得と MySQL の初期化（合わせて 30 秒ほど）を、後の Node・Chromium の準備と並行して進める。
+    # ./bin/setup.sh も同じ docker compose up -d を実行するので、ここで失敗しても、そちらでやり直される。
+    # 終わったら終了コードを書き出し、「先に起動したコンテナを待つ」で待ち合わせる（出力を切り離さないと、この手順が終わらない）
+    - name: WordPress のコンテナを先に起動しておく（裏で進める）
+      shell: bash
+      run: |
+        nohup bash -c 'docker compose up -d db wordpress > "$RUNNER_TEMP/wpem-compose-up.log" 2>&1; echo $? > "$RUNNER_TEMP/wpem-compose-up.status"' \
+          > /dev/null 2>&1 < /dev/null &
+
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
         node-version-file: .nvmrc
@@ -72,6 +81,19 @@ runs:
         echo "sans-serif    : $(fc-match sans-serif)"
         echo "sans-serif(ja): $(fc-match sans-serif:lang=ja)"
         echo "monospace     : $(fc-match monospace)"
+
+    - name: 先に起動したコンテナを待つ
+      shell: bash
+      run: |
+        for _ in $(seq 1 300); do
+          [ -f "$RUNNER_TEMP/wpem-compose-up.status" ] && break
+          sleep 1
+        done
+        cat "$RUNNER_TEMP/wpem-compose-up.log" 2>/dev/null || true
+        status=$(cat "$RUNNER_TEMP/wpem-compose-up.status" 2>/dev/null || echo '終わらなかった')
+        if [ "$status" != "0" ]; then
+          echo "::warning::先に起動したコンテナの準備がうまくいきませんでした（${status}）。./bin/setup.sh でやり直します"
+        fi
 
     - name: WordPress を用意する（./bin/setup.sh）
       if: ${{ inputs.multisite != 'true' }}

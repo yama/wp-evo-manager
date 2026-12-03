@@ -18,7 +18,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
  * いまのサイトの設定・予定・操作の記録のテーブルを消す。
  */
 function wpem_uninstall_site() {
-	foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_editor_css', 'wpem_editor_css_mode', 'wpem_editor_style_formats', 'wpem_log_enabled', 'wpem_log_db_version', 'wpem_site_status', 'wpem_offline_mode', 'wpem_offline_page', 'wpem_offline_message', 'wpem_offline_roles', 'wpem_tree_version' ) as $wpem_option ) {
+	foreach ( array( 'wpem_default_mode', 'wpem_activation_notice', 'wpem_editor_css', 'wpem_editor_css_mode', 'wpem_editor_style_formats', 'wpem_log_enabled', 'wpem_log_db_version', 'wpem_sparse_order', 'wpem_site_status', 'wpem_offline_mode', 'wpem_offline_page', 'wpem_offline_message', 'wpem_offline_roles', 'wpem_tree_version' ) as $wpem_option ) {
 		delete_option( $wpem_option );
 	}
 	foreach ( array( 'wpem_unpublish', 'wpem_unpublish_sweep' ) as $wpem_hook ) {

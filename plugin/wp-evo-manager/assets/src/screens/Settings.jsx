@@ -3,13 +3,13 @@
  * 値の保存は /wpem/v1/settings（許可リスト＋sanitize_option）で行う。
  * ここにない設定項目は「標準画面で開く」から WordPress 標準の設定画面を使う。
  */
-import { api, qs, boot, errorMessage } from '../lib/api';
+import { api, boot, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { useDirtyForm } from '../lib/hooks';
 import { Button, Icon, ScreenHeader, Tabs, Field, Spinner, Checkbox, EmptyState } from '../components/ui';
 import RecoveryInfo from '../components/RecoveryInfo';
 
-const { useState, useEffect } = window.wp.element;
+const { useState, useEffect, useRef } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
 
 const WEEKDAYS = [__('Sunday', 'wp-evo-manager'), __('Monday', 'wp-evo-manager'), __('Tuesday', 'wp-evo-manager'), __('Wednesday', 'wp-evo-manager'), __('Thursday', 'wp-evo-manager'), __('Friday', 'wp-evo-manager'), __('Saturday', 'wp-evo-manager')].map((label, value) => ({ value, label }));
@@ -60,8 +60,8 @@ const SECTIONS = {
           { value: 'page', label: __('A static page (select below)', 'wp-evo-manager') },
         ],
       },
-      { key: 'page_on_front', label: __('Homepage', 'wp-evo-manager'), type: 'select', choices: 'pages', int: true, empty: __('— Select —', 'wp-evo-manager'), when: (v) => v.show_on_front === 'page' },
-      { key: 'page_for_posts', label: __('Posts page', 'wp-evo-manager'), type: 'select', choices: 'pages', int: true, empty: __('— Select —', 'wp-evo-manager'), when: (v) => v.show_on_front === 'page' },
+      { key: 'page_on_front', label: __('Homepage', 'wp-evo-manager'), type: 'page', when: (v) => v.show_on_front === 'page' },
+      { key: 'page_for_posts', label: __('Posts page', 'wp-evo-manager'), type: 'page', when: (v) => v.show_on_front === 'page' },
       { key: 'posts_per_page', label: __('Blog pages show at most', 'wp-evo-manager'), type: 'number' },
       { key: 'posts_per_rss', label: __('Syndication feeds show the most recent', 'wp-evo-manager'), type: 'number' },
       {
@@ -161,6 +161,14 @@ const SECTIONS = {
         placeholder: 'Note=note',
         help: __('One per line, as “Label=class”. They are listed in a “Formats” menu on the editor toolbar; choosing one wraps the selected text in a span with that class. Write “Label=tag.class” (for example “Lead=p.lead”) to add the class to the paragraph or other element at the cursor instead.', 'wp-evo-manager'),
       },
+      // 並び順の方式（includes/class-rest-tree.php の OPTION_SPARSE）
+      {
+        key: 'wpem_sparse_order',
+        label: __('Menu order values', 'wp-evo-manager'),
+        type: 'bool',
+        text: __('Store the order as spaced values (10, 20, 30…)', 'wp-evo-manager'),
+        help: __('When on, moving a page in the tree rewrites only that page, which is much faster when a page has thousands of child pages, but the “Order” field shows values with gaps (such as 15 or 2505). New pages and pages moved to another parent are placed last, and duplicates right after the original. When off, the children of the destination are renumbered 0, 1, 2… on every move. Switching does not change existing values; they are renumbered the next time a sibling is moved.', 'wp-evo-manager'),
+      },
       {
         key: 'wpem_log_enabled',
         label: __('Activity log', 'wp-evo-manager'),
@@ -200,10 +208,8 @@ const SECTIONS = {
       {
         key: 'wpem_offline_page',
         label: __('Page to show', 'wp-evo-manager'),
-        type: 'select',
-        choices: 'publishedPages',
-        int: true,
-        empty: __('— Select —', 'wp-evo-manager'),
+        type: 'page',
+        published: true,
         help: __('The page is shown with the theme at every address. If no page is selected, or the page is no longer published, the message is shown instead.', 'wp-evo-manager'),
         when: (v) => v.wpem_site_status === 'offline' && v.wpem_offline_mode === 'page',
       },
@@ -217,6 +223,67 @@ const SECTIONS = {
     ],
   },
 };
+
+/**
+ * 固定ページを選ぶ項目。全ページを選択肢として並べず（ページが数千件あると設定の API が大きくなるため）、
+ * 編集画面の親の選択と同じく、ツリーのクリックで選ぶ（app.startPick）。いまの値はタイトルと ID で出す。
+ * published: サイトの停止中に表示するページ（公開中・パスワードなし・投稿ページ以外。サーバーでも確かめる）
+ */
+function PageField({ f, value, onChange, titles, onTitle }) {
+  const app = useApp();
+  const picking = app.pick && app.pick.purpose === `setting-${f.key}`;
+  const pick = () =>
+    app.startPick({
+      type: 'page',
+      purpose: `setting-${f.key}`,
+      label: __('Click the page to use in the tree', 'wp-evo-manager'),
+      onPick: (node) => {
+        let error = '';
+        if (!node.id) error = __('Choose a page.', 'wp-evo-manager');
+        else if (f.published && node.status !== 'publish') error = __('Choose a published page.', 'wp-evo-manager');
+        else if (f.published && node.password) error = __('Choose a page that is not password protected.', 'wp-evo-manager');
+        else if (f.published && node.is_posts) error = __('The posts page cannot be used.', 'wp-evo-manager');
+        else if (!['publish', 'private', 'draft'].includes(node.status)) error = __('Choose a published, private or draft page.', 'wp-evo-manager');
+        if (error) {
+          app.toast(error, 'error');
+          // 選び直せるよう、選ぶモードを続ける
+          return false;
+        }
+        onTitle(node.id, node.title || __('(no title)', 'wp-evo-manager'));
+        onChange(node.id);
+        return undefined;
+      },
+    });
+  // ほかの画面へ移ったら、選ぶモードをやめる（この画面の値へ書き込まないように）
+  const appRef = useRef(app);
+  appRef.current = app;
+  useEffect(
+    () => () => {
+      const a = appRef.current;
+      if (a.pick && a.pick.purpose === `setting-${f.key}`) a.cancelPick();
+    },
+    []
+  );
+  let label = __('(not selected)', 'wp-evo-manager');
+  if (value && titles[value] !== undefined) label = `${titles[value] || __('(no title)', 'wp-evo-manager')} (${value})`;
+  /* translators: %d: page ID */
+  else if (value) label = sprintf(__('Page not found (ID %d)', 'wp-evo-manager'), value);
+  return (
+    <div className="wpem-parent-field" data-setting={f.key}>
+      <span className="wpem-parent-field__value">
+        <Icon name="admin-page" /> {label}
+      </span>
+      <Button icon="location" onClick={pick} variant={picking ? 'primary' : 'default'}>
+        {__('Select from tree', 'wp-evo-manager')}
+      </Button>
+      {value > 0 && (
+        <Button variant="ghost" onClick={() => onChange(0)}>
+          {_x('Clear', 'page selection', 'wp-evo-manager')}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 function FieldInput({ f, value, onChange, choices }) {
   const opts = f.options || (f.choices && choices[f.choices]) || [];
@@ -326,12 +393,14 @@ export default function Settings({ section }) {
   const [fieldErrors, setFieldErrors] = useState({}); // 保存できなかった項目（キー => 理由）
   const sec = SECTIONS[section];
 
+  // ページを選ぶ項目の、選んだページのタイトル（ID => タイトル）。読み込んだ値のものはサーバーが返し、ツリーで選んだら足す
+  const [pageTitles, setPageTitles] = useState({});
+
   useEffect(() => {
-    // ページの選択肢は、この節で使うものだけを求める（ページが数千件あると選択肢だけで大きくなるため）
-    const pageChoices = sec ? [...new Set(sec.fields.map((f) => f.choices).filter((c) => c === 'pages' || c === 'publishedPages'))] : [];
-    api(qs('/wpem/v1/settings', { page_choices: pageChoices.join(',') || 'none' }))
+    api('/wpem/v1/settings')
       .then((r) => {
         setData(r);
+        setPageTitles(r.page_titles || {});
         editForm.setValues(r.values);
       })
       .catch((e) => setError(errorMessage(e)));
@@ -342,6 +411,9 @@ export default function Settings({ section }) {
   const tabs = Object.entries(SECTIONS).map(([id, s]) => ({ id, label: s.label }));
 
   const save = async () => {
+    // ツリーからページを選んでいる途中なら、選ぶモードを終える（応答を待つ間に選んだ値が、保存の応答で消えないように。
+    // 選び終えた値はそのまま送る）
+    if (app.pick && String(app.pick.purpose || '').startsWith('setting-')) app.cancelPick();
     setSaving(true);
     const payload = {};
     sec.fields.forEach((f) => {
@@ -349,8 +421,8 @@ export default function Settings({ section }) {
     });
     try {
       const r = await api({ path: '/wpem/v1/settings', method: 'POST', data: payload });
-      // 保存の応答にはページの選択肢がないので、読み込んだときのものを残す
-      setData((d) => ({ ...r, choices: { ...r.choices, pages: d.choices.pages, publishedPages: d.choices.publishedPages } }));
+      setData(r);
+      setPageTitles((t) => ({ ...t, ...(r.page_titles || {}) }));
       const failed = r.errors || {};
       setFieldErrors(failed);
       const errs = Object.values(failed);
@@ -370,7 +442,10 @@ export default function Settings({ section }) {
       if (r.editor) boot.editor = r.editor;
       // パーマリンクの変更で .htaccess に書き込めなかったときなど
       if (r.notice) app.toast(r.notice, 'error');
-      if (section === 'manager') app.setSiteOffline(r.values.wpem_site_status === 'offline');
+      if (section === 'manager') {
+        app.setSiteOffline(r.values.wpem_site_status === 'offline');
+        boot.site.sparseOrder = !!r.values.wpem_sparse_order;
+      }
       if (section === 'reading') {
         boot.site.frontPage = r.values.show_on_front === 'page' ? r.values.page_on_front : 0;
         boot.site.postsPage = r.values.show_on_front === 'page' ? r.values.page_for_posts : 0;
@@ -413,12 +488,11 @@ export default function Settings({ section }) {
             .filter((f) => !f.when || f.when(values))
             .map((f) => (
               <Field key={f.key} label={f.label} help={f.help}>
-                <FieldInput
-                  f={f}
-                  value={values[f.key]}
-                  choices={data.choices}
-                  onChange={editForm.field(f.key)}
-                />
+                {f.type === 'page' ? (
+                  <PageField f={f} value={Number(values[f.key]) || 0} onChange={editForm.field(f.key)} titles={pageTitles} onTitle={(id, title) => setPageTitles((t) => ({ ...t, [id]: title }))} />
+                ) : (
+                  <FieldInput f={f} value={values[f.key]} choices={data.choices} onChange={editForm.field(f.key)} />
+                )}
                 {fieldErrors[f.key] && (
                   <p className="wpem-field__error" role="alert" data-error={f.key}>
                     {fieldErrors[f.key]}

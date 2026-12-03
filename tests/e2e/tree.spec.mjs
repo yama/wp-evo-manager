@@ -1,6 +1,6 @@
 // リソースツリー: 表示・状態の区別・ドラッグ＆ドロップ・右クリックメニュー
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage, toast, wpPhp, authFile } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage, saveSettings, holdRequests, toast, wpPhp, authFile } from './helpers.mjs';
 
 test.describe('リソースツリー', () => {
   const created = [];
@@ -290,6 +290,200 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
     // A は R へ移らず、Q に残る
     expect((await getPage(page, a.id)).parent).toBe(q.id);
   });
+
+  // 並び順を間隔のある値で持つ設定（既定はオフ）をオンにして fn を実行し、オフに戻す
+  const withSparse = async (page, fn) => {
+    await saveSettings(page, { wpem_sparse_order: true });
+    try {
+      await fn();
+    } finally {
+      await saveSettings(page, { wpem_sparse_order: false });
+    }
+  };
+
+  test('間隔のある値の設定では、動かしたものだけに前後の間の値を入れ、標準の画面で入れた値や同じ値の兄弟とも並びを崩さない', async ({ page }) => {
+    await openManager(page);
+    await withSparse(page, () => sparseTies(page));
+  });
+
+  const sparseTies = async (page) => {
+    const p = await createPage(page, unique('Parent'));
+    created.push(p.id);
+    const base = unique('Ord');
+    // 標準の画面の「順序」で入れたような値: 同じ値（タイトル順）と、まばらな値
+    const a = await createPage(page, `${base} a`, { parent: p.id, menu_order: 0 });
+    const b = await createPage(page, `${base} b`, { parent: p.id, menu_order: 0 });
+    const c = await createPage(page, `${base} c`, { parent: p.id, menu_order: 7 });
+    const d = await createPage(page, `${base} d`, { parent: p.id, menu_order: 100 });
+    created.push(a.id, b.id, c.id, d.id);
+    const orders = async () => Object.fromEntries((await rest(page, { path: `/wp/v2/pages?parent=${p.id}&per_page=20&status=publish,draft&context=edit&_fields=id,menu_order` })).map((x) => [x.id, x.menu_order]));
+
+    // D を C の前へ: C（7）と D の間ではなく、B（0）と C（7）の間の値を D だけに入れる
+    let r = await move(page, { id: d.id, target: c.id, position: 'before' });
+    expect(r.changed).toEqual([d.id]);
+    expect(await orderOf(page, p.id)).toEqual([a.id, b.id, d.id, c.id]);
+    expect(await orders()).toEqual({ [a.id]: 0, [b.id]: 0, [d.id]: 3, [c.id]: 7 });
+
+    // A を B の後ろへ: 同じ値（0）の兄弟の間なので、A に B と D の間の値を入れる
+    r = await move(page, { id: a.id, target: b.id, position: 'after' });
+    expect(r.changed).toEqual([a.id]);
+    expect(await orderOf(page, p.id)).toEqual([b.id, a.id, d.id, c.id]);
+
+    // 「元に戻す」で元の位置（B の前）へ
+    await move(page, { id: a.id, ...r.undo });
+    expect(await orderOf(page, p.id)).toEqual([a.id, b.id, d.id, c.id]);
+  };
+
+  test('既定（0,1,2… の並び順）では、移動で兄弟を振り直し、新規作成は 0・親の変更は値のまま・複製は元の値 + 1', async ({ page }) => {
+    await openManager(page);
+    await placement(page, false);
+  });
+
+  test('間隔のある値の設定では、新規作成（親を選んで保存）と親の変更は兄弟の末尾、複製は元のすぐ後ろに並ぶ', async ({ page }) => {
+    await openManager(page);
+    await withSparse(page, () => placement(page, true));
+  });
+
+  test('間隔のある値の設定で、兄弟に上限に近い値があっても、新規作成は兄弟を振り直して末尾に置く', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Parent'));
+    created.push(p.id);
+    const x = await createPage(page, unique('Max'), { parent: p.id, menu_order: 2147483647 });
+    const y = await createPage(page, unique('Max'), { parent: p.id, menu_order: 5 });
+    created.push(x.id, y.id);
+    await withSparse(page, async () => {
+      // 編集画面の新規作成と同じ要求（「順序」を送らず wpem_order=last）
+      const n = await rest(page, { path: '/wp/v2/pages', method: 'POST', data: { title: unique('Max'), parent: p.id, status: 'draft', wpem_order: 'last' } });
+      created.push(n.id);
+      expect(n.menu_order).toBe(30);
+      expect((await getPage(page, y.id)).menu_order).toBe(10);
+      expect((await getPage(page, x.id)).menu_order).toBe(20);
+      const nodes = (await rest(page, { path: `/wpem/v1/tree/children?post_type=page&parent=${p.id}` })).nodes.map((v) => v.id);
+      expect(nodes).toEqual([y.id, x.id, n.id]);
+    });
+  });
+
+  test('間隔のある値の設定で、複製を元の後ろに並べられなかったときは、複製を残して理由を返す', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Parent'));
+    created.push(p.id);
+    // 0, 1 と詰まった並び順: 複製（元の値 + 1）を元の後ろに並べるには兄弟の振り直し（書き込み）が要る
+    const a = await createPage(page, unique('DupFail'), { parent: p.id, menu_order: 0 });
+    const b = await createPage(page, unique('DupFail'), { parent: p.id, menu_order: 1 });
+    created.push(a.id, b.id);
+    // 並び順のまとめての書き込みだけを失敗させて、REST の複製を呼ぶ
+    const out = JSON.parse(
+      wpPhp(`
+        global $wpdb;
+        $wpdb->hide_errors();
+        update_option( 'wpem_sparse_order', 1 );
+        wp_set_current_user( 1 );
+        add_filter( 'query', function ( $q ) { return false !== strpos( $q, 'SET menu_order = CASE' ) ? 'SELECT wpem_e2e_fail FROM wpem_e2e_nowhere' : $q; } );
+        $req = new WP_REST_Request( 'POST', '/wpem/v1/tree/duplicate' );
+        $req->set_body_params( array( 'id' => ${a.id} ) );
+        $r = rest_do_request( $req );
+        update_option( 'wpem_sparse_order', 0 );
+        echo wp_json_encode( array( 'status' => $r->get_status(), 'data' => $r->get_data() ) );
+      `)
+    );
+    expect(out.status).toBe(200);
+    expect(out.data.id).toBeGreaterThan(0);
+    created.push(out.data.id);
+    expect(out.data.partial).toBe(false);
+    expect(out.data.order_error).toBeTruthy();
+    // 複製は作られている（並び順は元の値 + 1 のまま）
+    expect((await getPage(page, out.data.id)).menu_order).toBe(1);
+  });
+
+  test('間隔のある値の設定で、保存の応答を待つ間に入力しても、サーバーが決めた並び順を取り込む', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Parent'));
+    const q = await createPage(page, unique('Parent'));
+    created.push(p.id, q.id);
+    const b = await createPage(page, unique('Late'), { parent: p.id, menu_order: 0 });
+    const k = await createPage(page, unique('Late'), { parent: q.id, menu_order: 50 });
+    created.push(b.id, k.id);
+    await withSparse(page, async () => {
+      await openManager(page, `resource/${b.id}`);
+      await ensurePagesExpanded(page);
+      const attrs = page.locator('.wpem-collapsible__head', { hasText: 'ページ属性' });
+      if ((await attrs.getAttribute('aria-expanded')) !== 'true') await attrs.click();
+      await page.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+      await treeNode(page, q.title.raw).locator('.wpem-node__label').click();
+      // 保存の通信を止めておき、その間にタイトルを変える
+      const hold = await holdRequests(page, `**/wp/v2/pages/${b.id}**`);
+      await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+      await hold.posted;
+      await page.locator('#wpem-title').fill(`${b.title.raw} B`);
+      hold.release();
+      await expect(toast(page, 'まだ保存されていません')).toBeVisible();
+      await page.unroute(`**/wp/v2/pages/${b.id}**`);
+      // 入力したタイトルは残し、並び順は保存後の値（新しい親の子の末尾）にする
+      await expect(page.locator('#wpem-order')).toHaveValue('60');
+      await expect(page.locator('#wpem-title')).toHaveValue(`${b.title.raw} B`);
+      // もう一度保存しても、並び順を送り返して先頭へ戻さない
+      await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+      await expect(page.locator('.wpem-dirty')).toHaveCount(0);
+      await expect.poll(async () => (await getPage(page, b.id)).title.raw).toBe(`${b.title.raw} B`);
+      const saved = await getPage(page, b.id);
+      expect([saved.parent, saved.menu_order]).toEqual([q.id, 60]);
+    });
+  });
+
+  const placement = async (page, sparse) => {
+    // ツリーの並び（menu_order、同じならタイトル順。コアの REST の orderby=menu_order は同じ値の順を決めない）
+    const treeOrder = async (parent) => (await rest(page, { path: `/wpem/v1/tree/children?post_type=page&parent=${parent}` })).nodes.map((x) => x.id);
+    const p = await createPage(page, unique('Parent'));
+    const q = await createPage(page, unique('Parent'));
+    created.push(p.id, q.id);
+    const base = unique('New');
+    // 0, 1 と詰まった既存の並び順（タイトルは並びと逆）
+    const a = await createPage(page, `${base} z`, { parent: p.id, menu_order: 0 });
+    const b = await createPage(page, `${base} y`, { parent: p.id, menu_order: 1 });
+    created.push(a.id, b.id);
+
+    // 編集画面で、親を指定して新規作成する（「順序」は 0 のまま）
+    await openManager(page, `new/page?parent=${p.id}`);
+    const title = `${base} a`;
+    await page.locator('#wpem-title').fill(title);
+    await page.locator('.wpem-btn', { hasText: '下書き保存' }).click();
+    await expect(page).toHaveURL(/#\/resource\/\d+/);
+    const n = resourceIdFromUrl(page);
+    created.push(n);
+    // 既定は 0（同じ値の兄弟とはタイトル順）、間隔のある値では末尾（いちばん大きい値 + 10）
+    expect((await getPage(page, n)).menu_order).toBe(sparse ? 11 : 0);
+    expect(await treeOrder(p.id)).toEqual(sparse ? [a.id, b.id, n] : [n, a.id, b.id]);
+
+    // 複製: 既定は元の値 + 1（次の兄弟と同じ値になり、タイトル順で後ろへ）。間隔のある値では元のすぐ後ろ
+    const dup = await rest(page, { path: '/wpem/v1/tree/duplicate', method: 'POST', data: { id: a.id } });
+    created.push(dup.id);
+    expect((await getPage(page, dup.id)).menu_order).toBe(sparse ? 20 : 1);
+    expect(await treeOrder(p.id)).toEqual(sparse ? [a.id, dup.id, b.id, n] : [n, a.id, b.id, dup.id]);
+
+    if (!sparse) {
+      // 移動では、兄弟を 0,1,2… に振り直す（B を先頭へ）
+      const r = await move(page, { id: b.id, target: n, position: 'before' });
+      expect(r.changed.length).toBe(4);
+      expect(await treeOrder(p.id)).toEqual([b.id, n, a.id, dup.id]);
+      const values = await rest(page, { path: `/wp/v2/pages?parent=${p.id}&orderby=menu_order&order=asc&per_page=20&status=publish,draft&context=edit&_fields=id,menu_order` });
+      expect(values.map((x) => x.menu_order)).toEqual([0, 1, 2, 3]);
+    }
+
+    // 編集画面で親を変えて保存すると、新しい親の子の末尾へ
+    const k = await createPage(page, unique('New'), { parent: q.id, menu_order: 50 });
+    created.push(k.id);
+    await openManager(page, `resource/${b.id}`);
+    await ensurePagesExpanded(page);
+    const attrs = page.locator('.wpem-collapsible__head', { hasText: 'ページ属性' });
+    if ((await attrs.getAttribute('aria-expanded')) !== 'true') await attrs.click();
+    await page.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+    await treeNode(page, q.title.raw).locator('.wpem-node__label').click();
+    await page.locator('.wpem-btn--primary', { hasText: '更新' }).click();
+    await expect(page.locator('.wpem-toast', { hasText: '保存しました' }).first()).toBeVisible();
+    const moved = await getPage(page, b.id);
+    // 既定は値のまま（ここでは 0）、間隔のある値では新しい親の子の末尾
+    expect([moved.parent, moved.menu_order]).toEqual([q.id, sparse ? 60 : 0]);
+  };
 
   test('子ページを含む複製は、一部だけ失敗したかどうかを返す', async ({ page }) => {
     await openManager(page);
@@ -688,9 +882,13 @@ test.describe('見出しの右クリックメニューの「公開ページを�
     await closeMenu(page);
     // メニューを開いたときの取り直しは、保存より前に済ませておく
     await onOpen;
-    // 投稿ページを指定して保存する
-    const field = (label) => page.locator('.wpem-field', { has: page.locator('.wpem-field__label', { hasText: new RegExp(`^${label}$`) }) });
-    await field('投稿ページ').locator('select').selectOption(String(postsPage));
+    // 投稿ページをツリーから選んで保存する
+    const postsTitle = wpPhp(`echo get_the_title( ${postsPage} );`);
+    const field = page.locator('[data-setting="page_for_posts"]');
+    await field.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+    await ensurePagesExpanded(page);
+    await treeNode(page, postsTitle).first().locator('.wpem-node__label').click();
+    await expect(field.locator('.wpem-parent-field__value')).toHaveText(`${postsTitle} (${postsPage})`);
     // 保存のあと（ツリーの再読み込みと一緒に）取り直すので、最初に開いたメニューから出る
     const refetched = page.waitForResponse((r) => r.url().includes('archive-links'));
     await page.locator('.wpem-btn', { hasText: /^保存$/ }).first().click();
