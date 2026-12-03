@@ -7,6 +7,7 @@
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
     "test:e2e": "playwright test",
+    "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/unit/*.test.mjs\"",
     "lint:php": "docker run --rm -v \"$PWD\":/app -w /app php:8.3-cli sh -c 'for f in $(find plugin dev -name \"*.php\"); do php -l \"$f\" >/dev/null || exit 1; done && echo PHP lint OK'",
     "zip": "./bin/zip.sh"
   },
