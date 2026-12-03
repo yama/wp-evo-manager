@@ -128,16 +128,16 @@ test.describe('ツリーの複数選択と一括操作', () => {
     expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['draft', 'publish', 'draft']);
   });
 
-  test('一括でゴミ箱へ移し、「元に戻す」で戻す（親子を選んだときは親だけが対象）', async ({ page }) => {
+  test('一括でゴミ箱へ移し、「元に戻す」で戻す', async ({ page }) => {
     const { p, kids } = await setup(page, ['A', 'B', 'C'], { B: 'draft' });
     const [a, b, c] = kids;
 
-    // 親とその子を選ぶと、対象はいちばん上の 1 件だけ（確認の文の件数）。キャンセルすれば選択は残る
+    // 確認をキャンセルすれば、何も移さず選択は残る
     await label(page, p.id).click({ modifiers: ['Control'] });
     await label(page, a.id).click({ modifiers: ['Control'] });
     await expect(count(page)).toHaveText('2 件を選択中');
     await bulkButton(page, 'ゴミ箱へ').click();
-    await expect(page.locator('.wpem-modal')).toContainText('1 件');
+    await expect(page.locator('.wpem-modal')).toContainText('2 件');
     await page.keyboard.press('Escape');
     await expect(page.locator('.wpem-modal')).toHaveCount(0);
     await expect(count(page)).toHaveText('2 件を選択中');
@@ -161,6 +161,52 @@ test.describe('ツリーの複数選択と一括操作', () => {
     await expect(label(page, a.id)).toBeVisible();
     expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['publish', 'draft', 'publish']);
     expect(await statusOf(page, c.id)).toBe('publish');
+  });
+
+  test('親と子の両方を選んでゴミ箱へ移すと両方を移し、「元に戻す」で両方が元の親子関係・並び順のまま戻る', async ({ page }) => {
+    const { p, kids } = await setup(page, ['A', 'B', 'C'], { B: 'draft' });
+    const [a, b, c] = kids;
+    await label(page, p.id).click({ modifiers: ['Control'] });
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await label(page, b.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, 'ゴミ箱へ').click();
+    // 確認の件数は選んだものすべて。選んでいない子は残ることも伝える
+    await expect(page.locator('.wpem-modal')).toContainText('3 件');
+    await expect(page.locator('.wpem-modal')).toContainText('選択していない子ページはそのまま残ります');
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(toast(page, '3 件をゴミ箱へ移動しました')).toBeVisible();
+    await expect(label(page, p.id)).toHaveCount(0);
+    expect(await statusOf(page, p.id)).toBe('trash');
+    // 選んでいない子 C はそのまま
+    expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['trash', 'trash', 'publish']);
+
+    // 元に戻す: 親も子も、ゴミ箱へ移す前の状態・親・並び順に戻る
+    await toast(page, '3 件をゴミ箱へ移動しました').locator('.wpem-toast__action').click();
+    await expect(toast(page, '3 件をゴミ箱から戻しました')).toBeVisible();
+    await expect(label(page, p.id)).toBeVisible();
+    expect(await statusOf(page, p.id)).toBe('publish');
+    expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['publish', 'draft', 'publish']);
+    expect(await Promise.all([a, b].map((k) => parentOf(page, k.id)))).toEqual([p.id, p.id]);
+    expect(await orderOf(page, p.id)).toEqual([a.id, b.id, c.id]);
+  });
+
+  test('親と子を選んでゴミ箱へ移すとき、移せない子があれば理由を知らせ、移せたものは残す', async ({ page }) => {
+    const { p, kids } = await setup(page, ['A', 'B']);
+    const [a, b] = kids;
+    // A のゴミ箱への移動だけを権限エラーにする
+    await failRequests(page, `**/wp/v2/pages/${a.id}**`, { status: 403, code: 'rest_cannot_delete', message: 'ゴミ箱へ移す権限がありません' });
+    await label(page, p.id).click({ modifiers: ['Control'] });
+    await label(page, a.id).click({ modifiers: ['Control'] });
+    await label(page, b.id).click({ modifiers: ['Control'] });
+    await bulkButton(page, 'ゴミ箱へ').click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(toast(page, '2 件をゴミ箱へ移動しました')).toBeVisible();
+    const failed = toast(page, '3 件中 1 件をゴミ箱へ移動できませんでした');
+    await expect(failed).toContainText(a.title.raw);
+    await expect(failed).toContainText('ゴミ箱へ移す権限がありません');
+    await page.unroute(`**/wp/v2/pages/${a.id}**`);
+    expect(await statusOf(page, p.id)).toBe('trash');
+    expect(await Promise.all(kids.map((k) => statusOf(page, k.id)))).toEqual(['publish', 'trash']);
   });
 
   test('一括で別の親へ移動し、「元に戻す」で元の親・並び順に戻す', async ({ page }) => {

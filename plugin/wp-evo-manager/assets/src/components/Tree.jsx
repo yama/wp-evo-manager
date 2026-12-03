@@ -582,7 +582,7 @@ export default function Tree() {
     return [...sel.values()].sort((a, b) => at(a) - at(b));
   };
 
-  /** 祖先も選ばれているものを除く（ゴミ箱・移動は、いちばん上のものだけを対象にする。子は親に付いていく） */
+  /** 祖先も選ばれているものを除く（移動は、いちばん上のものだけを対象にする。子は親に付いていく） */
   const topMost = (items) => items.filter((item) => !isUnder(cacheRef.current, selType, item.parent, sel));
 
   // 一括操作が変えたコンテンツを編集画面で開いていたときの追従（読み込み直す・変えた項目だけを取り込む）は、
@@ -596,11 +596,19 @@ export default function Tree() {
     if (n) resetSelection();
   };
 
+  /**
+   * ゴミ箱は、親と子の両方を選んでいれば両方を移す（移動と違い、子は親に付いていかない。ゴミ箱へ移した親の子は公開されたまま残る）。
+   * 移す順はツリーの下から（子 → 親）。途中でできないものがあっても、ゴミ箱の親の下に公開の子が残る時間・場合を少なくするため。
+   * 「元に戻す」はその逆（親 → 子。trashManyWithUndo）で、戻した子がゴミ箱の親の下に出ないようにする。
+   * ゴミ箱へ移しても・戻しても親と並び順は変わらないので、順序で位置は変わらない
+   */
   const bulkTrash = async () => {
     const t = types.find((x) => x.name === selType) || {};
     cancelBulkPick();
     setBulkBusy(true);
-    const n = await trashManyWithUndo(app, topMost(selectedItems()), { extraMessage: t.hierarchical ? __('Child pages will be kept as they are.', 'wp-evo-manager') : '' });
+    const n = await trashManyWithUndo(app, selectedItems().reverse(), {
+      extraMessage: t.hierarchical ? __('Child pages that are not selected will be kept as they are.', 'wp-evo-manager') : '',
+    });
     setBulkBusy(false);
     if (n) resetSelection();
   };

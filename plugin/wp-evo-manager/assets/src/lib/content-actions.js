@@ -235,6 +235,7 @@ export async function trashWithUndo(app, item, { extraMessage = '', undo = true,
 
 /**
  * 複数をゴミ箱へ移し、まとめて「元に戻す」付きで知らせる（一覧・ツリーの一括操作）。移した件数を返す。
+ * items の順に移し、「元に戻す」は逆の順に戻す（ツリーは子 → 親の順で渡すので、戻すのは親 → 子。components/Tree.jsx の bulkTrash）。
  * options.extraMessage: 確認の文に足す文
  * options.onTrashed(done) / onRestored(done): 移したあと・元に戻したあとの画面ごとの後始末（done は移せたもの・戻せたもの）
  */
@@ -258,6 +259,7 @@ export async function trashManyWithUndo(app, items, { extraMessage = '', onTrash
       return apiTrash(item);
     },
     undo: apiUntrash,
+    reverse: true,
     messages: {
       done: (n) =>
         /* translators: %d: number of items */
