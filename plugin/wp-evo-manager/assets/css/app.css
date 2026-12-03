@@ -605,7 +605,11 @@ body.wpem-resizing iframe {
   border-color: #88939e;
   background: var(--wpem-surface);
 }
+/* 押されている切り替え（自動開閉など）はアクセント色。ゴミ箱の表示だけは危険色 */
 .wpem-tree-btn.is-active {
+  color: var(--wpem-accent);
+}
+.wpem-tree-btn--trash.is-active {
   color: var(--wpem-danger);
 }
 .wpem-tree-sort {

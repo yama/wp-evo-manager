@@ -500,7 +500,7 @@ test.describe('移動の「元に戻す」と複製の整合性', () => {
   });
 });
 
-test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
+test.describe('ツリーの開閉（既定は開きっぱなしにしない。「自動開閉」で切り替え）', () => {
   const created = [];
   test.afterEach(async ({ page }) => {
     await deletePages(page, created.splice(0));
@@ -590,48 +590,85 @@ test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
     await expect(page.locator('.wpem-tree-toolbar [title="すべて折りたたむ"]')).toHaveCount(0);
   });
 
-  test('「開いている項目までを開く」は、開いている項目の祖先だけを開いてほかの枝を閉じる。開いている項目がなければ見出しより下を閉じる', async ({ page }) => {
+  test('「自動開閉」をオフにすると、ノードを開いても右ペインで項目を開いても、ほかの枝を閉じない。再読み込みしても残る', async ({ page }) => {
     await openManager(page);
     const a = await createPage(page, unique('Parent'));
     const b = await createPage(page, unique('Child'), { parent: a.id });
     const c = await createPage(page, unique('Child'), { parent: b.id });
     created.push(c.id, b.id, a.id);
-    const button = page.getByRole('button', { name: '開いている項目までを開く（ほかは閉じる）' });
-    const pagesRoot = page.locator('.wpem-tree__root', { hasText: '固定ページ' }).first();
+    const button = page.getByRole('button', { name: '自動開閉', exact: true });
+    const branch = (id) => page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${id}"])`);
     const target = page.locator(`.wpem-tree .wpem-node[data-node-id="${c.id}"]`);
+    const open = async (title) => {
+      await item(page, title).locator('> .wpem-node .wpem-node__toggle').click();
+      await expect(item(page, title)).toHaveAttribute('aria-expanded', 'true');
+    };
 
-    // 深い階層のページを右ペインで開き、ツリーでは別の枝を開く（開いている項目までの枝は閉じる）
-    await openManager(page, `resource/${c.id}`);
-    await expect(page.locator('.wpem-screen-title')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.wpem-shell')).toBeVisible();
     await ensurePagesExpanded(page);
-    await item(page, '会社案内').locator('> .wpem-node .wpem-node__toggle').click();
-    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
-    await expect(target).toHaveCount(0);
-    // 検索中（開いている項目が結果にない）でも、検索をやめてツリーで表示する
-    const search = page.getByRole('searchbox', { name: 'コンテンツを検索' });
-    await search.fill('会社案内');
-    await expect(page.locator('.wpem-tree--results')).toBeVisible();
+    // 既定はオン: 別の枝を開くと、ほかに開いていた枝は閉じる
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(button).toHaveClass(/is-active/);
+    await expect(button).toHaveAttribute('title', '自動開閉: オン（枝を開くと、ほかの枝を閉じる）');
+    await open('会社案内');
+    await open('サービス');
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'false');
 
+    // オフにすると、別の枝を開いても、開いていた枝は開いたまま
     await button.click();
-    await expect(search).toHaveValue('');
-    await expect(page.locator('.wpem-tree--results')).toHaveCount(0);
-    await expect(page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${a.id}"])`)).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${b.id}"])`)).toHaveAttribute('aria-expanded', 'true');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(button).not.toHaveClass(/is-active/);
+    await expect(button).toHaveAttribute('title', '自動開閉: オフ（ほかの枝を閉じずに開いたままにする）');
+    await open('会社案内');
+    await expect(item(page, 'サービス')).toHaveAttribute('aria-expanded', 'true');
+
+    // 右ペインで深い階層の項目を開くと、対象までの枝を開き、ほかに開いていた枝も残す
+    await expect(target).toHaveCount(0);
+    await page.evaluate((id) => {
+      window.location.hash = `#/resource/${id}`;
+    }, c.id);
+    await expect(page.locator('.wpem-screen-title')).toBeVisible();
+    await expect(branch(a.id)).toHaveAttribute('aria-expanded', 'true');
+    await expect(branch(b.id)).toHaveAttribute('aria-expanded', 'true');
     await expect(target).toBeVisible();
     await expect(target).toHaveClass(/is-selected/);
-    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'false');
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
+    await expect(item(page, 'サービス')).toHaveAttribute('aria-expanded', 'true');
 
-    // 一覧の画面（開いている項目がない）では、種類の見出しより下をすべて閉じる（見出しは開いたまま）
-    await openManager(page, 'list/page');
+    // 再読み込みしてもオフのまま（開いている枝も残る）
+    await page.reload();
+    await expect(page.locator('.wpem-shell')).toBeVisible();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(target).toBeVisible();
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
+    await expect(item(page, 'サービス')).toHaveAttribute('aria-expanded', 'true');
+
+    // オンに戻すと、また枝を開いたときにほかの枝を閉じる
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await item(page, '会社案内').locator('> .wpem-node .wpem-node__toggle').click();
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'false');
+    await open('会社案内');
+    await expect(item(page, 'サービス')).toHaveAttribute('aria-expanded', 'false');
+    await expect(branch(a.id)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('「自動開閉」がオン（既定）なら、右ペインで項目を開くと、対象までの枝だけを開いてほかの枝を閉じる', async ({ page }) => {
+    await openManager(page);
+    const a = await createPage(page, unique('Parent'));
+    const b = await createPage(page, unique('Child'), { parent: a.id });
+    created.push(b.id, a.id);
+    await page.reload();
+    await expect(page.locator('.wpem-shell')).toBeVisible();
     await ensurePagesExpanded(page);
     await item(page, '会社案内').locator('> .wpem-node .wpem-node__toggle').click();
     await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
-    await button.click();
-    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'false');
-    await expect(pagesRoot).toHaveAttribute('aria-expanded', 'true');
-    // 閉じた状態は再読み込みしても残る
-    await page.reload();
-    await expect(pagesRoot).toHaveAttribute('aria-expanded', 'true');
+    await page.evaluate((id) => {
+      window.location.hash = `#/resource/${id}`;
+    }, b.id);
+    await expect(page.locator(`.wpem-tree .wpem-node[data-node-id="${b.id}"]`)).toHaveClass(/is-selected/);
+    await expect(page.locator(`.wpem-tree li[role=treeitem]:has(> .wpem-node[data-node-id="${a.id}"])`)).toHaveAttribute('aria-expanded', 'true');
     await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'false');
   });
 });
