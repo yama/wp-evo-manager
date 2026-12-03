@@ -208,40 +208,71 @@ test.describe('マルチサイト', () => {
     expect(created).toEqual({ table: true, option: true });
   });
 
-  test('アンインストールで、すべてのサイトの設定・予定・テーブルを消す', async () => {
+  test('アンインストールで、すべてのサイトから wpem_ で始まる設定・一時的なキャッシュ・予定と、テーブル・ユーザーメタを消す', async () => {
     // 画面からの削除はプラグインのファイル（リポジトリのものをマウントしている）も消すので、uninstall.php を直接呼ぶ。
-    // 画面と同じく、ネットワークで無効化してから（有効なままだと、次の読み込みでメインサイトのテーブルを作り直す）
+    // 足し忘れを見つけるため、当プラグインが作りうる値をすべてのサイトに入れておき、消したあとは名前の接頭辞 wpem_ で
+    // 残っているものを探す（消す一覧を写して確かめると、一覧と一緒に足し忘れるため）。設定画面の当プラグインの設定は
+    // Rest_System::setting_fields() から取るので、設定を足せば、ここも自動で増える
     wpPhp(`
-      update_option( 'wpem_default_mode', 'evo' );
-      switch_to_blog( 2 );
-      update_option( 'wpem_default_mode', 'evo' );
-      restore_current_blog();
+      foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $id ) {
+        switch_to_blog( $id );
+        foreach ( WpEvoManager\\Rest_System::setting_fields() as $key => $field ) {
+          if ( 'manager' === $field['section'] ) {
+            add_option( $key, '' );
+          }
+        }
+        foreach ( array( WpEvoManager\\Welcome::NOTICE_OPTION, WpEvoManager\\Tree_Menus::VERSION_OPTION, WpEvoManager\\Dashboard::CACHE_GEN_OPTION, WpEvoManager\\Dashboard::LAYOUT_OPTION, WpEvoManager\\Dashboard::NOTICES_OPTION ) as $key ) {
+          add_option( $key, '' );
+        }
+        set_transient( WpEvoManager\\Dashboard::CACHE_PREFIX . 'e2e', 1, HOUR_IN_SECONDS );
+        set_transient( 'wpem_tm_e2e', 1, HOUR_IN_SECONDS );
+        set_transient( WpEvoManager\\Unpublish::SWEEP_TRANSIENT, 1, HOUR_IN_SECONDS );
+        wp_schedule_single_event( time() + DAY_IN_SECONDS, WpEvoManager\\Unpublish::HOOK, array( 0 ) );
+        restore_current_blog();
+      }
     `);
     expectAllSites(siteState(), { table: true, option: true, cron: true });
     // アンインストールはユーザーメタ（表示モード・「はじめに」を見たか）も消すので、あとで戻す
     const meta = JSON.parse(
       wpPhp(`
         global $wpdb;
-        echo wp_json_encode( $wpdb->get_results( "SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta} WHERE meta_key IN ( 'wpem_mode', 'wpem_welcome_done' )" ) );
+        echo wp_json_encode( $wpdb->get_results( $wpdb->prepare( "SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", 'wpem\\\\_%' ) ) );
       `),
     );
+    // 画面と同じく、ネットワークで無効化してから（有効なままだと、次の読み込みでメインサイトのテーブルを作り直す）。
+    // アンインストールは無効化した後の別の読み込みで呼ぶ（本番と同じく、プラグイン本体を読み込んでいない状態で動くことを確かめる）
+    wpPhp(`deactivate_plugins( '${PLUGIN}', true, true );`);
+    const loaded = wpPhp(`
+      echo class_exists( 'WpEvoManager\\\\Mode', false ) ? 'loaded' : 'not loaded';
+      define( 'WP_UNINSTALL_PLUGIN', '${PLUGIN}' );
+      include WP_PLUGIN_DIR . '/${PLUGIN.replace('wp-evo-manager.php', 'uninstall.php')}';
+    `);
+    expect(loaded).toBe('not loaded');
+    expectAllSites(siteState(), { table: false, option: false, cron: false });
     const left = JSON.parse(
       wpPhp(`
-        deactivate_plugins( '${PLUGIN}', true, true );
-        define( 'WP_UNINSTALL_PLUGIN', '${PLUGIN}' );
-        include WP_PLUGIN_DIR . '/${PLUGIN.replace('wp-evo-manager.php', 'uninstall.php')}';
+        global $wpdb;
         $out = array();
         foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $id ) {
           switch_to_blog( $id );
-          $out[ $id ] = get_option( 'wpem_default_mode', null );
+          $names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s", 'wpem\\\\_%', '\\\\_transient\\\\_wpem\\\\_%', '\\\\_transient\\\\_timeout\\\\_wpem\\\\_%' ) );
+          foreach ( (array) _get_cron_array() as $hooks ) {
+            foreach ( array_keys( $hooks ) as $hook ) {
+              if ( str_starts_with( $hook, 'wpem_' ) ) {
+                $names[] = 'cron:' . $hook;
+              }
+            }
+          }
+          $out[ $id ] = $names;
           restore_current_blog();
         }
+        $out['network'] = $wpdb->get_col( $wpdb->prepare( "SELECT meta_key FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s OR meta_key LIKE %s", 'wpem\\\\_%', '\\\\_site\\\\_transient\\\\_wpem\\\\_%' ) );
+        $out['usermeta'] = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT meta_key FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", 'wpem\\\\_%' ) );
         echo wp_json_encode( $out );
       `),
     );
-    expectAllSites(siteState(), { table: false, option: false, cron: false });
-    for (const v of Object.values(left)) expect(v).toBeNull();
-    expect(wpPhp(`echo count( get_users( array( 'meta_key' => 'wpem_welcome_done', 'blog_id' => 0 ) ) );`)).toBe('0');
+    expect(Object.keys(left).length).toBeGreaterThanOrEqual(5);
+    for (const [where, names] of Object.entries(left)) expect({ where, names }).toEqual({ where, names: [] });
     wpPhp(`
       foreach ( json_decode( base64_decode( '${Buffer.from(JSON.stringify(meta)).toString('base64')}' ) ) as $m ) {
         update_user_meta( (int) $m->user_id, $m->meta_key, $m->meta_value );
