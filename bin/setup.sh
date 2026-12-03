@@ -32,6 +32,19 @@ if ! docker compose run --rm -T cli test -r /var/www/html/wp-includes/version.ph
   exit 1
 fi
 
+# 対象の下限など、イメージと違う版の WordPress で確かめるとき（CI の e2e-min-wp）。本体のファイルだけを入れ替える
+# （wp-content には触れない）。前の版にしかないファイルが残らないよう、wp-admin と wp-includes は消してから入れる
+if [ -n "${WP_CORE_VERSION:-}" ]; then
+  docker compose run --rm -T cli sh -c 'rm -rf /var/www/html/wp-admin /var/www/html/wp-includes'
+  $WP core download --version="$WP_CORE_VERSION" --skip-content --force
+  actual=$($WP core version)
+  if [ "$actual" != "$WP_CORE_VERSION" ]; then
+    echo "WordPress を ${WP_CORE_VERSION} にできませんでした（${actual}）" >&2
+    exit 1
+  fi
+  echo "WordPress ${actual} にしました"
+fi
+
 if ! $WP core is-installed >/dev/null 2>&1; then
   $WP core install --url="$URL" --title="WP Evo Manager 開発サイト" \
     --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email

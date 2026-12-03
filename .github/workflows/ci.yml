@@ -55,7 +55,7 @@ jobs:
       - name: 配布用 ZIP を作れるか（./bin/zip.sh）
         run: ./bin/zip.sh
 
-  # 変更がドキュメントだけ（docs/ の下と .md のファイル）のプルリクエストでは、E2E（分けて流すもの・見た目の比較・マルチサイト）を省く。
+  # 変更がドキュメントだけ（docs/ の下と .md のファイル）のプルリクエストでは、E2E（分けて流すもの・見た目の比較・マルチサイト・対象の下限）を省く。
   # 必須のチェック（e2e（Playwright））が「待ち」のまま残らないよう、ワークフロー全体の paths-ignore ではなく、ここで見分けて
   # 各ジョブを skipped にし、まとめのジョブを成功にする。main への push と手動の実行では、いつもすべて流す。
   # 見分けられなかったとき（差分が取れない・空）も、すべて流す
@@ -255,6 +255,69 @@ jobs:
           path: |
             playwright-report-multisite/
             test-results-multisite/
+          retention-days: 14
+
+      - name: 失敗したときの WordPress のログ
+        if: ${{ failure() }}
+        run: |
+          docker compose ps || true
+          docker compose logs --no-color --tail=200 wordpress || true
+          docker compose exec -T wordpress sh -c 'tail -n 200 /var/www/html/wp-content/debug.log' || true
+
+  # 対象の下限（WordPress 7.0 系の最新・PHP 8.3）で、短い E2E（tests/e2e/smoke.spec.mjs。E2E_SMOKE）だけを流す。
+  # コンテナのイメージ（wordpress:7-php8.3-apache）は 7 系の最新なので、本体を 7.0 系の最新に入れ替える（7.0 のイメージのタグは
+  # 7.1 が出たあと更新されず、7.0 系のセキュリティリリースが入らないため、タグではなく ./bin/setup.sh の WP_CORE_VERSION で入れ替える）。
+  # 互換性検証用のプラグインは入れない（プラグインの最新版が 7.0 を対象から外すと、こちらの不具合でなくても落ちるため）。
+  # まとめのジョブ（e2e（Playwright））には含めない（必須のチェックに入れるかは、様子を見て決める）
+  e2e-min-wp:
+    name: e2e（WordPress 7.0・PHP 8.3）
+    needs: changes
+    if: ${{ needs.changes.outputs.e2e == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # 対象の下限の WordPress のブランチ（CLAUDE.md の「対象のバージョン」と合わせる）
+      WP_MIN_BRANCH: '7.0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: WordPress 7.0 系の最新の版を調べる
+        id: wp
+        run: |
+          version=$(curl -fsS --retry 3 https://api.wordpress.org/core/stable-check/1.0/ \
+            | jq -r --arg branch "$WP_MIN_BRANCH" 'keys[] | select(startswith($branch) and (ltrimstr($branch) | test("^(\\.[0-9]+)?$")))' \
+            | sort -V | tail -n 1)
+          if [ -z "$version" ]; then
+            echo "::error::WordPress ${WP_MIN_BRANCH} 系の版を調べられませんでした"
+            exit 1
+          fi
+          echo "WordPress ${version} で確かめます"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: E2E の環境を用意する（WordPress ${{ steps.wp.outputs.version }}）
+        uses: ./.github/actions/setup-e2e
+        with:
+          wp-version: ${{ steps.wp.outputs.version }}
+          compat-plugins: 'false'
+
+      - name: E2E テスト（smoke）
+        env:
+          E2E_SMOKE: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-min-wp
+          PLAYWRIGHT_HTML_OPEN: never
+        run: |
+          ./bin/wp core version --extra
+          docker compose exec -T wordpress php -r 'echo "PHP ", PHP_VERSION, PHP_EOL;'
+          npx playwright test --reporter=list,github,html --output=test-results-min-wp
+
+      - name: 失敗したときのレポートを残す
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-min-wp-report
+          path: |
+            playwright-report-min-wp/
+            test-results-min-wp/
           retention-days: 14
 
       - name: 失敗したときの WordPress のログ

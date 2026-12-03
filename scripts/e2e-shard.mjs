@@ -18,8 +18,8 @@ import path from 'node:path';
 
 const DIR = 'tests/e2e';
 const DURATIONS = `${DIR}/shard-durations.json`;
-// 別のジョブで流すもの（見た目の比較・マルチサイト。playwright.config.mjs の testIgnore と同じ）
-const EXCLUDE = ['visual.spec.mjs', 'multisite.spec.mjs'];
+// 別のジョブで流すもの（見た目の比較・マルチサイト・対象の下限での smoke。playwright.config.mjs の testIgnore と同じ）
+const EXCLUDE = ['visual.spec.mjs', 'multisite.spec.mjs', 'smoke.spec.mjs'];
 const DEFAULT_SECONDS = 60;
 
 const specFiles = () =>
