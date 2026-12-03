@@ -8,7 +8,8 @@
  * 転送にする。その間は本文の欄を隠す（本文は保存されたまま）。REST の項目 wpem_link で本体と一緒に保存する。
  * 編集ロック（lib/edit-lock.js・components/EditLock.jsx）: 既存のコンテンツを開くとロックを取り、ほかのユーザーが編集中なら
  * 引き継ぐ・閲覧だけ・戻るを選んでもらう。ロックを持っていない間（閲覧だけ・引き継がれた）は保存しない。
- * 状態を役目ごとに分けたフックは screens/resource-edit/use-resource-<名前>.js（未保存の状態は use-resource-dirty.js）。
+ * 状態を役目ごとに分けたフックは screens/resource-edit/use-resource-<名前>.js（未保存の状態は use-resource-dirty.js、
+ * 親ページの表示名は use-resource-parent-title.js）。
  */
 import { api, boot, postType, typePath, qs, errorMessage, rendered, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
@@ -26,6 +27,7 @@ import { useLoad, useMountedRef } from '../lib/hooks';
 import { pickMedia, canPickMedia } from '../lib/media';
 import { useEditLock } from '../lib/edit-lock';
 import { useResourceDirty } from './resource-edit/use-resource-dirty';
+import { useResourceParentTitle } from './resource-edit/use-resource-parent-title';
 import { buildPayload as buildResourcePayload, validateUnpublish, toLocalInput, UNPUBLISH_NOT_FUTURE, UNPUBLISH_NOT_AFTER_PUBLISH } from '../lib/resource-payload';
 
 const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
@@ -144,7 +146,6 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const [tab, setTab] = useState(initialTab || 'general');
   const [saving, setSaving] = useState(false);
   const [afterSave, setAfterSave] = useState(() => storageGet(AFTER_SAVE_KEY, 'stay'));
-  const [parentTitle, setParentTitle] = useState('');
   const [dateTouched, setDateTouched] = useState(false);
   const [editorMode, setEditorMode] = useState('rich');
   const [revisionCount, setRevisionCount] = useState(0);
@@ -247,17 +248,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     []
   );
 
-  // 親ページの表示名
-  useEffect(() => {
-    if (!res || !t || !t.hierarchical) return;
-    if (!res.parent) {
-      setParentTitle(__('(Root)', 'wp-evo-manager'));
-      return;
-    }
-    api(qs(`${typePath(res.type)}/${res.parent}`, { context: 'edit', _fields: 'id,title' }))
-      .then((p) => setParentTitle(`${rendered(p.title) || __('(no title)', 'wp-evo-manager')} (${p.id})`))
-      .catch(() => setParentTitle(`ID ${res.parent}`));
-  }, [res && res.parent, type]);
+  // 親ページの表示名（「タイトル (ID)」。親が変わるたびに取る）。エフェクトの順を変えないよう、treeBus のエフェクトの後・未保存の状態の前で呼ぶ
+  const parentTitle = useResourceParentTitle({ res, type, t });
 
   // 未保存の状態（画面の表示・アプリ全体への連絡・ブラウザのタブのタイトルの印）と、入力の世代（保存の応答が返ったとき、送信後に
   // 入力があったかを判定する）。タブのタイトルのエフェクトの順を変えないよう、親ページの表示名のエフェクトの後・保存のショートカットの前で呼ぶ
