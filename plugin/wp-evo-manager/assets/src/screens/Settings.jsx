@@ -451,6 +451,8 @@ export default function Settings({ section }) {
         boot.site.postsPage = r.values.show_on_front === 'page' ? r.values.page_for_posts : 0;
         app.refreshTree({ type: 'page' });
       }
+      // パーマリンクが変わると、ツリーの「サイトで表示」「公開ページを表示」の URL も変わる
+      if (section === 'permalink') app.refreshTree();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
     } finally {

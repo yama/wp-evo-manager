@@ -201,6 +201,16 @@ footer.dev-footer > *,
 	box-shadow: var(--dev-shadow);
 	font-weight: 500;
 }
+/* 親とサブメニューの間の隙間（上の margin-top）をマウスが通る間もホバーが切れないよう、透明な橋を架ける。
+   これがないと、親から項目へマウスを下ろす途中でサブメニューが閉じ、項目をクリックできない */
+.dev-nav .wp-block-navigation__container > .has-child > .wp-block-navigation__submenu-container::before {
+	content: "";
+	position: absolute;
+	right: 0;
+	bottom: 100%;
+	left: 0;
+	height: calc(0.4rem + 2px);
+}
 .dev-nav .wp-block-navigation__submenu-container .wp-block-navigation-item__content {
 	padding: 0.5em 0.9em;
 	border-radius: 8px;

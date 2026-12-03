@@ -177,6 +177,18 @@ class Rest_Tree {
 				'offset' => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
 			),
 		) );
+
+		// 種類ごとの公開側の一覧のページ（ツリーの見出しの「公開ページを表示」）。
+		// 起動データにもあるが、表示・パーマリンクの設定や投稿ページを変えたあとに取り直す
+		register_rest_route( self::NS, '/tree/archive-links', array(
+			'methods'             => 'GET',
+			'callback'            => function () {
+				return rest_ensure_response( Admin_Page::archive_links() );
+			},
+			'permission_callback' => function () {
+				return Mode::user_can_use();
+			},
+		) );
 	}
 
 	/**

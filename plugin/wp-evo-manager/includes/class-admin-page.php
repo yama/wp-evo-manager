@@ -340,6 +340,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'customFields'  => Rest_Fields::type_has_fields( $type ),
 				// リンクだけのページ（MODX のウェブリンク）にできるか（class-weblink.php）
 				'link'          => in_array( $type, Weblink::post_types(), true ),
+				// 公開側の一覧のページ（ツリーの見出しの右クリックの「公開ページを表示」）。ないときは null
+				'archiveLink'   => self::archive_link( $type ),
 				'caps'          => array(
 					'create'      => current_user_can( $obj->cap->create_posts ),
 					'publish'     => current_user_can( $obj->cap->publish_posts ),
@@ -355,6 +357,52 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			};
 			return $rank( $a ) - $rank( $b );
 		} );
+		return $out;
+	}
+
+	/**
+	 * 投稿タイプの、公開側の一覧のページの URL（ツリーの見出しの右クリックの「公開ページを表示」）。
+	 *
+	 * - 投稿: 「投稿ページ」を指定していればその固定ページ。ホームに最新の投稿を表示する設定ならサイトのホーム。
+	 *   ホームに固定ページを表示する設定で投稿ページがない（未指定・ゴミ箱）ときは null
+	 * - そのほか: get_post_type_archive_link() が返すもの（has_archive のもの）。固定ページなどアーカイブのない種類は null
+	 *
+	 * パーマリンクの設定によらず、WordPress の関数で作る。
+	 *
+	 * @param string $type 投稿タイプ。
+	 * @return string|null
+	 */
+	public static function archive_link( $type ) {
+		if ( 'post' === $type ) {
+			if ( 'page' !== get_option( 'show_on_front' ) ) {
+				return home_url( '/' );
+			}
+			$id = (int) get_option( 'page_for_posts' );
+			// 投稿ページが下書き・非公開でも、その URL には投稿の一覧が表示される（WordPress は投稿ページ自体の状態を見ない）ので出す。
+			// 下書きの URL は ?page_id= の形になる。ゴミ箱へ移すと WordPress が設定を外すが、念のため確かめる
+			if ( ! $id || ! in_array( get_post_status( $id ), array( 'publish', 'private', 'draft', 'pending', 'future' ), true ) ) {
+				return null;
+			}
+			$link = get_permalink( $id );
+			return $link ? $link : null;
+		}
+		if ( 'page' === $type ) {
+			return null;
+		}
+		$link = get_post_type_archive_link( $type );
+		return $link ? $link : null;
+	}
+
+	/**
+	 * Evo 管理画面で扱う投稿タイプごとの、公開側の一覧のページの URL（archive_link()）。
+	 *
+	 * @return array 投稿タイプ => URL または null
+	 */
+	public static function archive_links() {
+		$out = array();
+		foreach ( array_keys( Mode::editable_post_types() ) as $type ) {
+			$out[ $type ] = self::archive_link( $type );
+		}
 		return $out;
 	}
 
