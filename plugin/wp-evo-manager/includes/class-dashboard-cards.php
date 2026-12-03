@@ -18,8 +18,14 @@ defined( 'ABSPATH' ) || exit;
  */
 class Dashboard_Cards {
 
-	/** いつものフォルダ: 数える期間（日）。操作の記録を残す日数と同じ。 */
-	const FOLDER_DAYS = 90;
+	/** カードのデータを持っておく秒数（どちらのカードも 10 分）。 */
+	const CACHE_SECONDS = 10 * MINUTE_IN_SECONDS;
+
+	/** いつものフォルダ: カードの ID（登録と、キャッシュを消すところで使う）。 */
+	const FOLDER_WIDGET = 'usual-folders';
+
+	/** いつものフォルダ: 数える期間（日）。操作の記録を残す日数（それより前の記録はない）。 */
+	const FOLDER_DAYS = Activity_Log::KEEP_DAYS;
 
 	/** いつものフォルダ: 出す数。 */
 	const FOLDER_LIMIT = 6;
@@ -31,10 +37,10 @@ class Dashboard_Cards {
 	 * いつものフォルダ: キャッシュを消す操作。数える操作のほか、親・状態が変わってフォルダの並びや件数が変わるもの
 	 * （移動・ゴミ箱・復元・削除）。
 	 */
-	const FOLDER_FLUSH_ACTIONS = array( 'created', 'updated', 'published', 'moved', 'trashed', 'restored', 'deleted' );
+	const FOLDER_FLUSH_ACTIONS = array( ...self::FOLDER_ACTIONS, 'moved', 'trashed', 'restored', 'deleted' );
 
-	/** エラーの記録: ログの末尾から読む大きさ（バイト）。 */
-	const ERROR_LOG_BYTES = 2097152;
+	/** エラーの記録: ログの末尾から読む大きさ（バイト。2MB）。 */
+	const ERROR_LOG_BYTES = 2 * MB_IN_BYTES;
 
 	/** エラーの記録: 数える期間（日）。 */
 	const ERROR_DAYS = 7;
@@ -49,14 +55,14 @@ class Dashboard_Cards {
 	 * カードを登録する（Dashboard::register_builtin() から、wpem_dashboard_setup の前に呼ぶ）。
 	 */
 	public static function register() {
-		Dashboard::register( 'usual-folders', array(
+		Dashboard::register( self::FOLDER_WIDGET, array(
 			'title'      => __( 'Your usual folders', 'wp-evo-manager' ),
 			'note'       => __( 'Where you edited in the last 90 days', 'wp-evo-manager' ),
 			'icon'       => 'category',
 			'capability' => 'edit_posts',
 			'column'     => 'main',
 			'priority'   => 45,
-			'cache'      => 10 * MINUTE_IN_SECONDS,
+			'cache'      => self::CACHE_SECONDS,
 			'per_user'   => true,
 			'callback'   => array( __CLASS__, 'usual_folders' ),
 		) );
@@ -68,12 +74,10 @@ class Dashboard_Cards {
 			'capability' => is_multisite() ? 'manage_network_options' : 'manage_options',
 			'column'     => 'side',
 			'priority'   => 65,
-			'cache'      => 10 * MINUTE_IN_SECONDS,
+			'cache'      => self::CACHE_SECONDS,
 			'callback'   => array( __CLASS__, 'error_log' ),
 		) );
 	}
-
-	/* ===== いつものフォルダ ===== */
 
 	/**
 	 * callback が組み込みのカード（このクラス）のものか。Dashboard が Dashboard_Plain_Text の印を受け付けるかの判断に使う
@@ -84,6 +88,8 @@ class Dashboard_Cards {
 	public static function owns( $callback ) {
 		return is_array( $callback ) && isset( $callback[0] ) && __CLASS__ === $callback[0];
 	}
+
+	/* ===== いつものフォルダ ===== */
 
 	/**
 	 * 操作の記録を 1 件足したとき（Activity_Log::add() から）。いつものフォルダの中身が変わる操作（FOLDER_FLUSH_ACTIONS）なら、
@@ -101,12 +107,11 @@ class Dashboard_Cards {
 			return;
 		}
 		$flushed[ $user_id ] = true;
-		Dashboard::flush_user_cache( 'usual-folders', $user_id );
+		Dashboard::flush_user_cache( self::FOLDER_WIDGET, $user_id );
 	}
 
 	/**
-	 * いまのユーザーが直近 90 日に編集・作成したコンテンツを、（種類, 親）ごとに数えて多い順に 6 件。
-	 * 親がトップ（0）のものは、ツリーの種類の見出しと同じく、リンクに parent を付けない（一覧はその種類のすべて）。
+	 * いまのユーザーが直近 FOLDER_DAYS 日に編集・作成したコンテンツを、（種類, 親）ごとに数えて多い順に FOLDER_LIMIT 件。
 	 * 記録を止めている・記録がないときは null（カードを出さない）。
 	 *
 	 * @return array|null
@@ -115,18 +120,47 @@ class Dashboard_Cards {
 		if ( ! Activity_Log::is_enabled() ) {
 			return null;
 		}
+		$rows = array();
+		foreach ( self::folder_groups() as $g ) {
+			$row = self::folder_row( $g['type'], $g['parent'], $g['n'] );
+			if ( null === $row ) {
+				continue;
+			}
+			$rows[] = $row;
+			if ( count( $rows ) >= self::FOLDER_LIMIT ) {
+				break;
+			}
+		}
+		if ( ! $rows ) {
+			return null;
+		}
+		return array(
+			'table' => array(
+				'columns' => array( __( 'Folder', 'wp-evo-manager' ), __( 'Type', 'wp-evo-manager' ), __( 'Edited items', 'wp-evo-manager' ), '', '' ),
+				'rows'    => $rows,
+			),
+		);
+	}
+
+	/**
+	 * いまのユーザーが直近 FOLDER_DAYS 日に数える操作（FOLDER_ACTIONS）をしたコンテンツの数を、（種類, 親）ごとに。
+	 * 階層のない種類（投稿など）は親を持たないものとして、種類ごとにまとめる。
+	 *
+	 * @return array[] array( type => 投稿タイプのオブジェクト, parent => 親の ID, n => 数, last => 最後の日時 ) の、数の多い順（同じなら新しい順）。
+	 */
+	private static function folder_groups() {
 		global $wpdb;
 		$types = array_values( array_filter( get_post_types( array(), 'names' ), array( Mode::class, 'is_supported_post_type' ) ) );
 		if ( ! $types ) {
-			return null;
+			return array();
 		}
 		$type_ph   = implode( ',', array_fill( 0, count( $types ), '%s' ) );
 		$action_ph = implode( ',', array_fill( 0, count( self::FOLDER_ACTIONS ), '%s' ) );
 		// 日時の列は関数を通さずに範囲で比べる（created_at の索引が使える）
 		$since = gmdate( 'Y-m-d H:i:s', time() - self::FOLDER_DAYS * DAY_IN_SECONDS );
-		// 当プラグインのテーブルの読み取り（結果はカードのキャッシュ（10 分）に持つ）。値はすべてプレースホルダーで渡す
+		// 当プラグインのテーブルの読み取り（結果はカードのキャッシュ（CACHE_SECONDS）に持つ）。値はすべてプレースホルダーで渡す
 		// （IN の %s は投稿タイプ・操作の数だけ並べたもの）
-		// 件数で切らない: 親が消えた・ゴミ箱・編集できないものは下で除くので、先に切ると、出せるフォルダがあってもカードが出ないことがある
+		// 件数で切らない: 親が消えた・ゴミ箱・編集できないものは folder_row() で除くので、先に切ると、出せるフォルダがあってもカードが出ないことがある
 		// （行は自分がさわった（種類, 親）の数だけで、結果はキャッシュに持つ）
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		$rows = $wpdb->get_results( $wpdb->prepare(
@@ -135,10 +169,9 @@ class Dashboard_Cards {
 		) );
 		// phpcs:enable
 		if ( ! $rows ) {
-			return null;
+			return array();
 		}
 
-		// 階層のない種類（投稿など）は親を持たないものとして、種類ごとにまとめる
 		$groups = array();
 		foreach ( $rows as $row ) {
 			$obj = get_post_type_object( $row->post_type );
@@ -150,54 +183,47 @@ class Dashboard_Cards {
 			if ( ! isset( $groups[ $key ] ) ) {
 				$groups[ $key ] = array( 'type' => $obj, 'parent' => $parent, 'n' => 0, 'last' => $row->last_at );
 			}
-			$groups[ $key ]['n'] += (int) $row->n;
+			$groups[ $key ]['n']   += (int) $row->n;
 			$groups[ $key ]['last'] = max( $groups[ $key ]['last'], $row->last_at );
 		}
 		uasort( $groups, function ( $a, $b ) {
 			return $a['n'] === $b['n'] ? strcmp( $b['last'], $a['last'] ) : $b['n'] - $a['n'];
 		} );
+		return $groups;
+	}
 
-		$out = array();
-		foreach ( $groups as $g ) {
-			$obj    = $g['type'];
-			$parent = $g['parent'];
-			if ( $parent ) {
-				$post = get_post( $parent );
-				// 親が消えた・ゴミ箱にある・編集できないものは出さない
-				if ( ! $post || 'trash' === $post->post_status || ! current_user_can( 'edit_post', $parent ) ) {
-					continue;
-				}
-				$title = '' === trim( $post->post_title ) ? __( '(no title)', 'wp-evo-manager' ) : $post->post_title;
-				$query = '?parent=' . $parent;
-			} else {
-				if ( ! current_user_can( $obj->cap->edit_posts ) ) {
-					continue;
-				}
-				// トップ: ツリーの種類の見出しと同じく、parent を付けない（一覧はその種類のすべて、新規作成はトップに作る）。
-				// 階層のある種類は「（ルート）」（ツリーで親を選ぶときの名前）、ない種類は種類の名前
-				$title = $obj->hierarchical ? __( '(Root)', 'wp-evo-manager' ) : $obj->labels->name;
-				$query = '';
+	/**
+	 * いつものフォルダの表の 1 行（名前・種類・数・「新規作成」・「一覧」）。出さないもの（親が消えた・ゴミ箱にある・編集できない）は null。
+	 * 親がトップ（0）のものは、ツリーの種類の見出しと同じく、リンクに parent を付けない（一覧はその種類のすべて、新規作成はトップに作る）。
+	 *
+	 * @param \WP_Post_Type $obj    種類。
+	 * @param int           $parent 親の ID（トップは 0）。
+	 * @param int           $n      数。
+	 * @return array|null
+	 */
+	private static function folder_row( $obj, $parent, $n ) {
+		if ( $parent ) {
+			$post = get_post( $parent );
+			if ( ! $post || 'trash' === $post->post_status || ! current_user_can( 'edit_post', $parent ) ) {
+				return null;
 			}
-			$row = array(
-				array( 'text' => $title, 'href' => '#/list/' . $obj->name . $query ),
-				$obj->labels->name,
-				$g['n'],
-			);
-			$row[] = current_user_can( $obj->cap->create_posts ) ? array( 'text' => __( 'Create new', 'wp-evo-manager' ), 'href' => '#/new/' . $obj->name . $query ) : '';
-			$row[] = array( 'text' => __( 'List', 'wp-evo-manager' ), 'href' => '#/list/' . $obj->name . $query );
-			$out[] = $row;
-			if ( count( $out ) >= self::FOLDER_LIMIT ) {
-				break;
+			$title = '' === trim( $post->post_title ) ? __( '(no title)', 'wp-evo-manager' ) : $post->post_title;
+			$query = '?parent=' . $parent;
+		} else {
+			if ( ! current_user_can( $obj->cap->edit_posts ) ) {
+				return null;
 			}
+			// 階層のある種類は「（ルート）」（ツリーで親を選ぶときの名前）、ない種類は種類の名前
+			$title = $obj->hierarchical ? __( '(Root)', 'wp-evo-manager' ) : $obj->labels->name;
+			$query = '';
 		}
-		if ( ! $out ) {
-			return null;
-		}
+		$list = '#/list/' . $obj->name . $query;
 		return array(
-			'table' => array(
-				'columns' => array( __( 'Folder', 'wp-evo-manager' ), __( 'Type', 'wp-evo-manager' ), __( 'Edited items', 'wp-evo-manager' ), '', '' ),
-				'rows'    => $out,
-			),
+			array( 'text' => $title, 'href' => $list ),
+			$obj->labels->name,
+			$n,
+			current_user_can( $obj->cap->create_posts ) ? array( 'text' => __( 'Create new', 'wp-evo-manager' ), 'href' => '#/new/' . $obj->name . $query ) : '',
+			array( 'text' => __( 'List', 'wp-evo-manager' ), 'href' => $list ),
 		);
 	}
 
@@ -490,7 +516,8 @@ class Dashboard_Cards {
 	 * @param string $message メッセージ。
 	 */
 	private static function severity( $message ) {
-		if ( preg_match( '/\b(?:Fatal error|Parse error|Uncaught|Recoverable fatal error)\b/i', $message ) ) {
+		// 「Recoverable fatal error」も Fatal error に当たる（大文字・小文字を区別しない）
+		if ( preg_match( '/\b(?:Fatal error|Parse error|Uncaught)\b/i', $message ) ) {
 			return 'ng';
 		}
 		if ( preg_match( '/\bWarning\b/i', $message ) ) {

@@ -203,16 +203,18 @@ class Activity_Log {
 			return;
 		}
 		global $wpdb;
-		$details = isset( $data['details'] ) && $data['details'] ? wp_json_encode( $data['details'] ) : null;
+		$details     = isset( $data['details'] ) && $data['details'] ? wp_json_encode( $data['details'] ) : null;
+		$user_id     = isset( $data['user_id'] ) ? (int) $data['user_id'] : get_current_user_id();
+		$object_type = isset( $data['object_type'] ) ? (string) $data['object_type'] : 'post';
 		// 当プラグインのテーブルへの書き込み（WordPress の API では扱えない）
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$ok = $wpdb->insert(
 			self::table(),
 			array(
 				'created_at'     => gmdate( 'Y-m-d H:i:s' ),
-				'user_id'        => isset( $data['user_id'] ) ? (int) $data['user_id'] : get_current_user_id(),
+				'user_id'        => $user_id,
 				'action'         => $action,
-				'object_type'    => isset( $data['object_type'] ) ? (string) $data['object_type'] : 'post',
+				'object_type'    => $object_type,
 				'object_id'      => isset( $data['object_id'] ) ? (int) $data['object_id'] : 0,
 				'object_subtype' => isset( $data['object_subtype'] ) ? (string) $data['object_subtype'] : '',
 				'title'          => self::snapshot( isset( $data['title'] ) ? $data['title'] : '' ),
@@ -222,7 +224,7 @@ class Activity_Log {
 		);
 		if ( $ok ) {
 			// ホームの「いつものフォルダ」はこの記録から作るので、そのユーザーのカードのキャッシュを消す
-			Dashboard_Cards::on_activity( $action, isset( $data['object_type'] ) ? (string) $data['object_type'] : 'post', isset( $data['user_id'] ) ? (int) $data['user_id'] : get_current_user_id() );
+			Dashboard_Cards::on_activity( $action, $object_type, $user_id );
 		}
 		// 毎日の wp-cron が動かないサイトでも増え続けないよう、100 件ごとに整理する
 		if ( $ok && 0 === $wpdb->insert_id % 100 ) {
