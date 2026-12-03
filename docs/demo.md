@@ -61,3 +61,4 @@ node dev/sample-media/build.mjs                     # 画像を描き直す（PN
 ./bin/install-plugins.sh  # 互換性検証用に主要プラグイン 13 個（CF7・Yoast・ACF・SiteGuard・WooCommerce・Elementor など）を導入
                           # SiteGuard がログイン URL を変更するので、ログインは /wp-admin/ から（リダイレクトされる）
 ```
+
