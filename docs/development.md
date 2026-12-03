@@ -74,6 +74,7 @@ npm run build
 | `rest-not-found.spec.mjs` | 投稿の ID を受ける当プラグインの REST の、存在しない ID（404）と権限のない ID（403） |
 | `keyboard.spec.mjs` | キーボード操作 |
 | `screens.spec.mjs` | そのほかの管理画面の表示と代表的な操作 |
+| `settings-api.spec.mjs` | 設定の REST（応答の形・項目ごとの検証とエラー・保存する値の形・取得の既定値・権限） |
 | `design.spec.mjs`・`usability.spec.mjs` | デザインとユーザビリティの修正の回帰 |
 | `a11y.spec.mjs` | アクセシビリティの自動点検（axe-core） |
 | `large-data.spec.mjs` | 大量データでの移動・複製・ページの選び方 |

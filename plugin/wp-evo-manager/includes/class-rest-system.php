@@ -17,32 +17,166 @@ class Rest_System {
 	const NS = Rest_Util::NS;
 
 	/**
-	 * 設定画面で扱うオプション。
-	 * type: 値の型 / section: 画面の区分。保存時は WordPress の sanitize_option() を必ず通す。
+	 * タイムゾーンの値のうち、UTC オフセットの形（例: UTC+9）。標準画面と同じく gmt_offset に保存する。
+	 */
+	const UTC_OFFSET_PATTERN = '/^UTC([+-]?[0-9.]+)$/';
+
+	/**
+	 * 設定画面で扱うオプションの表。取得（get_settings）と保存（update_settings）は、この表を 1 本のループで回す。
+	 *
+	 * 各項目のキー:
+	 *   section   画面の区分。
+	 *   type      値の型（bool / int / string / open / list）。受け取った値はまずこの型にそろえ（coerce）、取得の値もこの型で返す（cast）。
+	 *   read      取得: 画面に返す値（型をそろえる前）を返す。省略時は get_option( キー )。
+	 *   sanitize  保存: 型をそろえた値を受け取り、保存する値か WP_Error（その項目のエラー。文言を errors に返す）を返す。
+	 *   save      保存: sanitize した値を保存する。省略時は update_option( キー, 値 )。
+	 *   rewrite   true なら、保存したあとに書き換えの規則を作り直す（パーマリンク）。
+	 *
+	 * コアの設定と当プラグインの設定は、sanitize の既定が違う:
+	 *
+	 *   | 表                       | sanitize の既定      | 検証のある項目                                   |
+	 *   | ------------------------ | -------------------- | ------------------------------------------------ |
+	 *   | core_setting_fields()    | sanitize_option()    | 検証してから sanitize_option()（core_check()）   |
+	 *   | manager_setting_fields() | 型をそろえた値のまま | 項目の sanitize で決まった値の形にそろえる・検証 |
+	 *
+	 * 設定を足すときは、どちらかの表に 1 項目足す。
 	 *
 	 * @return array<string,array>
 	 */
 	public static function setting_fields() {
+		$fields = array();
+		foreach ( self::core_setting_fields() as $key => $f ) {
+			$fields[ $key ] = $f + array(
+				'sanitize' => function ( $value ) use ( $key ) {
+					return sanitize_option( $key, $value );
+				},
+			);
+		}
+		foreach ( self::manager_setting_fields() as $key => $f ) {
+			$fields[ $key ] = $f + array(
+				'sanitize' => function ( $value ) {
+					return $value;
+				},
+			);
+		}
+		foreach ( $fields as $key => $f ) {
+			$fields[ $key ] = $f + array(
+				'read' => function () use ( $key ) {
+					return get_option( $key );
+				},
+				'save' => function ( $value ) use ( $key ) {
+					update_option( $key, $value );
+				},
+			);
+		}
+		return $fields;
+	}
+
+	/**
+	 * WordPress のコアの設定。保存時は WordPress の sanitize_option() を必ず通す。
+	 *
+	 * @return array<string,array>
+	 */
+	private static function core_setting_fields() {
+		$page_or_empty = function ( $value ) {
+			return ! $value || 'page' === get_post_type( $value );
+		};
+		// パーマリンクは $wp_rewrite を通して保存する（その中で update_option する）
+		$save_rewrite = function ( $method ) {
+			return function ( $value ) use ( $method ) {
+				global $wp_rewrite;
+				$wp_rewrite->$method( $value );
+			};
+		};
 		return array(
 			// 一般。
 			'blogname'               => array( 'section' => 'general', 'type' => 'string' ),
 			'blogdescription'        => array( 'section' => 'general', 'type' => 'string' ),
-			'admin_email'            => array( 'section' => 'general', 'type' => 'string' ),
+			'admin_email'            => array(
+				'section'  => 'general',
+				'type'     => 'string',
+				'sanitize' => self::core_check( 'admin_email', 'is_email', __( 'Invalid email address.', 'wp-evo-manager' ) ),
+			),
 			'users_can_register'     => array( 'section' => 'general', 'type' => 'bool' ),
-			'default_role'           => array( 'section' => 'general', 'type' => 'string' ),
-			'timezone_string'        => array( 'section' => 'general', 'type' => 'string' ),
+			'default_role'           => array(
+				'section'  => 'general',
+				'type'     => 'string',
+				// 新規ユーザーの既定の権限グループは、存在する権限グループのみ。管理者は不可（登録を許可した場合に危険なため）。
+				'sanitize' => self::core_check(
+					'default_role',
+					function ( $value ) {
+						return get_role( $value ) && 'administrator' !== $value;
+					},
+					__( 'Invalid default role for new users.', 'wp-evo-manager' )
+				),
+			),
+			'timezone_string'        => array(
+				'section'  => 'general',
+				'type'     => 'string',
+				// 未設定なら UTC オフセット指定（例: UTC+9）。
+				'read'     => function () {
+					$timezone = (string) get_option( 'timezone_string' );
+					if ( $timezone ) {
+						return $timezone;
+					}
+					$offset = (float) get_option( 'gmt_offset' );
+					return 'UTC' . ( $offset >= 0 ? '+' : '' ) . $offset;
+				},
+				// UTC オフセットはタイムゾーンの名前ではないので、sanitize_option() を通さず、gmt_offset に保存する値（配列）にして save へ渡す。
+				// オフセットかどうかは、sanitize_option() の前の入力で決める（フィルターが名前を UTC+x の形に変えても、オフセットとしては保存しない）
+				'sanitize' => function ( $value ) {
+					if ( preg_match( self::UTC_OFFSET_PATTERN, $value, $m ) ) {
+						return array( 'gmt_offset' => (float) $m[1] );
+					}
+					$check = self::core_check(
+						'timezone_string',
+						function ( $value ) {
+							return in_array( $value, timezone_identifiers_list(), true );
+						},
+						__( 'Invalid timezone.', 'wp-evo-manager' )
+					);
+					return $check( $value );
+				},
+				// 標準画面と同様、UTC オフセットは gmt_offset に保存する。
+				'save'     => function ( $value ) {
+					if ( is_array( $value ) ) {
+						update_option( 'gmt_offset', $value['gmt_offset'] );
+						update_option( 'timezone_string', '' );
+						return;
+					}
+					update_option( 'timezone_string', $value );
+				},
+			),
 			'date_format'            => array( 'section' => 'general', 'type' => 'string' ),
 			'time_format'            => array( 'section' => 'general', 'type' => 'string' ),
 			'start_of_week'          => array( 'section' => 'general', 'type' => 'int' ),
-			'WPLANG'                 => array( 'section' => 'general', 'type' => 'string' ),
+			'WPLANG'                 => array(
+				'section'  => 'general',
+				'type'     => 'string',
+				'sanitize' => self::core_check(
+					'WPLANG',
+					function ( $value ) {
+						return '' === $value || in_array( $value, get_available_languages(), true );
+					},
+					__( 'Invalid language.', 'wp-evo-manager' )
+				),
+			),
 			// 投稿設定。
 			'default_category'       => array( 'section' => 'writing', 'type' => 'int' ),
 			'default_post_format'    => array( 'section' => 'writing', 'type' => 'string' ),
 			'use_smilies'            => array( 'section' => 'writing', 'type' => 'bool' ),
 			// 表示設定。
 			'show_on_front'          => array( 'section' => 'reading', 'type' => 'string' ),
-			'page_on_front'          => array( 'section' => 'reading', 'type' => 'int' ),
-			'page_for_posts'         => array( 'section' => 'reading', 'type' => 'int' ),
+			'page_on_front'          => array(
+				'section'  => 'reading',
+				'type'     => 'int',
+				'sanitize' => self::core_check( 'page_on_front', $page_or_empty, __( 'Please specify a page.', 'wp-evo-manager' ) ),
+			),
+			'page_for_posts'         => array(
+				'section'  => 'reading',
+				'type'     => 'int',
+				'sanitize' => self::core_check( 'page_for_posts', $page_or_empty, __( 'Please specify a page.', 'wp-evo-manager' ) ),
+			),
 			'posts_per_page'         => array( 'section' => 'reading', 'type' => 'int' ),
 			'posts_per_rss'          => array( 'section' => 'reading', 'type' => 'int' ),
 			'rss_use_excerpt'        => array( 'section' => 'reading', 'type' => 'bool' ),
@@ -71,26 +205,132 @@ class Rest_System {
 			'large_size_h'           => array( 'section' => 'media', 'type' => 'int' ),
 			'uploads_use_yearmonth_folders' => array( 'section' => 'media', 'type' => 'bool' ),
 			// パーマリンク。
-			'permalink_structure'    => array( 'section' => 'permalink', 'type' => 'string' ),
-			'category_base'          => array( 'section' => 'permalink', 'type' => 'string' ),
-			'tag_base'               => array( 'section' => 'permalink', 'type' => 'string' ),
-			// 当プラグイン。
-			Mode::OPTION             => array( 'section' => 'manager', 'type' => 'string' ),
-			// 本文エディタのスタイル（class-editor-styles.php）。
-			Editor_Styles::OPTION_CSS     => array( 'section' => 'manager', 'type' => 'string' ),
-			Editor_Styles::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
-			Editor_Styles::OPTION_FORMATS => array( 'section' => 'manager', 'type' => 'string' ),
-			// 操作の記録（class-activity-log.php）。
-			Activity_Log::OPTION     => array( 'section' => 'manager', 'type' => 'bool' ),
-			// 並び順を間隔のある値で持つか（class-rest-tree.php）。
-			Rest_Tree::OPTION_SPARSE => array( 'section' => 'manager', 'type' => 'bool' ),
-			// サイトの停止（class-maintenance.php）。
-			Maintenance::OPTION_STATUS  => array( 'section' => 'manager', 'type' => 'string' ),
-			Maintenance::OPTION_MODE    => array( 'section' => 'manager', 'type' => 'string' ),
-			Maintenance::OPTION_PAGE    => array( 'section' => 'manager', 'type' => 'int' ),
-			Maintenance::OPTION_MESSAGE => array( 'section' => 'manager', 'type' => 'string' ),
-			Maintenance::OPTION_ROLES   => array( 'section' => 'manager', 'type' => 'list' ),
+			'permalink_structure'    => array( 'section' => 'permalink', 'type' => 'string', 'save' => $save_rewrite( 'set_permalink_structure' ), 'rewrite' => true ),
+			'category_base'          => array( 'section' => 'permalink', 'type' => 'string', 'save' => $save_rewrite( 'set_category_base' ), 'rewrite' => true ),
+			'tag_base'               => array( 'section' => 'permalink', 'type' => 'string', 'save' => $save_rewrite( 'set_tag_base' ), 'rewrite' => true ),
 		);
+	}
+
+	/**
+	 * 当プラグインの設定。sanitize_option() は通さず、項目の sanitize で決まった値の形にそろえる。
+	 *
+	 * @return array<string,array>
+	 */
+	private static function manager_setting_fields() {
+		return array(
+			Mode::OPTION                  => array(
+				'section'  => 'manager',
+				'type'     => 'string',
+				'read'     => array( Mode::class, 'get_default_mode' ),
+				'sanitize' => function ( $value ) {
+					return 'classic' === $value ? 'classic' : 'evo';
+				},
+			),
+			// 本文エディタのスタイル（class-editor-styles.php）。同じサイトのスタイルシートだけ・クラス名の形だけを通す（不正なら保存せず、その項目のエラーにする）
+			Editor_Styles::OPTION_CSS     => array(
+				'section'  => 'manager',
+				'type'     => 'string',
+				'sanitize' => function ( $value ) {
+					return self::cleaned_value( Editor_Styles::sanitize_css( $value ) );
+				},
+			),
+			Editor_Styles::OPTION_MODE    => array(
+				'section'  => 'manager',
+				'type'     => 'string',
+				'read'     => array( Editor_Styles::class, 'mode' ),
+				'sanitize' => function ( $value ) {
+					return in_array( $value, Editor_Styles::MODES, true ) ? $value : new \WP_Error( 'wpem_invalid_setting', __( 'Invalid value.', 'wp-evo-manager' ) );
+				},
+			),
+			Editor_Styles::OPTION_FORMATS => array(
+				'section'  => 'manager',
+				'type'     => 'string',
+				'sanitize' => function ( $value ) {
+					return self::cleaned_value( Editor_Styles::parse_formats( $value ) );
+				},
+			),
+			// 操作の記録（class-activity-log.php）。未保存なら既定（記録する）
+			Activity_Log::OPTION          => array(
+				'section' => 'manager',
+				'type'    => 'bool',
+				'read'    => array( Activity_Log::class, 'is_enabled' ),
+			),
+			// 並び順を間隔のある値で持つか（class-rest-tree.php）。
+			// 切り替えても既存の値は書き換えない（次に移動したときに、その方式で兄弟を扱う）
+			Rest_Tree::OPTION_SPARSE      => array( 'section' => 'manager', 'type' => 'bool' ),
+			// サイトの停止（class-maintenance.php）。
+			Maintenance::OPTION_STATUS    => array(
+				'section'  => 'manager',
+				'type'     => 'string',
+				'read'     => function () {
+					return Maintenance::is_offline() ? 'offline' : 'online';
+				},
+				'sanitize' => function ( $value ) {
+					return 'offline' === $value ? 'offline' : 'online';
+				},
+			),
+			Maintenance::OPTION_MODE      => array(
+				'section'  => 'manager',
+				'type'     => 'string',
+				'read'     => function () {
+					return 'page' === get_option( Maintenance::OPTION_MODE ) ? 'page' : 'message';
+				},
+				'sanitize' => function ( $value ) {
+					return 'page' === $value ? 'page' : 'message';
+				},
+			),
+			Maintenance::OPTION_PAGE      => array(
+				'section'  => 'manager',
+				'type'     => 'int',
+				'sanitize' => function ( $value ) {
+					if ( $value && ! Maintenance::is_valid_page( $value ) ) {
+						return new \WP_Error( 'wpem_invalid_setting', __( 'Please choose a published page without a password (the posts page cannot be used).', 'wp-evo-manager' ) );
+					}
+					return $value;
+				},
+			),
+			Maintenance::OPTION_MESSAGE   => array(
+				'section'  => 'manager',
+				'type'     => 'string',
+				'sanitize' => 'sanitize_textarea_field',
+			),
+			// 見られる権限グループ。存在する権限グループだけを、カンマ区切りで保存する
+			Maintenance::OPTION_ROLES     => array(
+				'section'  => 'manager',
+				'type'     => 'list',
+				'read'     => array( Maintenance::class, 'allowed_roles' ),
+				'sanitize' => function ( $value ) {
+					return implode( ',', array_values( array_filter( array_map( 'sanitize_key', $value ), 'get_role' ) ) );
+				},
+			),
+		);
+	}
+
+	/**
+	 * コアの設定の sanitize を作る: 検証に通れば sanitize_option() を通した値、通らなければ WP_Error。
+	 *
+	 * @param string   $key      オプション名。
+	 * @param callable $is_valid 検証（値を受け取り、真偽を返す）。
+	 * @param string   $message  通らないときのエラーの文言。
+	 * @return callable
+	 */
+	private static function core_check( $key, $is_valid, $message ) {
+		return function ( $value ) use ( $key, $is_valid, $message ) {
+			if ( ! call_user_func( $is_valid, $value ) ) {
+				return new \WP_Error( 'wpem_invalid_setting', $message );
+			}
+			return sanitize_option( $key, $value );
+		};
+	}
+
+	/**
+	 * Editor_Styles の検証の結果（array( 'value' => 保存する値 ) か WP_Error）から、保存する値を取り出す。
+	 *
+	 * @param array|\WP_Error $result 検証の結果。
+	 * @return mixed
+	 */
+	private static function cleaned_value( $result ) {
+		return is_wp_error( $result ) ? $result : $result['value'];
 	}
 
 	/**
@@ -261,28 +501,7 @@ class Rest_System {
 	public static function get_settings() {
 		$values = array();
 		foreach ( self::setting_fields() as $key => $f ) {
-			$v = get_option( $key );
-			if ( Mode::OPTION === $key ) {
-				$v = Mode::get_default_mode();
-			} elseif ( Editor_Styles::OPTION_MODE === $key ) {
-				$v = Editor_Styles::mode();
-			} elseif ( Maintenance::OPTION_STATUS === $key ) {
-				$v = Maintenance::is_offline() ? 'offline' : 'online';
-			} elseif ( Maintenance::OPTION_MODE === $key ) {
-				$v = 'page' === $v ? 'page' : 'message';
-			} elseif ( Maintenance::OPTION_ROLES === $key ) {
-				$v = Maintenance::allowed_roles();
-			}
-			if ( Activity_Log::OPTION === $key ) {
-				// 未保存なら既定（記録する）
-				$v = Activity_Log::is_enabled();
-			}
-			$values[ $key ] = self::cast( $v, $f['type'] );
-		}
-		if ( ! $values['timezone_string'] ) {
-			// UTC オフセット指定の場合（例: UTC+9）。
-			$offset                    = (float) get_option( 'gmt_offset' );
-			$values['timezone_string'] = 'UTC' . ( $offset >= 0 ? '+' : '' ) . $offset;
+			$values[ $key ] = self::cast( call_user_func( $f['read'] ), $f['type'] );
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/translation-install.php';
@@ -358,7 +577,33 @@ class Rest_System {
 	}
 
 	/**
-	 * 設定の保存。許可リストにある項目だけを sanitize_option() を通して保存する。
+	 * 受け取った値を項目の型にそろえる。型の違う値（一覧の項目に文字列、ほかの項目に配列など）は null（その項目を無視する）。
+	 *
+	 * @param mixed  $value 値。
+	 * @param string $type  型。
+	 * @return mixed|null
+	 */
+	private static function coerce( $value, $type ) {
+		// 一覧（権限グループなど）だけは配列で受け取る
+		if ( 'list' === $type ? ! is_array( $value ) : ! is_scalar( $value ) ) {
+			return null;
+		}
+		switch ( $type ) {
+			case 'list':
+				return array_values( array_filter( $value, 'is_string' ) );
+			case 'bool':
+				return $value ? 1 : 0;
+			case 'int':
+				return (int) $value;
+			case 'open':
+				return $value ? 'open' : 'closed';
+		}
+		return (string) $value;
+	}
+
+	/**
+	 * 設定の保存。設定の表（setting_fields()）にある項目だけを、項目の sanitize を通して保存する。
+	 * 不正な値は保存せず、その項目のエラー（errors）にする（ほかの項目は保存する）。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
@@ -373,134 +618,19 @@ class Rest_System {
 			if ( ! isset( $fields[ $key ] ) ) {
 				continue;
 			}
-			$type = $fields[ $key ]['type'];
-			// 一覧（権限グループなど）だけは配列で受け取る
-			if ( 'list' === $type ? ! is_array( $value ) : ! is_scalar( $value ) ) {
+			$field = $fields[ $key ];
+			$value = self::coerce( $value, $field['type'] );
+			if ( null === $value ) {
 				continue;
 			}
-			if ( 'list' === $type ) {
-				$value = array_values( array_filter( $value, 'is_string' ) );
-			} elseif ( 'bool' === $type ) {
-				$value = $value ? 1 : 0;
-			} elseif ( 'int' === $type ) {
-				$value = (int) $value;
-			} elseif ( 'open' === $type ) {
-				$value = $value ? 'open' : 'closed';
-			} else {
-				$value = (string) $value;
-			}
-
-			if ( Mode::OPTION === $key ) {
-				update_option( Mode::OPTION, 'classic' === $value ? 'classic' : 'evo' );
-				$updated[] = $key;
+			$clean = call_user_func( $field['sanitize'], $value );
+			if ( is_wp_error( $clean ) ) {
+				$errors[ $key ] = $clean->get_error_message();
 				continue;
 			}
-			// 本文エディタのスタイル。同じサイトのスタイルシートだけ・クラス名の形だけを通す（不正なら保存せず、その項目のエラーにする）
-			if ( Editor_Styles::OPTION_MODE === $key ) {
-				if ( ! in_array( $value, Editor_Styles::MODES, true ) ) {
-					$errors[ $key ] = __( 'Invalid value.', 'wp-evo-manager' );
-					continue;
-				}
-				update_option( $key, $value );
-				$updated[] = $key;
-				continue;
-			}
-			if ( Editor_Styles::OPTION_CSS === $key || Editor_Styles::OPTION_FORMATS === $key ) {
-				$clean = Editor_Styles::OPTION_CSS === $key ? Editor_Styles::sanitize_css( $value ) : Editor_Styles::parse_formats( $value );
-				if ( is_wp_error( $clean ) ) {
-					$errors[ $key ] = $clean->get_error_message();
-					continue;
-				}
-				update_option( $key, $clean['value'] );
-				$updated[] = $key;
-				continue;
-			}
-			if ( Activity_Log::OPTION === $key ) {
-				update_option( Activity_Log::OPTION, $value ? 1 : 0 );
-				$updated[] = $key;
-				continue;
-			}
-			if ( Rest_Tree::OPTION_SPARSE === $key ) {
-				// 切り替えても既存の値は書き換えない（次に移動したときに、その方式で兄弟を扱う）
-				update_option( Rest_Tree::OPTION_SPARSE, $value ? 1 : 0 );
-				$updated[] = $key;
-				continue;
-			}
-			// サイトの停止。
-			if ( Maintenance::OPTION_STATUS === $key ) {
-				update_option( $key, 'offline' === $value ? 'offline' : 'online' );
-				$updated[] = $key;
-				continue;
-			}
-			if ( Maintenance::OPTION_MODE === $key ) {
-				update_option( $key, 'page' === $value ? 'page' : 'message' );
-				$updated[] = $key;
-				continue;
-			}
-			if ( Maintenance::OPTION_PAGE === $key ) {
-				if ( $value && ! Maintenance::is_valid_page( $value ) ) {
-					$errors[ $key ] = __( 'Please choose a published page without a password (the posts page cannot be used).', 'wp-evo-manager' );
-					continue;
-				}
-				update_option( $key, $value );
-				$updated[] = $key;
-				continue;
-			}
-			if ( Maintenance::OPTION_MESSAGE === $key ) {
-				update_option( $key, sanitize_textarea_field( $value ) );
-				$updated[] = $key;
-				continue;
-			}
-			if ( Maintenance::OPTION_ROLES === $key ) {
-				$roles = array_values( array_filter( array_map( 'sanitize_key', $value ), 'get_role' ) );
-				update_option( $key, implode( ',', $roles ) );
-				$updated[] = $key;
-				continue;
-			}
-			if ( 'timezone_string' === $key && preg_match( '/^UTC([+-]?[0-9.]+)$/', $value, $m ) ) {
-				// 標準画面と同様、UTC オフセットは gmt_offset に保存する。
-				update_option( 'gmt_offset', (float) $m[1] );
-				update_option( 'timezone_string', '' );
-				$updated[] = $key;
-				continue;
-			}
-			if ( 'timezone_string' === $key && ! in_array( $value, timezone_identifiers_list(), true ) ) {
-				$errors[ $key ] = __( 'Invalid timezone.', 'wp-evo-manager' );
-				continue;
-			}
-			if ( 'admin_email' === $key && ! is_email( $value ) ) {
-				$errors[ $key ] = __( 'Invalid email address.', 'wp-evo-manager' );
-				continue;
-			}
-			// 新規ユーザーの既定の権限グループは、存在する権限グループのみ。管理者は不可（登録を許可した場合に危険なため）。
-			if ( 'default_role' === $key && ( ! get_role( $value ) || 'administrator' === $value ) ) {
-				$errors[ $key ] = __( 'Invalid default role for new users.', 'wp-evo-manager' );
-				continue;
-			}
-			if ( in_array( $key, array( 'page_on_front', 'page_for_posts' ), true ) && $value && 'page' !== get_post_type( $value ) ) {
-				$errors[ $key ] = __( 'Please specify a page.', 'wp-evo-manager' );
-				continue;
-			}
-			if ( 'WPLANG' === $key && '' !== $value && ! in_array( $value, get_available_languages(), true ) ) {
-				$errors[ $key ] = __( 'Invalid language.', 'wp-evo-manager' );
-				continue;
-			}
-
-			$sanitized = sanitize_option( $key, $value );
-			if ( in_array( $key, array( 'permalink_structure', 'category_base', 'tag_base' ), true ) ) {
+			call_user_func( $field['save'], $clean );
+			if ( ! empty( $field['rewrite'] ) ) {
 				$rewrite = true;
-			}
-			if ( 'permalink_structure' === $key ) {
-				global $wp_rewrite;
-				$wp_rewrite->set_permalink_structure( $sanitized );
-			} elseif ( 'category_base' === $key ) {
-				global $wp_rewrite;
-				$wp_rewrite->set_category_base( $sanitized );
-			} elseif ( 'tag_base' === $key ) {
-				global $wp_rewrite;
-				$wp_rewrite->set_tag_base( $sanitized );
-			} else {
-				update_option( $key, $sanitized );
 			}
 			$updated[] = $key;
 		}
