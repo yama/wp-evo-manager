@@ -184,6 +184,19 @@ export default function Tree() {
   const [emptying, setEmptying] = useState(false);
   const [orderby, setOrderby] = useState('menu_order');
   const [menu, setMenu] = useState(null);
+  // 種類ごとの公開側の一覧のページ（見出しの右クリックの「公開ページを表示」。ないときは null）。
+  // 起動データの値から始め、表示・パーマリンクの設定や投稿ページが変わりうるとき（ツリーの再読み込み・見出しのメニューを開いたとき）に取り直す
+  const [archiveLinks, setArchiveLinks] = useState(() => Object.fromEntries(types.map((t) => [t.name, t.archiveLink || null])));
+  const archiveTimer = useRef(0);
+  const refreshArchiveLinks = useCallback(() => {
+    window.clearTimeout(archiveTimer.current);
+    archiveTimer.current = window.setTimeout(() => {
+      api({ path: '/wpem/v1/tree/archive-links' })
+        .then((r) => setArchiveLinks((prev) => ({ ...prev, ...(r || {}) })))
+        .catch(() => {});
+    }, 200);
+  }, []);
+  useEffect(() => () => window.clearTimeout(archiveTimer.current), []);
   const [drop, setDrop] = useState(null); // { id, type, pos }
   const [search, setSearch] = useState('');
   const [results, setResults] = useState(null);
@@ -339,6 +352,8 @@ export default function Tree() {
     () =>
       app.treeBus.on(async (ev) => {
         if (ev.kind === 'refresh') {
+          // 投稿ページの変更（公開・スラッグ）や表示の設定は、固定ページの再読み込みと一緒に知らされる
+          refreshArchiveLinks();
           if (!ev.type) return reloadAll();
           if (!ev.parents) return reloadAll(ev.type);
           ev.parents.forEach((p) => {
@@ -699,7 +714,10 @@ export default function Tree() {
           return app.navigate(href(`new/${t.name}`, { link: 1 }));
         case 'root-list':
           return app.navigate(href(`list/${t.name}`));
+        case 'root-view':
+          return archiveLinks[t.name] ? window.open(archiveLinks[t.name], '_blank', 'noopener') : undefined;
         case 'root-refresh':
+          refreshArchiveLinks();
           return reloadAll(t.name);
         case 'root-empty-trash': {
           const ok = await app.confirm({
@@ -839,6 +857,8 @@ export default function Tree() {
       { id: 'root-new', label: __('Create new', 'wp-evo-manager'), icon: 'plus-alt2', disabled: !t.caps.create },
       ...(t.link ? [{ id: 'root-new-link', label: __('New link', 'wp-evo-manager'), icon: 'admin-links', disabled: !t.caps.create }] : []),
       { id: 'root-list', label: __('Show list', 'wp-evo-manager'), icon: 'list-view' },
+      // 公開側の一覧（ブログの投稿ページ・カスタム投稿タイプのアーカイブ）。新しいタブで開く（項目の「サイトで表示」と同じ）
+      ...(archiveLinks[t.name] ? [{ id: 'root-view', label: __('View public page', 'wp-evo-manager'), icon: 'external' }] : []),
       { id: 'root-refresh', label: __('Reload', 'wp-evo-manager'), icon: 'update' },
       { sep: true },
       {
@@ -850,6 +870,12 @@ export default function Tree() {
         disabled: !t.caps.delete || !n || emptying,
       },
     ];
+  };
+
+  /** 見出しの右クリックメニュー。標準の管理画面（iframe）で設定を変えた場合に備え、次に開くときのために公開ページの URL を取り直す */
+  const openRootMenu = (at, t) => {
+    setMenu({ ...at, items: rootMenuItems(t), onSelect: (id) => action(id, {}, t) });
+    refreshArchiveLinks();
   };
 
   // ---- ドラッグ＆ドロップ ----
@@ -1005,7 +1031,7 @@ export default function Tree() {
     const label = li.querySelector('.wpem-node__label');
     const r = (label || li).getBoundingClientRect();
     const at = { x: r.left + 16, y: r.bottom };
-    if (item.kind === 'root') setMenu({ ...at, items: rootMenuItems(item.t), onSelect: (id) => action(id, {}, item.t) });
+    if (item.kind === 'root') openRootMenu(at, item.t);
     else setMenu({ ...at, items: nodeMenuItems(item.node), onSelect: (id) => action(id, item.node, item.t) });
   };
 
@@ -1304,7 +1330,7 @@ export default function Tree() {
           onDrop={(e) => doDrop(e, { id: 0, parent: 0 })}
           onContextMenu={(e) => {
             e.preventDefault();
-            setMenu({ x: e.clientX, y: e.clientY, items: rootMenuItems(t), onSelect: (id) => action(id, {}, t) });
+            openRootMenu({ x: e.clientX, y: e.clientY }, t);
           }}
         >
           <button type="button" tabIndex={-1} className="wpem-node__toggle" onClick={() => toggle(t.name, 0)} aria-label={isOpen ? __('Collapse', 'wp-evo-manager') : __('Expand', 'wp-evo-manager')}>
