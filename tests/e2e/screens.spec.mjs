@@ -93,6 +93,18 @@ test.describe('各管理画面', () => {
     }
   });
 
+  test('ツリーからページを選んでいる途中で保存すると、選ぶモードを終える', async ({ page }) => {
+    await openManager(page, 'settings/reading');
+    const field = page.locator('[data-setting="page_on_front"]');
+    await expect(field).toBeVisible();
+    await field.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+    await expect(page.locator('.wpem-tree-pick')).toBeVisible();
+    await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
+    // 応答を待つ間にツリーで選んだ値が、保存の応答で消えないように
+    await expect(page.locator('.wpem-tree-pick')).toHaveCount(0);
+    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
+  });
+
   test('カテゴリーを追加・削除できる', async ({ page }) => {
     await openManager(page, 'terms/category');
     const name = unique('cat');

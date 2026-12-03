@@ -419,7 +419,15 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const result = {
     // 送信後にさらに入力していた: その入力は残す（応答の内容で上書きしない。未保存のまま、自動の移動もしない）
     keepLaterInput: ({ cur, next, saved, refreshTree }, fieldsLeft) => {
-      setRes((prev) => ({ ...prev, id: next.id, status: next.status, link: next.link }));
+      // 並び順はサーバーが決めることがある（新規作成・親の変更で末尾へ。Rest_Tree::order_last）。送信後に「順序」を変えていなければ
+      // 保存後の値を取り込む（入力に送った値が残ると、次の保存で「順序を変えた」とみなして送り返してしまう）
+      setRes((prev) => ({
+        ...prev,
+        id: next.id,
+        status: next.status,
+        link: next.link,
+        ...(String(prev.menu_order) === String(cur.menu_order) ? { menu_order: next.menu_order } : {}),
+      }));
       setOrig(next);
       if (!cur.id) app.replaceHash(href(`resource/${next.id}`));
       if (fieldsLeft && fieldsLeft.type === 'error') app.toast(fieldsLeft.message, 'error');
@@ -547,6 +555,8 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     try {
       const r = await api({ path: '/wpem/v1/tree/duplicate', method: 'POST', data: { id: res.id } });
       app.toast(__('Duplicated (as a draft).', 'wp-evo-manager'), 'success');
+      /* translators: %s: reason */
+      if (r.order_error) app.toast(sprintf(__('The copy could not be placed right after the original: %s', 'wp-evo-manager'), r.order_error), 'error');
       app.refreshTree({ type: res.type, parents: [res.parent] });
       app.navigate(href(`resource/${r.id}`), { force: true });
     } catch (e) {

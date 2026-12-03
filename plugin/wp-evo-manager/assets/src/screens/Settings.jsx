@@ -411,6 +411,9 @@ export default function Settings({ section }) {
   const tabs = Object.entries(SECTIONS).map(([id, s]) => ({ id, label: s.label }));
 
   const save = async () => {
+    // ツリーからページを選んでいる途中なら、選ぶモードを終える（応答を待つ間に選んだ値が、保存の応答で消えないように。
+    // 選び終えた値はそのまま送る）
+    if (app.pick && String(app.pick.purpose || '').startsWith('setting-')) app.cancelPick();
     setSaving(true);
     const payload = {};
     sec.fields.forEach((f) => {

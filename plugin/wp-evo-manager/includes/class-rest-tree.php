@@ -586,10 +586,48 @@ class Rest_Tree {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$max   = $wpdb->get_var( $wpdb->prepare( "SELECT MAX(menu_order) FROM {$wpdb->posts} WHERE post_type = %s AND post_parent = %d AND ID <> %d AND post_status NOT IN ('auto-draft','inherit')", $type, $parent, $id ) );
 		$order = ( null === $max ? 0 : (int) $max ) + self::ORDER_GAP;
-		if ( $order <= self::ORDER_MAX ) {
-			$prepared->menu_order = $order;
+		if ( $order > self::ORDER_MAX ) {
+			// 兄弟に上限に近い値（標準の画面で入れたものなど）があり、その後ろに値を取れない: 兄弟を 10, 20, 30… に振り直してから末尾へ
+			$order = self::renumber_for_last( $type, $parent, $id );
+			if ( is_wp_error( $order ) ) {
+				return $order;
+			}
 		}
+		$prepared->menu_order = $order;
 		return $prepared;
+	}
+
+	/**
+	 * 兄弟（$exclude を除く）を ORDER_GAP 刻みに振り直し、その末尾に置く値を返す（order_last() で上限を超えるとき）。
+	 * 振り直しの要る兄弟に編集できないものがある・書き込めないときは、保存を止めるエラーを返す（黙って先頭側に入れないように）。
+	 *
+	 * @param string $type    投稿タイプ。
+	 * @param int    $parent  親。
+	 * @param int    $exclude 保存するもの（既存なら ID）。
+	 * @return int|\WP_Error
+	 */
+	private static function renumber_for_last( $type, $parent, $exclude ) {
+		$ids  = self::sibling_ids( $type, $parent, $exclude );
+		$last = self::ORDER_GAP * ( count( $ids ) + 1 );
+		$fail = new \WP_Error( 'wpem_order_full', __( 'Could not place it last because the order values of its siblings are too large. Set the “Order” value yourself, or reorder the siblings in the tree.', 'wp-evo-manager' ), array( 'status' => 409 ) );
+		if ( $last > self::ORDER_MAX ) {
+			return $fail;
+		}
+		$orders  = self::menu_orders( $ids );
+		$changed = array();
+		foreach ( $ids as $i => $sid ) {
+			$v = self::ORDER_GAP * ( $i + 1 );
+			if ( ! isset( $orders[ $sid ] ) || $orders[ $sid ] !== $v ) {
+				$changed[ $sid ] = array( 'menu_order' => $v );
+			}
+		}
+		_prime_post_caches( array_keys( $changed ), false, false );
+		foreach ( array_keys( $changed ) as $sid ) {
+			if ( ! current_user_can( 'edit_post', $sid ) ) {
+				return $fail;
+			}
+		}
+		return is_wp_error( self::write_orders( $changed ) ) ? $fail : $last;
 	}
 
 	/**
@@ -853,8 +891,14 @@ class Rest_Tree {
 		if ( is_wp_error( $new ) ) {
 			return $new;
 		}
+		// 元のすぐ後ろに並べられなかったとき（並び順の書き込みの失敗）は、複製は作ったまま理由を返す
+		// （全体のエラーにすると、やり直しで複製が増えるため）
+		$order_error = '';
 		if ( self::sparse_order() && is_post_type_hierarchical( $src->post_type ) ) {
-			self::place_after( $new, $src );
+			$placed = self::place_after( $new, $src );
+			if ( is_wp_error( $placed ) ) {
+				$order_error = $placed->get_error_message();
+			}
 		}
 		$failed  = array();
 		$skipped = array();
@@ -871,6 +915,7 @@ class Rest_Tree {
 			'failed'         => $failed,
 			'skipped'        => $skipped,
 			'skipped_hidden' => $hidden,
+			'order_error'    => $order_error,
 		) );
 	}
 
@@ -881,12 +926,13 @@ class Rest_Tree {
 	 *
 	 * @param int      $id  複製。
 	 * @param \WP_Post $src 元。
+	 * @return true|\WP_Error 並び順を書き込めなかったら WP_Error（並べ直さないと決めたときは true）。
 	 */
 	private static function place_after( $id, $src ) {
 		$ids = self::sibling_ids( $src->post_type, (int) $src->post_parent, $id );
 		$at  = array_search( (int) $src->ID, $ids, true );
 		if ( false === $at ) {
-			return;
+			return true;
 		}
 		array_splice( $ids, $at + 1, 0, array( $id ) );
 		$plan = self::plan_orders( $ids, $at + 1, self::menu_orders( $ids ) );
@@ -894,11 +940,11 @@ class Rest_Tree {
 		$changed = array();
 		foreach ( $plan as $pid => $order ) {
 			if ( $pid !== $id && ! current_user_can( 'edit_post', $pid ) ) {
-				return;
+				return true;
 			}
 			$changed[ $pid ] = array( 'menu_order' => $order );
 		}
-		self::write_orders( $changed );
+		return self::write_orders( $changed );
 	}
 
 	/**
