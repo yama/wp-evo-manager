@@ -8,8 +8,8 @@
  *     ツリーの選択も合わせる（app.setCurrent・app.revealInTree）
  *   - 独自の編集画面を持つ投稿タイプ（WooCommerce の商品など）: 標準の管理画面（右ペインの iframe）へ移る
  * REST の応答を画面の値にする変換は lib/resource-form.js の、状態を持たない関数。
- * 読み込んだあとに値を変える操作（入力・保存の結果の反映・外からの操作の取り込み）は ResourceEdit.jsx の側で、
- * ここが返す setRes・setOrig・patchRes を使う。
+ * 読み込んだあとに値を変える操作（入力とゴミ箱からの復元は ResourceEdit.jsx、保存の結果の反映は use-resource-save.js、
+ * 外からの操作の取り込みは use-resource-external-changes.js）は、ここが返す setRes・setOrig・patchRes を使う。
  */
 import { api, boot, postType, typePath, qs, errorMessage, rendered, safeDecode } from '../../lib/api';
 import { classicHref } from '../../lib/app-context';
@@ -22,7 +22,7 @@ const { __, sprintf } = window.wp.i18n;
 
 /**
  * REST の応答を、編集画面の値にする（lib/resource-form.js の fromRest に、起動時の分類の一覧と lib/api.js の文字の戻し方を渡す）。
- * 読み込みのほか、ResourceEdit.jsx の保存・ゴミ箱からの復元も、応答をこれで画面の値にする。
+ * 読み込みのほか、保存（use-resource-save.js）・ゴミ箱からの復元（ResourceEdit.jsx）も、応答をこれで画面の値にする。
  * @param {object} raw REST の応答（context=edit）
  * @param {object} t 投稿タイプの情報（postType() の形）
  */

@@ -10,7 +10,9 @@
  * 引き継ぐ・閲覧だけ・戻るを選んでもらう。ロックを持っていない間（閲覧だけ・引き継がれた）は保存しない。
  * 状態を役目ごとに分けたフックは screens/resource-edit/use-resource-<名前>.js（読み込みと画面の値は use-resource-load.js、
  * 未保存の状態は use-resource-dirty.js、編集ロックとのやり取りは use-resource-lock.js、外からの操作への追従は use-resource-external-changes.js、
- * 親ページの表示名は use-resource-parent-title.js）。
+ * 親ページの表示名は use-resource-parent-title.js、保存は use-resource-save.js）。
+ * この画面に残しているのは、タブと公開日時を触ったかの状態、入力を画面の値に入れる set、保存を使わない操作（複製・ゴミ箱・復元・
+ * ツリーから選ぶ・アイキャッチ画像）と描画（分け方と、ここで止めた理由は docs/PLAN.md 6 章）。
  */
 import { api, boot, postType, typePath, qs, errorMessage, STATUS_LABELS, formatDate, safeDecode } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
@@ -21,7 +23,7 @@ import RevisionsPanel from '../components/RevisionsPanel';
 import CustomFields from '../components/CustomFields';
 import EditLock from '../components/EditLock';
 import { isQuick, notifyParent } from '../lib/quick';
-import { storageGet, storageSet, rememberEditorMode } from '../lib/storage';
+import { rememberEditorMode } from '../lib/storage';
 import { useSaveShortcut } from '../lib/keys';
 import { trashWithUndo, restore } from '../lib/content-actions';
 import { useMountedRef } from '../lib/hooks';
@@ -31,15 +33,11 @@ import { useResourceDirty } from './resource-edit/use-resource-dirty';
 import { useResourceLock } from './resource-edit/use-resource-lock';
 import { useResourceExternalChanges } from './resource-edit/use-resource-external-changes';
 import { useResourceParentTitle } from './resource-edit/use-resource-parent-title';
-import { buildPayload as buildResourcePayload, validateUnpublish, toLocalInput, UNPUBLISH_NOT_FUTURE, UNPUBLISH_NOT_AFTER_PUBLISH } from '../lib/resource-payload';
+import { useResourceSave, unpublishError } from './resource-edit/use-resource-save';
+import { toLocalInput } from '../lib/resource-payload';
 
-const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
+const { useState, useEffect, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
-
-const AFTER_SAVE_KEY = 'wpem.afterSave';
-
-/** サイトの時刻の「いま」（datetime-local と同じ "YYYY-MM-DDTHH:MM"）。ブラウザの時刻帯によらない */
-const siteNow = () => new Date(Date.now() + (boot.site.gmtOffset || 0) * 3600000).toISOString().slice(0, 16);
 
 /** 公開終了を待つ状態か（公開中・予約中） */
 const isLive = (status) => status === 'publish' || status === 'future';
@@ -48,21 +46,14 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   const app = useApp();
   const isNew = !id;
   const [tab, setTab] = useState(initialTab || 'general');
-  const [saving, setSaving] = useState(false);
-  const [afterSave, setAfterSave] = useState(() => storageGet(AFTER_SAVE_KEY, 'stay'));
   const [dateTouched, setDateTouched] = useState(false);
   const [revisionCount, setRevisionCount] = useState(0);
   // この編集画面がまだ表示されているか（保存の応答が、離れたあとの画面の状態を変えないように）
   const aliveRef = useMountedRef();
-  // カスタムフィールド（components/CustomFields.jsx）。変更した項目は部品の側で持ち、保存はこの画面の保存に含める
-  const fieldsApi = useRef(null);
   const [fieldsAvailable, setFieldsAvailable] = useState(false);
   // 読み込みと、読み込んだ画面の値（res）・比較の相手（orig）・本文エディタの種類。読み込みのエフェクトは、ここ（useMountedRef の後）で登録される。
   // 元は useEditLock の後だったが、res を useEditLock に渡すために先に呼ぶ（順が入れ替わっても振る舞いが変わらない理由は docs/PLAN.md 6 章）
   const { res, setRes, orig, setOrig, resRef, error, editorMode, setEditorMode, patchRes } = useResourceLoad({ app, id, newType, newParent, newLink });
-  const editorApi = useRef(null);
-  // 保存の二重実行を防ぐ（Ctrl+S が本文エディタと画面の両方で拾われる場合など）
-  const savingRef = useRef(false);
 
   const type = res ? res.type : newType;
   const t = postType(type);
@@ -81,6 +72,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   // 未保存の状態（画面の表示・アプリ全体への連絡・ブラウザのタブのタイトルの印）と、入力の世代（保存の応答が返ったとき、送信後に
   // 入力があったかを判定する）。タブのタイトルのエフェクトの順を変えないよう、親ページの表示名のエフェクトの後・保存のショートカットの前で呼ぶ
   const { dirty, markDirty, markFieldsDirty, editGenRef } = useResourceDirty({ app });
+
+  // 保存（保存前の確かめ → 編集ロックの確認 → POST → カスタムフィールド → 結果の反映）と、保存中か・「保存後の動作」・部品の口（editorApi・fieldsApi）。
+  // 読み込み前（res・t がない）の描画でも呼ぶ。markDirty・editGenRef に頼るので useResourceDirty の後で呼ぶ（エフェクトは持たない）。
+  // lockAllowsWrite は、その描画の関数のまま渡す
+  const { save, saving, afterSave, chooseAfterSave, editorApi, fieldsApi } = useResourceSave({ app, t, orig, resRef, aliveRef, setRes, setOrig, editorMode, dateTouched, setDateTouched, setTab, markDirty, editGenRef, lockAllowsWrite });
 
   // Ctrl+S / Cmd+S・本文エディタの中の Ctrl+S・クイック編集の「保存して閉じる」で保存（lib/keys.js）
   useSaveShortcut(() => save());
@@ -103,191 +99,6 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   };
   const supports = (f) => t.supports.includes(f);
   const trashed = res.status === 'trash';
-
-  // 送る本体と保存前の検証は lib/resource-payload.js（画面の状態を持たない関数）。ここでは、いまの画面の状態を渡すだけ
-  const buildPayload = (res) => buildResourcePayload(res, { orig, t, taxonomies: boot.taxonomies, dateTouched });
-
-  // 公開終了日時の検証の文言。問題がなければ ''
-  const unpublishError = (res) => {
-    const problem = validateUnpublish(res, { orig, dateTouched, now: siteNow() });
-    if (problem === UNPUBLISH_NOT_FUTURE) return __('The unpublish date must be in the future.', 'wp-evo-manager');
-    if (problem === UNPUBLISH_NOT_AFTER_PUBLISH) return __('The unpublish date must be later than the publish date.', 'wp-evo-manager');
-    return '';
-  };
-
-  // 保存の前の確かめ（読み込み前とタイトルの確認を除く）。保存してよければ送る内容（エディタの最新の本文を反映したもの）を、やめるなら null を返す。
-  // やめるときは、クイック編集の「保存して閉じる」が待ち続けないよう save-failed を知らせる。
-  // 二重実行の防止（savingRef）が効く前に間が空かないよう、ここでは待たない（タイトルが空のときだけ confirmEmptyTitle で確認を待つ）
-  const checkBeforeSave = (cur) => {
-    // エディタの最新の内容を反映
-    const latest = editorApi.current ? editorApi.current() : undefined;
-    if (typeof latest === 'string' && latest !== cur.content) cur = { ...cur, content: latest };
-    const unpublishProblem = unpublishError(cur);
-    if (unpublishProblem) {
-      notifyParent('save-failed');
-      setTab('settings');
-      app.toast(unpublishProblem, 'error');
-      return null;
-    }
-    return cur;
-  };
-
-  // タイトルが空のまま保存してよいか確かめる。やめたら save-failed を知らせ、タイトルの欄に移って false を返す
-  const confirmEmptyTitle = async () => {
-    const ok = await app.confirm({
-      title: __('The title is empty', 'wp-evo-manager'),
-      message: __('Save without a title? It will be shown as “(no title)” in the tree and lists.', 'wp-evo-manager'),
-      okLabel: __('Save anyway', 'wp-evo-manager'),
-    });
-    if (!ok) {
-      notifyParent('save-failed');
-      const el = document.getElementById('wpem-title');
-      if (el) el.focus();
-    }
-    return ok;
-  };
-
-  // カスタムフィールドの変更を保存する（本体の保存が成功したあと）。
-  // 保存できなかった・保存後も未保存の入力が残ったときは、その通知（{ message, type, showTab, dirty: 未保存の入力が残っている }）を返す
-  const saveCustomFields = async () => {
-    try {
-      const fr = await fieldsApi.current.save();
-      if (!fr.ok) return { message: __('Saved, but some custom fields could not be saved. Check the messages on the “Custom fields” tab.', 'wp-evo-manager'), type: 'error', showTab: true, dirty: fr.dirty };
-      if (fr.dirty) return { message: __('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), type: 'info', dirty: true };
-      return null;
-    } catch (e) {
-      /* translators: %s: error message */
-      return { message: sprintf(__('The content was saved, but the custom fields could not be saved: %s', 'wp-evo-manager'), errorMessage(e)), type: 'error', dirty: true };
-    }
-  };
-
-  // 項目に変更がなくても、本体の変更（ページテンプレート・親・分類など）で当てはまる ACF のフィールドグループが変わるため読み直す
-  // （変更があったときは、保存の応答が保存後の定義を返す）
-  // 読み直せなかったら、本体の保存の成功とは別に知らせる（画面の項目は保存前の条件のままで、編集しても受け付けられないことがある）。
-  // 再試行は「カスタムフィールド」タブのボタンから
-  const reloadCustomFields = () => {
-    fieldsApi.current.reload().catch(() => {
-      if (aliveRef.current) app.toast(__('Saved, but the custom fields could not be reloaded. You can retry on the “Custom fields” tab.', 'wp-evo-manager'), 'error');
-    });
-  };
-
-  // 保存の結果を画面に反映する（3 とおり）。cur は送った内容、saved は REST の応答、next はそれを画面の形にしたもの、
-  // refreshTree はツリーの更新（移動前・移動後の親）
-  const result = {
-    // 送信後にさらに入力していた: その入力は残す（応答の内容で上書きしない。未保存のまま、自動の移動もしない）
-    keepLaterInput: ({ cur, next, saved, refreshTree }, fieldsLeft) => {
-      // 並び順はサーバーが決めることがある（新規作成・親の変更で末尾へ。Rest_Tree::order_last）。送信後に「順序」を変えていなければ
-      // 保存後の値を取り込む（入力に送った値が残ると、次の保存で「順序を変えた」とみなして送り返してしまう）
-      setRes((prev) => ({
-        ...prev,
-        id: next.id,
-        status: next.status,
-        link: next.link,
-        ...(String(prev.menu_order) === String(cur.menu_order) ? { menu_order: next.menu_order } : {}),
-      }));
-      setOrig(next);
-      if (!cur.id) app.replaceHash(href(`resource/${next.id}`));
-      if (fieldsLeft && fieldsLeft.type === 'error') app.toast(fieldsLeft.message, 'error');
-      app.toast(__('Saved. Changes made after saving have not been saved yet.', 'wp-evo-manager'), 'info');
-      refreshTree();
-      notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
-    },
-    // 本体は保存できたが、カスタムフィールドに未保存の入力が残った: 本体は保存後の内容にし、未保存のまま（自動の移動もしない）。
-    // 保存できなかった入力がもう残っていないとき（当てはまらなくなった項目の入力。タブの通知に移している）は、未保存にはしない
-    fieldsLeft: ({ next, saved, refreshTree }, fieldsLeft) => {
-      setRes(next);
-      setOrig(next);
-      setDateTouched(false);
-      if (!fieldsLeft.dirty) markDirty(false);
-      if (fieldsLeft.showTab) setTab('fields');
-      app.toast(fieldsLeft.message, fieldsLeft.type);
-      refreshTree();
-      // クイック編集には未保存として知らせる（「保存して閉じる」で、タブの通知を見ないままパネルが閉じないように）
-      notifyParent('saved', { id: next.id, status: next.status, link: saved.link, dirty: true });
-    },
-    // すべて保存できた: 未保存を消し、「保存後の動作」に従う
-    done: ({ cur, next, saved, refreshTree }) => {
-      markDirty(false);
-      setDateTouched(false);
-      /* translators: %s: publish date */
-      app.toast(next.status === 'future' ? sprintf(__('Scheduled (will be published on %s).', 'wp-evo-manager'), formatDate(next.date)) : __('Saved.', 'wp-evo-manager'), 'success');
-      refreshTree();
-      // クイック編集: 公開ページへ保存を知らせる（閉じると再読み込みして反映）
-      notifyParent('saved', { id: next.id, status: next.status, link: saved.link });
-      // クイック編集では「保存後の動作」は使わず、その場で続けて編集する
-      const after = isQuick ? 'stay' : afterSave;
-      if (after === 'new') {
-        app.navigate(href(`new/${next.type}`, t.hierarchical && next.parent ? { parent: next.parent } : undefined), { force: true });
-      } else if (after === 'close') {
-        app.navigate(href(`list/${next.type}`), { force: true });
-      } else if (!cur.id) {
-        app.navigate(href(`resource/${next.id}`), { force: true });
-      } else {
-        setRes(next);
-        setOrig(next);
-        app.revealInTree(next.id, next.type);
-      }
-    },
-  };
-
-  async function save(overrides = {}) {
-    let cur = resRef.current;
-    if (cur && overrides.status) cur = { ...cur, status: overrides.status };
-    // 保存中の二重実行は無視する（進行中の保存の結果がクイック編集にも届く）
-    if (saving || savingRef.current) return;
-    if (!cur) {
-      // 読み込み前は保存できない。クイック編集の「保存して閉じる」が待ち続けないよう知らせる。
-      // 読み込み中の描画では、上の早期 return より後の関数（checkBeforeSave など）がまだ作られていないため、
-      // ここ（巻き上げられる save の先頭）で、それらに触れる前に抜ける
-      notifyParent('save-failed');
-      return;
-    }
-    cur = checkBeforeSave(cur);
-    if (!cur) return;
-    if (!cur.title.trim() && !(await confirmEmptyTitle())) return;
-    setSaving(true);
-    savingRef.current = true;
-    const gen = editGenRef.current;
-    try {
-      // 編集ロックを持っていなければ保存しない（閲覧だけ・ほかのユーザーに引き継がれた）。持っていても、その場で更新して確かめる
-      if (cur.id && !(await lockAllowsWrite())) {
-        notifyParent('save-failed');
-        return;
-      }
-      const path = cur.id ? `${typePath(cur.type)}/${cur.id}` : typePath(cur.type);
-      const saved = await api({ path: qs(path, { context: 'edit' }), method: 'POST', data: buildPayload(cur) });
-      const next = resourceFromRest(saved, t);
-      next.builder = cur.builder || '';
-      rememberEditorMode(next.id, editorMode);
-      // ツリーの更新（移動前・移動後の親）
-      const refreshTree = () => app.refreshTree({ type: next.type, parents: [orig ? orig.parent : 0, next.parent] });
-      // 応答を待つ間に別の画面へ移っていたら、その画面の未保存の状態や表示は変えない
-      if (!aliveRef.current) {
-        refreshTree();
-        return;
-      }
-      let fieldsLeft = null;
-      if (cur.id && fieldsApi.current && fieldsApi.current.isDirty()) {
-        fieldsLeft = await saveCustomFields();
-        if (!aliveRef.current) {
-          refreshTree();
-          return;
-        }
-      } else if (cur.id && fieldsApi.current) {
-        reloadCustomFields();
-      }
-      const outcome = { cur, next, saved, refreshTree };
-      if (editGenRef.current !== gen) result.keepLaterInput(outcome, fieldsLeft);
-      else if (fieldsLeft) result.fieldsLeft(outcome, fieldsLeft);
-      else result.done(outcome);
-    } catch (e) {
-      notifyParent('save-failed');
-      if (aliveRef.current) app.toast(errorMessage(e), 'error');
-    } finally {
-      if (aliveRef.current) setSaving(false);
-      savingRef.current = false;
-    }
-  }
 
   const duplicate = async () => {
     if (app.isDirty() && !(await app.confirm(__('Unsaved changes will not be included in the copy. Continue?', 'wp-evo-manager')))) return;
@@ -399,7 +210,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
     ...(t.caps.publish || res.unpublish_to === 'private' ? [{ value: 'private', label: __('Make private', 'wp-evo-manager') }] : []),
     ...(t.caps.delete || res.unpublish_to === 'trash' ? [{ value: 'trash', label: __('Move to trash', 'wp-evo-manager') }] : []),
   ];
-  const unpublishProblem = unpublishError(res);
+  const unpublishProblem = unpublishError(res, { orig, dateTouched });
 
   const templateName = res.template ? (t.templates.find((x) => x.file === res.template) || { name: res.template }).name : __('Default template', 'wp-evo-manager');
   const attributesSummary = [
@@ -461,10 +272,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
                 className="wpem-input wpem-after-save"
                 value={afterSave}
                 aria-label={__('After saving', 'wp-evo-manager')}
-                onChange={(e) => {
-                  setAfterSave(e.target.value);
-                  storageSet(AFTER_SAVE_KEY, e.target.value);
-                }}
+                onChange={(e) => chooseAfterSave(e.target.value)}
               >
                 <option value="stay">{__('Continue editing', 'wp-evo-manager')}</option>
                 <option value="new">{__('Create new', 'wp-evo-manager')}</option>
