@@ -5,6 +5,7 @@
  * - AppBoundary: シェル全体が壊れた場合。起動の見張り（render_fallback）の画面に切り替える。
  */
 import { boot } from '../lib/api';
+import { Notice } from './ui';
 
 const { Component } = window.wp.element;
 const { __ } = window.wp.i18n;
@@ -32,7 +33,7 @@ export class ScreenBoundary extends Component {
     if (!this.state.error) return this.props.children;
     return (
       <div className="wpem-screen">
-        <div className="wpem-notice wpem-notice--error wpem-screen-error">
+        <Notice type="error" className="wpem-screen-error">
           <p>
             <strong>{__('This screen could not be displayed.', 'wp-evo-manager')}</strong>
           </p>
@@ -48,7 +49,7 @@ export class ScreenBoundary extends Component {
               {__('Switch to the standard admin', 'wp-evo-manager')}
             </a>
           </p>
-        </div>
+        </Notice>
       </div>
     );
   }

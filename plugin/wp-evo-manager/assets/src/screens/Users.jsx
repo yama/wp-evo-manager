@@ -4,7 +4,7 @@
 import { apiList, qs, boot, formatDate } from '../lib/api';
 import { useList, useSearchPaging, useHashQuery } from '../lib/hooks';
 import { useApp, href, rowLinkProps, classicHref } from '../lib/app-context';
-import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner } from '../components/ui';
+import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner, Notice } from '../components/ui';
 
 const { useState, useEffect } = window.wp.element;
 const { __, _n, sprintf } = window.wp.i18n;
@@ -39,7 +39,7 @@ export default function Users({ query = {} }) {
     return (
       <div className="wpem-screen">
         <ScreenHeader title={__('Users', 'wp-evo-manager')} icon="admin-users" />
-        <div className="wpem-notice wpem-notice--warning">{__('You do not have permission to list users.', 'wp-evo-manager')}</div>
+        <Notice type="warning">{__('You do not have permission to list users.', 'wp-evo-manager')}</Notice>
         <p>
           <a href={href(`user/${boot.user.id}`)}>{__('Edit your profile', 'wp-evo-manager')}</a>
         </p>
@@ -62,12 +62,12 @@ export default function Users({ query = {} }) {
       </ScreenHeader>
 
       {boot.site.multisite && (
-        <div className="wpem-notice">
+        <Notice>
           {caps.manage_network_users
             ? __('On a multisite network, users cannot be deleted here. To remove a user from this site, use the standard Users screen.', 'wp-evo-manager')
             : __('On a multisite network, only users you can edit are listed here. To change the role of this site’s users or remove them from the site, use the standard Users screen.', 'wp-evo-manager')}{' '}
           <a href={classicHref(`${boot.site.admin}users.php`, __('Users', 'wp-evo-manager'))}>{__('Open the standard Users screen', 'wp-evo-manager')}</a>
-        </div>
+        </Notice>
       )}
 
       <div className="wpem-toolbar">
@@ -77,7 +77,7 @@ export default function Users({ query = {} }) {
 
       <div className="wpem-panel">
         {list.error ? (
-          <div className="wpem-notice wpem-notice--error">{list.error}</div>
+          <Notice type="error">{list.error}</Notice>
         ) : !data ? (
           <Spinner />
         ) : data.items.length === 0 ? (

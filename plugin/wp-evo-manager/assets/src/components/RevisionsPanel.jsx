@@ -6,7 +6,8 @@
  */
 import { api, qs, errorMessage, formatDate, typePath } from '../lib/api';
 import { useApp } from '../lib/app-context';
-import { Button, Icon, Modal, Spinner, EmptyState } from './ui';
+import { useList } from '../lib/hooks';
+import { Button, Icon, Modal, EmptyState, LoadState } from './ui';
 
 const { useState, useEffect, createInterpolateElement } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
@@ -17,25 +18,14 @@ const { __, _n, _x, sprintf } = window.wp.i18n;
  */
 export default function RevisionsPanel({ resource, onRestored, onCount, readOnly = false, beforeWrite }) {
   const app = useApp();
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
   const [compare, setCompare] = useState(null);
   const [busy, setBusy] = useState(0);
 
-  const load = async () => {
-    try {
-      const r = await api(qs('/wpem/v1/revisions', { post: resource.id }));
-      setData(r);
-      setError(null);
-      if (onCount) onCount(r.revisions.filter((x) => !x.autosave).length);
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  };
-
+  // 保存のたびに（modified が変わる）取り直す。前の取得の応答が後から届いても反映しない（useList）
+  const { data, error } = useList(() => api(qs('/wpem/v1/revisions', { post: resource.id })), [resource.id, resource.modified]);
   useEffect(() => {
-    load();
-  }, [resource.id, resource.modified]);
+    if (data && onCount) onCount(data.revisions.filter((x) => !x.autosave).length);
+  }, [data]);
 
   const restore = async (rev) => {
     const ok = await app.confirm({
@@ -79,8 +69,7 @@ export default function RevisionsPanel({ resource, onRestored, onCount, readOnly
     }
   };
 
-  if (error) return <div className="wpem-notice wpem-notice--error">{error}</div>;
-  if (!data) return <Spinner />;
+  if (error || !data) return <LoadState error={error} ready={!!data} />;
   if (!data.supported) return <EmptyState icon="backup">{__('This post type is configured not to keep revisions.', 'wp-evo-manager')}</EmptyState>;
 
   const revisions = data.revisions;

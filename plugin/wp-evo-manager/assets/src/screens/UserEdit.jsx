@@ -3,10 +3,10 @@
  */
 import { api, qs, boot, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
-import { useDirtyForm } from '../lib/hooks';
-import { Icon, Button, ScreenHeader, Field, TextInput, Select, Modal, Spinner } from '../components/ui';
+import { useDirtyForm, useLoad } from '../lib/hooks';
+import { Icon, Button, ScreenHeader, Field, TextInput, Select, Modal, Spinner, Notice } from '../components/ui';
 
-const { useState, useEffect, createInterpolateElement } = window.wp.element;
+const { useState, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
 
 /* translators: used between list items, there is a space after the comma */
@@ -37,9 +37,10 @@ function DeleteUserModal({ user, onClose, onDeleted }) {
   const [reassign, setReassign] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  useLoad((alive) => {
     api(qs('/wp/v2/users', { context: 'edit', per_page: 100, exclude: user.id, orderby: 'name' }))
       .then((list) => {
+        if (!alive()) return;
         // 取得するのは名前順の先頭 100 人まで。ユーザーが多いと自分が入らないことがあるので、自分は必ず候補に入れて既定にする
         if (boot.user.id !== user.id && !list.some((u) => u.id === boot.user.id)) {
           list = [{ id: boot.user.id, name: boot.user.name, username: boot.user.login }, ...list];
@@ -49,6 +50,7 @@ function DeleteUserModal({ user, onClose, onDeleted }) {
         setReassign(String(me ? me.id : list[0] ? list[0].id : ''));
       })
       .catch((e) => {
+        if (!alive()) return;
         app.toast(errorMessage(e), 'error');
         setUsers([]);
       });
@@ -93,7 +95,7 @@ function DeleteUserModal({ user, onClose, onDeleted }) {
       {!users ? (
         <Spinner />
       ) : users.length === 0 ? (
-        <div className="wpem-notice wpem-notice--error">{__('This user cannot be deleted because there is no other user to reassign content to.', 'wp-evo-manager')}</div>
+        <Notice type="error">{__('This user cannot be deleted because there is no other user to reassign content to.', 'wp-evo-manager')}</Notice>
       ) : (
         <Field label={__('Reassign to', 'wp-evo-manager')}>
           <Select value={reassign} onChange={setReassign} options={reassignOptions} />
@@ -119,15 +121,17 @@ export default function UserEdit({ id }) {
   const [errors, setErrors] = useState({});
   const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => {
+  // 読み込みに失敗したら、画面には「読み込めない」とだけ出し、理由はトーストで知らせる
+  useLoad((alive) => {
     if (isNew) {
       api('/wpem/v1/settings')
-        .then((s) => s && s.values && s.values.default_role && setForm((f) => ({ ...f, roles: [s.values.default_role] })))
+        .then((s) => alive() && s && s.values && s.values.default_role && setForm((f) => ({ ...f, roles: [s.values.default_role] })))
         .catch(() => {});
       return;
     }
     api(qs(`/wp/v2/users/${id}`, { context: 'edit' }))
       .then((u) => {
+        if (!alive()) return;
         setUser(u);
         setForm({
           username: u.username,
@@ -142,6 +146,7 @@ export default function UserEdit({ id }) {
         });
       })
       .catch((e) => {
+        if (!alive()) return;
         setUser(null);
         app.toast(errorMessage(e), 'error');
       });
@@ -197,7 +202,7 @@ export default function UserEdit({ id }) {
     return (
       <div className="wpem-screen">
         <ScreenHeader title={__('User', 'wp-evo-manager')} icon="admin-users" />
-        <div className="wpem-notice wpem-notice--error">{__('Could not load the user.', 'wp-evo-manager')}</div>
+        <Notice type="error">{__('Could not load the user.', 'wp-evo-manager')}</Notice>
       </div>
     );
   }
@@ -205,7 +210,7 @@ export default function UserEdit({ id }) {
     return (
       <div className="wpem-screen">
         <ScreenHeader title={__('New user', 'wp-evo-manager')} icon="admin-users" />
-        <div className="wpem-notice wpem-notice--warning">{__('You do not have permission to create users.', 'wp-evo-manager')}</div>
+        <Notice type="warning">{__('You do not have permission to create users.', 'wp-evo-manager')}</Notice>
       </div>
     );
   }

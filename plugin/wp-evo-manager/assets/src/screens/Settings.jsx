@@ -3,10 +3,10 @@
  * 値の保存は /wpem/v1/settings（許可リスト＋sanitize_option）で行う。
  * ここにない設定項目は「標準画面で開く」から WordPress 標準の設定画面を使う。
  */
-import { api, boot, errorMessage } from '../lib/api';
+import { api, boot, errorMessage, updateBoot } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
-import { useDirtyForm } from '../lib/hooks';
-import { Button, Icon, ScreenHeader, Tabs, Field, Spinner, Checkbox, EmptyState } from '../components/ui';
+import { useDirtyForm, useLoad } from '../lib/hooks';
+import { Button, Icon, ScreenHeader, Tabs, Field, Checkbox, EmptyState, Notice, LoadState } from '../components/ui';
 import RecoveryInfo from '../components/RecoveryInfo';
 import DashboardSettings, { dashboardPayload } from '../components/dashboard/DashboardSettings';
 
@@ -402,21 +402,22 @@ export default function Settings({ section }) {
   // ページを選ぶ項目の、選んだページのタイトル（ID => タイトル）。読み込んだ値のものはサーバーが返し、ツリーで選んだら足す
   const [pageTitles, setPageTitles] = useState({});
 
-  useEffect(() => {
+  useLoad((alive) => {
     api('/wpem/v1/settings')
       .then((r) => {
+        if (!alive()) return;
         setData(r);
         setPageTitles(r.page_titles || {});
         editForm.setValues(r.values);
       })
-      .catch((e) => setError(errorMessage(e)));
+      .catch((e) => alive() && setError(errorMessage(e)));
   }, []);
 
-  useEffect(() => {
+  useLoad((alive) => {
     if (section !== 'manager' || dash) return;
     api('/wpem/v1/dashboard/settings')
-      .then(setDash)
-      .catch((e) => setDashError(errorMessage(e)));
+      .then((r) => alive() && setDash(r))
+      .catch((e) => alive() && setDashError(errorMessage(e)));
   }, [section]);
   const changeDash = (next) => {
     setDash(next);
@@ -468,16 +469,17 @@ export default function Settings({ section }) {
         app.toast(__('Settings saved.', 'wp-evo-manager'), 'success');
       }
       // 本文エディタのスタイルは、再読み込みなしで次に開くエディタから反映する
-      if (r.editor) boot.editor = r.editor;
+      if (r.editor) updateBoot('editor', r.editor);
       // パーマリンクの変更で .htaccess に書き込めなかったときなど
       if (r.notice) app.toast(r.notice, 'error');
       if (section === 'manager') {
         app.setSiteOffline(r.values.wpem_site_status === 'offline');
-        boot.site.sparseOrder = !!r.values.wpem_sparse_order;
+        updateBoot('site', { sparseOrder: !!r.values.wpem_sparse_order });
       }
       if (section === 'reading') {
-        boot.site.frontPage = r.values.show_on_front === 'page' ? r.values.page_on_front : 0;
-        boot.site.postsPage = r.values.show_on_front === 'page' ? r.values.page_for_posts : 0;
+        // ツリーを読み直す前に書き換える（読み直したツリーと、そのあとに開く画面が新しい値で描くように）
+        const pageFront = r.values.show_on_front === 'page';
+        updateBoot('site', { frontPage: pageFront ? r.values.page_on_front : 0, postsPage: pageFront ? r.values.page_for_posts : 0 });
         app.refreshTree({ type: 'page' });
       }
       // パーマリンクが変わると、ツリーの「サイトで表示」「公開ページを表示」の URL も変わる
@@ -508,8 +510,7 @@ export default function Settings({ section }) {
         )}
       </ScreenHeader>
       <Tabs tabs={tabs} active={section} onChange={(id) => app.navigate(href(`settings/${id}`))} />
-      {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
-      {!values && !error && <Spinner />}
+      <LoadState error={error} ready={!!values} />
       {values && (
         // 保存中は入力できなくする（送信後の入力が、保存の応答で上書きされて消えないように）
         <fieldset className="wpem-form wpem-panel" disabled={saving}>
@@ -532,7 +533,7 @@ export default function Settings({ section }) {
           {section !== 'manager' && <p className="wpem-muted">{__('Settings added by plugins can be edited via “Open in the standard admin”.', 'wp-evo-manager')}</p>}
         </fieldset>
       )}
-      {section === 'manager' && dashError && <div className="wpem-notice wpem-notice--error">{dashError}</div>}
+      {section === 'manager' && dashError && <Notice type="error">{dashError}</Notice>}
       {section === 'manager' && dash && <DashboardSettings value={dash} onChange={changeDash} disabled={saving} />}
       {section === 'manager' && <ManagerExtras />}
     </div>

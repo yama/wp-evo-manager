@@ -6,11 +6,12 @@
  *                GET /wpem/v1/dashboard/widgets/{id} を自分で読み込み、
  *                読み込み中・エラーを表示する。中身がなければ出さない。カードごとに並行して読み込む
  */
-import { api, errorMessage } from '../../lib/api';
-import { Icon, Spinner } from '../ui';
+import { api } from '../../lib/api';
+import { useList } from '../../lib/hooks';
+import { Icon, LoadState } from '../ui';
 import { WidgetBlocks } from './renderers';
 
-const { useState, useEffect, forwardRef } = window.wp.element;
+const { forwardRef } = window.wp.element;
 
 export const WidgetFrame = forwardRef(function WidgetFrame({ widget, className = '', children }, ref) {
   return (
@@ -27,22 +28,15 @@ export const WidgetFrame = forwardRef(function WidgetFrame({ widget, className =
 });
 
 export default function WidgetCard({ widget }) {
-  const [state, setState] = useState({ blocks: null, error: null });
-  useEffect(() => {
-    let alive = true;
-    api(`/wpem/v1/dashboard/widgets/${encodeURIComponent(widget.id)}`)
-      .then((r) => alive && setState({ blocks: r.blocks || [], error: null }))
-      .catch((e) => alive && setState({ blocks: null, error: errorMessage(e) }));
-    return () => {
-      alive = false;
-    };
-  }, [widget.id]);
+  const { data: blocks, error } = useList(() => api(`/wpem/v1/dashboard/widgets/${encodeURIComponent(widget.id)}`).then((r) => r.blocks || []), [widget.id]);
 
   // 中身のない部品は出さない（null・空を返したもの）
-  if (state.blocks && state.blocks.length === 0) return null;
+  if (blocks && blocks.length === 0) return null;
   return (
     <WidgetFrame widget={widget}>
-      {state.error ? <div className="wpem-notice wpem-notice--error">{state.error}</div> : !state.blocks ? <Spinner /> : <WidgetBlocks blocks={state.blocks} />}
+      <LoadState error={error} ready={!!blocks}>
+        <WidgetBlocks blocks={blocks} />
+      </LoadState>
     </WidgetFrame>
   );
 }

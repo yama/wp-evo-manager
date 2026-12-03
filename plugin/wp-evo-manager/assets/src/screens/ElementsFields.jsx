@@ -10,7 +10,7 @@
  */
 import { api, boot, errorMessage } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
-import { Button, Icon, EmptyState, StatusBadge } from '../components/ui';
+import { Button, Icon, EmptyState, StatusBadge, Notice } from '../components/ui';
 
 const { useState } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
@@ -299,7 +299,7 @@ function Group({ group, canManage, onChanged }) {
 function NoAcf({ acf }) {
   const caps = boot.user.caps;
   return (
-    <div className="wpem-notice wpem-fields__noacf">
+    <Notice className="wpem-fields__noacf">
       <p>{__('Field groups are defined with the Advanced Custom Fields (ACF) plugin, or in code with register_post_meta(). ACF is not active on this site.', 'wp-evo-manager')}</p>
       {acf.installed && caps.activate_plugins && (
         <a className="wpem-btn wpem-btn--default" href={href('plugins')}>
@@ -313,7 +313,7 @@ function NoAcf({ acf }) {
           <span>{__('Install ACF on the Plugins screen', 'wp-evo-manager')}</span>
         </a>
       )}
-    </div>
+    </Notice>
   );
 }
 

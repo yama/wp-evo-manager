@@ -15,7 +15,7 @@
  * - 状態の色分けは MODX の tree.css（unpublishedNode / deletedNode など）にならう
  * - ほかのユーザーが編集中の項目には鍵の印（標準の一覧の印にあたる）。表示中の項目のロックを定期的に確かめる（lib/edit-lock.js の useLockMarks）
  */
-import { api, boot, qs, errorMessage, STATUS_LABELS, formatDate } from '../lib/api';
+import { api, boot, qs, errorMessage, STATUS_LABELS, formatDate, updateBoot } from '../lib/api';
 import { storageGet, storageSet, storageGetJSON, storageSetJSON } from '../lib/storage';
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
@@ -717,7 +717,7 @@ export default function Tree() {
           return deletePermanently(app, node);
         case 'front':
           await api({ path: '/wpem/v1/settings', method: 'POST', data: { show_on_front: 'page', page_on_front: node.id } });
-          boot.site.frontPage = node.id;
+          updateBoot('site', { frontPage: node.id });
           app.toast(__('Set as the front page.', 'wp-evo-manager'), 'success');
           return app.refreshTree({ type: 'page' });
         case 'refresh':

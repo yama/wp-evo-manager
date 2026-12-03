@@ -11,7 +11,8 @@
  */
 import { api, boot, errorMessage, formatDate, STATUS_LABELS } from '../lib/api';
 import { href, classicHref } from '../lib/app-context';
-import { Icon, ScreenHeader, Spinner, StatusBadge } from '../components/ui';
+import { useLoad } from '../lib/hooks';
+import { Icon, ScreenHeader, StatusBadge, LoadState } from '../components/ui';
 import WidgetCard, { WidgetFrame } from '../components/dashboard/WidgetCard';
 import { MaybeLink } from '../components/dashboard/renderers';
 import { MyRecent } from './Log';
@@ -167,7 +168,9 @@ function BuiltinWidget({ widget, shared, focus }) {
   }, [ready, focus, widget.client]);
   return (
     <WidgetFrame ref={ref} widget={widget} className={`wpem-widget--${widget.client}`}>
-      {shared.error ? <div className="wpem-notice wpem-notice--error">{shared.error}</div> : !shared.data ? <Spinner /> : BUILTIN[widget.client](shared.data)}
+      <LoadState error={shared.error} ready={!!shared.data}>
+        {() => BUILTIN[widget.client](shared.data)}
+      </LoadState>
     </WidgetFrame>
   );
 }
@@ -206,14 +209,10 @@ const NOTICE_ICONS = { info: 'info-outline', warn: 'warning', urgent: 'warning' 
 /** お知らせのバナー（GET /wpem/v1/dashboard/notices） */
 function Notices() {
   const [notices, setNotices] = useState([]);
-  useEffect(() => {
-    let alive = true;
+  useLoad((alive) => {
     api('/wpem/v1/dashboard/notices')
-      .then((r) => alive && setNotices(r.notices || []))
+      .then((r) => alive() && setNotices(r.notices || []))
       .catch(() => {}); // バナーが読めなくても、ほかの表示は続ける
-    return () => {
-      alive = false;
-    };
   }, []);
   if (!notices.length) return null;
   return (
@@ -246,24 +245,20 @@ export default function Dashboard({ focus }) {
   // 組み込みの部品が共有するデータ（GET /wpem/v1/dashboard）
   const [shared, setShared] = useState({ data: null, error: null });
 
-  useEffect(() => {
-    let alive = true;
+  useLoad((alive) => {
     api('/wpem/v1/dashboard/widgets')
       .then((r) => {
-        if (!alive) return;
+        if (!alive()) return;
         const list = r.widgets || [];
         setWidgets(list);
         // 組み込みの部品が 1 つもなければ読まない
         if (list.some((w) => BUILTIN[w.client])) {
           api('/wpem/v1/dashboard')
-            .then((d) => alive && setShared({ data: d, error: null }))
-            .catch((e) => alive && setShared({ data: null, error: errorMessage(e) }));
+            .then((d) => alive() && setShared({ data: d, error: null }))
+            .catch((e) => alive() && setShared({ data: null, error: errorMessage(e) }));
         }
       })
-      .catch((e) => alive && setListError(errorMessage(e)));
-    return () => {
-      alive = false;
-    };
+      .catch((e) => alive() && setListError(errorMessage(e)));
   }, []);
 
   const caps = boot.user.caps;
@@ -304,8 +299,7 @@ export default function Dashboard({ focus }) {
         )}
       </div>
       <Notices />
-      {listError && <div className="wpem-notice wpem-notice--error">{listError}</div>}
-      {!widgets && !listError && <Spinner />}
+      <LoadState error={listError} ready={!!widgets} />
       {widgets && (
         <div className="wpem-dash-grid">
           {sections(widgets).map((s) =>

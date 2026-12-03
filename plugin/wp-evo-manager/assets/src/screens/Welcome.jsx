@@ -4,7 +4,7 @@
  * 初回は自動で表示し、操作の要点（MODX 由来のツリー操作）と、WordPress 標準の管理画面へ戻す方法を伝える。
  * 他のプラグインの有効化状態には触れない（当プラグインは管理画面の表示だけを置き換えるため）。
  */
-import { api, boot, errorMessage } from '../lib/api';
+import { api, boot, errorMessage, updateBoot } from '../lib/api';
 import { useApp, href } from '../lib/app-context';
 import { Button, Icon, ScreenHeader } from '../components/ui';
 import RecoveryInfo from '../components/RecoveryInfo';
@@ -30,7 +30,7 @@ export default function Welcome() {
     setBusy(true);
     try {
       await api({ path: '/wpem/v1/welcome/complete', method: 'POST' });
-      boot.welcome.needed = false;
+      updateBoot('welcome', { needed: false });
       app.navigate(href(''));
     } catch (e) {
       app.toast(errorMessage(e), 'error');

@@ -15,7 +15,7 @@ import { copyText } from '../lib/elements';
 import { emptyDraft, emptyErrors, isEmptyDraft, snapshot, isDeleting, isSending, buildRequest, mapErrors, reconcile, dropOrphans } from '../lib/fields-draft';
 import { useRefState, useRequestTracker } from '../lib/hooks';
 import { pickMedia, canPickMedia } from '../lib/media';
-import { Button, Icon, Field, TextInput, Select, Checkbox, Spinner, EmptyState } from './ui';
+import { Button, Icon, Field, TextInput, Select, Checkbox, Spinner, EmptyState, Notice } from './ui';
 
 const { useState, useEffect } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
@@ -183,10 +183,10 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
   );
   if (error) {
     return (
-      <div className="wpem-notice wpem-notice--error wpem-cf-notice wpem-cf-loaderror" role="alert">
+      <Notice type="error" className="wpem-cf-notice wpem-cf-loaderror" role="alert">
         <p>{error}</p>
         {retryButton}
-      </div>
+      </Notice>
     );
   }
   if (!data) return <Spinner />;
@@ -196,13 +196,13 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
   const notices = (
     <>
       {reloadError && (
-        <div className="wpem-notice wpem-notice--error wpem-cf-notice wpem-cf-reloaderror" role="alert">
+        <Notice type="error" className="wpem-cf-notice wpem-cf-reloaderror" role="alert">
           <p>{reloadErrorText}</p>
           {retryButton}
-        </div>
+        </Notice>
       )}
       {orphans.length > 0 && (
-        <div className="wpem-notice wpem-notice--warning wpem-cf-notice wpem-cf-orphans" role="alert">
+        <Notice type="warning" className="wpem-cf-notice wpem-cf-orphans" role="alert">
           <p>{__('These changes could not be saved because the field no longer applies:', 'wp-evo-manager')}</p>
           <ul className="wpem-cf-orphans__list">
             {orphans.map((o) => (
@@ -216,7 +216,7 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
             ))}
           </ul>
           <Button onClick={() => setOrphans([])}>{__('Discard', 'wp-evo-manager')}</Button>
-        </div>
+        </Notice>
       )}
     </>
   );
@@ -430,9 +430,9 @@ export default function CustomFields({ postId, title, disabled, apiRef, onDirty,
       {notices}
       <fieldset className="wpem-cf" disabled={disabled}>
       {errors.general.map((m, i) => (
-        <div key={i} className="wpem-notice wpem-notice--error" role="alert">
+        <Notice key={i} type="error" role="alert">
           {m}
-        </div>
+        </Notice>
       ))}
       {data.groups.map((group) => (
         <div key={group.key} className="wpem-form wpem-panel wpem-cf-group" data-group={group.key}>

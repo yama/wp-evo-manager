@@ -9,11 +9,12 @@
 import { api, boot, qs, errorMessage, formatDate } from '../lib/api';
 import { useApp, href, classicHref } from '../lib/app-context';
 import { loadElements, groupByProvider, copyText, FILTER_THRESHOLD } from '../lib/elements';
-import { Button, Icon, ScreenHeader, Tabs, Spinner, EmptyState, StatusBadge, Modal, Field, TextInput } from '../components/ui';
+import { useList } from '../lib/hooks';
+import { Button, Icon, ScreenHeader, Tabs, EmptyState, Notice, LoadState, StatusBadge, Modal, Field, TextInput } from '../components/ui';
 import { HtmlEditor } from '../components/ContentEditor';
 import FieldsOverview, { canManageAcf, fieldsCount } from './ElementsFields';
 
-const { useState, useEffect, useRef, Fragment, createInterpolateElement } = window.wp.element;
+const { useState, useRef, Fragment, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
 
 /** 名前が未入力のときに、挿入例などへ出す仮の名前 */
@@ -83,7 +84,7 @@ function ShortcodeEditor({ item, onClose, onSaved }) {
       }
     >
       <div className="wpem-shortcode-editor">
-        {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
+        {error && <Notice type="error">{error}</Notice>}
         <Field label={__('Name', 'wp-evo-manager')} htmlFor="wpem-sc-tag" help={__('Lowercase letters, digits, hyphens, and underscores. You cannot use the name of an existing shortcode.', 'wp-evo-manager')}>
           <div className="wpem-shortcode-editor__tag">
             <span aria-hidden="true">[</span>
@@ -106,9 +107,9 @@ function ShortcodeEditor({ item, onClose, onSaved }) {
         <Field label={__('How to use', 'wp-evo-manager')}>
           <code className="wpem-elements__code">{sampleCode(tag.trim(), template)}</code>
         </Field>
-        <div className="wpem-notice wpem-notice--warning">
+        <Notice type="warning">
           {sprintf(/* translators: %s: shortcode tag */ __('If this plugin is deactivated or deleted, [%s] in your content will not be expanded and will be displayed as is.', 'wp-evo-manager'), tag.trim() || placeholderName())}
-        </div>
+        </Notice>
       </div>
     </Modal>
   );
@@ -143,14 +144,8 @@ const TABS = [
 
 /** 使用箇所（クリックで開く） */
 function Usage({ kind, keyName }) {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-  useEffect(() => {
-    api(qs('/wpem/v1/elements/usage', { kind, key: keyName }))
-      .then(setData)
-      .catch((e) => setError(errorMessage(e)));
-  }, [kind, keyName]);
-  if (error) return <div className="wpem-notice wpem-notice--error">{error}</div>;
+  const { data, error } = useList(() => api(qs('/wpem/v1/elements/usage', { kind, key: keyName })), [kind, keyName]);
+  if (error) return <Notice type="error">{error}</Notice>;
   if (!data) return <span className="wpem-muted">{__('Searching…', 'wp-evo-manager')}</span>;
   if (!data.items.length) return <span className="wpem-muted">{__('No content uses this.', 'wp-evo-manager')}</span>;
   return (
@@ -224,27 +219,20 @@ function CopyButton({ text }) {
 
 export default function Elements({ tab: initialTab }) {
   const app = useApp();
-  const [data, setData] = useState(null);
-  const [fields, setFields] = useState(null); // カスタムフィールドの定義（そのタブを開いたときだけ読む）
-  const [error, setError] = useState(null);
   const [filter, setFilter] = useState('');
   const [open, setOpen] = useState(null); // 使用箇所を開いている要素
   const [editing, setEditing] = useState(null); // 自作のショートコードの編集: 'new' | 定義
   const [docs, setDocs] = useState(null); // 使い方を開いている組み込みのショートコード
   const tab = TABS.find((t) => t.id === initialTab) ? initialTab : 'shortcodes';
 
-  const reload = () =>
-    loadElements(true)
-      .then(setData)
-      .catch((e) => setError(errorMessage(e)));
-  const reloadFields = () =>
-    api('/wpem/v1/elements/fields')
-      .then(setFields)
-      .catch((e) => setError(errorMessage(e)));
-  useEffect(() => {
-    reload();
-    if (tab === 'fields') reloadFields();
-  }, []);
+  const elementList = useList(() => loadElements(true), []);
+  // カスタムフィールドの定義（そのタブを開いたときだけ読む。タブを替えると画面を作り直すので、条件は最初の tab だけでよい）
+  const fieldList = useList(() => (tab === 'fields' ? api('/wpem/v1/elements/fields') : Promise.resolve(null)), []);
+  const data = elementList.data;
+  const fields = fieldList.data;
+  const error = elementList.error || fieldList.error;
+  const reload = elementList.reload;
+  const reloadFields = fieldList.reload;
 
   const editShortcode = async (id) => {
     try {
@@ -338,8 +326,7 @@ export default function Elements({ tab: initialTab }) {
             <input type="search" className="wpem-input wpem-elements__filter" placeholder={__('Filter', 'wp-evo-manager')} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={__('Filter', 'wp-evo-manager')} />
           )}
         </div>
-        {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
-        {!(tab === 'fields' ? fields : data) && !error && <Spinner />}
+        <LoadState error={error} ready={!!(tab === 'fields' ? fields : data)} />
 
         {tab === 'fields' && fields && <FieldsOverview fields={fields} filter={filter} onChanged={reloadFields} />}
 

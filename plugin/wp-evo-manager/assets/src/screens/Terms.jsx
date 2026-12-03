@@ -3,10 +3,10 @@
  */
 import { api, apiList, qs, taxonomy, taxPath, errorMessage, decodeEntities, safeDecode } from '../lib/api';
 import { useApp } from '../lib/app-context';
-import { useDirtyForm } from '../lib/hooks';
-import { Icon, Button, ScreenHeader, Field, TextInput, Select, EmptyState, Spinner } from '../components/ui';
+import { useDirtyForm, useList } from '../lib/hooks';
+import { Icon, Button, ScreenHeader, Field, TextInput, Select, EmptyState, Spinner, Notice } from '../components/ui';
 
-const { useState, useEffect, useMemo } = window.wp.element;
+const { useState, useMemo } = window.wp.element;
 const { __, _n, sprintf } = window.wp.i18n;
 
 const EMPTY = { name: '', slug: '', parent: 0, description: '' };
@@ -52,35 +52,28 @@ function descendantsOf(id, terms) {
 export default function Terms({ taxonomy: taxName }) {
   const app = useApp();
   const tax = taxonomy(taxName);
-  const [terms, setTerms] = useState(null);
-  const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
   const [editing, setEditing] = useState(null); // null = 新規追加
   const editForm = useDirtyForm(EMPTY);
   const form = editForm.values;
   const [busy, setBusy] = useState(false);
 
-  const load = async () => {
-    if (!tax) return;
-    try {
-      const all = [];
-      for (let page = 1; page <= 10; page++) {
-        // 編集用（context=edit）の取得は管理する権限が必要。権限がなければ閲覧用で一覧だけ表示する
-        const r = await apiList(qs(taxPath(taxName), { context: tax.caps.manage ? 'edit' : 'view', per_page: 100, page, orderby: 'name', hide_empty: false }));
-        all.push(...r.items);
-        if (page >= r.pages) break;
-      }
-      setTerms(all);
-      setError('');
-    } catch (e) {
-      setTerms([]);
-      setError(errorMessage(e));
+  // タクソノミーを切り替えたあとに、前のタクソノミーの応答が届いても反映しない（useList）
+  const termList = useList(async () => {
+    if (!tax) return [];
+    const all = [];
+    for (let page = 1; page <= 10; page++) {
+      // 編集用（context=edit）の取得は管理する権限が必要。権限がなければ閲覧用で一覧だけ表示する
+      const r = await apiList(qs(taxPath(taxName), { context: tax.caps.manage ? 'edit' : 'view', per_page: 100, page, orderby: 'name', hide_empty: false }));
+      all.push(...r.items);
+      if (page >= r.pages) break;
     }
-  };
-
-  useEffect(() => {
-    load();
+    return all;
   }, [taxName]);
+  // 読み込めなかったときは空の一覧として扱う（エラーの知らせと「まだありません」を出す）
+  const error = termList.error;
+  const terms = termList.data || (error ? [] : null);
+  const load = termList.reload;
 
   const ordered = useMemo(() => {
     if (!terms) return [];
@@ -183,7 +176,7 @@ export default function Terms({ taxonomy: taxName }) {
   return (
     <div className="wpem-screen">
       <ScreenHeader title={tax.label} icon={tax.hierarchical ? 'category' : 'tag'} sub={totalLabel} />
-      {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
+      {error && <Notice type="error">{error}</Notice>}
       <div className="wpem-split">
         <div className="wpem-panel">
           {canManage || (editing && canEdit) ? (

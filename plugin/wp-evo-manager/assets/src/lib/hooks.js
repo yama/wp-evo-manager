@@ -11,21 +11,35 @@ const { __ } = window.wp.i18n;
  * 一覧の取得。条件（deps）が変わるたびに fetcher() で取り直す。
  *   - 前の条件の応答が後から届いても反映しない（古い応答を捨てる）
  *   - 取り直すときはエラーを消す。取り直す間も前の一覧は表示したまま（loading: true）
- *   - reload() で同じ条件のまま取り直す。setData() で一覧の一部を書き換える（保存・削除の結果を反映するなど）
+ *   - reload() で同じ条件のまま取り直す。返す Promise は、取り直しが終わる（成功・失敗のどちらでも）と解決する
+ *     （操作のあと、一覧を取り直し終えるまでボタンを処理中のままにするため）。
+ *     setData() で一覧の一部を書き換える（保存・削除の結果を反映するなど）
  * @returns {{ data: any, error: string|null, loading: boolean, reload: Function, setData: Function }}
  */
 export function useList(fetcher, deps) {
   const [state, setState] = useState({ data: null, error: null, loading: true });
   const [tick, setTick] = useState(0);
+  // reload() を待っている呼び出し。後の条件で取り直しが始まったら、その取り直しの終わりまで待たせる
+  const waiters = useRef([]);
   useLoad((alive) => {
     setState((s) => ({ ...s, error: null, loading: true }));
     fetcher()
       .then((data) => alive() && setState({ data, error: null, loading: false }))
-      .catch((e) => alive() && setState((s) => ({ ...s, error: errorMessage(e), loading: false })));
+      .catch((e) => alive() && setState((s) => ({ ...s, error: errorMessage(e), loading: false })))
+      .finally(() => {
+        if (!alive()) return;
+        const done = waiters.current;
+        waiters.current = [];
+        done.forEach((resolve) => resolve());
+      });
   }, [...deps, tick]);
   return {
     ...state,
-    reload: () => setTick((n) => n + 1),
+    reload: () =>
+      new Promise((resolve) => {
+        waiters.current.push(resolve);
+        setTick((n) => n + 1);
+      }),
     setData: (fn) => setState((s) => ({ ...s, data: typeof fn === 'function' ? fn(s.data) : fn })),
   };
 }

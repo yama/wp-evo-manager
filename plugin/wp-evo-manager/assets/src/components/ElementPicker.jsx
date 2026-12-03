@@ -3,9 +3,10 @@
  */
 import { boot, errorMessage, postType } from '../lib/api';
 import { useApp } from '../lib/app-context';
+import { useLoad } from '../lib/hooks';
 import { loadElements, groupByProvider, FILTER_THRESHOLD } from '../lib/elements';
 import { isQuick } from '../lib/quick';
-import { Modal, Tabs, Spinner, Icon, Button, Field, Select } from './ui';
+import { Modal, Tabs, Icon, Button, Field, Select, LoadState } from './ui';
 
 const { useState, useEffect } = window.wp.element;
 const { __, sprintf } = window.wp.i18n;
@@ -109,14 +110,15 @@ export default function ElementPicker({ onPick, onClose }) {
       onPick: (node) => setForm((f) => (node.id ? { ...f, parent: String(node.id), picked: { id: node.id, title: node.title } } : { ...f, parent: 'root' })),
     });
   };
-  useEffect(() => {
+  useLoad((alive) => {
     loadElements()
       .then((d) => {
+        if (!alive()) return;
         setData(d);
         // よく使うもの（フォーム → パターン → ショートコード）で、中身のあるタブを最初に開く
         setTab(d.forms.length ? 'forms' : d.patterns.length ? 'patterns' : 'shortcodes');
       })
-      .catch((e) => setError(errorMessage(e)));
+      .catch((e) => alive() && setError(errorMessage(e)));
   }, []);
 
   const query = q.trim().toLowerCase();
@@ -135,8 +137,7 @@ export default function ElementPicker({ onPick, onClose }) {
 
   return (
     <Modal title={formItem ? `${__('Insert element', 'wp-evo-manager')} — [${form.tag}]` : __('Insert element', 'wp-evo-manager')} onClose={onClose} width="min(720px, 96vw)">
-      {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
-      {!data && !error && <Spinner />}
+      <LoadState error={error} ready={!!data} />
       {formItem && <TreeShortcodeForm item={formItem} form={form} setForm={setForm} onInsert={() => onPick(treeShortcodeCode(form))} onBack={() => setForm(null)} onPickParent={pickParent} />}
       {data && !formItem && (
         <>

@@ -6,7 +6,7 @@
  * 右ペインだけをハッシュルーティングで切り替える。
  */
 import { AppContext, parseHash } from './lib/app-context';
-import { boot } from './lib/api';
+import { boot, updateBoot } from './lib/api';
 import { Toasts, ConfirmDialog } from './components/ui';
 import TopMenu from './components/TopMenu';
 import Tree from './components/Tree';
@@ -196,7 +196,7 @@ function App() {
       },
       treeBus: busRef.current,
       setSiteOffline(v) {
-        boot.site.offline = !!v;
+        updateBoot('site', { offline: !!v });
         setSiteOffline(!!v);
       },
       current,

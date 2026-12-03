@@ -6,10 +6,10 @@
  *   #/log?object=ID       1 つのコンテンツの履歴（編集画面の「履歴」から）
  *   #/log?action=…&user=…&type=…&search=…&page=…
  */
-import { api, qs, boot, errorMessage, formatDate, relativeTime, STATUS_LABELS } from '../lib/api';
-import { useList, useSearchPaging, useHashQuery } from '../lib/hooks';
+import { api, qs, boot, formatDate, relativeTime, STATUS_LABELS } from '../lib/api';
+import { useList, useLoad, useSearchPaging, useHashQuery } from '../lib/hooks';
 import { useApp, href, rowLinkProps } from '../lib/app-context';
-import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner } from '../components/ui';
+import { Icon, Button, ScreenHeader, Select, Pagination, EmptyState, Spinner, Notice } from '../components/ui';
 import { WidgetFrame } from '../components/dashboard/WidgetCard';
 
 const { useState, useEffect } = window.wp.element;
@@ -67,9 +67,9 @@ export default function Log({ query = {} }) {
     setObject(query.object || '');
   }, [query.object]);
 
-  useEffect(() => {
+  useLoad((alive) => {
     api('/wpem/v1/log/filters')
-      .then(setFilters)
+      .then((r) => alive() && setFilters(r))
       .catch(() => {});
   }, []);
 
@@ -108,18 +108,18 @@ export default function Log({ query = {} }) {
       </ScreenHeader>
 
       {!filters.enabled && (
-        <div className="wpem-notice wpem-notice--warning">
+        <Notice type="warning">
           {__('Recording is turned off, so new activity is not recorded.', 'wp-evo-manager')}{' '}
           {caps.manage_options && <a href={href('settings/manager')}>{__('Evo Manager settings', 'wp-evo-manager')}</a>}
-        </div>
+        </Notice>
       )}
       {object && (
-        <div className="wpem-notice wpem-log__object">
+        <Notice className="wpem-log__object">
           <span>{objectNote}</span>{' '}
           <button type="button" className="wpem-link-btn" onClick={() => pick(setObject)('')}>
             {__('Show all activity', 'wp-evo-manager')}
           </button>
-        </div>
+        </Notice>
       )}
 
       <div className="wpem-toolbar">
@@ -131,7 +131,7 @@ export default function Log({ query = {} }) {
 
       <div className="wpem-panel">
         {list.error ? (
-          <div className="wpem-notice wpem-notice--error">{list.error}</div>
+          <Notice type="error">{list.error}</Notice>
         ) : !data ? (
           <Spinner />
         ) : data.items.length === 0 ? (
@@ -203,15 +203,12 @@ export default function Log({ query = {} }) {
  * ホームのカード「自分が最近編集したもの」（Dashboard.jsx の組み込みの部品 my-recent。widget は見出しなど）。
  */
 export function MyRecent({ widget }) {
-  const [state, setState] = useState({ items: null, error: null });
-  useEffect(() => {
-    api('/wpem/v1/log/recent')
-      .then((r) => setState({ items: r.items || [], error: null }))
-      .catch((e) => setState({ items: [], error: errorMessage(e) }));
-  }, []);
+  const recent = useList(() => api('/wpem/v1/log/recent').then((r) => r.items || []), []);
+  // 読み込めなかったときは空として扱う（エラーの知らせと「ここに出ます」を出す）
+  const state = { items: recent.data || (recent.error ? [] : null), error: recent.error };
   return (
     <WidgetFrame widget={widget} className="wpem-my-recent">
-      {state.error && <div className="wpem-notice wpem-notice--error">{state.error}</div>}
+      {state.error && <Notice type="error">{state.error}</Notice>}
       {!state.items ? (
         <Spinner />
       ) : state.items.length === 0 ? (

@@ -1,11 +1,12 @@
 /**
  * テーマ一覧と有効化。一覧はコア REST /wp/v2/themes、有効化は /wpem/v1/themes/activate を使う。
  */
-import { api, boot, errorMessage, rendered } from '../lib/api';
+import { api, boot, errorMessage, rendered, updateBoot } from '../lib/api';
+import { useList } from '../lib/hooks';
 import { useApp, classicHref } from '../lib/app-context';
-import { Icon, Button, ScreenHeader, EmptyState, Spinner } from '../components/ui';
+import { Icon, Button, ScreenHeader, EmptyState, Spinner, Notice } from '../components/ui';
 
-const { useState, useEffect } = window.wp.element;
+const { useState } = window.wp.element;
 const { __, _n, sprintf } = window.wp.i18n;
 
 /** タグを除去してテキストにする（DOMParser はスクリプトや画像の読み込みを実行しない） */
@@ -16,26 +17,17 @@ function stripTags(html) {
 
 export default function Themes() {
   const app = useApp();
-  const [themes, setThemes] = useState(null);
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
 
-  const load = async () => {
-    try {
-      const list = await api({ path: '/wp/v2/themes' });
-      // 有効なテーマを先頭に
-      list.sort((a, b) => (a.status === 'active' ? -1 : b.status === 'active' ? 1 : rendered(a.name).localeCompare(rendered(b.name))));
-      setThemes(list);
-      setError('');
-    } catch (e) {
-      setThemes([]);
-      setError(errorMessage(e));
-    }
-  };
-
-  useEffect(() => {
-    load();
+  const themeList = useList(async () => {
+    const items = await api({ path: '/wp/v2/themes' });
+    // 有効なテーマを先頭に
+    items.sort((a, b) => (a.status === 'active' ? -1 : b.status === 'active' ? 1 : rendered(a.name).localeCompare(rendered(b.name))));
+    return items;
   }, []);
+  // 読み込めなかったときは空の一覧として扱う（エラーの知らせと「見つかりません」を出す）
+  const error = themeList.error;
+  const themes = themeList.data || (error ? [] : null);
 
   const activate = async (t) => {
     const name = rendered(t.name);
@@ -53,11 +45,9 @@ export default function Themes() {
       app.toast(sprintf(__('Theme “%s” was activated.', 'wp-evo-manager'), name), 'success');
       // 本文エディタのスタイルは、新しいテーマのものを、再読み込みなしで次に開くエディタから使う
       api({ path: '/wpem/v1/editor-styles' })
-        .then((conf) => {
-          boot.editor = conf;
-        })
+        .then((conf) => updateBoot('editor', conf))
         .catch(() => {});
-      await load();
+      await themeList.reload();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
     } finally {
@@ -69,7 +59,7 @@ export default function Themes() {
     return (
       <div className="wpem-screen">
         <ScreenHeader title={__('Themes', 'wp-evo-manager')} icon="admin-appearance" />
-        <div className="wpem-notice wpem-notice--warning">{__('You do not have permission to switch themes.', 'wp-evo-manager')}</div>
+        <Notice type="warning">{__('You do not have permission to switch themes.', 'wp-evo-manager')}</Notice>
       </div>
     );
   }
@@ -86,7 +76,7 @@ export default function Themes() {
         </a>
       </ScreenHeader>
 
-      {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
+      {error && <Notice type="error">{error}</Notice>}
 
       {!themes ? (
         <Spinner />

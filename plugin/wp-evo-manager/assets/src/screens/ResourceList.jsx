@@ -8,9 +8,9 @@ import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { trashManyWithUndo, setStatusManyWithUndo, apiUntrash, apiDeletePermanently, runEach, reasons } from '../lib/content-actions';
 import { useHashQuery, useLoad } from '../lib/hooks';
 import { useLockMarks } from '../lib/edit-lock';
-import { Button, Icon, ScreenHeader, Pagination, Spinner, EmptyState, StatusBadge, useStickyHeight } from '../components/ui';
+import { Button, Icon, ScreenHeader, Pagination, EmptyState, StatusBadge, useStickyHeight, LoadState } from '../components/ui';
 
-const { useState, useEffect } = window.wp.element;
+const { useState } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const FILTERS = [{ id: 'any', label: __('All', 'wp-evo-manager') }, ...LIST_STATUSES.map((id) => ({ id, label: STATUS_LABELS[id] }))];
@@ -82,15 +82,15 @@ export default function ResourceList({ type, parent, query }) {
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
 
-  useEffect(() => {
+  useLoad((alive) => {
     if (!t || parent === undefined) return;
     if (!parent) {
       setParentTitle(__('Root', 'wp-evo-manager'));
       return;
     }
     api(qs(`${typePath(type)}/${parent}`, { context: 'edit', _fields: 'id,title' }))
-      .then((p) => setParentTitle(rendered(p.title) || __('(no title)', 'wp-evo-manager')))
-      .catch(() => setParentTitle(`ID ${parent}`));
+      .then((p) => alive() && setParentTitle(rendered(p.title) || __('(no title)', 'wp-evo-manager')))
+      .catch(() => alive() && setParentTitle(`ID ${parent}`));
   }, [type, parent]);
 
   // 前の条件の応答が後から届いて上書きしないよう、条件が変わったら古い応答は捨てる（useLoad の alive）
@@ -275,8 +275,7 @@ export default function ResourceList({ type, parent, query }) {
         </SelectionDock>
       )}
 
-      {error && <div className="wpem-notice wpem-notice--error">{error}</div>}
-      {!data && !error && <Spinner />}
+      <LoadState error={error} ready={!!data} />
       {data && items.length === 0 && <EmptyState icon="media-default">{sprintf(/* translators: %s: post type label */ __('There are no %s yet.', 'wp-evo-manager'), t.label)}</EmptyState>}
       {data && items.length > 0 && (
         <div className="wpem-panel wpem-panel--flush">

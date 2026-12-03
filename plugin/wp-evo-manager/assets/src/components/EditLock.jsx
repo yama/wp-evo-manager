@@ -12,7 +12,7 @@
  *     「編集を再開する」は引き継ぎと同じ順序: (1) 未保存の入力があれば、破棄してよいかを確かめる (2) ロックを取る（引き継ぎはしない）
  *     (3) 取れたら最新の内容で開き直す（onTakenOver）。ほかのユーザーが編集中なら、開いたときと同じダイアログ（locked）にする
  */
-import { Button, Modal, Icon } from './ui';
+import { Button, Modal, Icon, Notice } from './ui';
 import { errorMessage } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { isQuick } from '../lib/quick';
@@ -190,13 +190,13 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
   }
   if (lock.status === 'idle') {
     return (
-      <div className="wpem-notice wpem-notice--warning wpem-edit-lock-bar" role="status">
+      <Notice type="warning" className="wpem-edit-lock-bar" role="status">
         <Icon name="lock" />
         <span className="wpem-edit-lock-bar__message">{__('The editing lock was released because there was no activity for a while. You are only viewing it, and saving is disabled.', 'wp-evo-manager')}</span>
         <Button busy={busy} onClick={resume}>
           {__('Resume editing', 'wp-evo-manager')}
         </Button>
-      </div>
+      </Notice>
     );
   }
 
@@ -212,7 +212,7 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
       message = sprintf(__('%s is currently editing this content. You are only viewing it, and saving is disabled.', 'wp-evo-manager'), name);
     }
     return (
-      <div className="wpem-notice wpem-notice--warning wpem-edit-lock-bar" role="status">
+      <Notice type="warning" className="wpem-edit-lock-bar" role="status">
         <Icon name="lock" />
         <span className="wpem-edit-lock-bar__message">{message}</span>
         {lock.status === 'lost' && lock.user ? (
@@ -224,7 +224,7 @@ export default function EditLock({ lock, onBack, onTakenOver, onReload }) {
             </Button>
           )
         )}
-      </div>
+      </Notice>
     );
   }
   return null;

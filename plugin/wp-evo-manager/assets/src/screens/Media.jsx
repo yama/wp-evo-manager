@@ -5,7 +5,7 @@ import { api, apiList, qs, boot, errorMessage, rendered, formatDate, formatBytes
 import { useApp } from '../lib/app-context';
 import { copyText } from '../lib/elements';
 import { useList, useSearchPaging, useHashQuery, useDirtyForm, useLoad } from '../lib/hooks';
-import { Icon, Button, ScreenHeader, Field, TextInput, Select, Pagination, EmptyState, Spinner } from '../components/ui';
+import { Icon, Button, ScreenHeader, Field, TextInput, Select, Pagination, EmptyState, Spinner, Notice } from '../components/ui';
 
 const { useState, useEffect, useRef } = window.wp.element;
 const { __, _n, sprintf } = window.wp.i18n;
@@ -164,7 +164,7 @@ function MediaDetail({ item, onSaved, onDeleted, onClose }) {
           <Button icon="admin-page" onClick={copy} title={__('Copy URL', 'wp-evo-manager')} aria-label={__('Copy URL', 'wp-evo-manager')} />
         </div>
       </Field>
-      {!canEdit && <div className="wpem-notice">{__('Media uploaded by other users is view-only.', 'wp-evo-manager')}</div>}
+      {!canEdit && <Notice>{__('Media uploaded by other users is view-only.', 'wp-evo-manager')}</Notice>}
       <fieldset className="wpem-form" disabled={!canEdit || !ready || busy}>
         <Field label={__('Title', 'wp-evo-manager')}>
           <TextInput value={form.title} onChange={set('title')} />
@@ -320,7 +320,7 @@ export default function Media({ query = {} }) {
       <div className={`wpem-media-layout ${selected ? 'has-detail' : ''}`}>
         <div className="wpem-media-main">
           {mediaList.error ? (
-            <div className="wpem-notice wpem-notice--error">{mediaList.error}</div>
+            <Notice type="error">{mediaList.error}</Notice>
           ) : !data ? (
             <Spinner />
           ) : data.items.length === 0 ? (
