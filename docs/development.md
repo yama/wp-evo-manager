@@ -127,7 +127,7 @@ E2E の環境の準備（`.github/actions/setup-e2e`）では、WordPress のコ
 - 流すのは `tests/e2e/smoke.spec.mjs` だけ（`E2E_SMOKE=1`）。主な画面がエラーなく開く・ツリーが出る・固定ページを作って保存できる・ホームのカードが出る、を確かめる。このファイルはほかのジョブでは流さない（`playwright.config.mjs` の `testIgnore` と `scripts/e2e-shard.mjs` の `EXCLUDE`）
 - サンプルデータは入れ、互換性検証用のプラグインは入れない（プラグインの最新版が 7.0 を対象から外したときに、当プラグインの不具合でなくても落ちないように）
 - まとめのジョブ `e2e（Playwright）` には含めず、必須のチェックにもしていない（様子を見て決める）。失敗したときは成果物 `e2e-min-wp-report` を見る
-- 手元で確かめるとき: 自分用の環境を `WP_CORE_VERSION=7.0.x ./bin/setup.sh` で作り（`COMPOSE_PROJECT_NAME` と `WP_PORT` も指定する）、`E2E_SMOKE=1 npx playwright test` で流す
+- 手元で確かめるとき: `export COMPOSE_PROJECT_NAME=<プロジェクト名> WP_PORT=<ポート>` で書き出してから、`WP_CORE_VERSION=7.0.x ./bin/setup.sh` で自分用の環境を作り、同じシェルで `E2E_SMOKE=1 npx playwright test` を流す（テストも同じ環境を開くように）
 - 対象の下限を上げたら、`.github/workflows/ci.yml` の `WP_MIN_BRANCH` も合わせる
 
 ### ドキュメントだけの変更
