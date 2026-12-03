@@ -116,6 +116,7 @@ WordPress 7.1.5 に、Contact Form 7・Yoast SEO・ACF・CPT UI・WP Multibyte P
 | E2E テストの補助（通信を止める・失敗させる、WP-CLI、別の権限のユーザー、通知の取得が各ファイルに重複） | 済（2026-12-02）。`tests/e2e/helpers.mjs` の `holdRequests` / `failRequests` / `wp` / `wpEval` / `asRole` / `authFile` / `toast`。`unique()` は通し番号付きで重ならない |
 | ブレークポイント（782px・960px）、iframe 埋め込みの判定方式 | 済。切り替え点の一覧と意味を app.css の先頭に記載（メディアクエリでは変数を使えないため値は直接書く）。PHP の埋め込みの判定は `Mode::embed_context()` にまとめ、手がかり（Sec-Fetch-Dest・`wpem_classic`・`wpem_embed`・JS）の使い分けを 1 か所に記載 |
 | 設計の全体像の文書・アンインストールの網・REST の登録の揃え（2026-12-03） | 済。層・データの流れ・足すときに触る場所を [architecture.md](architecture.md) に書いた。`uninstall.php` は消す名前をクラスの定数から取り、E2E（`multisite.spec.mjs`）がアンインストール後に `wpem_` で始まるオプション・一時的なキャッシュ・予定・ユーザーメタが残らないことを確かめる。REST のルートの登録は各クラスの `init()` に揃えた（ブートストラップは `init()` の列）。網で見つかった、ツリーからのメニューのキャッシュ（`wpem_tm_`）の消し忘れも直した |
+| CSS の色のトークン（2026-12-03） | 済。7 種類あった薄い灰色を `--wpem-bg-subtle`（#fafbfc）・`--wpem-bg-muted`（#f0f2f5）・`--wpem-border-subtle`（#eef0f2）の 3 つに、5 か所に書いていた青いお知らせの枠を `--wpem-info-bg`・`--wpem-info-border` にまとめた（未定義のまま 2 色のフォールバックで使われていた `--wpem-bg-subtle` も定義）。定義済みのトークンへの `var(--x, 直値)` のフォールバックは外し、JS が書き込む値（`--wpem-tree-width`・`--depth` など）だけ残す。1 か所だけの状態色（バッジの非公開・保存前の点など）と WordPress の画面に合わせた色（標準画面の地の #f0f0f1）は直接書いたまま |
 
 ## 7. カスタムフィールド（2026-12-01）
 
