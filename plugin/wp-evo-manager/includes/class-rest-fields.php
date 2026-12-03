@@ -68,14 +68,10 @@ class Rest_Fields {
 	 */
 	public static function register_routes() {
 		$permission = function ( $req ) {
-			$id   = (int) $req['id'];
-			$post = get_post( $id );
-			// リビジョン（自動保存を含む）・添付ファイルなど、Evo 管理画面で編集しない投稿タイプは扱わない。
+			$post = get_post( (int) $req['id'] );
+			// リビジョン（自動保存を含む）・添付ファイルなど、Evo 管理画面で編集しない投稿タイプは扱わない（ないものと同じ 404）。
 			// update_post_meta() などはリビジョンの ID を親の投稿の ID に読み替えるので、通すと親のメタを書き換えてしまう
-			if ( ! $post || ! Mode::is_supported_post_type( $post->post_type ) ) {
-				return Rest_Util::content_not_found();
-			}
-			return current_user_can( 'edit_post', $id );
+			return Rest_Util::post_permission( $post && Mode::is_supported_post_type( $post->post_type ) ? $post : null );
 		};
 
 		register_rest_route( self::NS, '/fields/(?P<id>\d+)', array(
