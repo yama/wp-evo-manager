@@ -4,7 +4,7 @@ Tags: admin, page tree, cms, modx, admin ui
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -20,6 +20,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * Select several items in the tree (Ctrl/Cmd+click, Shift+click, or a selection mode for touch screens) to publish, unpublish, trash or move them at once, each with undo
 * Keyboard operation: arrow keys, Enter, Space, Shift+F10 and Delete in the tree, and shortcuts to jump to the search box (/), the tree (Alt+T), the main pane (Alt+M) or new content (Alt+N). Press ? for the list
 * Switch the content editor between rich text (TinyMCE) and plain HTML (CodeMirror)
+* Edit lock: while someone is editing a piece of content, others see who it is and can take over or just view it. It works together with the standard editor and the block editor, and the tree and lists mark content that is being edited
 * Edit custom fields on the edit screen: Advanced Custom Fields fields (common field types), registered post meta and the classic custom fields
 * An overview of field definitions (ACF field groups with their location rules in plain sentences, and registered post meta)
 * A field group editor for ACF: create, edit, duplicate, and trash field groups without opening ACF's own screens. It saves through ACF's API, so the data is the same as ACF's; field types it cannot edit (such as repeaters) are kept untouched
@@ -35,7 +36,7 @@ WP Evo Manager adds an alternative admin screen that brings the workflow of MODX
 * A home screen with cards that your site's code can extend: register cards (key figures, bar lists, tables, item lists or HTML) and banners from a mu-plugin, theme or plugin, each with its own capability and cache, loaded in parallel
 * Switch back to the standard WordPress admin at any time
 
-The user interface is in English and comes with a Japanese translation. This is a proof of concept.
+The user interface is in English and comes with a Japanese translation. This is a beta release (before 1.0): settings and behavior may still change between versions.
 
 == Frequently Asked Questions ==
 
@@ -80,6 +81,21 @@ The activity log is stored in your own database, in the table `{prefix}wpem_log`
 The tree, state colors, button bar and context menu follow the design of MODX Evolution Japanese edition (GPL v2). See CREDITS.md in the source repository for details.
 
 == Changelog ==
+
+= 0.2.0 =
+The first release after the proof of concept. It is still a beta (before 1.0).
+
+* Requires WordPress 7.0 or later and PHP 8.3 or later.
+* New: edit lock (protects content that another user is editing, also against the standard editor and the block editor). The tree and lists mark content being edited, and an edit screen left idle releases its lock.
+* New: the home screen can be extended from your site's code (cards and banners), and Settings lets you show, hide and reorder the cards and edit announcements. New built-in cards: "Your usual folders" and "Error log" (administrators only).
+* New in the tree: an "Auto expand/collapse" switch, a button that expands the tree to the item open on the right, "Empty trash" for each content type, and "View on site" in the menu of a content type heading.
+* Faster tree search: title matches come first, with counts, and long results continue in the list screen.
+* Optional ordering with gaps between values, so moving an item rewrites only that item (off by default).
+* Fixed: selecting a parent and its child and moving them to the trash now trashes all of them.
+* Fixed: accessibility issues found with axe-core (names and roles for screen readers, contrast).
+* Fixed: the REST API returns 404 for a post ID that does not exist, in every route that takes a post ID.
+* Checked with 10,000 pages and 10,000 posts, and on multisite.
+* Internal: the tree, the edit screen, the settings and the styles were reorganized without changing behavior, and PHP coding standards checks were added.
 
 = 0.1.0 =
 * Proof of concept.
