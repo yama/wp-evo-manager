@@ -121,7 +121,7 @@ export default function UserEdit({ id }) {
 
   useEffect(() => {
     if (isNew) {
-      api(qs('/wpem/v1/settings', { page_choices: 'none' }))
+      api('/wpem/v1/settings')
         .then((s) => s && s.values && s.values.default_role && setForm((f) => ({ ...f, roles: [s.values.default_role] })))
         .catch(() => {});
       return;

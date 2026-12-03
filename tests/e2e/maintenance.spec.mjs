@@ -1,6 +1,6 @@
 // サイトの停止（MODX の「サイトの状態: オフライン」）: 訪問者には 503、見られる人と管理画面はそのまま
 import { test, expect } from '@playwright/test';
-import { openManager, rest, createPage, deletePages, unique, saveSettings, anonGet, BASE_URL, authFile } from './helpers.mjs';
+import { openManager, rest, createPage, deletePages, unique, saveSettings, anonGet, BASE_URL, authFile, treeNode, ensurePagesExpanded } from './helpers.mjs';
 
 const DEFAULT_MESSAGE = 'ただいまメンテナンス中です。しばらくお待ちください。';
 const ONLINE = { wpem_site_status: 'online', wpem_offline_mode: 'message', wpem_offline_page: 0, wpem_offline_message: '', wpem_offline_roles: [] };
@@ -81,13 +81,21 @@ test.describe('サイトの停止', () => {
     const draft = await createPage(page, unique('下書き'), { status: 'draft' });
     created.push(draft.id);
 
-    // 設定画面で選ぶ
+    // 設定画面で、ツリーから選ぶ（全ページを選択肢に並べない）
     await openManager(page, 'settings/manager');
     await page.locator('.wpem-field', { hasText: '訪問者に表示するもの' }).locator('label', { hasText: '固定ページ' }).click();
-    const select = page.locator('.wpem-field', { hasText: '表示するページ' }).locator('select');
-    // 下書きは選べない
-    await expect(select.locator(`option[value="${draft.id}"]`)).toHaveCount(0);
-    await select.selectOption(String(p.id));
+    const field = page.locator('[data-setting="wpem_offline_page"]');
+    await expect(field.locator('.wpem-parent-field__value')).toHaveText(/未選択/);
+    await field.locator('.wpem-btn', { hasText: 'ツリーから選択' }).click();
+    await expect(page.locator('.wpem-tree-pick')).toBeVisible();
+    await ensurePagesExpanded(page);
+    // 下書きは選べない（選ぶモードのまま）
+    await treeNode(page, draft.title.raw).locator('.wpem-node__label').click();
+    await expect(page.locator('.wpem-toast', { hasText: '公開中のページを選んでください' })).toBeVisible();
+    await expect(page.locator('.wpem-tree-pick')).toBeVisible();
+    await treeNode(page, title).locator('.wpem-node__label').click();
+    await expect(page.locator('.wpem-tree-pick')).toHaveCount(0);
+    await expect(field.locator('.wpem-parent-field__value')).toHaveText(`${title} (${p.id})`);
     await page.locator('.wpem-btn--primary', { hasText: '保存' }).click();
     await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' }).first()).toBeVisible();
 
@@ -115,9 +123,6 @@ test.describe('サイトの停止', () => {
     const core = await rest(page, { path: '/wp/v2/settings' });
     try {
       await rest(page, { path: '/wp/v2/settings', method: 'POST', data: { show_on_front: 'page', page_on_front: core.page_on_front || p.id, page_for_posts: blog.id } });
-      const s = await rest(page, { path: '/wpem/v1/settings' });
-      expect(s.choices.publishedPages.map((c) => c.value)).not.toContain(blog.id);
-      expect(s.choices.publishedPages.map((c) => c.value)).toContain(p.id);
       const rb = await saveSettings(page, { wpem_offline_page: blog.id });
       expect(rb.errors.wpem_offline_page).toBeTruthy();
       expect(rb.values.wpem_offline_page).toBe(p.id);
