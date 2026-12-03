@@ -1,6 +1,7 @@
 /**
  * コンテンツの編集画面（screens/ResourceEdit.jsx）の、保存で送る本体と、保存前の検証。画面の状態を持たない関数だけを置く。
  * window（wp.i18n・wpemBoot）にも触れないので、node だけで確かめられる（tests/unit/resource-payload.test.mjs）。
+ * 使うのは screens/resource-edit/use-resource-save.js（公開日時の欄の表示は ResourceEdit.jsx が toLocalInput を使う）。
  *
  *   res  … 画面の値（lib/resource-form.js の fromRest・emptyResource の形）
  *   orig … 読み込んだとき・最後に保存したときの値（同じ形）。「変えたときだけ送る」の比較の相手。まだなければ null

@@ -6,7 +6,7 @@
  * 入力の世代（editGenRef）もここで進める。保存の応答が返ったとき、送信後に入力があったかを見分けるためのもので、
  * 本体の項目の入力でだけ進む（カスタムフィールドの入力は部品の側で残すので進めない）。
  * タブのタイトルの印の付け外しは lib/resource-dirty.js の、状態を持たない関数。
- * 何を「変更」とみなすか（値が変わったときだけ。use-resource-load.js の patchRes）と、保存のあとに未保存を消すかどうかは ResourceEdit.jsx が決める。
+ * 何を「変更」とみなすか（値が変わったときだけ。use-resource-load.js の patchRes）は ResourceEdit.jsx が、保存のあとに未保存を消すかどうかは use-resource-save.js が決める。
  */
 import { stripDirtyMark, titleWithDirtyMark } from '../../lib/resource-dirty';
 

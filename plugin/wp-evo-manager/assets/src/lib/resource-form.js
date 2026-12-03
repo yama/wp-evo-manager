@@ -2,7 +2,7 @@
  * コンテンツの編集画面（screens/ResourceEdit.jsx）の「画面の値」を作る関数。REST の応答 → 画面の値、新規作成の空の値。
  * 画面の状態を持たない関数だけを置く。window（wp.i18n・wpemBoot・document）にも触れないので、node だけで確かめられる
  * （tests/unit/resource-form.test.mjs）。起動時の値（分類の一覧）と、文字を戻す関数（lib/api.js。document に頼る）は引数で受け取る。
- * 使うのは screens/resource-edit/use-resource-load.js（読み込み）と、ResourceEdit.jsx の保存・ゴミ箱からの復元。
+ * 使うのは screens/resource-edit/use-resource-load.js（読み込み）と、保存（use-resource-save.js）・ゴミ箱からの復元（ResourceEdit.jsx）。
  * 逆向き（画面の値 → 保存で送る本体）は lib/resource-payload.js。
  */
 import { toLocalInput } from './resource-payload.js';
