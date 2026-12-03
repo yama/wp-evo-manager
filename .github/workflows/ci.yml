@@ -104,9 +104,11 @@ jobs:
   # E2E テストは 6 つに分けて並行して流す（それぞれが自分の WordPress を用意する。テストは同じデータベースを使うので、1 つのジョブの中では 1 つずつ流す）。
   # どのジョブでどのファイルを流すかは scripts/e2e-shard.mjs が、ファイルごとにかかった時間（tests/e2e/shard-durations.json）から決める
   # （Playwright の --shard はテストの件数で区切るので、1 件が長いファイルが集まったジョブだけが長くなる）。
-  # 結果はまとめのジョブ（e2e（Playwright））で 1 つにする
+  # 結果はまとめのジョブ（e2e（Playwright））で 1 つにする。
+  # ジョブの名前に matrix を書かない（GitHub が「e2e（分けて流す） (1)」のように番号を足す）。matrix を書くと、ドキュメントだけの変更で
+  # if により省いたとき（matrix が展開されない）に、名前が matrix の式を書いたままの形で出るため
   e2e-shard:
-    name: e2e（${{ matrix.shard }}/6）
+    name: e2e（分けて流す）
     needs: changes
     if: ${{ needs.changes.outputs.e2e == 'true' }}
     runs-on: ubuntu-24.04

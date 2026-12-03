@@ -16,7 +16,7 @@
  * - ほかのユーザーが編集中の項目には鍵の印（標準の一覧の印にあたる）。表示中の項目のロックを定期的に確かめる（lib/edit-lock.js の useLockMarks）
  */
 import { api, boot, qs, errorMessage, STATUS_LABELS, formatDate } from '../lib/api';
-import { storageGetJSON, storageSetJSON } from '../lib/storage';
+import { storageGet, storageSet, storageGetJSON, storageSetJSON } from '../lib/storage';
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
@@ -37,6 +37,10 @@ function loadExpanded() {
 function saveExpanded(set) {
   storageSetJSON(EXPANDED_KEY, [...set]);
 }
+
+// 「自動開閉」（Evo のツリーのピンのボタンにならう）。既定はオン（枝を開くと、その祖先以外の枝を閉じる。MODX 1.3 にならう）。
+// オフにすると、ほかの枝を閉じない（いくつもの枝を開いたままにできる）
+const AUTO_COLLAPSE_KEY = 'wpem.tree.autoCollapse';
 
 function nodeIcon(node, expanded) {
   if (node.status === 'trash') return 'trash';
@@ -318,21 +322,24 @@ export default function Tree() {
     });
   };
 
+  // 「自動開閉」の切り替え（ツールバーのピンのボタン）。右ペインからの reveal（treeBus の購読）でも読むので ref にも持つ
+  const [autoCollapse, setAutoCollapse] = useState(() => storageGet(AUTO_COLLAPSE_KEY, '1') !== '0');
+  const autoCollapseRef = useRef(autoCollapse);
+  autoCollapseRef.current = autoCollapse;
+  const toggleAutoCollapse = () => {
+    setAutoCollapse((v) => {
+      storageSet(AUTO_COLLAPSE_KEY, v ? '0' : '1');
+      return !v;
+    });
+  };
+
   /**
-   * 「開いている項目までを開く」（MODX のツリーのボタンにならう）。右ペインで開いている項目があれば、その祖先の枝だけを開いて
-   * 項目を見える位置へ（reveal と同じ）。開いている項目がなければ（一覧・設定など）、種類の見出しより下をすべて閉じる
+   * 枝を開く。自動開閉がオン（既定。開きっぱなしにしない。MODX 1.3 にならう）なら、開く枝（keys）だけを残してほかに開いていた枝を閉じる。
+   * オフなら、今の展開に足す
    */
-  const revealCurrent = () => {
-    // 検索中は検索結果を表示していて枝が見えないので、検索をやめてツリーに戻す（reveal そのものは、検索結果から項目を開いたときにも
-    // 使うので、検索をやめるのはこのボタンだけ）
-    setSearch('');
-    const cur = currentRef.current;
-    if (cur && cur.id) {
-      app.revealInTree(cur.id, cur.type);
-      return;
-    }
+  const openBranches = (keys) => {
     setExpanded((s) => {
-      const n = new Set(types.map((t) => keyOf(t.name, 0)).filter((k) => s.has(k)));
+      const n = autoCollapseRef.current ? new Set(keys) : new Set([...s, ...keys]);
       saveExpanded(n);
       return n;
     });
@@ -345,13 +352,9 @@ export default function Tree() {
     const key = keyOf(type, id);
     const on = !expanded.has(key);
     if (on) {
-      // 開きっぱなしにしない（MODX 1.3 にならう）: 別のノードを開いたら、その祖先以外で開いていた枝は閉じる
-      const keep = new Set([...ancestorKeys(type, id), key]);
-      setExpanded(() => {
-        const n = new Set(keep);
-        saveExpanded(n);
-        return n;
-      });
+      // 自動開閉がオン（既定）なら開きっぱなしにしない（MODX 1.3 にならう）: 別のノードを開いたら、その祖先以外で開いていた枝は閉じる。
+      // オフなら、開いている枝はそのまま
+      openBranches([...ancestorKeys(type, id), key]);
     } else {
       setExpand(key, false);
     }
@@ -387,12 +390,8 @@ export default function Tree() {
             const t = types.find((x) => x.name === r.type);
             if (!t) return;
             const chain = t.hierarchical ? [0, ...r.ancestors] : [0];
-            // 開きっぱなしにしない: 対象までの枝だけを開き、ほかに開いていた枝は閉じる（ノードを開いたときと同じ）
-            setExpanded(() => {
-              const n = new Set(chain.map((p) => keyOf(r.type, p)));
-              saveExpanded(n);
-              return n;
-            });
+            // 対象までの枝を開く。自動開閉がオン（既定）ならほかに開いていた枝は閉じ、オフなら今の展開に足す（ノードを開いたときと同じ）
+            openBranches(chain.map((p) => keyOf(r.type, p)));
             // 各階層で、次に開く子（最後は対象そのもの）が読み込まれていなければ、それを含めて読み込む
             const targets = [...chain.slice(1), r.id];
             for (let i = 0; i < chain.length; i++) {
@@ -1376,7 +1375,9 @@ export default function Tree() {
   // 移動先を選んでいる間は、ほかの一括操作を押せない（「キャンセル」か Esc でやめてから）
   const bulkPicking = !!(app.pick && app.pick.bulk);
 
-  const revealLabel = __('Show the open item in the tree (collapse others)', 'wp-evo-manager');
+  const autoCollapseLabel = autoCollapse
+    ? __('Auto expand/collapse: on (opening a branch collapses the others)', 'wp-evo-manager')
+    : __('Auto expand/collapse: off (other branches stay open)', 'wp-evo-manager');
   /* translators: %s: post type name */
   const newLabel = pageType ? sprintf(__('Create new %s', 'wp-evo-manager'), pageType.singular || pageType.label) : '';
 
@@ -1400,14 +1401,21 @@ export default function Tree() {
             <Icon name="admin-links" />
           </button>
         )}
-        {/* 開いている項目までを開き、ほかの枝は閉じる（MODX のツリーのボタンにならう。開いている項目がなければ見出しより下を閉じる） */}
-        <button type="button" className="wpem-tree-btn wpem-tree-btn--reveal" title={revealLabel} aria-label={revealLabel} onClick={revealCurrent}>
+        {/* 自動開閉（Evo のツリーのピンのボタンにならう。既定はオン）。押されていない（オフの）間は、枝を開いても・右ペインで項目を開いても、ほかの枝を閉じない */}
+        <button
+          type="button"
+          className={`wpem-tree-btn wpem-tree-btn--auto-collapse ${autoCollapse ? 'is-active' : ''}`}
+          aria-pressed={autoCollapse}
+          title={autoCollapseLabel}
+          aria-label={__('Auto expand/collapse', 'wp-evo-manager')}
+          onClick={toggleAutoCollapse}
+        >
           <Icon name="location" />
         </button>
         <button type="button" className="wpem-tree-btn" title={__('Reload tree', 'wp-evo-manager')} onClick={() => reloadAll()}>
           <Icon name="update" />
         </button>
-        <button type="button" className={`wpem-tree-btn ${showTrash ? 'is-active' : ''}`} aria-pressed={showTrash} title={__('Show items in the trash', 'wp-evo-manager')} onClick={() => setShowTrash((v) => !v)}>
+        <button type="button" className={`wpem-tree-btn wpem-tree-btn--trash ${showTrash ? 'is-active' : ''}`} aria-pressed={showTrash} title={__('Show items in the trash', 'wp-evo-manager')} onClick={() => setShowTrash((v) => !v)}>
           <Icon name="trash" />
         </button>
         <select className="wpem-tree-sort" value={orderby} onChange={(e) => setOrderby(e.target.value)} title={__('Order', 'wp-evo-manager')} aria-label={__('Order', 'wp-evo-manager')}>

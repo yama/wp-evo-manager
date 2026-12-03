@@ -6,6 +6,7 @@
  *   wpem.treeWidth        ツリーの幅（px）
  *   wpem.treeHidden       PC 幅でツリー欄を隠しているか（'1' / '0'）
  *   wpem.tree.expanded    ツリーで開いている枝（["page:0", ...]）
+ *   wpem.tree.autoCollapse ツリーの「自動開閉」（'1' / '0'。既定はオン）
  *   wpem.afterSave        編集画面の保存後の動作
  *   wpem.editor           本文エディタの種類（{ default: 'rich' | 'html', posts: { [投稿ID]: 種類 } }。投稿ごとの記録は上限付き）
  *   wpem.collapse.<id>    畳める欄の開閉（'1' / '0'）
