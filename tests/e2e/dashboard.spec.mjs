@@ -2,7 +2,7 @@
 // 失敗した部品、型ごとの表示と検証、バナー、組み込みの部品の並び、予定へのスクロール。
 // 確かめ用の部品は dev/mu-plugins/wpem-dev-dashboard.php が、クッキー wpem_e2e_dashboard があるときだけ登録する
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, rest, restError, asRole, authFile } from './helpers.mjs';
+import { MANAGER, openManager, rest, restError, authFile, wpPhp } from './helpers.mjs';
 
 const COOKIE = 'wpem_e2e_dashboard';
 const card = (page, id) => page.locator(`.wpem-widget[data-widget="${id}"]`);
@@ -191,6 +191,72 @@ test.describe('ホームの部品', () => {
       expect((await restError(page, { path: '/wpem/v1/dashboard/widgets/wpem-e2e-none' })).status).toBe(404);
       // 組み込みの部品のデータは、画面が GET /wpem/v1/dashboard から読む
       expect((await restError(page, { path: '/wpem/v1/dashboard/widgets/recent' })).code).toBe('wpem_widget_client');
+    });
+  });
+
+  test.describe('サーバーの処理（PHP で直接確かめる）', () => {
+    // 確かめ用の部品を登録させたうえで、ユーザーと表示の言語を指定して部品のデータを求め、「状態:キャッシュを使ったか」を返す
+    const PRELUDE = `
+      $_COOKIE['wpem_e2e_dashboard'] = '1';
+      $editor = get_user_by( 'login', 'editor' )->ID;
+      $get = function ( $id, $user, $locale ) {
+        wp_set_current_user( $user );
+        $f = function () use ( $locale ) { return $locale; };
+        add_filter( 'determine_locale', $f, 999 );
+        $r = rest_do_request( new WP_REST_Request( 'GET', '/wpem/v1/dashboard/widgets/' . $id ) );
+        remove_filter( 'determine_locale', $f, 999 );
+        $d = $r->get_data();
+        return $r->get_status() . ':' . ( empty( $d['cached'] ) ? 'miss' : 'hit' );
+      };
+    `;
+
+    test('型のキーは、返した順に並べる（小見出しは最初のブロックに付ける）', () => {
+      const out = JSON.parse(
+        wpPhp(`echo wp_json_encode( WpEvoManager\\Dashboard::normalize( array(
+          'html'  => '<p>説明</p>',
+          'title' => '小見出し',
+          'kpis'  => array( array( 'label' => '件数', 'value' => 1 ) ),
+          'list'  => array( array( 'title' => '項目' ) ),
+        ) ) );`)
+      );
+      expect(out.map((b) => b.type)).toEqual(['html', 'kpis', 'list']);
+      expect(out[0].title).toBe('小見出し');
+      expect(out[1].title).toBeUndefined();
+    });
+
+    test('キャッシュを消すと、すべての表示の言語の分が作り直される', () => {
+      const out = wpPhp(`${PRELUDE}
+        $id = 'wpem-e2e-cache';
+        $get( $id, 1, 'ja' ); $get( $id, 1, 'en_US' ); // 2 つの言語でキャッシュを作る
+        $before = array( $get( $id, 1, 'ja' ), $get( $id, 1, 'en_US' ) );
+        wp_set_current_user( 0 ); // WP-Cron などの、ログインしていない要求から消す
+        switch_to_locale( 'en_US' );
+        wpem_flush_dashboard_widget_cache( $id );
+        restore_previous_locale();
+        echo wp_json_encode( array( $before, array( $get( $id, 1, 'ja' ), $get( $id, 1, 'en_US' ) ) ) );`);
+      expect(JSON.parse(out)).toEqual([
+        ['200:hit', '200:hit'],
+        ['200:miss', '200:miss'],
+      ]);
+    });
+
+    test('ユーザーごとのキャッシュ: ユーザーを省くと全員の分、指定するとその人の分だけを（すべての言語で）消す', () => {
+      const out = wpPhp(`${PRELUDE}
+        $id = 'wpem-e2e-cache-user';
+        $warm = function () use ( $get, $id, $editor ) { $get( $id, 1, 'ja' ); $get( $id, 1, 'en_US' ); $get( $id, $editor, 'ja' ); };
+        $state = function () use ( $get, $id, $editor ) { return array( $get( $id, 1, 'ja' ), $get( $id, 1, 'en_US' ), $get( $id, $editor, 'ja' ) ); };
+        $warm();
+        wp_set_current_user( 0 );
+        wpem_flush_dashboard_widget_cache( $id, 1 ); // 管理者の分だけ
+        $one = $state();
+        $warm();
+        wp_set_current_user( 0 );
+        wpem_flush_dashboard_widget_cache( $id ); // 全員の分
+        echo wp_json_encode( array( $one, $state() ) );`);
+      expect(JSON.parse(out)).toEqual([
+        ['200:miss', '200:miss', '200:hit'],
+        ['200:miss', '200:miss', '200:miss'],
+      ]);
     });
   });
 });

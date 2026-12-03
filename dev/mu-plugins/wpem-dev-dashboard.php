@@ -56,6 +56,16 @@ add_action( 'wpem_dashboard_setup', function () {
 			return array( 'kpis' => array( array( 'label' => '呼び出し', 'value' => $n ) ) );
 		},
 	) );
+	wpem_register_dashboard_widget( 'wpem-e2e-cache-user', array(
+		'title'    => 'E2E: ユーザーごとのキャッシュ',
+		'cache'    => 300,
+		'per_user' => true,
+		'callback' => function () {
+			$n = (int) get_option( 'wpem_e2e_dashboard_calls', 0 ) + 1;
+			update_option( 'wpem_e2e_dashboard_calls', $n, false );
+			return array( 'kpis' => array( array( 'label' => '呼び出し', 'value' => $n ) ) );
+		},
+	) );
 	wpem_register_dashboard_widget( 'wpem-e2e-fail', array(
 		'title'    => 'E2E: 失敗する部品',
 		'callback' => function () {

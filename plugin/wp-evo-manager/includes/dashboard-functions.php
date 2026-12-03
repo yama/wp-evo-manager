@@ -34,9 +34,10 @@ if ( ! function_exists( 'wpem_unregister_dashboard_widget' ) ) {
 if ( ! function_exists( 'wpem_flush_dashboard_widget_cache' ) ) {
 	/**
 	 * 部品のキャッシュ（cache を指定した部品）を消す。データの元が変わったときに呼ぶ。
+	 * 省略すると、すべてのユーザー・すべての表示の言語の分を消す。
 	 *
 	 * @param string   $id      部品の ID。
-	 * @param int|null $user_id per_user の部品で、消すユーザー（省略するといまのユーザー）。
+	 * @param int|null $user_id per_user の部品で、1 人の分だけを消すときのユーザー。
 	 */
 	function wpem_flush_dashboard_widget_cache( $id, $user_id = null ) {
 		WpEvoManager\Dashboard::flush_cache( $id, $user_id );

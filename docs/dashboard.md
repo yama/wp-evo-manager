@@ -52,7 +52,7 @@ add_action( 'wpem_dashboard_setup', function () {
 
 - ID は英小文字・数字・`-`・`_` だけ。ほかのプラグインと重ならない接頭辞を付けてください。同じ ID を登録し直すと置き換えます。
 - 組み込みのカードを出さないときは、同じアクションの中で `wpem_unregister_dashboard_widget( 'system' )` のように取り消します（ID は `recent`・`my-recent`・`schedule`・`drafts`・`counts`・`system`）。
-- 元のデータが変わったときにキャッシュを消すには `wpem_flush_dashboard_widget_cache( 'my-site-inquiries' )`（`per_user` のカードは第 2 引数にユーザーの ID。省略するといまのユーザー）。
+- 元のデータが変わったときにキャッシュを消すには `wpem_flush_dashboard_widget_cache( 'my-site-inquiries' )`。すべてのユーザー・すべての表示の言語の分を消します（WP-Cron の集計のあとなど、だれの要求の中から呼んでもよい）。`per_user` のカードで 1 人の分だけを消すときは、第 2 引数にユーザーの ID を渡します。
 
 ## 返すデータ
 

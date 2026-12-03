@@ -48,6 +48,9 @@ class Dashboard {
 	/** キャッシュ（transient）の名前の接頭辞。 */
 	const CACHE_PREFIX = 'wpem_dw_';
 
+	/** キャッシュの世代（部品の ID => 数。wpem_flush_dashboard_widget_cache() で上げる）。 */
+	const CACHE_GEN_OPTION = 'wpem_dashboard_cache_gen';
+
 	/**
 	 * 登録された部品（id => 引数）。
 	 *
@@ -272,15 +275,31 @@ class Dashboard {
 	 */
 	private static function cache_key( $id, $w ) {
 		$user = $w['per_user'] ? get_current_user_id() : 0;
-		return self::CACHE_PREFIX . md5( $id . '|' . $user . '|' . determine_locale() );
+		return self::key_for( $id, $user, determine_locale() );
+	}
+
+	/**
+	 * キャッシュの名前（部品の世代・ユーザー・言語から作る）。
+	 * 世代（オプション CACHE_GEN_OPTION）を上げると、その部品のすべてのユーザー・言語のキャッシュが一度に使われなくなる
+	 * （古いものは有効期限で消える）。
+	 *
+	 * @param string $id     部品の ID。
+	 * @param int    $user   ユーザー（per_user でなければ 0）。
+	 * @param string $locale 表示の言語。
+	 */
+	private static function key_for( $id, $user, $locale ) {
+		$gen = get_option( self::CACHE_GEN_OPTION, array() );
+		$gen = is_array( $gen ) && isset( $gen[ $id ] ) ? (int) $gen[ $id ] : 0;
+		return self::CACHE_PREFIX . md5( $id . '|' . $gen . '|' . $user . '|' . $locale );
 	}
 
 	/**
 	 * 部品のキャッシュを消す（データの元が変わったときに、サイトのコードから呼ぶ）。
-	 * per_user の部品は、ユーザーを指定しなければいまのユーザーの分だけを消す。
+	 * ユーザーを指定しなければ、すべてのユーザー・すべての言語の分を消す（世代を上げる）。
+	 * per_user の部品でユーザーを指定すると、そのユーザーの分だけを、入っているすべての言語について消す。
 	 *
 	 * @param string   $id      部品の ID。
-	 * @param int|null $user_id ユーザー（per_user の部品のとき）。
+	 * @param int|null $user_id ユーザー（per_user の部品で、1 人の分だけを消すとき）。
 	 */
 	public static function flush_cache( $id, $user_id = null ) {
 		$id      = sanitize_key( (string) $id );
@@ -288,8 +307,19 @@ class Dashboard {
 		if ( ! isset( $widgets[ $id ] ) ) {
 			return;
 		}
-		$user = $widgets[ $id ]['per_user'] ? ( null === $user_id ? get_current_user_id() : (int) $user_id ) : 0;
-		delete_transient( self::CACHE_PREFIX . md5( $id . '|' . $user . '|' . determine_locale() ) );
+		if ( null === $user_id || ! $widgets[ $id ]['per_user'] ) {
+			$gen        = get_option( self::CACHE_GEN_OPTION, array() );
+			$gen        = is_array( $gen ) ? $gen : array();
+			$gen[ $id ] = ( isset( $gen[ $id ] ) ? (int) $gen[ $id ] : 0 ) + 1;
+			update_option( self::CACHE_GEN_OPTION, $gen, true );
+			return;
+		}
+		$user_id = (int) $user_id;
+		// 表示の言語は、サイトに入っている言語と英語（既定）のどれか。ユーザーの設定と、いまの言語も念のため足す
+		$locales = array_unique( array_merge( array( 'en_US', get_locale(), get_user_locale( $user_id ), determine_locale() ), get_available_languages() ) );
+		foreach ( $locales as $locale ) {
+			delete_transient( self::key_for( $id, $user_id, $locale ) );
+		}
 	}
 
 	/**
@@ -311,11 +341,12 @@ class Dashboard {
 				continue;
 			}
 			$title = isset( $part['title'] ) && is_scalar( $part['title'] ) ? sanitize_text_field( (string) $part['title'] ) : '';
-			foreach ( self::TYPES as $type ) {
-				if ( ! array_key_exists( $type, $part ) ) {
+			// 返されたキーの順（書いた順）に並べる。型でないキー（title など）は飛ばす
+			foreach ( $part as $type => $data ) {
+				if ( ! in_array( $type, self::TYPES, true ) ) {
 					continue;
 				}
-				$block = self::normalize_block( $type, $part[ $type ] );
+				$block = self::normalize_block( $type, $data );
 				if ( $block ) {
 					if ( '' !== $title ) {
 						$block['title'] = $title;
