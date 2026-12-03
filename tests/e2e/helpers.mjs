@@ -240,3 +240,12 @@ export async function pageIdBySlug(page, slug) {
   if (!list.length) throw new Error(`固定ページが見つかりません: ${slug}`);
   return list[0].id;
 }
+
+/** ホームの組み込みのカードの ID（既定の並び。includes/class-dashboard.php・class-dashboard-cards.php） */
+export const BUILTIN_WIDGETS = ['recent', 'my-recent', 'schedule', 'drafts', 'usual-folders', 'counts', 'system', 'error-log'];
+
+/** ホームのカード（ID で探す） */
+export const dashboardCard = (page, id) => page.locator(`.wpem-widget[data-widget="${id}"]`);
+
+/** いまのユーザーに見せるホームのカードの ID（GET /wpem/v1/dashboard/widgets の並び） */
+export const widgetIds = async (page) => (await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id);
