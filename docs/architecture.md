@@ -38,7 +38,7 @@
 |---|---|
 | `index.jsx` | シェル: 上部メニュー・ツリー・右ペインの枠、ハッシュでの画面の切り替え、未保存の確認、通知・確認ダイアログ、ツリーとの連絡（`treeBus`）。これらを `AppContext` で配る |
 | `screens/` | 右ペインの画面（1 つのルートに 1 つ）。`screens/Router.jsx` がハッシュ（`#/resource/12` など。一覧は先頭のコメント）から選ぶ |
-| `components/` | 画面をまたいで使う部品。`ui.jsx` は小さな共通部品（`Button`・`Field`・`Modal`・`EmptyState` など）、ほかはツリー・上部メニュー・本文エディタ・カスタムフィールドなどの大きな部品。`dashboard/` はホームのカード |
+| `components/` | 画面をまたいで使う部品。`ui.jsx` は小さな共通部品（`Button`・`Field`・`Modal`・`EmptyState` など）、ほかはツリー・上部メニュー・本文エディタ・カスタムフィールドなどの大きな部品。`dashboard/` はホームのカード、`tree/` はツリー（`Tree.jsx`）の状態を役目ごとに分けたフック（`use-tree-<名前>.js`。状態を持たない計算は `lib/tree-<名前>.js`） |
 | `lib/` | 状態を持たない処理とフック。REST（`api.js`）・ブラウザへの保存（`storage.js`）・アプリの状態（`app-context.js`）・コンテンツの操作（`content-actions.js`）・共通のフック（`hooks.js`）・キー操作（`keys.js`）・編集ロック（`edit-lock.js`）など。各ファイルの先頭のコメントに役目を書いている |
 
 CSS は `assets/css/app.css`（シェルと画面共通の部品。先頭に目次）と `assets/css/screens.css`（画面ごと）。公開ページのクイック編集は `assets/js/quick.js`・`assets/css/quick.css`（ビルドしない）。
