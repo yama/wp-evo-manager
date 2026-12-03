@@ -11,7 +11,7 @@ import { requestSave } from '../lib/keys';
 import { pickMedia, canPickMedia } from '../lib/media';
 
 const { useEffect, useRef, useState } = window.wp.element;
-const { __ } = window.wp.i18n;
+const { __, _x } = window.wp.i18n;
 
 const TINYMCE = {
   wpautop: false,
@@ -120,7 +120,7 @@ function RichEditor({ id, initial, onChange, apiRef, insertRef, bodyClass }) {
 }
 
 /** HTML 直接編集（CodeMirror）。部品画面のショートコードの編集でも使う。 */
-export function HtmlEditor({ id, initial, onChange, apiRef, insertRef, height = 460 }) {
+export function HtmlEditor({ id, label, initial, onChange, apiRef, insertRef, height = 460 }) {
   const ref = useRef(null);
   const cmRef = useRef(null);
   const onChangeRef = useRef(onChange);
@@ -136,6 +136,8 @@ export function HtmlEditor({ id, initial, onChange, apiRef, insertRef, height = 
         codemirror: { ...boot.codeEditor.codemirror, lineWrapping: true, lineNumbers: true, inputStyle: 'textarea' },
       });
       cmRef.current = ed.codemirror;
+      // 入力を受けるのは CodeMirror の隠しテキストエリアなので、そちらにも読み上げ名を付ける
+      ed.codemirror.getInputField().setAttribute('aria-label', label);
       if (insertRef) {
         insertRef.current = (text) => {
           ed.codemirror.replaceSelection(text);
@@ -180,7 +182,7 @@ export function HtmlEditor({ id, initial, onChange, apiRef, insertRef, height = 
 
   return (
     <div className="wpem-html-editor">
-      <textarea id={id} ref={ref} className="wpem-content-textarea wpem-code" defaultValue={initial} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
+      <textarea id={id} ref={ref} aria-label={label} className="wpem-content-textarea wpem-code" defaultValue={initial} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
     </div>
   );
 }
@@ -249,7 +251,7 @@ export default function ContentEditor({ id, value, onChange, mode, onModeChange,
       {mode === 'rich' ? (
         <RichEditor key={`${id}-rich`} id={`${id}-rich`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} bodyClass={bodyClass} />
       ) : (
-        <HtmlEditor key={`${id}-html`} id={`${id}-html`} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} />
+        <HtmlEditor key={`${id}-html`} id={`${id}-html`} label={_x('Content', 'post body', 'wp-evo-manager')} initial={valueRef.current} onChange={onChange} apiRef={apiRef} insertRef={insertRef} />
       )}
     </div>
   );

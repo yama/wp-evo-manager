@@ -101,7 +101,7 @@ function ShortcodeEditor({ item, onClose, onSaved }) {
             { code: <code /> }
           )}
         >
-          <HtmlEditor id="wpem-sc-template" initial={template} onChange={setTemplate} apiRef={editorApi} height={240} />
+          <HtmlEditor id="wpem-sc-template" label={__('Content (HTML)', 'wp-evo-manager')} initial={template} onChange={setTemplate} apiRef={editorApi} height={240} />
         </Field>
         <Field label={__('How to use', 'wp-evo-manager')}>
           <code className="wpem-elements__code">{sampleCode(tag.trim(), template)}</code>

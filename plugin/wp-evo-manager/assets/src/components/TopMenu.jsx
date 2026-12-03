@@ -143,7 +143,8 @@ function buildMenus() {
 }
 
 function MenuItem({ item, onDone }) {
-  if (item.sep) return <li className="wpem-menu__sep" role="separator" />;
+  // 区切りは見た目だけ。ul の子に role="separator" を置くと一覧の構造が崩れる（li の役割が消える）ので、読み上げから外す
+  if (item.sep) return <li className="wpem-menu__sep" aria-hidden="true" />;
   if (item.heading) return <li className="wpem-menu__heading">{item.heading}</li>;
   const content = (
     <>
@@ -466,7 +467,8 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
           <span>{__('View site', 'wp-evo-manager')}</span>
         </a>
         <div data-menu="user" className={`wpem-menu__top wpem-usermenu ${open === 'user' ? 'is-open' : ''}`}>
-          <button type="button" aria-expanded={open === 'user'} onClick={() => setOpen(open === 'user' ? null : 'user')}>
+          {/* スマホ幅では名前を隠してアバターだけを出すので、読み上げ名は aria-label で付ける */}
+          <button type="button" aria-expanded={open === 'user'} aria-label={boot.user.name} onClick={() => setOpen(open === 'user' ? null : 'user')}>
             {boot.user.avatar && <img src={boot.user.avatar} alt="" className="wpem-avatar" />}
             <span>{boot.user.name}</span>
             <Icon name="arrow-down-alt2" className="wpem-menu__caret" />
@@ -477,14 +479,14 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
               {/* マルチサイト: 参加サイトとネットワーク管理（管理バーの「参加サイト」の代わり。サイトの管理画面へ移る） */}
               {((boot.sites && boot.sites.items.length > 1) || boot.urls.network) && (
                 <>
-                  <li className="wpem-menu__sep" role="separator" />
+                  <li className="wpem-menu__sep" aria-hidden="true" />
                   <li className="wpem-menu__heading">{__('My Sites', 'wp-evo-manager')}</li>
                   {boot.urls.network && <MenuItem item={{ label: __('Network Admin', 'wp-evo-manager'), icon: 'networking', url: boot.urls.network }} onDone={closeAll} />}
                   {(boot.sites ? boot.sites.items : []).map((site) => (
                     <MenuItem key={site.id} item={{ label: site.current ? sprintf(/* translators: %s: site name */ __('%s (current)', 'wp-evo-manager'), site.name) : site.name, icon: 'admin-multisite', url: site.admin }} onDone={closeAll} />
                   ))}
                   {boot.sites && boot.sites.more && <MenuItem item={{ label: __('All my sites', 'wp-evo-manager'), icon: 'list-view', url: `${boot.site.admin}my-sites.php` }} onDone={closeAll} />}
-                  <li className="wpem-menu__sep" role="separator" />
+                  <li className="wpem-menu__sep" aria-hidden="true" />
                 </>
               )}
               <li>
@@ -500,7 +502,7 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
                   <span>{__('Switch to the standard admin', 'wp-evo-manager')}</span>
                 </a>
               </li>
-              <li className="wpem-menu__sep" role="separator" />
+              <li className="wpem-menu__sep" aria-hidden="true" />
               <MenuItem item={{ label: __('Log out', 'wp-evo-manager'), icon: 'migrate', url: boot.urls.logout }} onDone={closeAll} />
             </ul>
           )}

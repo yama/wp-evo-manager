@@ -6,7 +6,7 @@ import { storageGet, storageSet } from '../lib/storage';
 import { STATUS_LABELS } from '../lib/api';
 import { useEscapeLayer } from '../lib/keys';
 
-const { useState, useEffect, useRef } = window.wp.element;
+const { useState, useEffect, useRef, useId } = window.wp.element;
 const { __, _n, sprintf } = window.wp.i18n;
 
 export function Icon({ name, className = '', title }) {
@@ -123,16 +123,32 @@ export function Collapsible({ id, title, summary, defaultOpen = false, children 
   );
 }
 
-/** ラベル付きの入力行。 */
+// Field の見出しで名前を付ける入力欄（チェックボックス・ラジオボタンは、それぞれ自分のラベルを持つので除く）
+const FIELD_CONTROL = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea';
+
+/**
+ * ラベル付きの入力行。htmlFor を渡さないときは、中の最初の入力欄に見出しを aria-labelledby で結び付ける
+ * （中身は TextInput・Select・設定画面の入力欄の部品などさまざまで、id を毎回渡すのは漏れやすいため）。
+ * 入力欄が自分の名前（id で結んだ label・aria-label・aria-labelledby）を持っていれば、そのままにする。
+ */
 export function Field({ label, help, children, wide, htmlFor }) {
+  const labelId = useId();
+  const controlRef = useRef(null);
+  // 中身は読み込みの後に入れ替わることがあるので、描くたびに確かめる
+  useEffect(() => {
+    if (!label || htmlFor || !controlRef.current) return;
+    const control = controlRef.current.querySelector(FIELD_CONTROL);
+    if (!control || (control.labels && control.labels.length) || control.hasAttribute('aria-label') || control.hasAttribute('aria-labelledby')) return;
+    control.setAttribute('aria-labelledby', labelId);
+  });
   return (
     <div className={`wpem-field ${wide ? 'wpem-field--wide' : ''}`}>
       {label && (
-        <label className="wpem-field__label" htmlFor={htmlFor}>
+        <label className="wpem-field__label" htmlFor={htmlFor} id={labelId}>
           {label}
         </label>
       )}
-      <div className="wpem-field__control">
+      <div className="wpem-field__control" ref={controlRef}>
         {children}
         {help && <p className="wpem-field__help">{help}</p>}
       </div>
@@ -265,7 +281,11 @@ export function Modal({ title, onClose, children, footer, width }) {
           <h2>{title}</h2>
           {onClose && <Button variant="ghost" icon="no-alt" onClick={onClose} aria-label={__('Close', 'wp-evo-manager')} />}
         </div>
-        <div className="wpem-modal__body">{children}</div>
+        {/* 中身が長いとスクロールするので、キーボードでもスクロールできるようにフォーカスを受ける（WCAG 2.1.1。
+            キーボード操作の一覧のように、中に操作できるものがないときに必要） */}
+        <div className="wpem-modal__body" tabIndex={0}>
+          {children}
+        </div>
         {footer && <div className="wpem-modal__footer">{footer}</div>}
       </div>
     </div>

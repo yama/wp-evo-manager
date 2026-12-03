@@ -63,7 +63,8 @@
   --wpem-link: #0e7490;
   --wpem-heading: #1f3445;
   --wpem-text: #2b3640;
-  --wpem-muted: #5f6b76;
+  /* 薄い灰色の地（ツリーの件数 #e5e9ee・タブの件数・右クリックメニューの選択 #dde4eb）の上でも 4.5:1 を保つ（WCAG 1.4.3） */
+  --wpem-muted: #5a6671;
   --wpem-bg: #f3f5f7;
   --wpem-surface: #fff;
   --wpem-border: #dcdfe4;
@@ -1961,7 +1962,8 @@ tr:focus-within .wpem-row-actions {
 .wpem-badge--draft,
 .wpem-badge--inactive {
   background: #f6eeee;
-  color: #9b5d5d;
+  /* ツリーの下書きと同じ色。この地の上で 4.5:1 を保つ（WCAG 1.4.3） */
+  color: var(--wpem-tree-unpublished);
 }
 .wpem-badge--pending {
   background: var(--wpem-warning-bg);
@@ -2300,6 +2302,11 @@ tr:focus-within .wpem-row-actions {
   border: 1px solid var(--wpem-border-strong);
   border-radius: var(--wpem-radius);
   font-size: 13px;
+}
+/* 行番号は WordPress 同梱の CodeMirror の色（#999）では地の色（#f7f7f7）との差が足りない（WCAG 1.4.3）。
+   部品画面のショートコードの編集（.wpem-html-editor）にも効かせる */
+#wpem-root .wpem-html-editor .CodeMirror-linenumber {
+  color: var(--wpem-muted);
 }
 .wpem-content-editor .wp-editor-wrap {
   border-radius: var(--wpem-radius);
