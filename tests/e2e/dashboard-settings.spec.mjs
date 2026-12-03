@@ -6,7 +6,7 @@ import { openManager, rest, restError, wpPhp, asRole } from './helpers.mjs';
 
 const card = (page, id) => page.locator(`.wpem-widget[data-widget="${id}"]`);
 const row = (page, id) => page.locator(`.wpem-dash-layout [data-card="${id}"]`);
-const BUILTIN = ['recent', 'my-recent', 'schedule', 'drafts', 'counts', 'system'];
+const BUILTIN = ['recent', 'my-recent', 'schedule', 'drafts', 'usual-folders', 'counts', 'system', 'error-log'];
 
 function resetOptions() {
   wpPhp(`delete_option( 'wpem_dashboard_layout' ); delete_option( 'wpem_dashboard_notices' );`);
@@ -38,7 +38,7 @@ test.describe('ホームのカードの設定', () => {
     await openDashSettings(page);
     // 登録されているカードがすべて、登録の順に並ぶ（列と見せる相手つき）
     const ids = await page.locator('.wpem-dash-layout [data-card]').evaluateAll((els) => els.map((e) => e.dataset.card));
-    expect(ids.slice(0, 6)).toEqual(BUILTIN);
+    expect(ids.slice(0, BUILTIN.length)).toEqual(BUILTIN);
     await expect(row(page, 'recent').locator('.wpem-badge')).toHaveText('2 列ぶん');
     await expect(row(page, 'schedule').locator('.wpem-badge')).toHaveText('右の列');
     await expect(row(page, 'wpem-dev-sample')).toContainText('編集者');
@@ -65,13 +65,13 @@ test.describe('ホームのカードの設定', () => {
     const res = await clickSave(page);
     expect(res.status()).toBe(200);
     const stored = JSON.parse(wpPhp(`echo wp_json_encode( get_option( 'wpem_dashboard_layout' ) );`));
-    expect(stored.order.slice(0, 6)).toEqual(['recent', 'drafts', 'my-recent', 'schedule', 'counts', 'system']);
+    expect(stored.order.slice(0, 8)).toEqual(['recent', 'drafts', 'my-recent', 'schedule', 'usual-folders', 'counts', 'system', 'error-log']);
     expect(stored.hidden).toEqual(['system']);
 
     // 一覧の API: 隠したものは除き、並びを当てる
     const list = await widgetIds(page);
     expect(list).not.toContain('system');
-    expect(list.slice(0, 5)).toEqual(['recent', 'drafts', 'my-recent', 'schedule', 'counts']);
+    expect(list.slice(0, 6)).toEqual(['recent', 'drafts', 'my-recent', 'schedule', 'usual-folders', 'counts']);
 
     // ホーム: 左の列で、下書きが自分の最近の編集より上に来る。システム情報は出ない
     await openManager(page);
@@ -94,7 +94,7 @@ test.describe('ホームのカードの設定', () => {
   test('あとから登録されたカードは priority の位置に入り、登録されていない ID は捨てる', async ({ page, context, baseURL }) => {
     await openManager(page);
     // 組み込みのカードの並びを入れ替えて保存する（あとから登録するカードはまだない）
-    const order = ['system', 'recent', 'my-recent', 'schedule', 'drafts', 'counts', 'wpem-dev-sample'];
+    const order = ['system', 'recent', 'my-recent', 'schedule', 'drafts', 'usual-folders', 'counts', 'error-log', 'wpem-dev-sample'];
     const saved = await saveDash(page, { layout: { order: ['nope', ...order, 'system'], hidden: ['nope', 5, 'counts', 'counts'] } });
     expect(saved.widgets.map((w) => w.id)).toEqual(order);
     const stored = JSON.parse(wpPhp(`echo wp_json_encode( get_option( 'wpem_dashboard_layout' ) );`));
@@ -102,7 +102,7 @@ test.describe('ホームのカードの設定', () => {
 
     // priority 25 のカードを登録させる → priority の順で 1 つ前（my-recent・20）のすぐ後ろに入る
     await context.addCookies([{ name: 'wpem_e2e_dashboard_late', value: '1', url: baseURL }]);
-    expect(await widgetIds(page)).toEqual(['system', 'recent', 'my-recent', 'wpem-e2e-late', 'schedule', 'drafts', 'wpem-dev-sample']);
+    expect(await widgetIds(page)).toEqual(['system', 'recent', 'my-recent', 'wpem-e2e-late', 'schedule', 'drafts', 'usual-folders', 'error-log', 'wpem-dev-sample']);
     await openDashSettings(page);
     await expect(page.locator('.wpem-dash-layout [data-card]').nth(3)).toHaveAttribute('data-card', 'wpem-e2e-late');
     await openManager(page);
@@ -111,8 +111,8 @@ test.describe('ホームのカードの設定', () => {
     // 保存された ID の中に、もう登録されていないものがあっても無視する
     wpPhp(`update_option( 'wpem_dashboard_layout', array( 'order' => array( 'gone', 'counts', 'recent' ), 'hidden' => array( 'gone' ) ) );`);
     const ids = await widgetIds(page);
-    // 保存されていないものは、priority の順で 1 つ前のカードのすぐ後ろに入る（system・サンプルは counts の後ろ、ほかは recent の後ろ）
-    expect(ids).toEqual(['counts', 'system', 'wpem-dev-sample', 'recent', 'my-recent', 'wpem-e2e-late', 'schedule', 'drafts']);
+    // 保存されていないものは、priority の順で 1 つ前のカードのすぐ後ろに入る（system・error-log・サンプルは counts の後ろ、ほかは recent の後ろ）
+    expect(ids).toEqual(['counts', 'system', 'error-log', 'wpem-dev-sample', 'recent', 'my-recent', 'wpem-e2e-late', 'schedule', 'drafts', 'usual-folders']);
   });
 
   test('管理者でないユーザーは、設定を読むことも保存することもできない', async ({ browser }) => {

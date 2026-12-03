@@ -1,8 +1,9 @@
 // ホームの部品（includes/class-dashboard.php・screens/Dashboard.jsx）: 登録した部品の表示、権限、空の部品、キャッシュ、
-// 失敗した部品、型ごとの表示と検証、バナー、組み込みの部品の並び、予定へのスクロール。
+// 失敗した部品、型ごとの表示と検証、バナー、組み込みの部品の並び、予定へのスクロール、
+// 最初から入れるカード（いつものフォルダ・エラーの記録。includes/class-dashboard-cards.php）。
 // 確かめ用の部品は dev/mu-plugins/wpem-dev-dashboard.php が、クッキー wpem_e2e_dashboard があるときだけ登録する
 import { test, expect } from '@playwright/test';
-import { MANAGER, openManager, rest, restError, authFile, wpPhp } from './helpers.mjs';
+import { MANAGER, openManager, rest, restError, authFile, wpPhp, asRole, unique } from './helpers.mjs';
 
 const COOKIE = 'wpem_e2e_dashboard';
 const card = (page, id) => page.locator(`.wpem-widget[data-widget="${id}"]`);
@@ -58,7 +59,7 @@ test.describe('ホームの部品', () => {
     await openManager(page);
     const list = await rest(page, { path: '/wpem/v1/dashboard/widgets' });
     const ids = list.widgets.map((w) => w.id);
-    expect(ids.slice(0, 6)).toEqual(['recent', 'my-recent', 'schedule', 'drafts', 'counts', 'system']);
+    expect(ids.slice(0, 8)).toEqual(['recent', 'my-recent', 'schedule', 'drafts', 'usual-folders', 'counts', 'system', 'error-log']);
     // 一覧は見出しなどだけで、データは含めない
     expect(Object.keys(list.widgets[0]).sort()).toEqual(['client', 'column', 'icon', 'id', 'note', 'title']);
 
@@ -257,6 +258,139 @@ test.describe('ホームの部品', () => {
         ['200:miss', '200:miss', '200:hit'],
         ['200:miss', '200:miss', '200:miss'],
       ]);
+    });
+  });
+
+  test.describe('いつものフォルダ', () => {
+    // ほかのテストの操作の記録に左右されないよう、このテストだけのユーザー（投稿者）を作り、ログインのクッキーを PHP で作る
+    // （ログイン画面を通さない。ログインの URL を変えるプラグインがあっても使える）
+    let user = null;
+    let created = [];
+
+    test.beforeAll(() => {
+      user = JSON.parse(
+        wpPhp(`
+          require_once ABSPATH . 'wp-admin/includes/user.php';
+          $login = 'wpem-e2e-folders';
+          $old = get_user_by( 'login', $login );
+          if ( $old ) { wp_delete_user( $old->ID ); }
+          $id = wp_insert_user( array( 'user_login' => $login, 'user_pass' => wp_generate_password(), 'role' => 'author', 'user_email' => 'wpem-e2e-folders@example.com' ) );
+          $exp = time() + DAY_IN_SECONDS;
+          $token = WP_Session_Tokens::get_instance( $id )->create( $exp );
+          echo wp_json_encode( array( 'id' => $id, 'cookies' => array(
+            array( 'name' => AUTH_COOKIE, 'value' => wp_generate_auth_cookie( $id, $exp, 'auth', $token ) ),
+            array( 'name' => LOGGED_IN_COOKIE, 'value' => wp_generate_auth_cookie( $id, $exp, 'logged_in', $token ) ),
+          ) ) );`)
+      );
+    });
+
+    test.afterAll(() => {
+      // マニュアルは作成者を持たない種類なので、ユーザーを消しても残る。作ったものを消してから、ユーザーを消す
+      wpPhp(`
+        require_once ABSPATH . 'wp-admin/includes/user.php';
+        foreach ( ${JSON.stringify(created.map(Number))} as $id ) { wp_delete_post( $id, true ); }
+        ${user ? `wp_delete_user( ${Number(user.id)} );` : ''}
+        update_option( 'wpem_log_enabled', 1 );`);
+    });
+
+    test('編集した投稿を親ごとに数え、「新規作成」で親が入った新規作成の画面を開く（編集できない親は出さない）', async ({ browser, baseURL }) => {
+      const mine = unique('Parent');
+      const other = unique('Parent');
+      // 操作の記録を作る: 自分のマニュアルの下に 2 件、管理者のマニュアル（投稿者は編集できない）の下に 1 件
+      const ids = JSON.parse(
+        wpPhp(`
+          wp_set_current_user( 1 );
+          $other = wp_insert_post( array( 'post_type' => 'manual', 'post_title' => '${other}', 'post_status' => 'publish' ) );
+          wp_set_current_user( ${Number(user.id)} );
+          $mine = wp_insert_post( array( 'post_type' => 'manual', 'post_title' => '${mine}', 'post_status' => 'publish' ) );
+          $all = array( $other, $mine );
+          foreach ( array( 1, 2 ) as $i ) {
+            $all[] = wp_insert_post( array( 'post_type' => 'manual', 'post_title' => '${mine} child ' . $i, 'post_status' => 'draft', 'post_parent' => $mine ) );
+          }
+          $all[] = wp_insert_post( array( 'post_type' => 'manual', 'post_title' => '${other} child', 'post_status' => 'draft', 'post_parent' => $other ) );
+          echo wp_json_encode( array( 'mine' => $mine, 'other' => $other, 'all' => $all ) );`)
+      );
+      created = ids.all;
+
+      // 設定の既定のログイン（管理者）を引き継がない
+      const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+      try {
+        await context.addCookies(user.cookies.map((c) => ({ ...c, url: baseURL })));
+        const page = await context.newPage();
+        await openManager(page);
+        const data = await rest(page, { path: '/wpem/v1/dashboard/widgets/usual-folders?refresh=1' });
+        const rows = data.blocks[0].rows;
+        const row = rows.find((r) => r[0].text === mine);
+        expect(row).toEqual([
+          { text: mine, href: `#/list/manual?parent=${ids.mine}`, state: '' },
+          'マニュアル',
+          2,
+          { text: '新規作成', href: `#/new/manual?parent=${ids.mine}`, state: '' },
+          { text: '一覧', href: `#/list/manual?parent=${ids.mine}`, state: '' },
+        ]);
+        // トップ（親 0）は parent を付けない（ツリーの種類の見出しと同じ）
+        expect(rows.find((r) => r[0].href === '#/list/manual')).toEqual([
+          { text: '（ルート）', href: '#/list/manual', state: '' },
+          'マニュアル',
+          1,
+          { text: '新規作成', href: '#/new/manual', state: '' },
+          { text: '一覧', href: '#/list/manual', state: '' },
+        ]);
+        // 編集できない親は出さない
+        expect(rows.some((r) => r[0].text === other)).toBe(false);
+
+        // 画面: 「新規作成」で、親が入った新規作成の画面が開く
+        await openManager(page);
+        const tr = card(page, 'usual-folders').locator('tbody tr', { hasText: mine });
+        await expect(tr.locator('td').nth(2)).toHaveText('2');
+        await expect(card(page, 'usual-folders')).not.toContainText(other);
+        await tr.getByRole('link', { name: '新規作成' }).click();
+        await expect(page).toHaveURL(new RegExp(`#/new/manual\\?parent=${ids.mine}$`));
+        await expect(page.locator('.wpem-parent-field__value')).toContainText(mine);
+
+        // 記録を止めていると出さない
+        wpPhp(`update_option( 'wpem_log_enabled', 0 );`);
+        expect((await rest(page, { path: '/wpem/v1/dashboard/widgets/usual-folders?refresh=1' })).blocks).toEqual([]);
+      } finally {
+        wpPhp(`update_option( 'wpem_log_enabled', 1 );`);
+        await context.close().catch(() => {});
+      }
+    });
+  });
+
+  test.describe('エラーの記録', () => {
+    test('エラーログの直近 7 日の分を、メッセージの形ごとに数える（パスはサイトのルートからの相対）', async ({ page }) => {
+      const token = unique('wpemerr');
+      const old = unique('wpemold');
+      // 数字だけが違う 3 件（1 つにまとめる）と、8 日前の 1 件（数えない）
+      wpPhp(`
+        foreach ( array( 12, 345, 6789 ) as $n ) {
+          error_log( 'PHP Warning:  ${token} Undefined array key ' . $n . ' in ' . ABSPATH . 'wp-content/plugins/wpem-e2e/x.php on line ' . ( $n + 1 ) );
+        }
+        file_put_contents( WpEvoManager\\Dashboard_Cards::error_log_path(), '[' . gmdate( 'd-M-Y H:i:s', time() - 8 * DAY_IN_SECONDS ) . ' UTC] PHP Warning:  ${old} old' . "\\n", FILE_APPEND );`);
+      await openManager(page);
+      const data = await rest(page, { path: '/wpem/v1/dashboard/widgets/error-log?refresh=1' });
+      const rows = data.blocks[0].rows;
+      const row = rows.find((r) => r[0].text.includes(token));
+      expect(row[1]).toBe(3);
+      expect(row[0].state).toBe('warn');
+      // いちばん新しいものを出す。サイトのルートは除く
+      expect(row[0].text).toBe(`PHP Warning: ${token} Undefined array key 6789 in wp-content/plugins/wpem-e2e/x.php on line 6790`);
+      expect(rows.some((r) => r[0].text.includes(old))).toBe(false);
+
+      await openManager(page);
+      const tr = card(page, 'error-log').locator('tbody tr', { hasText: token });
+      await expect(tr.locator('td').nth(1)).toHaveText('3');
+      await expect(card(page, 'error-log').locator('.wpem-widget__note')).toHaveText('管理者だけ・この 7 日');
+    });
+
+    test('管理者でないユーザー（編集者）には出さない', async ({ browser }) => {
+      await asRole(browser, 'editor', async (page) => {
+        const ids = (await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.map((w) => w.id);
+        expect(ids).toContain('usual-folders');
+        expect(ids).not.toContain('error-log');
+        expect((await restError(page, { path: '/wpem/v1/dashboard/widgets/error-log' })).status).toBe(403);
+      });
     });
   });
 });

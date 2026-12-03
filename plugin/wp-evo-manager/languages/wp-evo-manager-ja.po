@@ -571,9 +571,9 @@ msgstr "この投稿タイプはカスタムフィールドに対応していま
 msgid "Could not restore the revision."
 msgstr "リビジョンに戻せませんでした。"
 
-#: includes/class-dashboard.php:803
-#: includes/class-dashboard.php:844
-#: includes/class-dashboard.php:857
+#: includes/class-dashboard.php:806
+#: includes/class-dashboard.php:847
+#: includes/class-dashboard.php:860
 #: includes/class-rest-system.php:394
 msgid "Invalid value."
 msgstr "値が正しくありません。"
@@ -668,6 +668,7 @@ msgstr "復元に失敗しました。"
 msgid "Sorry, you are not allowed to edit this item."
 msgstr "この項目を編集する権限がありません。"
 
+#: includes/class-dashboard-cards.php:133
 #: includes/class-tree-menus.php:306
 #: assets/src/components/ElementPicker.jsx:39
 #: assets/src/components/ElementPicker.jsx:166
@@ -1186,6 +1187,7 @@ msgstr "表示中のページ"
 msgid "%1$s (ID: %2$s)"
 msgstr "%1$s（ID: %2$s）"
 
+#: includes/class-dashboard-cards.php:161
 #: assets/src/components/ElementPicker.jsx:45
 #: assets/src/components/RevisionsPanel.jsx:122
 #: assets/src/screens/Elements.jsx:418
@@ -1614,7 +1616,7 @@ msgstr "操作の記録"
 msgid "Getting started & help"
 msgstr "はじめに・困ったとき"
 
-#: includes/class-dashboard.php:255
+#: includes/class-dashboard.php:256
 #: assets/src/components/TopMenu.jsx:53
 msgid "Content"
 msgstr "コンテンツ"
@@ -1853,6 +1855,7 @@ msgstr "%1$s（%2$s）"
 msgid "Select content of the same type."
 msgstr "同じ種類のコンテンツを選んでください。"
 
+#: includes/class-dashboard-cards.php:141
 #: assets/src/components/Tree.jsx:492
 #: assets/src/screens/ResourceEdit.jsx:267
 msgid "(Root)"
@@ -2034,6 +2037,7 @@ msgstr "ゴミ箱から復元"
 msgid "Delete permanently"
 msgstr "完全に削除"
 
+#: includes/class-dashboard-cards.php:149
 #: assets/src/components/Tree.jsx:871
 #: assets/src/screens/ResourceEdit.jsx:737
 #: assets/src/screens/ResourceList.jsx:187
@@ -2809,7 +2813,7 @@ msgstr "公開終了"
 msgid "Create %s"
 msgstr "%sを作成"
 
-#: includes/class-dashboard.php:251
+#: includes/class-dashboard.php:252
 msgid "Recently edited content"
 msgstr "最近編集したコンテンツ"
 
@@ -2817,11 +2821,11 @@ msgstr "最近編集したコンテンツ"
 msgid "Nothing yet."
 msgstr "まだありません。"
 
-#: includes/class-dashboard.php:253
+#: includes/class-dashboard.php:254
 msgid "Site schedule (scheduled publishing and unpublishing)"
 msgstr "サイトスケジュール（予約公開・公開終了）"
 
-#: includes/class-dashboard.php:254
+#: includes/class-dashboard.php:255
 msgid "Your drafts & pending reviews"
 msgstr "あなたの下書き・レビュー待ち"
 
@@ -2840,7 +2844,7 @@ msgid "%d comment is awaiting moderation"
 msgid_plural "%d comments are awaiting moderation"
 msgstr[0] "承認待ちのコメントが %d 件あります"
 
-#: includes/class-dashboard.php:256
+#: includes/class-dashboard.php:257
 msgid "System information"
 msgstr "システム情報"
 
@@ -3810,7 +3814,7 @@ msgstr "（削除済み）"
 msgid "Show the history of this item"
 msgstr "このコンテンツの履歴を表示"
 
-#: includes/class-dashboard.php:252
+#: includes/class-dashboard.php:253
 msgid "Recently edited by you"
 msgstr "自分が最近編集したもの"
 
@@ -4997,6 +5001,7 @@ msgstr "メッセージ"
 msgid "This page"
 msgstr "固定ページ"
 
+#: includes/class-dashboard-cards.php:210
 #: assets/src/components/dashboard/DashboardSettings.jsx:134
 #: assets/src/screens/Settings.jsx:203
 msgid "Message"
@@ -5157,6 +5162,7 @@ msgstr "該当する項目はありません。"
 msgid "Nothing has been added yet."
 msgstr "まだ登録されていません。"
 
+#: includes/class-dashboard-cards.php:210
 #: assets/src/screens/Terms.jsx:240
 msgid "Count"
 msgstr "件数"
@@ -5753,19 +5759,19 @@ msgstr "ホームのカードには、ID と引数の配列が必要です。"
 msgid "A dashboard widget needs a callback that returns its data."
 msgstr "ホームのカードには、データを返す callback が必要です。"
 
-#: includes/class-dashboard.php:338
+#: includes/class-dashboard.php:341
 msgid "The widget was not found."
 msgstr "カードが見つかりません。"
 
-#: includes/class-dashboard.php:342
+#: includes/class-dashboard.php:345
 msgid "You are not allowed to view this widget."
 msgstr "このカードを表示する権限がありません。"
 
-#: includes/class-dashboard.php:349
+#: includes/class-dashboard.php:352
 msgid "This widget is displayed by the admin screen itself."
 msgstr "このカードは、管理画面の側で表示します。"
 
-#: includes/class-dashboard.php:364
+#: includes/class-dashboard.php:367
 msgid "This widget could not be loaded."
 msgstr "このカードを読み込めませんでした。"
 
@@ -5883,32 +5889,32 @@ msgstr "ゴミ箱は空です。"
 msgid "You do not have permission to delete these items."
 msgstr "これらを削除する権限がありません。"
 
-#: includes/class-dashboard.php:346
+#: includes/class-dashboard.php:349
 msgid "This widget is hidden in the settings."
 msgstr "このカードは設定で非表示にしています。"
 
-#: includes/class-dashboard.php:737
+#: includes/class-dashboard.php:740
 msgid "Enter the expiry as a date and time."
 msgstr "期限は日付と時刻で入力してください。"
 
 #. translators: %d: maximum number of notices
-#: includes/class-dashboard.php:849
+#: includes/class-dashboard.php:852
 #: assets/src/components/dashboard/DashboardSettings.jsx:181
 #, php-format,js-format
 msgid "You can add up to %d notices."
 msgstr "お知らせは %d 件まで追加できます。"
 
 #. translators: %d: position of the notice in the list (1, 2, 3…)
-#: includes/class-dashboard.php:854
+#: includes/class-dashboard.php:857
 #, php-format
 msgid "Notice %d:"
 msgstr "お知らせ %d:"
 
-#: includes/class-dashboard.php:862
+#: includes/class-dashboard.php:865
 msgid "Enter a title or a message."
 msgstr "見出しか本文を入力してください。"
 
-#: includes/class-dashboard.php:868
+#: includes/class-dashboard.php:871
 msgid "The link must be a URL starting with http:// or https://, or a screen of Evo Manager starting with #/."
 msgstr "リンク先は、http:// か https:// で始まる URL か、#/ で始まる Evo 管理画面の中の画面にしてください。"
 
@@ -6060,3 +6066,35 @@ msgstr "ホームのカードの上に出すバナーです。サイトのコー
 #: assets/src/components/dashboard/DashboardSettings.jsx:206
 msgid "Add a notice"
 msgstr "お知らせを追加"
+
+#: includes/class-dashboard-cards.php:47
+msgid "Your usual folders"
+msgstr "いつものフォルダ"
+
+#: includes/class-dashboard-cards.php:48
+msgid "Where you edited in the last 90 days"
+msgstr "自分の編集・この 90 日"
+
+#: includes/class-dashboard-cards.php:59
+msgid "Error log"
+msgstr "エラーの記録"
+
+#: includes/class-dashboard-cards.php:60
+msgid "Administrators only · last 7 days"
+msgstr "管理者だけ・この 7 日"
+
+#: includes/class-dashboard-cards.php:150
+msgid "List"
+msgstr "一覧"
+
+#: includes/class-dashboard-cards.php:161
+msgid "Folder"
+msgstr "フォルダ"
+
+#: includes/class-dashboard-cards.php:161
+msgid "Edited items"
+msgstr "編集した件数"
+
+#: includes/class-dashboard-cards.php:210
+msgid "Last seen"
+msgstr "最後に起きた日時"

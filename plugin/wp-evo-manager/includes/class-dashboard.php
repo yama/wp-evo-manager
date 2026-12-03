@@ -243,8 +243,9 @@ class Dashboard {
 	}
 
 	/**
-	 * 組み込みの部品（これまでホームに直接書いていたもの）。データは GET /wpem/v1/dashboard（と /log/recent）を
-	 * 画面の側で読み、client の名前ごとに表示する。登録しておくのは、一覧に並べて表示・非表示や並びを変えられるようにするため。
+	 * 組み込みの部品。これまでホームに直接書いていたもの（client）は、画面の側が GET /wpem/v1/dashboard（と /log/recent）を
+	 * 読み、client の名前ごとに表示する。登録しておくのは、一覧に並べて表示・非表示や並びを変えられるようにするため。
+	 * いつものフォルダ・エラーの記録は、サイトのコードのカードと同じく callback でデータを作る（Dashboard_Cards）。
 	 */
 	private static function register_builtin() {
 		$builtin = array(
@@ -258,6 +259,8 @@ class Dashboard {
 		foreach ( $builtin as $id => $args ) {
 			self::register( $id, array_merge( $args, array( 'client' => $id, 'capability' => 'edit_posts' ) ) );
 		}
+		// サーバーでデータを作る組み込みのカード（いつものフォルダ・エラーの記録）
+		Dashboard_Cards::register();
 	}
 
 	/**

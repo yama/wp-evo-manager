@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-03T05:51:36+00:00\n"
+"POT-Creation-Date: 2026-12-03T06:29:59+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -188,6 +188,105 @@ msgstr ""
 msgid "[%s] is already in use. Please choose a different name."
 msgstr ""
 
+#: includes/class-dashboard-cards.php:47
+msgid "Your usual folders"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:48
+msgid "Where you edited in the last 90 days"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:59
+msgid "Error log"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:60
+msgid "Administrators only · last 7 days"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:133
+#: includes/class-tree-menus.php:306
+#: assets/src/components/ElementPicker.jsx:39
+#: assets/src/components/ElementPicker.jsx:166
+#: assets/src/components/RevisionsPanel.jsx:89
+#: assets/src/components/Tree.jsx:82
+#: assets/src/components/Tree.jsx:830
+#: assets/src/components/Tree.jsx:1288
+#: assets/src/components/Tree.jsx:1527
+#: assets/src/lib/content-actions.js:22
+#: assets/src/screens/Dashboard.jsx:36
+#: assets/src/screens/Dashboard.jsx:67
+#: assets/src/screens/Elements.jsx:161
+#: assets/src/screens/Elements.jsx:430
+#: assets/src/screens/ElementsFields.jsx:168
+#: assets/src/screens/ElementsFields.jsx:249
+#: assets/src/screens/Log.jsx:94
+#: assets/src/screens/Log.jsx:177
+#: assets/src/screens/Log.jsx:180
+#: assets/src/screens/Log.jsx:228
+#: assets/src/screens/ResourceEdit.jsx:271
+#: assets/src/screens/ResourceEdit.jsx:612
+#: assets/src/screens/ResourceEdit.jsx:701
+#: assets/src/screens/ResourceEdit.jsx:838
+#: assets/src/screens/ResourceList.jsx:92
+#: assets/src/screens/ResourceList.jsx:302
+#: assets/src/screens/Settings.jsx:253
+#: assets/src/screens/Settings.jsx:269
+msgid "(no title)"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:141
+#: assets/src/components/Tree.jsx:492
+#: assets/src/screens/ResourceEdit.jsx:267
+msgid "(Root)"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:149
+#: assets/src/components/Tree.jsx:871
+#: assets/src/screens/ResourceEdit.jsx:737
+#: assets/src/screens/ResourceList.jsx:187
+msgid "Create new"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:150
+msgid "List"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:161
+msgid "Folder"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:161
+#: assets/src/components/ElementPicker.jsx:45
+#: assets/src/components/RevisionsPanel.jsx:122
+#: assets/src/screens/Elements.jsx:418
+#: assets/src/screens/ElementsFields.jsx:192
+#: assets/src/screens/ElementsFields.jsx:379
+#: assets/src/screens/FieldGroupEdit.jsx:301
+#: assets/src/screens/Log.jsx:147
+#: assets/src/screens/Media.jsx:142
+msgid "Type"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:161
+msgid "Edited items"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:210
+#: assets/src/components/dashboard/DashboardSettings.jsx:134
+#: assets/src/screens/Settings.jsx:203
+msgid "Message"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:210
+#: assets/src/screens/Terms.jsx:240
+msgid "Count"
+msgstr ""
+
+#: includes/class-dashboard-cards.php:210
+msgid "Last seen"
+msgstr ""
+
 #: includes/class-dashboard.php:94
 msgid "A dashboard widget needs an ID and an array of arguments."
 msgstr ""
@@ -196,80 +295,80 @@ msgstr ""
 msgid "A dashboard widget needs a callback that returns its data."
 msgstr ""
 
-#: includes/class-dashboard.php:251
+#: includes/class-dashboard.php:252
 msgid "Recently edited content"
 msgstr ""
 
-#: includes/class-dashboard.php:252
+#: includes/class-dashboard.php:253
 msgid "Recently edited by you"
 msgstr ""
 
-#: includes/class-dashboard.php:253
+#: includes/class-dashboard.php:254
 msgid "Site schedule (scheduled publishing and unpublishing)"
 msgstr ""
 
-#: includes/class-dashboard.php:254
+#: includes/class-dashboard.php:255
 msgid "Your drafts & pending reviews"
 msgstr ""
 
-#: includes/class-dashboard.php:255
+#: includes/class-dashboard.php:256
 #: assets/src/components/TopMenu.jsx:53
 msgid "Content"
 msgstr ""
 
-#: includes/class-dashboard.php:256
+#: includes/class-dashboard.php:257
 msgid "System information"
 msgstr ""
 
-#: includes/class-dashboard.php:338
+#: includes/class-dashboard.php:341
 msgid "The widget was not found."
 msgstr ""
 
-#: includes/class-dashboard.php:342
+#: includes/class-dashboard.php:345
 msgid "You are not allowed to view this widget."
 msgstr ""
 
-#: includes/class-dashboard.php:346
+#: includes/class-dashboard.php:349
 msgid "This widget is hidden in the settings."
 msgstr ""
 
-#: includes/class-dashboard.php:349
+#: includes/class-dashboard.php:352
 msgid "This widget is displayed by the admin screen itself."
 msgstr ""
 
-#: includes/class-dashboard.php:364
+#: includes/class-dashboard.php:367
 msgid "This widget could not be loaded."
 msgstr ""
 
-#: includes/class-dashboard.php:737
+#: includes/class-dashboard.php:740
 msgid "Enter the expiry as a date and time."
 msgstr ""
 
-#: includes/class-dashboard.php:803
-#: includes/class-dashboard.php:844
-#: includes/class-dashboard.php:857
+#: includes/class-dashboard.php:806
+#: includes/class-dashboard.php:847
+#: includes/class-dashboard.php:860
 #: includes/class-rest-system.php:394
 msgid "Invalid value."
 msgstr ""
 
 #. translators: %d: maximum number of notices
-#: includes/class-dashboard.php:849
+#: includes/class-dashboard.php:852
 #: assets/src/components/dashboard/DashboardSettings.jsx:181
 #, php-format,js-format
 msgid "You can add up to %d notices."
 msgstr ""
 
 #. translators: %d: position of the notice in the list (1, 2, 3…)
-#: includes/class-dashboard.php:854
+#: includes/class-dashboard.php:857
 #, php-format
 msgid "Notice %d:"
 msgstr ""
 
-#: includes/class-dashboard.php:862
+#: includes/class-dashboard.php:865
 msgid "Enter a title or a message."
 msgstr ""
 
-#: includes/class-dashboard.php:868
+#: includes/class-dashboard.php:871
 msgid "The link must be a URL starting with http:// or https://, or a screen of Evo Manager starting with #/."
 msgstr ""
 
@@ -771,36 +870,6 @@ msgstr ""
 
 #: includes/class-tree-menus.php:123
 msgid "Sorry, you are not allowed to edit this item."
-msgstr ""
-
-#: includes/class-tree-menus.php:306
-#: assets/src/components/ElementPicker.jsx:39
-#: assets/src/components/ElementPicker.jsx:166
-#: assets/src/components/RevisionsPanel.jsx:89
-#: assets/src/components/Tree.jsx:82
-#: assets/src/components/Tree.jsx:830
-#: assets/src/components/Tree.jsx:1288
-#: assets/src/components/Tree.jsx:1527
-#: assets/src/lib/content-actions.js:22
-#: assets/src/screens/Dashboard.jsx:36
-#: assets/src/screens/Dashboard.jsx:67
-#: assets/src/screens/Elements.jsx:161
-#: assets/src/screens/Elements.jsx:430
-#: assets/src/screens/ElementsFields.jsx:168
-#: assets/src/screens/ElementsFields.jsx:249
-#: assets/src/screens/Log.jsx:94
-#: assets/src/screens/Log.jsx:177
-#: assets/src/screens/Log.jsx:180
-#: assets/src/screens/Log.jsx:228
-#: assets/src/screens/ResourceEdit.jsx:271
-#: assets/src/screens/ResourceEdit.jsx:612
-#: assets/src/screens/ResourceEdit.jsx:701
-#: assets/src/screens/ResourceEdit.jsx:838
-#: assets/src/screens/ResourceList.jsx:92
-#: assets/src/screens/ResourceList.jsx:302
-#: assets/src/screens/Settings.jsx:253
-#: assets/src/screens/Settings.jsx:269
-msgid "(no title)"
 msgstr ""
 
 #: includes/class-tree-menus.php:809
@@ -1391,11 +1460,6 @@ msgid "Title"
 msgstr ""
 
 #: assets/src/components/dashboard/DashboardSettings.jsx:134
-#: assets/src/screens/Settings.jsx:203
-msgid "Message"
-msgstr ""
-
-#: assets/src/components/dashboard/DashboardSettings.jsx:134
 msgid "Plain text only (HTML tags are removed)."
 msgstr ""
 
@@ -1600,17 +1664,6 @@ msgstr ""
 #: assets/src/components/ElementPicker.jsx:39
 #, js-format
 msgid "%1$s (ID: %2$s)"
-msgstr ""
-
-#: assets/src/components/ElementPicker.jsx:45
-#: assets/src/components/RevisionsPanel.jsx:122
-#: assets/src/screens/Elements.jsx:418
-#: assets/src/screens/ElementsFields.jsx:192
-#: assets/src/screens/ElementsFields.jsx:379
-#: assets/src/screens/FieldGroupEdit.jsx:301
-#: assets/src/screens/Log.jsx:147
-#: assets/src/screens/Media.jsx:142
-msgid "Type"
 msgstr ""
 
 #: assets/src/components/ElementPicker.jsx:55
@@ -2308,11 +2361,6 @@ msgstr ""
 msgid "Select content of the same type."
 msgstr ""
 
-#: assets/src/components/Tree.jsx:492
-#: assets/src/screens/ResourceEdit.jsx:267
-msgid "(Root)"
-msgstr ""
-
 #: assets/src/components/Tree.jsx:546
 msgid "Only content of the same type can be selected together. The selection was started again."
 msgstr ""
@@ -2516,12 +2564,6 @@ msgstr ""
 #: assets/src/screens/ResourceList.jsx:151
 #: assets/src/screens/ResourceList.jsx:254
 msgid "Delete permanently"
-msgstr ""
-
-#: assets/src/components/Tree.jsx:871
-#: assets/src/screens/ResourceEdit.jsx:737
-#: assets/src/screens/ResourceList.jsx:187
-msgid "Create new"
 msgstr ""
 
 #. translators: %s: post type name
@@ -5741,10 +5783,6 @@ msgstr ""
 
 #: assets/src/screens/Terms.jsx:233
 msgid "Nothing has been added yet."
-msgstr ""
-
-#: assets/src/screens/Terms.jsx:240
-msgid "Count"
 msgstr ""
 
 #: assets/src/screens/Themes.jsx:43

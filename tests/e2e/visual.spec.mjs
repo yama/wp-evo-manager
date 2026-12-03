@@ -91,12 +91,32 @@ test.describe('見た目の比較', () => {
       (url) => decodeURIComponent(url.href).includes('/wpem/v1/log/recent'),
       (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [], enabled: true }) })
     );
+    // 「いつものフォルダ」（操作の記録）と「エラーの記録」（サーバーのエラーログ）も、ほかのテストの操作や環境で中身が変わり、
+    // 出たり出なかったりする。決まった中身に差し替えて、いつも同じ大きさで出す（表の中身は VOLATILE で隠す）
+    const fixedCard = (id, columns, rows) => (route) =>
+      route.fulfill({ contentType: 'application/json', body: JSON.stringify({ id, blocks: [{ type: 'table', columns, rows }], cached: false, time: '2026-01-01T00:00:00Z' }) });
+    const link = (text, href) => ({ text, href, state: '' });
+    await page.route(
+      (url) => decodeURIComponent(url.href).includes('/wpem/v1/dashboard/widgets/usual-folders'),
+      fixedCard('usual-folders', ['フォルダ', '種類', '編集した件数', '', ''], [
+        [link('会社案内', '#/list/page?parent=1'), '固定ページ', 5, link('新規作成', '#/new/page?parent=1'), link('一覧', '#/list/page?parent=1')],
+        [link('投稿', '#/list/post'), '投稿', 3, link('新規作成', '#/new/post'), link('一覧', '#/list/post')],
+      ])
+    );
+    await page.route(
+      (url) => decodeURIComponent(url.href).includes('/wpem/v1/dashboard/widgets/error-log'),
+      fixedCard('error-log', ['メッセージ', '件数', '最後に起きた日時'], [
+        [{ text: 'PHP Warning: Undefined array key 1 in wp-content/plugins/sample/sample.php on line 1', href: '', state: 'warn' }, 2, '2026-01-01 00:00'],
+      ])
+    );
     // 見出しはデータの取得より先に出るため、取得後に描かれる本体を待つ
     await show(page, '', '.wpem-dash-grid');
     await expect(page.locator('.wpem-my-recent .wpem-muted').first()).toBeVisible();
     // 部品はカードごとに読み込むので、組み込みの部品（GET /wpem/v1/dashboard）と、サンプルの部品・バナー（dev/mu-plugins/wpem-dev-dashboard.php）を待つ
     await expect(page.locator('.wpem-widget[data-widget="system"] .wpem-dl')).toBeVisible();
     await expect(page.locator('.wpem-widget[data-widget="wpem-dev-sample"] .wpem-bars')).toBeVisible();
+    await expect(page.locator('.wpem-widget[data-widget="usual-folders"] table')).toBeVisible();
+    await expect(page.locator('.wpem-widget[data-widget="error-log"] table')).toBeVisible();
     await expect(page.locator('.wpem-dash-notice')).toBeVisible();
     await snap(page, 'home.png');
   });
