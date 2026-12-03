@@ -637,17 +637,18 @@ test.describe('ツリーの開閉（既定は開きっぱなしにしない。�
     await expect(item(page, 'サービス')).toHaveAttribute('aria-expanded', 'true');
 
     // 再読み込みしてもオフのまま（開いている枝も残る）
-    // 編集画面は、項目の情報（tree/path）とページの内容を読み込んだあとで、ツリーを項目まで開く（reveal も tree/path を取る）。
-    // その 2 回目の応答より先にオンに戻すと、遅れて届いた reveal がオンとして働き、ほかの枝を閉じてしまう（CI で起きた）ので、
-    // 2 回の応答を待ってから進める
-    let pathResponses = 0;
-    const revealed = page.waitForResponse((r) => r.url().includes(`/wpem/v1/tree/path/${c.id}`) && ++pathResponses >= 2);
+    // 編集画面は、ページの内容を読み込んだあとでツリーを項目まで開く（reveal）。その reveal がオンに戻したあとに届くと、
+    // オンとして働いてほかの枝を閉じてしまう（CI で起きた）。reveal が終わったことを見分けられるよう、再読み込みの前に
+    // 対象の親の枝を手で閉じておき（オフなので、ほかの枝は閉じない）、再読み込みのあとでその枝がまた開いて対象が見える
+    // （reveal が終わった）のを待ってから進める
+    await branch(b.id).locator('> .wpem-node .wpem-node__toggle').click();
+    await expect(branch(b.id)).toHaveAttribute('aria-expanded', 'false');
+    await expect(target).toHaveCount(0);
+    await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
     await page.reload();
-    await revealed;
-    // 応答のあとで枝を開く処理（setExpanded）が終わるまで、描画 1 回分待つ
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))));
     await expect(page.locator('.wpem-shell')).toBeVisible();
     await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(branch(b.id)).toHaveAttribute('aria-expanded', 'true');
     await expect(target).toBeVisible();
     await expect(item(page, '会社案内')).toHaveAttribute('aria-expanded', 'true');
     await expect(item(page, 'サービス')).toHaveAttribute('aria-expanded', 'true');
