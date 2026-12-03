@@ -82,6 +82,13 @@ class Dashboard {
 	private static $setup = false;
 
 	/**
+	 * いま組み込みのカードのデータを検証しているか（normalize() の間だけ true）。
+	 *
+	 * @var bool
+	 */
+	private static $builtin = false;
+
+	/**
 	 * 部品を登録する（wpem_register_dashboard_widget() の本体）。同じ id を登録し直すと置き換える。
 	 *
 	 * @param string $id   部品の ID（英小文字・数字・-・_）。
@@ -243,8 +250,9 @@ class Dashboard {
 	}
 
 	/**
-	 * 組み込みの部品（これまでホームに直接書いていたもの）。データは GET /wpem/v1/dashboard（と /log/recent）を
-	 * 画面の側で読み、client の名前ごとに表示する。登録しておくのは、一覧に並べて表示・非表示や並びを変えられるようにするため。
+	 * 組み込みの部品。これまでホームに直接書いていたもの（client）は、画面の側が GET /wpem/v1/dashboard（と /log/recent）を
+	 * 読み、client の名前ごとに表示する。登録しておくのは、一覧に並べて表示・非表示や並びを変えられるようにするため。
+	 * いつものフォルダ・エラーの記録は、サイトのコードのカードと同じく callback でデータを作る（Dashboard_Cards）。
 	 */
 	private static function register_builtin() {
 		$builtin = array(
@@ -258,6 +266,8 @@ class Dashboard {
 		foreach ( $builtin as $id => $args ) {
 			self::register( $id, array_merge( $args, array( 'client' => $id, 'capability' => 'edit_posts' ) ) );
 		}
+		// サーバーでデータを作る組み込みのカード（いつものフォルダ・エラーの記録）
+		Dashboard_Cards::register();
 	}
 
 	/**
@@ -367,7 +377,7 @@ class Dashboard {
 			}
 			return new \WP_Error( 'wpem_widget_failed', $message, array( 'status' => 500 ) );
 		}
-		$blocks = self::normalize( $raw );
+		$blocks = self::normalize( $raw, Dashboard_Cards::owns( $w['callback'] ) );
 		$time   = gmdate( 'Y-m-d\TH:i:s\Z' );
 		if ( $w['cache'] > 0 ) {
 			set_transient( $key, array( 'blocks' => $blocks, 'time' => $time ), $w['cache'] );
@@ -422,12 +432,31 @@ class Dashboard {
 			update_option( self::CACHE_GEN_OPTION, $gen, true );
 			return;
 		}
+		self::flush_user_cache( $id, $user_id );
+	}
+
+	/**
+	 * per_user の部品の、1 人の分のキャッシュを（入っているすべての言語について）消す。
+	 * flush_cache() と違い、部品の登録（wpem_dashboard_setup）を走らせない（投稿の保存のたびに呼ぶところから使う）。
+	 *
+	 * @param string $id      部品の ID（per_user で登録したもの）。
+	 * @param int    $user_id ユーザー。
+	 */
+	public static function flush_user_cache( $id, $user_id ) {
 		$user_id = (int) $user_id;
-		// 表示の言語は、サイトに入っている言語と英語（既定）のどれか。ユーザーの設定と、いまの言語も念のため足す
-		$locales = array_unique( array_merge( array( 'en_US', get_locale(), get_user_locale( $user_id ), determine_locale() ), get_available_languages() ) );
-		foreach ( $locales as $locale ) {
+		foreach ( self::cache_locales( $user_id ) as $locale ) {
 			delete_transient( self::key_for( $id, $user_id, $locale ) );
 		}
+	}
+
+	/**
+	 * キャッシュのある言語の候補: サイトに入っている言語と英語（既定）。ユーザーの設定と、いまの言語も念のため足す。
+	 *
+	 * @param int $user_id ユーザー。
+	 * @return string[]
+	 */
+	private static function cache_locales( $user_id ) {
+		return array_unique( array_merge( array( 'en_US', get_locale(), get_user_locale( $user_id ), determine_locale() ), get_available_languages() ) );
 	}
 
 	/**
@@ -435,13 +464,29 @@ class Dashboard {
 	 * 形: array( 'kpis' => … ) のように型の名前をキーにする（キーが複数なら書いた順に並べる）か、
 	 * array( 'blocks' => array( array( 'kpis' => …, 'title' => '小見出し' ), … ) )。null・空・中身のない型は捨てる。
 	 *
-	 * @param mixed $raw callback の戻り値。
+	 * @param mixed $raw     callback の戻り値。
+	 * @param bool  $builtin 組み込みのカード（Dashboard_Cards）のデータか。そのときだけ Dashboard_Plain_Text の印を受け付ける。
 	 * @return array[] ブロック（type と、型ごとの中身。title は任意）。
 	 */
-	public static function normalize( $raw ) {
+	public static function normalize( $raw, $builtin = false ) {
 		if ( ! is_array( $raw ) || ! $raw ) {
 			return array();
 		}
+		self::$builtin = (bool) $builtin;
+		try {
+			return self::normalize_parts( $raw );
+		} finally {
+			self::$builtin = false;
+		}
+	}
+
+	/**
+	 * normalize() の本体。
+	 *
+	 * @param array $raw callback の戻り値。
+	 * @return array[]
+	 */
+	private static function normalize_parts( $raw ) {
 		$parts = isset( $raw['blocks'] ) && is_array( $raw['blocks'] ) ? array_values( $raw['blocks'] ) : array( $raw );
 		$out   = array();
 		foreach ( $parts as $part ) {
@@ -562,11 +607,16 @@ class Dashboard {
 	}
 
 	/**
-	 * 文字（タグを除く）。
+	 * 文字（タグを除く）。組み込みのカード（normalize() の $builtin）が Dashboard_Plain_Text の印を付けたものは、タグを除かずに
+	 * 正しい UTF-8 にして制御文字を除くだけにする（画面が文字としてエスケープして出す）。
+	 * それ以外（サイトのコードのカード・バナー）で印が渡されたら、ふつうの文字と同じくタグを除く。
 	 *
 	 * @param mixed $v 値。
 	 */
 	private static function text( $v ) {
+		if ( $v instanceof Dashboard_Plain_Text ) {
+			return self::$builtin ? $v->clean() : sanitize_text_field( (string) $v );
+		}
 		return is_scalar( $v ) ? sanitize_text_field( (string) $v ) : '';
 	}
 

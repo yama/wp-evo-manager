@@ -220,6 +220,10 @@ class Activity_Log {
 			),
 			array( '%s', '%d', '%s', '%s', '%d', '%s', '%s', '%s' )
 		);
+		if ( $ok ) {
+			// ホームの「いつものフォルダ」はこの記録から作るので、そのユーザーのカードのキャッシュを消す
+			Dashboard_Cards::on_activity( $action, isset( $data['object_type'] ) ? (string) $data['object_type'] : 'post', isset( $data['user_id'] ) ? (int) $data['user_id'] : get_current_user_id() );
+		}
 		// 毎日の wp-cron が動かないサイトでも増え続けないよう、100 件ごとに整理する
 		if ( $ok && 0 === $wpdb->insert_id % 100 ) {
 			self::prune();
