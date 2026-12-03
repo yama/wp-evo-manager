@@ -14,7 +14,7 @@
  *     または題名が「E2E-FG-」で始まるもの（field-groups.spec.mjs が Evo 管理画面で作るグループ。キーは uniqid() なので題名で見分ける。
  *     ゴミ箱・無効のものも含む）
  */
-$wpem_title = '/^(?:(?:DnD(?:-[AB])?|Bulk-[A-Z]|Rich|HTML|Parent|Child|Cycle(?:-[A-Z])?|Ctx|After|Post|Field(?:Author|-[a-z]+[0-9]*)?|Unpub|Log|Menu|Classic-sync|Many|[YZ]kbd-[A-Z]|外部リンク|内部リンク|パスのリンク|リンクの親|一覧のリンク|下書き(?:の先|へのリンク)?|検証|作らない|解除|輪(?:URL-)?[A-Z]|経由[A-Z]|メンテナンスのお知らせ|ブログ)-[a-z0-9]{8,}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
+$wpem_title = '/^(?:(?:DnD(?:-[AB])?|Bulk-[A-Z]|Rich|HTML|Parent|Child|Cycle(?:-[A-Z])?|Ctx|After|Post|Smoke|Field(?:Author|-[a-z]+[0-9]*)?|Unpub|Log|Menu|Classic-sync|Many|[YZ]kbd-[A-Z]|外部リンク|内部リンク|パスのリンク|リンクの親|一覧のリンク|下書き(?:の先|へのリンク)?|検証|作らない|解除|輪(?:URL-)?[A-Z]|経由[A-Z]|メンテナンスのお知らせ|ブログ)-[a-z0-9]{8,}|Ctx-elementor|Post-e2e-xss)(?: \S+|（[^）]*）)*$/u';
 $wpem_count = 0;
 
 $wpem_types = array( 'page', 'post', 'wp_block' );
