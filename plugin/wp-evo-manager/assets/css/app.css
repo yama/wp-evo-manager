@@ -707,6 +707,34 @@ body.wpem-resizing iframe {
   width: 14px;
   height: 14px;
 }
+/* ゴミ箱の表示中に出す帯（種類ごとの件数と「ゴミ箱を空にする」） */
+.wpem-tree-trash {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 8px 0;
+  padding: 6px 8px;
+  border: 1px solid #e3b5b5;
+  border-radius: var(--wpem-radius);
+  background: #fcf0f1;
+  font-size: 12px;
+}
+.wpem-tree-trash__counts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wpem-tree-trash__counts li {
+  margin: 0;
+}
+.wpem-tree-trash .wpem-tree-bulk__btn {
+  flex: none;
+}
+.wpem-confirm-list {
+  margin: 8px 0 0 1.2em;
+  list-style: disc;
+}
 .wpem-tree-pick {
   display: flex;
   align-items: flex-start;
