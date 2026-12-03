@@ -1,6 +1,6 @@
 // リソースツリー: 表示・状態の区別・ドラッグ＆ドロップ・右クリックメニュー
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, treeNode, ensurePagesExpanded, unique, resourceIdFromUrl, getPage, wpPhp } from './helpers.mjs';
 
 test.describe('リソースツリー', () => {
   const created = [];
@@ -394,5 +394,141 @@ test.describe('ツリーの開閉（開きっぱなしにしない）', () => {
     await expect(page).toHaveURL(/#\/new\/manual/);
     // 「すべて折りたたむ」は置かない（自動で閉じるため）
     await expect(page.locator('.wpem-tree-toolbar [title="すべて折りたたむ"]')).toHaveCount(0);
+  });
+});
+
+test.describe('見出しの右クリックメニューの「公開ページを表示」', () => {
+  const rootRow = (page, label) => page.locator('.wpem-tree > li.wpem-tree__root > .wpem-node--root', { has: page.locator('.wpem-node__title', { hasText: new RegExp(`^${label}$`) }) });
+  const menu = (page) => page.locator('.wpem-ctx');
+  const viewItem = (page) => menu(page).locator('.wpem-ctx__item', { hasText: '公開ページを表示' });
+  const openMenu = async (page, label) => {
+    await rootRow(page, label).click({ button: 'right' });
+    await expect(menu(page).locator('.wpem-ctx__header')).toHaveText(label);
+  };
+  const closeMenu = async (page) => {
+    await page.keyboard.press('Escape');
+    await expect(menu(page)).toHaveCount(0);
+  };
+  /** 項目を選び、新しいタブで開いた URL を返す（タブは閉じる） */
+  const openedUrl = async (page, choose) => {
+    const [popup] = await Promise.all([page.context().waitForEvent('page'), choose()]);
+    await popup.waitForURL(/^http/);
+    const url = popup.url();
+    await popup.close();
+    return url;
+  };
+
+  // 表示の設定を変えるため、終わったら元に戻す
+  let reading;
+  test.beforeAll(() => {
+    reading = JSON.parse(wpPhp(`echo wp_json_encode( array( get_option( 'show_on_front' ), (int) get_option( 'page_for_posts' ) ) );`));
+  });
+  test.afterAll(() => {
+    wpPhp(`update_option( 'show_on_front', '${reading[0]}' ); update_option( 'page_for_posts', ${reading[1]} );`);
+  });
+  /** サンプルの「お知らせ」（news）を投稿ページにする。その ID を返す */
+  const usePostsPage = () => Number(wpPhp(`$p = get_page_by_path( 'news' ); update_option( 'show_on_front', 'page' ); update_option( 'page_for_posts', $p->ID ); echo $p->ID;`));
+
+  test('ブログは投稿ページを、アーカイブのあるカスタム投稿タイプはアーカイブを新しいタブで開く。固定ページ・アーカイブのない種類には出さない', async ({ page }) => {
+    const postsPage = usePostsPage();
+    const blogUrl = wpPhp(`echo get_permalink( ${postsPage} );`);
+    const itemUrl = wpPhp(`echo get_post_type_archive_link( 'item' );`);
+    expect(blogUrl).toMatch(/\/news\/$/);
+    expect(itemUrl).toMatch(/^http/);
+    await openManager(page);
+
+    await openMenu(page, 'ブログ');
+    expect(await openedUrl(page, () => viewItem(page).click())).toBe(blogUrl);
+    await expect(menu(page)).toHaveCount(0);
+    // Evo の画面は移らない
+    await expect(page).toHaveURL(/page=wp-evo-manager/);
+
+    await openMenu(page, '製品');
+    expect(await openedUrl(page, () => viewItem(page).click())).toBe(itemUrl);
+
+    for (const label of ['固定ページ', 'マニュアル']) {
+      // eslint-disable-next-line no-await-in-loop
+      await openMenu(page, label);
+      // eslint-disable-next-line no-await-in-loop
+      await expect(menu(page).locator('.wpem-ctx__item', { hasText: '一覧を表示' })).toBeVisible();
+      // eslint-disable-next-line no-await-in-loop
+      await expect(viewItem(page)).toHaveCount(0);
+      // eslint-disable-next-line no-await-in-loop
+      await closeMenu(page);
+    }
+
+    // キーボード（Shift+F10）で開いたメニューでも選べる
+    await rootRow(page, 'ブログ').locator('..').focus();
+    await page.keyboard.press('Shift+F10');
+    await expect(menu(page).locator('.wpem-ctx__header')).toHaveText('ブログ');
+    for (let i = 0; i < 8; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      if (await page.evaluate(() => document.activeElement.textContent.includes('公開ページを表示'))) break;
+      // eslint-disable-next-line no-await-in-loop
+      await page.keyboard.press('ArrowDown');
+    }
+    await expect(viewItem(page)).toBeFocused();
+    expect(await openedUrl(page, () => page.keyboard.press('Enter'))).toBe(blogUrl);
+  });
+
+  test('ブログ: ホームに最新の投稿を表示する設定ならホーム、投稿ページが未指定なら出さない。設定が変わったら取り直す', async ({ page }) => {
+    wpPhp(`update_option( 'show_on_front', 'posts' );`);
+    const home = wpPhp(`echo home_url( '/' );`);
+    await openManager(page);
+    await openMenu(page, 'ブログ');
+    expect(await openedUrl(page, () => viewItem(page).click())).toBe(home);
+
+    // 画面を開いたまま、ホームに固定ページを表示し投稿ページを指定しない設定にする（標準の管理画面で変えた場合）。
+    // メニューを開くと取り直し、次に開いたときに反映する
+    wpPhp(`update_option( 'show_on_front', 'page' ); update_option( 'page_for_posts', 0 );`);
+    await openMenu(page, 'ブログ');
+    await closeMenu(page);
+    await expect(async () => {
+      await openMenu(page, 'ブログ');
+      try {
+        await expect(viewItem(page)).toHaveCount(0, { timeout: 500 });
+      } finally {
+        await closeMenu(page);
+      }
+    }).toPass();
+
+    // 見出しの「再読み込み」でも取り直す
+    const blogUrl = wpPhp(`echo get_permalink( ${usePostsPage()} );`);
+    await openMenu(page, 'ブログ');
+    await menu(page).locator('.wpem-ctx__item', { hasText: '再読み込み' }).click();
+    await expect(async () => {
+      await openMenu(page, 'ブログ');
+      try {
+        await expect(viewItem(page)).toBeVisible({ timeout: 500 });
+      } catch (e) {
+        await closeMenu(page);
+        throw e;
+      }
+    }).toPass();
+    expect(await openedUrl(page, () => viewItem(page).click())).toBe(blogUrl);
+  });
+
+  test('ブログ: 表示の設定を Evo の画面で保存すると、ページを読み込み直さなくても反映する', async ({ page }) => {
+    // ホームに固定ページを表示し、投稿ページを指定しない（項目は出ない）
+    const postsPage = usePostsPage();
+    const blogUrl = wpPhp(`echo get_permalink( ${postsPage} );`);
+    wpPhp(`update_option( 'page_for_posts', 0 );`);
+    await openManager(page, 'settings/reading');
+    const onOpen = page.waitForResponse((r) => r.url().includes('archive-links'));
+    await openMenu(page, 'ブログ');
+    await expect(viewItem(page)).toHaveCount(0);
+    await closeMenu(page);
+    // メニューを開いたときの取り直しは、保存より前に済ませておく
+    await onOpen;
+    // 投稿ページを指定して保存する
+    const field = (label) => page.locator('.wpem-field', { has: page.locator('.wpem-field__label', { hasText: new RegExp(`^${label}$`) }) });
+    await field('投稿ページ').locator('select').selectOption(String(postsPage));
+    // 保存のあと（ツリーの再読み込みと一緒に）取り直すので、最初に開いたメニューから出る
+    const refetched = page.waitForResponse((r) => r.url().includes('archive-links'));
+    await page.locator('.wpem-btn', { hasText: /^保存$/ }).first().click();
+    await expect(page.locator('.wpem-toast', { hasText: '設定を保存しました' })).toBeVisible();
+    await refetched;
+    await openMenu(page, 'ブログ');
+    expect(await openedUrl(page, () => viewItem(page).click())).toBe(blogUrl);
   });
 });
