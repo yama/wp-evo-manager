@@ -38,7 +38,7 @@ class Edit_Lock {
 	 */
 	public static function register_routes() {
 		$can_edit = function ( $req ) {
-			return current_user_can( 'edit_post', (int) $req['id'] );
+			return Rest_Util::post_permission( (int) $req['id'] );
 		};
 		register_rest_route( self::NS, '/lock/(?P<id>\d+)', array(
 			array(
@@ -175,10 +175,7 @@ class Edit_Lock {
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function status( $req ) {
-		$post = get_post( (int) $req['id'] );
-		if ( ! $post ) {
-			return Rest_Util::content_not_found();
-		}
+		$post = get_post( (int) $req['id'] ); // ないときは permission_callback が 404 にしている
 		return self::response( $post, false, self::locked_by( $post->ID ) );
 	}
 
@@ -189,10 +186,7 @@ class Edit_Lock {
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function acquire( $req ) {
-		$post = get_post( (int) $req['id'] );
-		if ( ! $post ) {
-			return Rest_Util::content_not_found();
-		}
+		$post = get_post( (int) $req['id'] ); // ないときは permission_callback が 404 にしている
 		// ゴミ箱の中は編集できない（標準の編集画面も開けない）ので、ロックしない
 		if ( 'trash' === $post->post_status ) {
 			return self::response( $post, false, null );
@@ -215,10 +209,7 @@ class Edit_Lock {
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function release( $req ) {
-		$post = get_post( (int) $req['id'] );
-		if ( ! $post ) {
-			return Rest_Util::content_not_found();
-		}
+		$post  = get_post( (int) $req['id'] ); // ないときは permission_callback が 404 にしている
 		$lock  = (string) get_post_meta( $post->ID, '_edit_lock', true );
 		$parts = array_map( 'absint', explode( ':', $lock ) );
 		$user  = isset( $parts[1] ) ? $parts[1] : 0;

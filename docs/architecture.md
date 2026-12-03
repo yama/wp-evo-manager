@@ -74,13 +74,13 @@ CSS は `assets/css/app.css`（シェルと画面共通の部品。先頭に目�
 | 機能のクラスの中（`register_routes()`） | 機能が自分のデータ（オプション・投稿タイプ・テーブル）やフック（公開ページ・保存・予定）を持ち、REST はその一部 | `class-activity-log.php`・`class-custom-shortcodes.php`・`class-dashboard.php` |
 | コアの REST に項目を足す（`register_rest_field()`） | 既存の投稿の応答・保存に値を足すだけ | `class-unpublish.php`・`class-weblink.php`・`class-tree-menus.php` |
 
-`class-edit-lock.php` は REST だけですが、機能の名前で置いています（WordPress 標準の `_edit_lock` を扱う 1 つの機能のため）。どちらに置いても、`init()` で `rest_api_init` に登録し、各ルートに `permission_callback` を付けます。
+`class-edit-lock.php` は REST だけですが、機能の名前で置いています（WordPress 標準の `_edit_lock` を扱う 1 つの機能のため）。どちらに置いても、`init()` で `rest_api_init` に登録し、各ルートに `permission_callback` を付けます。投稿の ID を受けるルートは、`permission_callback` で `Rest_Util::post_permission()` を使って権限を確かめます（ないものは 404、あるものは投稿ごとの権限。なければ 403）。
 
 ## 足すときに触る場所
 
 | 足すもの | 触る場所 | 手本 |
 |---|---|---|
-| 設定（設定 → Evo 管理画面） | ① 値を使うクラスにオプション名の定数 ② `Rest_System::setting_fields()`（`section: 'manager'` と型） ③ 型だけで済まない読み書きは `Rest_System::get_settings()`・`update_settings()` の分岐 ④ 画面 `screens/Settings.jsx` の `SECTIONS.manager` ⑤ `uninstall.php` の消す一覧（足し忘れは `multisite.spec.mjs` のアンインストールのテストが見つける） ⑥ 文字列の翻訳 ⑦ docs/features.md ⑧ E2E（`saveSettings()` で変えて、終わったら戻す） | 並び順の値（`Rest_Tree::OPTION_SPARSE`・`wpem_sparse_order`。E2E は `tree.spec.mjs`） |
+| 設定（設定 → Evo 管理画面） | ① 値を使うクラスにオプション名の定数 ② `Rest_System::manager_setting_fields()` の表に 1 項目（`section: 'manager'` と型。型だけで済まない読み書きは、その項目の `read`・`sanitize`（保存する値か `WP_Error`）・`save`。取得と保存のループは触らない） ③ 画面 `screens/Settings.jsx` の `SECTIONS.manager` ④ `uninstall.php` の消す一覧（足し忘れは `multisite.spec.mjs` のアンインストールのテストが見つける） ⑤ 文字列の翻訳 ⑥ docs/features.md ⑦ E2E（`saveSettings()` で変えて、終わったら戻す） | 並び順の値（`Rest_Tree::OPTION_SPARSE`・`wpem_sparse_order`。E2E は `tree.spec.mjs`） |
 | REST のルート | 上の「REST の置き場所」でクラスを決め、`register_routes()` に `register_rest_route( self::NS, ... )`（`permission_callback` 必須）。新しいクラスなら `init()` を持たせ、`wp-evo-manager.php` に `require_once` と `init()` の呼び出しを足す。画面からは `api('/wpem/v1/...')` | `class-rest-revisions.php`（小さい REST だけのクラス） |
 | 画面（右ペイン） | `screens/<名前>.jsx`、`screens/Router.jsx` の `case` と先頭のルートの一覧、入り口（`components/TopMenu.jsx` のメニューなど）。スタイルは `assets/css/screens.css` の画面ごとの節。`npm run build` | `screens/Log.jsx` |
 | ホームのカード（サイトのコードから） | 当プラグインのコードは変えない。`wpem_dashboard_setup` で `wpem_register_dashboard_widget()`（[ホームのカード](dashboard.md)） | `dev/mu-plugins/wpem-dev-dashboard.php` |

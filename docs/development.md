@@ -71,8 +71,10 @@ npm run build
 | `coexistence.spec.mjs` | 標準の管理画面との共存（振り替え・切り替えと復帰・iframe） |
 | `welcome.spec.mjs` | はじめに画面と起動の見張り |
 | `roles.spec.mjs` | 権限ごとの表示（編集者・投稿者・寄稿者） |
+| `rest-not-found.spec.mjs` | 投稿の ID を受ける当プラグインの REST の、存在しない ID（404）と権限のない ID（403） |
 | `keyboard.spec.mjs` | キーボード操作 |
 | `screens.spec.mjs` | そのほかの管理画面の表示と代表的な操作 |
+| `settings-api.spec.mjs` | 設定の REST（応答の形・項目ごとの検証とエラー・保存する値の形・取得の既定値・権限） |
 | `design.spec.mjs`・`usability.spec.mjs` | デザインとユーザビリティの修正の回帰 |
 | `a11y.spec.mjs` | アクセシビリティの自動点検（axe-core） |
 | `large-data.spec.mjs` | 大量データでの移動・複製・ページの選び方 |
