@@ -1,7 +1,7 @@
 // WordPress 標準画面との共存: リダイレクト・標準画面への切替と復帰・iframe 表示・権限
 import { test, expect } from '@playwright/test';
 import { MANAGER, openManager, authFile, classicFrame } from './helpers.mjs';
-import { pageIdBySlug, wpPhp } from './helpers.mjs';
+import { pageIdBySlug, wpPhp, BASE_URL } from './helpers.mjs';
 
 test.describe('標準管理画面との共存', () => {
   test('標準画面の URL を Evo 管理画面の対応画面へ振り替える', async ({ page }) => {
@@ -51,7 +51,7 @@ test.describe('標準管理画面との共存', () => {
   });
 
   test('標準画面からの遷移で Evo 管理画面が iframe 内に入れ子にならない', async ({ page }) => {
-    await openManager(page, `classic?url=${encodeURIComponent('http://localhost:8088/wp-admin/admin.php?page=wp-evo-manager#/media')}`);
+    await openManager(page, `classic?url=${encodeURIComponent(`${BASE_URL}/wp-admin/admin.php?page=wp-evo-manager#/media`)}`);
     await expect(page).toHaveURL(/#\/media/);
   });
 
