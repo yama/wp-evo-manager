@@ -126,7 +126,7 @@ class Mode {
 	 * ?wpem=classic / ?wpem=evo の処理。
 	 */
 	public static function handle_switch_request() {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- 表示の切り替えの値を読むだけ（Evo への切り替えは下で check_admin_referer() する）
 		if ( empty( $_GET['wpem'] ) || ! is_user_logged_in() ) {
 			return;
 		}
@@ -178,7 +178,7 @@ class Mode {
 		if ( 'evo' !== self::get_mode() || self::is_iframe_request() ) {
 			return;
 		}
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- 表示の振り替えのために、開いた画面の URL の値を読むだけ（何も変更しない）
 		// ?wpem_classic=1 を付けると、その画面だけ標準表示で開ける。
 		if ( ! empty( $_GET['wpem_classic'] ) ) {
 			return;

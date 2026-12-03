@@ -1,0 +1,17 @@
+{
+    "name": "yama/wp-evo-manager-dev",
+    "description": "WP Evo Manager の開発用ツール（phpcs）。配布用 ZIP には入らない",
+    "license": "GPL-2.0-or-later",
+    "require-dev": {
+        "wp-coding-standards/wpcs": "^3.1",
+        "phpcompatibility/phpcompatibility-wp": "^2.1"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3"
+        },
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

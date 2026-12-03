@@ -12,6 +12,7 @@ npm install
 npm run build      # JSX をビルド（plugin/wp-evo-manager/assets/build/app.js。ビルド済みファイルもコミットする）
 npm run watch      # 変更を監視してビルド
 npm run lint:php   # PHP 構文チェック（Docker）
+npm run lint:phpcs # phpcs（phpcs.xml.dist。エスケープ・prepare・テキストドメイン・接頭辞・PHP の互換。Docker の composer で vendor/ に入れて流す）
 npm run test:unit  # 単体テスト（tests/unit。node だけで動く。画面の状態を持たない関数を確かめる）
 npx playwright install chromium   # 初回のみ
 npm run test:e2e   # E2E テスト（./bin/setup.sh 済みの環境に対して実行）
@@ -118,7 +119,7 @@ docker compose down -v                                    # 終わったら環�
 ./bin/wp plugin check wp-evo-manager
 ```
 
-エラーはありません。残っている警告は、プラグイン名・スラッグの「WP」（公式ディレクトリでは使えないため、公開前に改名が必要）、配布物の CREDITS.md、件数を絞って使っている `post__not_in` / `exclude`、同梱の翻訳を読み込む `load_plugin_textdomain()`、編集ロックで WordPress 本体のフィルター `wp_check_post_lock_window` と `override_post_lock` をそのまま呼んでいること（`includes/class-edit-lock.php`。`WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound`。標準の編集画面と同じ設定で動かすため、接頭辞は付けない）です。操作の記録は専用のテーブルを直接読み書きするため、該当の行に理由を書いて検査の対象から外しています（値はすべて `$wpdb->prepare()` で渡し、テーブル名は `%i`）。
+エラーはありません。残っている警告は、プラグイン名・スラッグの「WP」（公式ディレクトリでは使えないため、公開前に改名が必要）、配布物の CREDITS.md、件数を絞って使っている `post__not_in` / `exclude`、同梱の翻訳を読み込む `load_plugin_textdomain()` です。編集ロックで WordPress 本体のフィルター `wp_check_post_lock_window` と `override_post_lock` をそのまま呼んでいる行（`includes/class-edit-lock.php`。標準の編集画面と同じ設定で動かすため、接頭辞は付けない）は、理由を書いて `WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound` の検査から外しています。操作の記録は専用のテーブルを直接読み書きするため、該当の行に理由を書いて検査の対象から外しています（値はすべて `$wpdb->prepare()` で渡し、テーブル名は `%i`）。
 
 ## CI
 
@@ -126,7 +127,7 @@ docker compose down -v                                    # 終わったら環�
 
 | ジョブ | 確かめること |
 |---|---|
-| lint | PHP の構文（`npm run lint:php`）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く）、単体テスト（`npm run test:unit`。`tests/unit/` の、node だけで動くテスト） |
+| lint | PHP の構文（`npm run lint:php`）、phpcs（`npm run lint:phpcs`。規則は `phpcs.xml.dist`。Composer の `vendor/` は `composer.lock` をキーにキャッシュする）、ビルド済みの `assets/build/app.js` がソースと合っていること（`npm run build` で差分が出ない）、日本語の翻訳に漏れがないこと（`node scripts/check-translations.mjs`。未翻訳・fuzzy・`.pot` との食い違いを検出。訳さないプラグインのヘッダー 3 つは除く）、単体テスト（`npm run test:unit`。`tests/unit/` の、node だけで動くテスト） |
 | e2e | `./bin/setup.sh` と `./bin/install-plugins.sh`（主要プラグイン 13 個）で作った環境に対する E2E テスト。CI では失敗したテストを 1 回だけやり直す。6 つのジョブ（`e2e（分けて流す） (1)`〜`(6)`。割り当ては下の「E2E の分け方」）と見た目の比較（`見た目の比較`）、マルチサイトの E2E（`e2e（マルチサイト）`。`./bin/setup-multisite.sh` で作った環境で `tests/e2e/multisite.spec.mjs` だけを流す。互換性検証用のプラグインとサンプルデータは入れない）に分けて並行して流し、結果をまとめのジョブ `e2e（Playwright）` で 1 つにする（必須のチェックはこのジョブ）。各ジョブは自分の WordPress を用意する（共通の手順は `.github/actions/setup-e2e`。Chromium と apt で入れるフォントなどはキャッシュから戻す。プラグインは毎回 WordPress.org から最新版を取得する） |
 | e2e-min-wp | 対象の下限での短い E2E（`e2e（WordPress 7.0・PHP 8.3）`）。下の「対象の下限での確認」 |
 | plugin-check | Plugin Check。エラーがあれば失敗（警告は Summary に一覧を出すだけ。`scripts/plugin-check-report.mjs`） |
@@ -244,6 +245,7 @@ plugin/wp-evo-manager/         プラグイン本体（このディレクトリ�
   assets/js/quick.js           公開ページ側のクイック編集（ビルド不要の JS）
   assets/css/                  スタイル
   languages/                   翻訳（.pot・日本語の .po / .mo / JS 用の .json）
+phpcs.xml.dist・composer.json  phpcs の規則と、それを入れる Composer の dev 依存（vendor/ はコミットしない。配布用 ZIP にも入らない）
 scripts/                       ビルド（build.mjs）、CI の確認（翻訳の漏れ・Plugin Check の結果の判定）
 .github/workflows/ci.yml       CI（lint・E2E・Plugin Check）
 .github/workflows/release.yml  リリース（v* のタグで配布用 ZIP を作り、GitHub Releases に置く）

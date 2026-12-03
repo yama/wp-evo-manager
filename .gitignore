@@ -8,3 +8,4 @@ playwright-report-visual/
 test-results-visual/
 plugin-check.txt
 dist/
+vendor/

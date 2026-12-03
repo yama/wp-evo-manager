@@ -1,0 +1,86 @@
+<?xml version="1.0"?>
+<!--
+	phpcs の設定（npm run lint:phpcs。CI の lint ジョブでも流す）。
+	.claude/rules/php.md の決まり（エスケープ・サニタイズ・ノンス・prepare・テキストドメイン・接頭辞）と、
+	非推奨の関数・PHP の互換を機械で確かめる。WordPress.org の審査に近い検査は別に Plugin Check（CI）が行う。
+
+	基準は WordPress-Extra。ただし、コードの見た目の流儀の規則のうち、今のコードで大量の差分が出るものは外す
+	（入れた時点で全体を書き換える PR にしないため。外した規則と理由は下の <exclude> のコメント）。
+-->
+<ruleset name="WP Evo Manager">
+	<description>WP Evo Manager のコーディング規約（安全・i18n・互換を中心に）</description>
+
+	<!-- 対象は配布するプラグインだけ。dev/ は wp eval-file で流す開発用のスクリプト・テーマで、配布せず、
+	     ファイルの直下の変数（$p・$i など）が接頭辞の規則にすべて当たる。構文は npm run lint:php（php -l）で確かめる -->
+	<file>plugin/wp-evo-manager</file>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+	<exclude-pattern>*/assets/build/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="basepath" value="."/>
+	<arg name="parallel" value="8"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<!-- 対象の版（CLAUDE.md の「対象のバージョン」）。PHPCompatibility と、WordPress の非推奨の関数の検査が使う -->
+	<config name="testVersion" value="8.3-"/>
+	<config name="minimum_wp_version" value="7.0"/>
+
+	<rule ref="WordPress-Extra">
+		<!-- 見た目の流儀: 配列の書き方（1 行に複数の要素・=> の桁そろえ・括弧の内側の空白・最後のカンマ）。
+		     今のコードで 1,000 件近く出る。整形だけの差分になるため外す -->
+		<exclude name="WordPress.Arrays.ArrayDeclarationSpacing"/>
+		<exclude name="WordPress.Arrays.MultipleStatementAlignment"/>
+		<exclude name="WordPress.Arrays.ArrayIndentation"/>
+		<exclude name="NormalizedArrays.Arrays.ArrayBraceSpacing"/>
+		<exclude name="NormalizedArrays.Arrays.CommaAfterLast"/>
+		<!-- 見た目の流儀: 関数の呼び出しの引数の改行（get_posts( array( ... ) ) のような書き方を許す）。約 400 件 -->
+		<exclude name="PEAR.Functions.FunctionCallSignature"/>
+		<!-- 見た目の流儀: = の桁そろえと、インデントの細かい位置 -->
+		<exclude name="Generic.Formatting.MultipleStatementAlignment"/>
+		<exclude name="Generic.WhiteSpace.ScopeIndent"/>
+		<!-- 見た目の流儀: コメントの末尾の句点（コメントは日本語で書くため、英語の「.」の決まりは合わない） -->
+		<exclude name="Squiz.Commenting.InlineComment.InvalidEndChar"/>
+		<!-- 見た目の流儀: Yoda 条件（'x' === $a の順）。書き方の好みで、安全には関係しない -->
+		<exclude name="WordPress.PHP.YodaConditions"/>
+		<!-- 引数名の予約語（$parent・$list・$new など）。名前付き引数で呼ばれない内部の関数で、改名は差分が広がるだけ -->
+		<exclude name="Universal.NamingConventions.NoReservedKeywordParameterNames"/>
+		<!-- コメントの中のコードの例（SQL の形・配列の形の説明）を「コメントアウトしたコード」と誤って拾う -->
+		<exclude name="Squiz.PHP.CommentedOutCode"/>
+		<!-- for の条件での count() など。小さな配列だけで、速さの差はない -->
+		<exclude name="Squiz.PHP.DisallowSizeFunctionsInLoops"/>
+		<exclude name="Generic.CodeAnalysis.ForLoopWithTestFunctionCall"/>
+	</rule>
+
+	<!-- PHP の互換（testVersion）と、WordPress の関数の版 -->
+	<rule ref="PHPCompatibilityWP"/>
+
+	<!-- テキストドメイン。抽出（./bin/i18n.sh）が読み取るため、どの呼び出しにも 'wp-evo-manager' を書く -->
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="wp-evo-manager"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- グローバルに置く名前（関数・定数・フック・グローバル変数）の接頭辞 -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="WpEvoManager"/>
+				<element value="wpem"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- ほかのプラグインの能力。current_user_can() で確かめるだけで、当プラグインは登録しない -->
+	<rule ref="WordPress.WP.Capabilities">
+		<properties>
+			<property name="custom_capabilities" type="array">
+				<element value="wpcf7_read_contact_forms"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

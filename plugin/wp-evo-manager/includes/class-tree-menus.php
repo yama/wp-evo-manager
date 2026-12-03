@@ -641,7 +641,7 @@ class Tree_Menus {
 
 		$paginate = self::truthy( $a['paginate'] );
 		// ページ番号は表示を切り替えるだけで、何も変更しない（ノンスは不要）
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- ページ番号は表示を切り替えるだけで、何も変更しない
 		$page = $paginate && isset( $_GET['wpem_page'] ) ? max( 1, min( self::MAX_PAGE, absint( wp_unslash( $_GET['wpem_page'] ) ) ) ) : 1;
 
 		$custom     = '' !== $a['tpl'] ? Custom_Shortcodes::template( $a['tpl'] ) : null;
@@ -741,7 +741,7 @@ class Tree_Menus {
 				'field'    => $numeric ? 'term_id' : 'slug',
 				'terms'    => $numeric ? array_map( 'intval', $query['terms'] ) : $query['terms'],
 			) );
-			$filters['tax_query'] = $args['tax_query']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+			$filters['tax_query'] = $args['tax_query']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- 分類での絞り込みは、この属性の目的そのもの
 		}
 		if ( $privileged ) {
 			// 読めない非公開・パスワード保護のものが件数やページ送りの枠を使わないよう、先にクエリから外す

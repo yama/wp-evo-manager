@@ -71,12 +71,12 @@ function wpem_uninstall_site() {
 	wp_clear_scheduled_hook( WpEvoManager\Activity_Log::CRON_PRUNE );
 	global $wpdb;
 	// 当プラグインが作ったテーブルを消す（WordPress の API にはテーブルを消す手段がない）。テーブル名は %i で渡す
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- 当プラグインのテーブルを消す（WordPress の API にはテーブルを消す手段がない）
 	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', WpEvoManager\Activity_Log::table() ) );
 
 	// 名前にハッシュを含む一時的なキャッシュ（transient）: ホームのカード（Dashboard::TRANSIENT_PREFIX）・ツリーからのメニュー（Tree_Menus::TRANSIENT_PREFIX）。
 	// 一覧の API がないため、名前の接頭辞 wpem_ でまとめて消す（オブジェクトキャッシュを使うサイトでは DB に入らず、有効期限で消える）
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- transient の一覧の API がないため、接頭辞でまとめて消す
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_wpem_' ) . '%', $wpdb->esc_like( '_transient_timeout_wpem_' ) . '%' ) );
 }
 

@@ -65,7 +65,7 @@ class Custom_Shortcodes {
 		return get_posts( array(
 			'post_type'        => self::POST_TYPE,
 			'post_status'      => 'publish',
-			'numberposts'      => 500,
+			'numberposts'      => 500, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_numberposts -- 自作のショートコードの定義をすべて読む（登録と画面の一覧に使う。数十件を想定した上限）
 			'orderby'          => 'title',
 			'order'            => 'ASC',
 		) );
@@ -343,7 +343,7 @@ class Custom_Shortcodes {
 	private static function raw_end( $masked, $raw, $from ) {
 		$needle = '</' . $raw;
 		$len    = strlen( $masked );
-		while ( false !== ( $end = stripos( $masked, $needle, $from ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+		while ( false !== ( $end = stripos( $masked, $needle, $from ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition -- 見つけた位置を順に進める、よくある形の while
 			$after = $end + strlen( $needle );
 			if ( $after >= $len || self::is_space( $masked[ $after ] ) || '/' === $masked[ $after ] || '>' === $masked[ $after ] ) {
 				return $end;
