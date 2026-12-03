@@ -33,66 +33,66 @@ msgstr "MODX Evolution 日本版の操作思想（コンテンツツリー＋編
 msgid "WP Evo Manager contributors"
 msgstr ""
 
-#: includes/class-activity-log.php:443
+#: includes/class-activity-log.php:445
 msgctxt "activity"
 msgid "Created"
 msgstr "作成しました"
 
-#: includes/class-activity-log.php:444
+#: includes/class-activity-log.php:446
 msgctxt "activity"
 msgid "Updated"
 msgstr "更新しました"
 
-#: includes/class-activity-log.php:445
+#: includes/class-activity-log.php:447
 msgctxt "activity"
 msgid "Published"
 msgstr "公開しました"
 
-#: includes/class-activity-log.php:446
+#: includes/class-activity-log.php:448
 msgctxt "activity"
 msgid "Unpublished"
 msgstr "公開を取り消しました"
 
-#: includes/class-activity-log.php:447
+#: includes/class-activity-log.php:449
 msgctxt "activity"
 msgid "Scheduled"
 msgstr "公開を予約しました"
 
-#: includes/class-activity-log.php:448
+#: includes/class-activity-log.php:450
 msgctxt "activity"
 msgid "Made private"
 msgstr "非公開にしました"
 
-#: includes/class-activity-log.php:449
+#: includes/class-activity-log.php:451
 msgctxt "activity"
 msgid "Moved to trash"
 msgstr "ゴミ箱へ移動しました"
 
-#: includes/class-activity-log.php:450
+#: includes/class-activity-log.php:452
 msgctxt "activity"
 msgid "Restored"
 msgstr "復元しました"
 
-#: includes/class-activity-log.php:451
+#: includes/class-activity-log.php:453
 msgctxt "activity"
 msgid "Deleted permanently"
 msgstr "完全に削除しました"
 
-#: includes/class-activity-log.php:452
+#: includes/class-activity-log.php:454
 msgctxt "activity"
 msgid "Moved"
 msgstr "移動しました"
 
-#: includes/class-activity-log.php:453
+#: includes/class-activity-log.php:455
 msgctxt "activity"
 msgid "Logged in"
 msgstr "ログインしました"
 
-#: includes/class-activity-log.php:663
+#: includes/class-activity-log.php:665
 msgid "System"
 msgstr "システム（自動処理）"
 
-#: includes/class-activity-log.php:665
+#: includes/class-activity-log.php:667
 msgid "(deleted user)"
 msgstr "（削除されたユーザー）"
 
@@ -571,9 +571,9 @@ msgstr "この投稿タイプはカスタムフィールドに対応していま
 msgid "Could not restore the revision."
 msgstr "リビジョンに戻せませんでした。"
 
-#: includes/class-dashboard.php:829
-#: includes/class-dashboard.php:870
-#: includes/class-dashboard.php:883
+#: includes/class-dashboard.php:916
+#: includes/class-dashboard.php:957
+#: includes/class-dashboard.php:970
 #: includes/class-rest-system.php:394
 msgid "Invalid value."
 msgstr "値が正しくありません。"
@@ -668,7 +668,7 @@ msgstr "復元に失敗しました。"
 msgid "Sorry, you are not allowed to edit this item."
 msgstr "この項目を編集する権限がありません。"
 
-#: includes/class-dashboard-cards.php:150
+#: includes/class-dashboard-cards.php:210
 #: includes/class-tree-menus.php:306
 #: assets/src/components/ElementPicker.jsx:39
 #: assets/src/components/ElementPicker.jsx:166
@@ -678,8 +678,8 @@ msgstr "この項目を編集する権限がありません。"
 #: assets/src/components/Tree.jsx:1287
 #: assets/src/components/Tree.jsx:1535
 #: assets/src/lib/content-actions.js:22
-#: assets/src/screens/Dashboard.jsx:36
-#: assets/src/screens/Dashboard.jsx:67
+#: assets/src/screens/Dashboard.jsx:38
+#: assets/src/screens/Dashboard.jsx:69
 #: assets/src/screens/Elements.jsx:161
 #: assets/src/screens/Elements.jsx:430
 #: assets/src/screens/ElementsFields.jsx:168
@@ -1187,7 +1187,7 @@ msgstr "表示中のページ"
 msgid "%1$s (ID: %2$s)"
 msgstr "%1$s（ID: %2$s）"
 
-#: includes/class-dashboard-cards.php:178
+#: includes/class-dashboard-cards.php:139
 #: assets/src/components/ElementPicker.jsx:45
 #: assets/src/components/RevisionsPanel.jsx:122
 #: assets/src/screens/Elements.jsx:418
@@ -1585,14 +1585,14 @@ msgstr "サイト"
 
 #: assets/src/components/TopMenu.jsx:30
 #: assets/src/components/TopMenu.jsx:414
-#: assets/src/screens/Dashboard.jsx:300
+#: assets/src/screens/Dashboard.jsx:290
 msgid "Home"
 msgstr "ホーム"
 
 #: assets/src/components/TopMenu.jsx:31
 #: assets/src/components/TopMenu.jsx:464
 #: assets/src/components/TopMenu.jsx:466
-#: assets/src/screens/Dashboard.jsx:295
+#: assets/src/screens/Dashboard.jsx:285
 msgid "View site"
 msgstr "サイトを表示"
 
@@ -1616,7 +1616,7 @@ msgstr "操作の記録"
 msgid "Getting started & help"
 msgstr "はじめに・困ったとき"
 
-#: includes/class-dashboard.php:256
+#: includes/class-dashboard.php:263
 #: assets/src/components/TopMenu.jsx:53
 msgid "Content"
 msgstr "コンテンツ"
@@ -1629,7 +1629,7 @@ msgid "%s list"
 msgstr "%s 一覧"
 
 #: assets/src/components/TopMenu.jsx:61
-#: assets/src/screens/Dashboard.jsx:290
+#: assets/src/screens/Dashboard.jsx:280
 #: assets/src/screens/Media.jsx:287
 #: assets/src/screens/Settings.jsx:101
 msgid "Media"
@@ -1669,7 +1669,7 @@ msgid "Profile"
 msgstr "プロフィール"
 
 #: assets/src/components/TopMenu.jsx:96
-#: assets/src/screens/Dashboard.jsx:291
+#: assets/src/screens/Dashboard.jsx:281
 #: assets/src/screens/Users.jsx:41
 #: assets/src/screens/Users.jsx:56
 #: assets/src/screens/Users.jsx:69
@@ -1677,14 +1677,14 @@ msgid "Users"
 msgstr "ユーザー"
 
 #: assets/src/components/TopMenu.jsx:99
-#: assets/src/screens/Dashboard.jsx:293
+#: assets/src/screens/Dashboard.jsx:283
 #: assets/src/screens/Themes.jsx:71
 #: assets/src/screens/Themes.jsx:82
 msgid "Themes"
 msgstr "テーマ"
 
 #: assets/src/components/TopMenu.jsx:100
-#: assets/src/screens/Dashboard.jsx:292
+#: assets/src/screens/Dashboard.jsx:282
 #: assets/src/screens/Plugins.jsx:129
 #: assets/src/screens/Plugins.jsx:140
 msgid "Plugins"
@@ -1699,7 +1699,7 @@ msgid "Appearance & extensions"
 msgstr "外観・拡張"
 
 #: assets/src/components/TopMenu.jsx:107
-#: assets/src/screens/Dashboard.jsx:294
+#: assets/src/screens/Dashboard.jsx:284
 msgid "Settings"
 msgstr "設定"
 
@@ -1855,7 +1855,7 @@ msgstr "%1$s（%2$s）"
 msgid "Select content of the same type."
 msgstr "同じ種類のコンテンツを選んでください。"
 
-#: includes/class-dashboard-cards.php:158
+#: includes/class-dashboard-cards.php:217
 #: assets/src/components/Tree.jsx:491
 #: assets/src/screens/ResourceEdit.jsx:267
 msgid "(Root)"
@@ -2037,7 +2037,7 @@ msgstr "ゴミ箱から復元"
 msgid "Delete permanently"
 msgstr "完全に削除"
 
-#: includes/class-dashboard-cards.php:166
+#: includes/class-dashboard-cards.php:225
 #: assets/src/components/Tree.jsx:870
 #: assets/src/screens/ResourceEdit.jsx:737
 #: assets/src/screens/ResourceList.jsx:187
@@ -2266,7 +2266,7 @@ msgstr "コンテンツツリー"
 
 #. translators: %d: number of items
 #: assets/src/components/ui.jsx:183
-#: assets/src/screens/Dashboard.jsx:134
+#: assets/src/screens/Dashboard.jsx:136
 #: assets/src/screens/ElementsFields.jsx:142
 #: assets/src/screens/Media.jsx:270
 #: assets/src/screens/Terms.jsx:181
@@ -2793,82 +2793,82 @@ msgstr "WordPress 標準画面"
 msgid "Open in a new tab"
 msgstr "新しいタブで開く"
 
-#: assets/src/screens/Dashboard.jsx:26
+#: assets/src/screens/Dashboard.jsx:28
 msgid "There is no scheduled content."
 msgstr "予約されたコンテンツはありません。"
 
-#: assets/src/screens/Dashboard.jsx:42
+#: assets/src/screens/Dashboard.jsx:44
 msgctxt "scheduled event"
 msgid "Publish"
 msgstr "公開"
 
-#: assets/src/screens/Dashboard.jsx:44
+#: assets/src/screens/Dashboard.jsx:46
 msgctxt "scheduled event"
 msgid "Unpublish"
 msgstr "公開終了"
 
 #. translators: %s: post type name (singular)
-#: assets/src/screens/Dashboard.jsx:286
+#: assets/src/screens/Dashboard.jsx:276
 #, js-format
 msgid "Create %s"
 msgstr "%sを作成"
 
-#: includes/class-dashboard.php:252
+#: includes/class-dashboard.php:259
 msgid "Recently edited content"
 msgstr "最近編集したコンテンツ"
 
-#: assets/src/screens/Dashboard.jsx:152
+#: assets/src/screens/Dashboard.jsx:154
 msgid "Nothing yet."
 msgstr "まだありません。"
 
-#: includes/class-dashboard.php:254
+#: includes/class-dashboard.php:261
 msgid "Site schedule (scheduled publishing and unpublishing)"
 msgstr "サイトスケジュール（予約公開・公開終了）"
 
-#: includes/class-dashboard.php:255
+#: includes/class-dashboard.php:262
 msgid "Your drafts & pending reviews"
 msgstr "あなたの下書き・レビュー待ち"
 
-#: assets/src/screens/Dashboard.jsx:154
+#: assets/src/screens/Dashboard.jsx:156
 msgid "There are no drafts."
 msgstr "下書きはありません。"
 
-#: assets/src/screens/Dashboard.jsx:114
+#: assets/src/screens/Dashboard.jsx:116
 msgid "Comments"
 msgstr "コメント"
 
 #. translators: %d: number of comments
-#: assets/src/screens/Dashboard.jsx:115
+#: assets/src/screens/Dashboard.jsx:117
 #, js-format
 msgid "%d comment is awaiting moderation"
 msgid_plural "%d comments are awaiting moderation"
 msgstr[0] "承認待ちのコメントが %d 件あります"
 
-#: includes/class-dashboard.php:257
+#: includes/class-dashboard.php:264
 msgid "System information"
 msgstr "システム情報"
 
-#: assets/src/screens/Dashboard.jsx:131
+#: assets/src/screens/Dashboard.jsx:133
 msgid "Theme"
 msgstr "テーマ"
 
-#: assets/src/screens/Dashboard.jsx:133
+#: assets/src/screens/Dashboard.jsx:135
 msgid "Active plugins"
 msgstr "有効なプラグイン"
 
-#: assets/src/screens/Dashboard.jsx:135
+#: assets/src/screens/Dashboard.jsx:137
 msgid "Search engines"
 msgstr "検索エンジン"
 
-#: assets/src/screens/Dashboard.jsx:136
+#: assets/src/screens/Dashboard.jsx:138
 msgid "Indexing allowed"
 msgstr "インデックスを許可"
 
-#: assets/src/screens/Dashboard.jsx:136
+#: assets/src/screens/Dashboard.jsx:138
 msgid "Asking search engines not to index"
 msgstr "インデックスしないよう要求中"
 
-#: assets/src/screens/Dashboard.jsx:142
+#: assets/src/screens/Dashboard.jsx:144
 msgid "If something goes wrong, you can <a>switch to the standard admin</a> (URL: <code>/wp-admin/?wpem=classic</code>)."
 msgstr "不具合時は <a>標準の管理画面に切り替え</a> できます（URL: <code>/wp-admin/?wpem=classic</code>）。"
 
@@ -3814,7 +3814,7 @@ msgstr "（削除済み）"
 msgid "Show the history of this item"
 msgstr "このコンテンツの履歴を表示"
 
-#: includes/class-dashboard.php:253
+#: includes/class-dashboard.php:260
 msgid "Recently edited by you"
 msgstr "自分が最近編集したもの"
 
@@ -5001,7 +5001,7 @@ msgstr "メッセージ"
 msgid "This page"
 msgstr "固定ページ"
 
-#: includes/class-dashboard-cards.php:229
+#: includes/class-dashboard-cards.php:275
 #: assets/src/components/dashboard/DashboardSettings.jsx:134
 #: assets/src/screens/Settings.jsx:203
 msgid "Message"
@@ -5162,7 +5162,7 @@ msgstr "該当する項目はありません。"
 msgid "Nothing has been added yet."
 msgstr "まだ登録されていません。"
 
-#: includes/class-dashboard-cards.php:229
+#: includes/class-dashboard-cards.php:275
 #: assets/src/screens/Terms.jsx:240
 msgid "Count"
 msgstr "件数"
@@ -5751,27 +5751,27 @@ msgstr[0] "さらに表示（タイトルの一致 残り %d 件）"
 msgid "Search %s in the list"
 msgstr "一覧で%sを検索"
 
-#: includes/class-dashboard.php:94
+#: includes/class-dashboard.php:101
 msgid "A dashboard widget needs an ID and an array of arguments."
 msgstr "ホームのカードには、ID と引数の配列が必要です。"
 
-#: includes/class-dashboard.php:111
+#: includes/class-dashboard.php:118
 msgid "A dashboard widget needs a callback that returns its data."
 msgstr "ホームのカードには、データを返す callback が必要です。"
 
-#: includes/class-dashboard.php:341
+#: includes/class-dashboard.php:358
 msgid "The widget was not found."
 msgstr "カードが見つかりません。"
 
-#: includes/class-dashboard.php:345
+#: includes/class-dashboard.php:362
 msgid "You are not allowed to view this widget."
 msgstr "このカードを表示する権限がありません。"
 
-#: includes/class-dashboard.php:352
+#: includes/class-dashboard.php:369
 msgid "This widget is displayed by the admin screen itself."
 msgstr "このカードは、管理画面の側で表示します。"
 
-#: includes/class-dashboard.php:367
+#: includes/class-dashboard.php:384
 msgid "This widget could not be loaded."
 msgstr "このカードを読み込めませんでした。"
 
@@ -5885,32 +5885,32 @@ msgstr "ゴミ箱は空です。"
 msgid "You do not have permission to delete these items."
 msgstr "これらを削除する権限がありません。"
 
-#: includes/class-dashboard.php:349
+#: includes/class-dashboard.php:366
 msgid "This widget is hidden in the settings."
 msgstr "このカードは設定で非表示にしています。"
 
-#: includes/class-dashboard.php:763
+#: includes/class-dashboard.php:855
 msgid "Enter the expiry as a date and time."
 msgstr "期限は日付と時刻で入力してください。"
 
 #. translators: %d: maximum number of notices
-#: includes/class-dashboard.php:875
+#: includes/class-dashboard.php:962
 #: assets/src/components/dashboard/DashboardSettings.jsx:181
 #, php-format,js-format
 msgid "You can add up to %d notices."
 msgstr "お知らせは %d 件まで追加できます。"
 
 #. translators: %d: position of the notice in the list (1, 2, 3…)
-#: includes/class-dashboard.php:880
+#: includes/class-dashboard.php:967
 #, php-format
 msgid "Notice %d:"
 msgstr "お知らせ %d:"
 
-#: includes/class-dashboard.php:888
+#: includes/class-dashboard.php:975
 msgid "Enter a title or a message."
 msgstr "見出しか本文を入力してください。"
 
-#: includes/class-dashboard.php:894
+#: includes/class-dashboard.php:981
 msgid "The link must be a URL starting with http:// or https://, or a screen of Evo Manager starting with #/."
 msgstr "リンク先は、http:// か https:// で始まる URL か、#/ で始まる Evo 管理画面の中の画面にしてください。"
 
@@ -6063,35 +6063,35 @@ msgstr "ホームのカードの上に出すバナーです。サイトのコー
 msgid "Add a notice"
 msgstr "お知らせを追加"
 
-#: includes/class-dashboard-cards.php:47
+#: includes/class-dashboard-cards.php:59
 msgid "Your usual folders"
 msgstr "いつものフォルダ"
 
-#: includes/class-dashboard-cards.php:48
+#: includes/class-dashboard-cards.php:60
 msgid "Where you edited in the last 90 days"
 msgstr "自分の編集・この 90 日"
 
-#: includes/class-dashboard-cards.php:59
+#: includes/class-dashboard-cards.php:71
 msgid "Error log"
 msgstr "エラーの記録"
 
-#: includes/class-dashboard-cards.php:60
+#: includes/class-dashboard-cards.php:72
 msgid "Administrators only · last 7 days"
 msgstr "管理者だけ・この 7 日"
 
-#: includes/class-dashboard-cards.php:167
+#: includes/class-dashboard-cards.php:226
 msgid "List"
 msgstr "一覧"
 
-#: includes/class-dashboard-cards.php:178
+#: includes/class-dashboard-cards.php:139
 msgid "Folder"
 msgstr "フォルダ"
 
-#: includes/class-dashboard-cards.php:178
+#: includes/class-dashboard-cards.php:139
 msgid "Edited items"
 msgstr "編集した件数"
 
-#: includes/class-dashboard-cards.php:229
+#: includes/class-dashboard-cards.php:275
 msgid "Last seen"
 msgstr "最後に起きた日時"
 
@@ -6107,6 +6107,6 @@ msgstr "自動開閉: オフ（ほかの枝を閉じずに開いたままにす�
 msgid "Auto expand/collapse"
 msgstr "自動開閉"
 
-#: includes/class-dashboard-cards.php:60
+#: includes/class-dashboard-cards.php:72
 msgid "Network administrators only · last 7 days"
 msgstr "ネットワーク管理者だけ・この 7 日"
