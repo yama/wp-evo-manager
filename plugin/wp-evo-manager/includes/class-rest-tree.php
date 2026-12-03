@@ -847,14 +847,13 @@ class Rest_Tree {
 		for ( ;; ) {
 			// 削除したものはゴミ箱から消えるので、飛ばした件数だけずらせば次の未確認のものから読める
 			$ids = get_posts( array(
-				'post_type'        => $type,
-				'post_status'      => 'trash',
-				'posts_per_page'   => self::EMPTY_TRASH_LIMIT,
-				'offset'           => $skipped,
-				'orderby'          => 'ID',
-				'order'            => 'ASC',
-				'fields'           => 'ids',
-				'suppress_filters' => true,
+				'post_type'      => $type,
+				'post_status'    => 'trash',
+				'posts_per_page' => self::EMPTY_TRASH_LIMIT,
+				'offset'         => $skipped,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'fields'         => 'ids',
 			) );
 			if ( ! $ids ) {
 				break;
