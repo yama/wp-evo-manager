@@ -612,3 +612,16 @@ PR #50 で入れた「開いている項目までを開く（ほかは閉じる�
 | 見た目と読み上げ | `aria-pressed` の切り替えボタン。オン（押されている）の間はゴミ箱の表示のボタンと同じ `is-active` の見た目。読み上げ名は「自動開閉」で変えず（状態は `aria-pressed` が伝える）、ツールチップにはオン・オフと何が起きるかを出す |
 | 覚えておく場所 | ブラウザ（localStorage の `wpem.tree.autoCollapse`、`'1'`／`'0'`。値がなければオン）。開いている枝（`wpem.tree.expanded`）と同じく、サイト・ユーザーで分けない |
 | 外したもの | 「開いている項目までを開く」の処理（ボタンで reveal を呼ぶ・開いている項目がなければ見出しより下を閉じる）。reveal そのもの（`app.revealInTree`）は残す |
+
+## 23. 対象のバージョン（2026-12-03）
+
+動作要件を **WordPress 7.0 以上・PHP 8.3 以上** に上げた（これまでは WordPress 6.4・PHP 7.4）。Tested up to は 7.1 のまま。
+
+| 項目 | 決めたこと・理由 |
+|---|---|
+| WordPress 7.0 以上 | 公式に保守されているのは最新の 7.1 系だけだが、2026-11-18 に 7.0.9 と 7.1.5 が同時に出ている（7.0 系にもまだ修正が出ている）ので、7.0 からにした（[リリースの一覧](https://wordpress.org/download/releases/)） |
+| PHP 8.3 以上 | PHP 8.2 のセキュリティサポートが 2026-12-31 で終わるため（[PHP のサポート期間](https://www.php.net/supported-versions.php)、[WordPress 7.1 の PHP の対応状況](https://make.wordpress.org/hosting/handbook/compatibility/version/7-1/)） |
+| 古い版のための処理 | 探したが、WordPress 7.0 未満・PHP 8.3 未満のためだけの処理（版の比較・古い関数の代わり・polyfill）はなかった。`function_exists` は、REST の要求などで読み込まれていない wp-admin/includes のファイルを読むためのものと、ACF があるかどうかを見るもので、版とは関係ないので残した |
+| 書き方 | PHP 8.3 で使える書き方への一斉の書き換えはしない（変更を小さく。触ったところから必要に応じて） |
+| 開発・CI | もともと WordPress 7（`wordpress:7-php8.3-apache`）・WP-CLI と `npm run lint:php` は PHP 8.3 で、変えていない |
+| 今後の検討 | 下限（WordPress 7.0）で動くことは CI で確かめていない（開発・CI の WordPress は `wordpress:7` の最新）。必要になったら、7.0 のイメージで E2E の一部を流すジョブを足す |
