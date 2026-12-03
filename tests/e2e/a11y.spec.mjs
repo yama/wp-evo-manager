@@ -46,7 +46,8 @@ async function blockingViolations(page) {
 async function show(page, route, ready) {
   await page.goto('about:blank');
   await page.goto(`${MANAGER}#/${route}`);
-  await expect(page.locator(ready).first()).toBeVisible();
+  // 中身の要素は、画面によっては隠れたもの（畳まれた表など）が先に来るので、見えているものを待つ
+  await expect(page.locator(ready).filter({ visible: true }).first()).toBeVisible();
 }
 
 const SCREENS = [
@@ -61,7 +62,7 @@ const SCREENS = [
   ['一般設定', 'settings/general', '.wpem-form select'],
   ['表示設定', 'settings/reading', '.wpem-form input[type="number"]'],
   ['部品（パターン）', 'elements/patterns', '.wpem-elements .wpem-table, .wpem-elements .wpem-empty'],
-  ['部品（カスタムフィールド）', 'elements/fields', '.wpem-elements .wpem-table, .wpem-elements .wpem-empty'],
+  ['部品（カスタムフィールド）', 'elements/fields', '.wpem-elements .wpem-table, .wpem-elements .wpem-empty, .wpem-fields__group'],
   ['操作の記録', 'log', '.wpem-table, .wpem-empty'],
   ['はじめに', 'welcome', '.wpem-screen'],
 ];
