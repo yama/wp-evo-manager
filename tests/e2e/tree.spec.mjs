@@ -494,6 +494,49 @@ test.describe('ゴミ箱の帯（ゴミ箱を空にする）', () => {
     expect(gone.status).toBe(404);
   });
 
+  test('古い要求の応答が後から届いても、ゴミ箱の件数を古い値で上書きしない', async ({ page }) => {
+    await openManager(page);
+    const p = await createPage(page, unique('Parent'));
+    created.push(p.id);
+    await page.reload();
+    await expect(page.locator('.wpem-shell')).toBeVisible();
+    await trashToggle(page).click();
+    await expect(bar(page)).toContainText('ゴミ箱は空です。');
+
+    // 固定ページの見出しの直下の取得を 1 回だけ止めておく（応答はゴミ箱が空のときの内容）
+    let release;
+    const gate = new Promise((r) => (release = r));
+    let held = false;
+    let markHeld;
+    const heldReady = new Promise((r) => (markHeld = r));
+    const isPageRoot = (url) => /tree(\/|%2F)children/.test(url) && /post_type=page/.test(url) && /[?&]parent=0(&|$)/.test(url);
+    await page.route((url) => isPageRoot(url.toString()), async (route) => {
+      if (held) return route.continue();
+      held = true;
+      const response = await route.fetch();
+      markHeld();
+      await gate;
+      return route.fulfill({ response });
+    });
+    const reload = page.locator('.wpem-tree-btn[title="ツリーを再読み込み"]');
+    await reload.click();
+    await heldReady;
+
+    // その間にゴミ箱へ移し、読み込み直す（新しい応答で 1 件になる）
+    await trashPost(page, 'pages', p.id);
+    await reload.click();
+    await expect(bar(page).locator('li[data-type="page"]')).toHaveText('固定ページ: 1 件');
+
+    // 古い応答（0 件）を届けても、件数は 1 件のまま
+    const oldDone = page.waitForResponse((r) => isPageRoot(r.url()));
+    release();
+    await oldDone;
+    await page.waitForTimeout(300);
+    await expect(bar(page).locator('li[data-type="page"]')).toHaveText('固定ページ: 1 件');
+    await expect(emptyButton(page)).toBeEnabled();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
   test('削除する権限がないものは残し、その件数を知らせる（投稿者）', async ({ page, browser }) => {
     await openManager(page);
     const authorId = parseInt(wpPhp("echo get_user_by( 'login', 'author' )->ID;"), 10);

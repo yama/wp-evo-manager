@@ -216,6 +216,9 @@ export default function Tree() {
   const dragRef = useRef(null);
   const cacheRef = useRef(cache);
   const reqRef = useRef({}); // 枝ごとの最新の要求の番号（load を参照）
+  // ゴミ箱の件数の要求の番号（種類ごと）。issued: 最後に送った要求、applied: 件数を反映した要求。
+  // どの枝の応答も件数を返すので、枝をまたいで、反映済みより古い要求の応答では件数を上書きしない
+  const trashSeqRef = useRef({ issued: {}, applied: {} });
   cacheRef.current = cache;
   const optsRef = useRef({ showTrash, orderby });
   optsRef.current = { showTrash, orderby };
@@ -237,6 +240,8 @@ export default function Tree() {
     const req = (reqRef.current[key] || 0) + 1;
     reqRef.current[key] = req;
     const latest = () => reqRef.current[key] === req;
+    const trashSeq = (trashSeqRef.current.issued[type] || 0) + 1;
+    trashSeqRef.current.issued[type] = trashSeq;
     const prev = cacheRef.current[key];
     const offset = more && prev ? prev.nextOffset || 0 : 0;
     setCache((c) => ({ ...c, [key]: { ...(c[key] || { nodes: [] }), loading: true } }));
@@ -252,7 +257,10 @@ export default function Tree() {
           orderby: optsRef.current.orderby,
         })
       );
-      if (typeof r.trashed === 'number') setTrashCounts((m) => (m[type] === r.trashed ? m : { ...m, [type]: r.trashed }));
+      if (typeof r.trashed === 'number' && trashSeq > (trashSeqRef.current.applied[type] || 0)) {
+        trashSeqRef.current.applied[type] = trashSeq;
+        setTrashCounts((m) => (m[type] === r.trashed ? m : { ...m, [type]: r.trashed }));
+      }
       if (!latest()) return r.nodes;
       setCache((c) => {
         const before = more && c[key] ? c[key].nodes : [];
