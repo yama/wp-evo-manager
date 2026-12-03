@@ -15,20 +15,20 @@
  * - 状態の色分けは MODX の tree.css（unpublishedNode / deletedNode など）にならう
  * - ほかのユーザーが編集中の項目には鍵の印（標準の一覧の印にあたる）。表示中の項目のロックを定期的に確かめる（lib/edit-lock.js の useLockMarks）
  *
- * このファイルが持つのは、枝の読み込みと開閉・右クリックメニューと操作（action）・ゴミ箱の帯・値を選ぶモード・描画。
- * 検索・ドラッグ＆ドロップ・選択と一括操作・キーボード操作は tree/use-tree-*.js のフック（計算は lib/tree-*.js）。
+ * このファイルが持つのは、右クリックメニューと操作（action）・ゴミ箱の帯・値を選ぶモード・描画。
+ * 枝の読み込みと開閉・検索・ドラッグ＆ドロップ・選択と一括操作・キーボード操作は tree/use-tree-*.js のフック（計算は lib/tree-*.js）。
  * フックにはエフェクトを持つものがあるので、呼ぶ順を入れ替えない（Esc の層は登録の順に積まれる。lib/keys.js）
  */
-import { api, boot, qs, errorMessage, STATUS_LABELS, formatDate, updateBoot } from '../lib/api';
-import { storageGet, storageSet, storageGetJSON, storageSetJSON } from '../lib/storage';
+import { api, boot, errorMessage, STATUS_LABELS, formatDate, updateBoot } from '../lib/api';
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
 import { trashWithUndo, restore, deletePermanently, setStatus, contentChanged } from '../lib/content-actions';
-import { keyOf, ancestorsOf } from '../lib/tree-cache';
+import { keyOf } from '../lib/tree-cache';
 import { useEscapeLayer, useShortcut } from '../lib/keys';
 import { useLockMarks } from '../lib/edit-lock';
 import { searchHasMore, searchSetSize, searchListTypes } from '../lib/tree-search';
+import { useTreeBranches } from './tree/use-tree-branches';
 import { useTreeSearch } from './tree/use-tree-search';
 import { useTreeDnd } from './tree/use-tree-dnd';
 import { useTreeSelection } from './tree/use-tree-selection';
@@ -37,20 +37,6 @@ import { useTreeKeyboard, focusTreeItem } from './tree/use-tree-keyboard';
 
 const { Fragment, useState, useEffect, useRef, useCallback } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
-
-const EXPANDED_KEY = 'wpem.tree.expanded';
-
-function loadExpanded() {
-  const v = storageGetJSON(EXPANDED_KEY, null);
-  return new Set(Array.isArray(v) ? v : ['page:0']);
-}
-function saveExpanded(set) {
-  storageSetJSON(EXPANDED_KEY, [...set]);
-}
-
-// 「自動開閉」（Evo のツリーのピンのボタンにならう）。既定はオン（枝を開くと、その祖先以外の枝を閉じる。MODX 1.3 にならう）。
-// オフにすると、ほかの枝を閉じない（いくつもの枝を開いたままにできる）
-const AUTO_COLLAPSE_KEY = 'wpem.tree.autoCollapse';
 
 function nodeIcon(node, expanded) {
   if (node.status === 'trash') return 'trash';
@@ -173,13 +159,7 @@ function TreeCollapse({ open, children }) {
 export default function Tree() {
   const app = useApp();
   const types = boot.postTypes || [];
-  const [cache, setCache] = useState({});
-  const [expanded, setExpanded] = useState(loadExpanded);
-  const [showTrash, setShowTrash] = useState(false);
-  // 種類ごとのゴミ箱の件数（子の取得の応答の trashed。最後に届いたもの）
-  const [trashCounts, setTrashCounts] = useState({});
   const [emptying, setEmptying] = useState(false);
-  const [orderby, setOrderby] = useState('menu_order');
   const [menu, setMenu] = useState(null);
   // 種類ごとの公開側の一覧のページ（見出しの右クリックの「公開ページを表示」。ないときは null）。
   // 起動データの値から始め、表示・パーマリンクの設定や投稿ページが変わりうるとき（ツリーの再読み込み・見出しのメニューを開いたとき）に取り直す
@@ -195,198 +175,30 @@ export default function Tree() {
   }, []);
   useEffect(() => () => window.clearTimeout(archiveTimer.current), []);
   // キーボード操作（tree/use-tree-keyboard.js）と共有する ref: ツリーの ul と、Tab で入る項目のキー。
-  // フックより前で宣言するエフェクト（treeBus の focus-tree）も使うので、ここで持ってフックへ渡す
+  // フックより前で宣言するもの（下の、ツリーへフォーカスを移す要求）も使うので、ここで持ってフックへ渡す
   const treeRef = useRef(null);
   const searchRef = useRef(null);
   const activeKeyRef = useRef(null);
-  const cacheRef = useRef(cache);
-  const reqRef = useRef({}); // 枝ごとの最新の要求の番号（load を参照）
-  // ゴミ箱の件数の要求の番号（種類ごと）。issued: 最後に送った要求、applied: 件数を反映した要求。
-  // どの枝の応答も件数を返すので、枝をまたいで、反映済みより古い要求の応答では件数を上書きしない
-  const trashSeqRef = useRef({ issued: {}, applied: {} });
-  cacheRef.current = cache;
-  const optsRef = useRef({ showTrash, orderby });
-  optsRef.current = { showTrash, orderby };
 
   const selectedId = app.current && app.current.id;
-  const currentRef = useRef(app.current);
-  currentRef.current = app.current;
 
-  /**
-   * 子の読み込み。サーバーは一度に返す量を絞っている（class-rest-tree.php の children）。
-   * more: true で続きを追加読み込み、include: 指定 ID を必ず含める（編集中のコンテンツを表示するため）。
-   */
-  const load = useCallback(async (type, parent, { more = false, include = 0 } = {}) => {
-    const key = keyOf(type, parent);
-    // 枝ごとに要求の番号を振り、最新の要求の応答だけを反映する（ゴミ箱の表示切替などで、古い応答が後から届いても上書きしない）
-    const req = (reqRef.current[key] || 0) + 1;
-    reqRef.current[key] = req;
-    const latest = () => reqRef.current[key] === req;
-    const trashSeq = (trashSeqRef.current.issued[type] || 0) + 1;
-    trashSeqRef.current.issued[type] = trashSeq;
-    const prev = cacheRef.current[key];
-    const offset = more && prev ? prev.nextOffset || 0 : 0;
-    setCache((c) => ({ ...c, [key]: { ...(c[key] || { nodes: [] }), loading: true } }));
-    try {
-      const r = await api(
-        qs('/wpem/v1/tree/children', {
-          post_type: type,
-          parent,
-          offset,
-          // 指定がなければ、編集中のコンテンツがこの階層にあれば含めてもらう（サーバーが階層を確認する）
-          include: include || (currentRef.current && currentRef.current.type === type ? currentRef.current.id : undefined),
-          show_trash: optsRef.current.showTrash ? 1 : 0,
-          orderby: optsRef.current.orderby,
-        })
-      );
-      if (typeof r.trashed === 'number' && trashSeq > (trashSeqRef.current.applied[type] || 0)) {
-        trashSeqRef.current.applied[type] = trashSeq;
-        setTrashCounts((m) => (m[type] === r.trashed ? m : { ...m, [type]: r.trashed }));
-      }
-      if (!latest()) return r.nodes;
-      setCache((c) => {
-        const before = more && c[key] ? c[key].nodes : [];
-        const seen = new Set(before.map((n) => n.id));
-        const nodes = [...before, ...r.nodes.filter((n) => !seen.has(n.id))];
-        return { ...c, [key]: { nodes, total: r.total, more: r.more, nextOffset: r.next_offset, large: r.large, trashed: r.trashed, loading: false, loaded: true } };
-      });
-      return r.nodes;
-    } catch (e) {
-      if (latest()) setCache((c) => ({ ...c, [key]: { nodes: [], loading: false, loaded: true, error: errorMessage(e) } }));
-      return [];
-    }
-  }, []);
-
-  // 初回: 展開状態のノードを読み込む
-  useEffect(() => {
-    expanded.forEach((k) => {
-      const [type, parent] = k.split(':');
-      if (types.find((t) => t.name === type)) load(type, parseInt(parent, 10) || 0);
-    });
-  }, []);
-
-  // 表示オプション変更時は読み込み済みをすべて再取得
-  const reloadAll = useCallback(
-    (onlyType) => {
-      Object.keys(cacheRef.current).forEach((k) => {
-        const [type, parent] = k.split(':');
-        if (!onlyType || onlyType === type) load(type, parseInt(parent, 10) || 0);
-      });
+  // 枝の読み込みと開閉（ほかのフックの土台）。右ペインからの要求（treeBus）もこの中で受ける。
+  // 渡す 3 つは、最初の描画のときのものが使われ続けるので、ref と変わらない関数だけに頼る
+  const { cache, cacheRef, expanded, load, reloadAll, setExpand, toggle, showTrash, setShowTrash, orderby, setOrderby, trashCounts, autoCollapse, toggleAutoCollapse } = useTreeBranches({
+    app,
+    types,
+    // 投稿ページの変更（公開・スラッグ）や表示の設定は、固定ページの再読み込みと一緒に知らされる
+    onRefresh: refreshArchiveLinks,
+    // キーボードのショートカット（index.jsx がツリーを見える状態にしてから知らせる）
+    onFocusTree: () => window.setTimeout(() => focusTreeItem(treeRef.current, activeKeyRef.current), 0),
+    onFocusSearch: () => {
+      window.setTimeout(() => {
+        if (!searchRef.current) return;
+        searchRef.current.focus();
+        searchRef.current.select();
+      }, 0);
     },
-    [load]
-  );
-  const firstRun = useRef(true);
-  useEffect(() => {
-    if (firstRun.current) {
-      firstRun.current = false;
-      return;
-    }
-    reloadAll();
-    // ゴミ箱の表示に切り替えたら、まだ読み込んでいない種類の件数も知るため、見出しの直下を読み込んでおく（開きはしない）
-    if (showTrash) {
-      types.forEach((t) => {
-        if (!cacheRef.current[keyOf(t.name, 0)]) load(t.name, 0);
-      });
-    }
-  }, [showTrash, orderby]);
-
-  const setExpand = (key, on) => {
-    setExpanded((s) => {
-      const n = new Set(s);
-      if (on) n.add(key);
-      else n.delete(key);
-      saveExpanded(n);
-      return n;
-    });
-  };
-
-  // 「自動開閉」の切り替え（ツールバーのピンのボタン）。右ペインからの reveal（treeBus の購読）でも読むので ref にも持つ
-  const [autoCollapse, setAutoCollapse] = useState(() => storageGet(AUTO_COLLAPSE_KEY, '1') !== '0');
-  const autoCollapseRef = useRef(autoCollapse);
-  autoCollapseRef.current = autoCollapse;
-  useEffect(() => {
-    storageSet(AUTO_COLLAPSE_KEY, autoCollapse ? '1' : '0');
-  }, [autoCollapse]);
-  const toggleAutoCollapse = () => setAutoCollapse((v) => !v);
-
-  /**
-   * 枝を開く。自動開閉がオン（既定。開きっぱなしにしない。MODX 1.3 にならう）なら、開く枝（keys）だけを残してほかに開いていた枝を閉じる。
-   * オフなら、今の展開に足す
-   */
-  const openBranches = (keys) => {
-    setExpanded((s) => {
-      const n = autoCollapseRef.current ? new Set(keys) : new Set([...s, ...keys]);
-      saveExpanded(n);
-      return n;
-    });
-  };
-
-  /** そのノードの祖先（見出しを含む）の展開キー。読み込み済みの子の一覧をたどって求める。 */
-  const ancestorKeys = (type, id) => [0, ...ancestorsOf(cacheRef.current, type, id)].map((p) => keyOf(type, p));
-
-  const toggle = (type, id) => {
-    const key = keyOf(type, id);
-    const on = !expanded.has(key);
-    if (on) {
-      // 自動開閉がオン（既定）なら開きっぱなしにしない（MODX 1.3 にならう）: 別のノードを開いたら、その祖先以外で開いていた枝は閉じる。
-      // オフなら、開いている枝はそのまま
-      openBranches([...ancestorKeys(type, id), key]);
-    } else {
-      setExpand(key, false);
-    }
-    if (on && !cache[key]) load(type, id);
-  };
-
-  // 右ペインからの要求（再読み込み・該当ノードの表示）
-  useEffect(
-    () =>
-      app.treeBus.on(async (ev) => {
-        if (ev.kind === 'refresh') {
-          // 投稿ページの変更（公開・スラッグ）や表示の設定は、固定ページの再読み込みと一緒に知らされる
-          refreshArchiveLinks();
-          if (!ev.type) return reloadAll();
-          if (!ev.parents) return reloadAll(ev.type);
-          ev.parents.forEach((p) => {
-            const key = keyOf(ev.type, p);
-            if (cacheRef.current[key] || p === 0) load(ev.type, p);
-          });
-        }
-        // キーボードのショートカット（index.jsx がツリーを見える状態にしてから知らせる）
-        if (ev.kind === 'focus-tree') window.setTimeout(() => focusTreeItem(treeRef.current, activeKeyRef.current), 0);
-        if (ev.kind === 'focus-search') {
-          window.setTimeout(() => {
-            if (!searchRef.current) return;
-            searchRef.current.focus();
-            searchRef.current.select();
-          }, 0);
-        }
-        if (ev.kind === 'reveal' && ev.id) {
-          try {
-            const r = await api(`/wpem/v1/tree/path/${ev.id}`);
-            const t = types.find((x) => x.name === r.type);
-            if (!t) return;
-            const chain = t.hierarchical ? [0, ...r.ancestors] : [0];
-            // 対象までの枝を開く。自動開閉がオン（既定）ならほかに開いていた枝は閉じ、オフなら今の展開に足す（ノードを開いたときと同じ）
-            openBranches(chain.map((p) => keyOf(r.type, p)));
-            // 各階層で、次に開く子（最後は対象そのもの）が読み込まれていなければ、それを含めて読み込む
-            const targets = [...chain.slice(1), r.id];
-            for (let i = 0; i < chain.length; i++) {
-              const c = cacheRef.current[keyOf(r.type, chain[i])];
-              const want = targets[i];
-              if (!c || !c.nodes.some((n) => n.id === want)) await load(r.type, chain[i], { include: want });
-            }
-            window.setTimeout(() => {
-              const el = document.querySelector(`.wpem-tree [data-node-id="${r.id}"]`);
-              if (el) el.scrollIntoView({ block: 'nearest' });
-            }, 50);
-          } catch (e) {
-            /* 権限がない場合などは無視 */
-          }
-        }
-        return undefined;
-      }),
-    [reloadAll, load]
-  );
+  });
 
   // 検索（検索欄の値・結果・続きの取得）。検索中は、ツリーの代わりに results を表示する
   const { search, setSearch, results, searchMore } = useTreeSearch();
