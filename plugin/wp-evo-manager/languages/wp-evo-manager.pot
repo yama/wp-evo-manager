@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-03T04:57:57+00:00\n"
+"POT-Creation-Date: 2026-12-03T05:51:36+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -196,78 +196,80 @@ msgstr ""
 msgid "A dashboard widget needs a callback that returns its data."
 msgstr ""
 
-#: includes/class-dashboard.php:240
+#: includes/class-dashboard.php:251
 msgid "Recently edited content"
 msgstr ""
 
-#: includes/class-dashboard.php:241
+#: includes/class-dashboard.php:252
 msgid "Recently edited by you"
 msgstr ""
 
-#: includes/class-dashboard.php:242
+#: includes/class-dashboard.php:253
 msgid "Site schedule (scheduled publishing and unpublishing)"
 msgstr ""
 
-#: includes/class-dashboard.php:243
+#: includes/class-dashboard.php:254
 msgid "Your drafts & pending reviews"
 msgstr ""
 
-#: includes/class-dashboard.php:244
+#: includes/class-dashboard.php:255
 #: assets/src/components/TopMenu.jsx:53
 msgid "Content"
 msgstr ""
 
-#: includes/class-dashboard.php:245
+#: includes/class-dashboard.php:256
 msgid "System information"
 msgstr ""
 
-#: includes/class-dashboard.php:327
+#: includes/class-dashboard.php:338
 msgid "The widget was not found."
 msgstr ""
 
-#: includes/class-dashboard.php:331
+#: includes/class-dashboard.php:342
 msgid "You are not allowed to view this widget."
 msgstr ""
 
-#: includes/class-dashboard.php:335
+#: includes/class-dashboard.php:346
 msgid "This widget is hidden in the settings."
 msgstr ""
 
-#: includes/class-dashboard.php:338
+#: includes/class-dashboard.php:349
 msgid "This widget is displayed by the admin screen itself."
 msgstr ""
 
-#: includes/class-dashboard.php:353
+#: includes/class-dashboard.php:364
 msgid "This widget could not be loaded."
 msgstr ""
 
-#: includes/class-dashboard.php:726
+#: includes/class-dashboard.php:737
 msgid "Enter the expiry as a date and time."
 msgstr ""
 
-#: includes/class-dashboard.php:815
+#: includes/class-dashboard.php:803
+#: includes/class-dashboard.php:844
+#: includes/class-dashboard.php:857
 #: includes/class-rest-system.php:394
 msgid "Invalid value."
 msgstr ""
 
 #. translators: %d: maximum number of notices
-#: includes/class-dashboard.php:820
+#: includes/class-dashboard.php:849
 #: assets/src/components/dashboard/DashboardSettings.jsx:181
 #, php-format,js-format
 msgid "You can add up to %d notices."
 msgstr ""
 
 #. translators: %d: position of the notice in the list (1, 2, 3…)
-#: includes/class-dashboard.php:828
+#: includes/class-dashboard.php:854
 #, php-format
 msgid "Notice %d:"
 msgstr ""
 
-#: includes/class-dashboard.php:832
+#: includes/class-dashboard.php:862
 msgid "Enter a title or a message."
 msgstr ""
 
-#: includes/class-dashboard.php:839
+#: includes/class-dashboard.php:868
 msgid "The link must be a URL starting with http:// or https://, or a screen of Evo Manager starting with #/."
 msgstr ""
 
@@ -1998,14 +2000,14 @@ msgstr ""
 
 #: assets/src/components/TopMenu.jsx:30
 #: assets/src/components/TopMenu.jsx:414
-#: assets/src/screens/Dashboard.jsx:290
+#: assets/src/screens/Dashboard.jsx:300
 msgid "Home"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:31
 #: assets/src/components/TopMenu.jsx:464
 #: assets/src/components/TopMenu.jsx:466
-#: assets/src/screens/Dashboard.jsx:285
+#: assets/src/screens/Dashboard.jsx:295
 msgid "View site"
 msgstr ""
 
@@ -2037,7 +2039,7 @@ msgid "%s list"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:61
-#: assets/src/screens/Dashboard.jsx:280
+#: assets/src/screens/Dashboard.jsx:290
 #: assets/src/screens/Media.jsx:287
 #: assets/src/screens/Settings.jsx:101
 msgid "Media"
@@ -2077,7 +2079,7 @@ msgid "Profile"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:96
-#: assets/src/screens/Dashboard.jsx:281
+#: assets/src/screens/Dashboard.jsx:291
 #: assets/src/screens/Users.jsx:41
 #: assets/src/screens/Users.jsx:56
 #: assets/src/screens/Users.jsx:69
@@ -2085,14 +2087,14 @@ msgid "Users"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:99
-#: assets/src/screens/Dashboard.jsx:283
+#: assets/src/screens/Dashboard.jsx:293
 #: assets/src/screens/Themes.jsx:71
 #: assets/src/screens/Themes.jsx:82
 msgid "Themes"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:100
-#: assets/src/screens/Dashboard.jsx:282
+#: assets/src/screens/Dashboard.jsx:292
 #: assets/src/screens/Plugins.jsx:129
 #: assets/src/screens/Plugins.jsx:140
 msgid "Plugins"
@@ -2107,7 +2109,7 @@ msgid "Appearance & extensions"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:107
-#: assets/src/screens/Dashboard.jsx:284
+#: assets/src/screens/Dashboard.jsx:294
 msgid "Settings"
 msgstr ""
 
@@ -3400,7 +3402,7 @@ msgid "There are no drafts."
 msgstr ""
 
 #. translators: %s: post type name (singular)
-#: assets/src/screens/Dashboard.jsx:276
+#: assets/src/screens/Dashboard.jsx:286
 #, js-format
 msgid "Create %s"
 msgstr ""

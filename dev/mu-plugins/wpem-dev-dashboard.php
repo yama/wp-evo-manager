@@ -47,6 +47,15 @@ add_action( 'wpem_dashboard_setup', function () {
 			},
 		) );
 	}
+	if ( ! empty( $_COOKIE['wpem_e2e_dashboard_numeric'] ) ) {
+		// 数字だけの ID（PHP の配列のキーでは整数になる）でも、隠す・並べ替えられること
+		wpem_register_dashboard_widget( '2025', array(
+			'title'    => 'E2E: 数字だけの ID',
+			'callback' => function () {
+				return array( 'list' => array( array( 'title' => '数字の ID' ) ) );
+			},
+		) );
+	}
 	if ( empty( $_COOKIE['wpem_e2e_dashboard'] ) ) {
 		return;
 	}

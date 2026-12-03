@@ -201,6 +201,17 @@ function sections(widgets) {
 
 const NOTICE_ICONS = { info: 'info-outline', warn: 'warning', urgent: 'warning' };
 
+/** バナーのリンク（href が空なら文字だけ）。Evo 管理画面の中（#/…）は同じタブ、ほかは新しいタブで開く */
+function NoticeLink({ href, children }) {
+  if (!href) return children;
+  const inside = href.charAt(0) === '#';
+  return (
+    <a href={href} target={inside ? undefined : '_blank'} rel={inside ? undefined : 'noreferrer'}>
+      {children}
+    </a>
+  );
+}
+
 /** お知らせのバナー（GET /wpem/v1/dashboard/notices） */
 function Notices() {
   const [notices, setNotices] = useState([]);
@@ -220,18 +231,17 @@ function Notices() {
         <div key={i} className={`wpem-dash-notice is-${n.level}`} role={n.level === 'urgent' ? 'alert' : undefined}>
           <Icon name={NOTICE_ICONS[n.level] || 'info-outline'} />
           <div className="wpem-dash-notice__body">
+            {/* リンクはタイトルに付ける。タイトルがなければ本文に付ける（リンクが消えないように） */}
             {n.title && (
               <strong className="wpem-dash-notice__title">
-                {n.href ? (
-                  <a href={n.href} target={n.href.charAt(0) === '#' ? undefined : '_blank'} rel={n.href.charAt(0) === '#' ? undefined : 'noreferrer'}>
-                    {n.title}
-                  </a>
-                ) : (
-                  n.title
-                )}
+                <NoticeLink href={n.href}>{n.title}</NoticeLink>
               </strong>
             )}
-            {n.text && <span className="wpem-dash-notice__text">{n.text}</span>}
+            {n.text && (
+              <span className="wpem-dash-notice__text">
+                <NoticeLink href={n.title ? '' : n.href}>{n.text}</NoticeLink>
+              </span>
+            )}
           </div>
         </div>
       ))}

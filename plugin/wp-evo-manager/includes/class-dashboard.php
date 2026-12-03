@@ -164,13 +164,24 @@ class Dashboard {
 	}
 
 	/**
+	 * 部品の ID の一覧（文字列）。数字だけの ID（'123'）は PHP の配列のキーでは整数になるので、文字列に戻す
+	 * （並び・非表示の ID は文字列で持ち、厳密に比べるため）。
+	 *
+	 * @param array<string,array> $widgets 部品（id => 引数）。
+	 * @return string[]
+	 */
+	private static function ids( $widgets ) {
+		return array_map( 'strval', array_keys( $widgets ) );
+	}
+
+	/**
 	 * 並びと非表示を検証する: 登録されている部品の ID（文字列）だけを、重なりを除いて残す。
 	 *
 	 * @param array $input array( 'order' => …, 'hidden' => … )。
 	 * @return array{order: string[], hidden: string[]}
 	 */
 	private static function sanitize_layout( $input ) {
-		$ids   = array_keys( self::all() );
+		$ids   = self::ids( self::all() );
 		$clean = function ( $list ) use ( $ids ) {
 			$out = array();
 			foreach ( is_array( $list ) ? $list : array() as $id ) {
@@ -199,7 +210,7 @@ class Dashboard {
 		$layout = self::layout();
 		$ids    = $layout['order'];
 		$prev   = null;
-		foreach ( array_keys( $all ) as $id ) {
+		foreach ( self::ids( $all ) as $id ) {
 			if ( ! in_array( $id, $ids, true ) ) {
 				$pos = null === $prev ? 0 : (int) array_search( $prev, $ids, true ) + 1;
 				array_splice( $ids, $pos, 0, array( $id ) );
@@ -303,7 +314,7 @@ class Dashboard {
 				continue;
 			}
 			$out[] = array(
-				'id'     => $id,
+				'id'     => (string) $id,
 				'title'  => wp_strip_all_tags( (string) $w['title'] ),
 				'note'   => wp_strip_all_tags( (string) $w['note'] ),
 				'icon'   => sanitize_key( (string) $w['icon'] ),
@@ -684,7 +695,7 @@ class Dashboard {
 				'title'    => self::text( isset( $n['title'] ) ? $n['title'] : '' ),
 				'text'     => self::multiline( isset( $n['text'] ) ? $n['text'] : '' ),
 				'level'    => isset( $n['level'] ) && in_array( $n['level'], self::LEVELS, true ) ? $n['level'] : 'info',
-				'href'     => self::url( isset( $n['href'] ) ? $n['href'] : '' ),
+				'href'     => self::notice_url( isset( $n['href'] ) ? $n['href'] : '' ),
 				'expires'  => is_string( $expires ) ? $expires : '',
 				'audience' => isset( $n['audience'] ) && 'admins' === $n['audience'] ? 'admins' : 'all',
 			);
@@ -734,7 +745,7 @@ class Dashboard {
 		$widgets = array();
 		foreach ( self::ordered() as $id => $w ) {
 			$widgets[] = array(
-				'id'       => $id,
+				'id'       => (string) $id,
 				'title'    => wp_strip_all_tags( (string) $w['title'] ),
 				'note'     => wp_strip_all_tags( (string) $w['note'] ),
 				'icon'     => sanitize_key( (string) $w['icon'] ),
@@ -788,6 +799,9 @@ class Dashboard {
 	public static function rest_save_settings( $req ) {
 		$input   = (array) $req->get_json_params();
 		$notices = null;
+		if ( array_key_exists( 'layout', $input ) && ! is_array( $input['layout'] ) ) {
+			return new \WP_Error( 'wpem_layout_invalid', __( 'Invalid value.', 'wp-evo-manager' ), array( 'status' => 400 ) );
+		}
 		if ( array_key_exists( 'notices', $input ) ) {
 			$notices = self::sanitize_notices( $input['notices'] );
 			if ( is_wp_error( $notices ) ) {
@@ -801,6 +815,21 @@ class Dashboard {
 			update_option( self::NOTICES_OPTION, $notices );
 		}
 		return self::rest_get_settings();
+	}
+
+	/**
+	 * 設定画面で書くお知らせのリンク先: http(s) の URL か、Evo 管理画面の中の移動（#/…）だけ。ほかは ''。
+	 * 保存のときと、保存された値を読むとき（オプションに直接書かれた値に備える）の両方で使う。
+	 * カードのリンク（url()）と違い、相対のパス（/…）は通さない。
+	 *
+	 * @param mixed $v 値。
+	 */
+	private static function notice_url( $v ) {
+		if ( ! is_string( $v ) ) {
+			return '';
+		}
+		$v = trim( $v );
+		return preg_match( '~^(https?://|#/)~i', $v ) ? self::url( $v ) : '';
 	}
 
 	/**
@@ -821,11 +850,12 @@ class Dashboard {
 		}
 		$out = array();
 		foreach ( $list as $i => $n ) {
-			if ( ! is_array( $n ) ) {
-				continue;
-			}
 			/* translators: %d: position of the notice in the list (1, 2, 3…) */
 			$where = sprintf( __( 'Notice %d:', 'wp-evo-manager' ), $i + 1 ) . ' ';
+			// 形の崩れた項目を黙って捨てると、残りが空になって今のお知らせを消してしまうので、保存しない
+			if ( ! is_array( $n ) ) {
+				return new \WP_Error( 'wpem_notice_invalid', $where . __( 'Invalid value.', 'wp-evo-manager' ), array( 'status' => 400 ) );
+			}
 			$title = mb_substr( self::text( isset( $n['title'] ) ? $n['title'] : '' ), 0, self::MAX_NOTICE_TITLE );
 			$text  = mb_substr( self::multiline( isset( $n['text'] ) ? $n['text'] : '' ), 0, self::MAX_NOTICE_TEXT );
 			if ( '' === $title && '' === $text ) {
@@ -833,8 +863,7 @@ class Dashboard {
 			}
 			$href = isset( $n['href'] ) && is_string( $n['href'] ) ? trim( $n['href'] ) : '';
 			if ( '' !== $href ) {
-				// 相対のパス（/…）や javascript: などは通さない（http(s) の URL と #/… だけ）
-				$clean = preg_match( '~^https?://~i', $href ) || '#' === $href[0] ? self::url( $href ) : '';
+				$clean = self::notice_url( $href );
 				if ( '' === $clean ) {
 					return new \WP_Error( 'wpem_notice_link', $where . __( 'The link must be a URL starting with http:// or https://, or a screen of Evo Manager starting with #/.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 				}

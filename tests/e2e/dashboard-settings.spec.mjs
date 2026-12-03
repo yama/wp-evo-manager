@@ -174,10 +174,78 @@ test.describe('ホームのカードの設定', () => {
     expect((await restError(page, { path: '/wpem/v1/dashboard/settings', method: 'POST', data: { notices: eleven } })).code).toBe('wpem_notice_limit');
     expect(wpPhp(`var_export( get_option( 'wpem_dashboard_notices', 'none' ) );`)).toBe("'none'");
 
-    // オプションに直接書かれた javascript: のリンクは、表示の前に捨てる
-    wpPhp(`update_option( 'wpem_dashboard_notices', array( array( 'title' => 'E2E: 直接', 'href' => 'javascript:alert(1)', 'level' => 'bogus' ) ) );`);
+    // オプションに直接書かれた javascript: や相対のパスのリンクは、保存のときと同じ判定で、表示の前に捨てる
+    wpPhp(`update_option( 'wpem_dashboard_notices', array(
+      array( 'title' => 'E2E: 直接', 'href' => 'javascript:alert(1)', 'level' => 'bogus' ),
+      array( 'title' => 'E2E: 相対', 'href' => '/wp-admin/' ),
+      array( 'title' => 'E2E: 通す', 'href' => 'https://example.com/x' ),
+    ) );`);
     const notices = (await rest(page, { path: '/wpem/v1/dashboard/notices' })).notices;
     expect(notices[0]).toEqual({ level: 'info', title: 'E2E: 直接', text: '', href: '' });
+    expect(notices.slice(1, 3).map((n) => n.href)).toEqual(['', 'https://example.com/x']);
+    const settings = await rest(page, { path: '/wpem/v1/dashboard/settings' });
+    expect(settings.notices.map((n) => n.href)).toEqual(['', '', 'https://example.com/x']);
+  });
+
+  test('形の崩れたお知らせを送ると、お知らせも並びも保存しない（空の配列での全削除はできる）', async ({ page }) => {
+    await openManager(page);
+    await saveDash(page, { notices: [{ title: 'E2E: 残す' }] });
+    for (const notices of [[null], ['x'], [{ title: 'E2E: 正しい' }, 5]]) {
+      const err = await restError(page, { path: '/wpem/v1/dashboard/settings', method: 'POST', data: { layout: { order: [], hidden: ['recent'] }, notices } });
+      expect(err.status, JSON.stringify(notices)).toBe(400);
+      expect(err.code).toBe('wpem_notice_invalid');
+    }
+    expect((await restError(page, { path: '/wpem/v1/dashboard/settings', method: 'POST', data: { layout: 'x' } })).status).toBe(400);
+    expect(await noticeTitles(page)).toContain('E2E: 残す');
+    expect(wpPhp(`var_export( get_option( 'wpem_dashboard_layout', 'none' ) );`)).toBe("'none'");
+    expect(await widgetIds(page)).toContain('recent');
+
+    // 空の配列は、意図した全削除として受け付ける
+    expect((await saveDash(page, { notices: [] })).notices).toEqual([]);
+    expect(await noticeTitles(page)).not.toContain('E2E: 残す');
+  });
+
+  test('タイトルのないお知らせは、本文をリンクにする（タイトルがあればタイトルだけ）', async ({ page }) => {
+    await openManager(page);
+    await saveDash(page, {
+      notices: [
+        { text: 'E2E: 本文だけ', href: '#/log' },
+        { title: 'E2E: タイトルつき', text: 'E2E: 本文はリンクにしない', href: 'https://example.com/t' },
+      ],
+    });
+    await openManager(page);
+    const only = page.locator('.wpem-dash-notice', { hasText: 'E2E: 本文だけ' });
+    await expect(only.locator('.wpem-dash-notice__text a')).toHaveAttribute('href', '#/log');
+    const titled = page.locator('.wpem-dash-notice', { hasText: 'E2E: タイトルつき' });
+    await expect(titled.locator('.wpem-dash-notice__title a')).toHaveAttribute('href', 'https://example.com/t');
+    await expect(titled.locator('.wpem-dash-notice__title a')).toHaveAttribute('target', '_blank');
+    await expect(titled.locator('.wpem-dash-notice__text a')).toHaveCount(0);
+    await only.locator('a').click();
+    await expect(page).toHaveURL(/#\/log$/);
+  });
+
+  test('数字だけの ID のカードも、隠す・並べ替えられる（ID は文字列で扱う）', async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: 'wpem_e2e_dashboard_numeric', value: '1', url: baseURL }]);
+    await openManager(page);
+    const before = (await rest(page, { path: '/wpem/v1/dashboard/widgets' })).widgets.find((w) => w.title === 'E2E: 数字だけの ID');
+    expect(before.id).toBe('2025');
+    await expect(card(page, '2025').locator('.wpem-widget-list__item')).toHaveText('数字の ID');
+
+    const saved = await saveDash(page, { layout: { order: ['2025', 'recent'], hidden: ['2025'] } });
+    expect(saved.widgets.slice(0, 2).map((w) => [w.id, w.hidden])).toEqual([
+      ['2025', true],
+      ['recent', false],
+    ]);
+    expect(JSON.parse(wpPhp(`echo wp_json_encode( get_option( 'wpem_dashboard_layout' ) );`)).hidden).toEqual(['2025']);
+    expect(await widgetIds(page)).not.toContain('2025');
+    expect((await restError(page, { path: '/wpem/v1/dashboard/widgets/2025' })).code).toBe('wpem_widget_hidden');
+
+    // 設定画面のチェックボックスで表示に戻す
+    await openDashSettings(page);
+    await expect(page.locator('.wpem-dash-layout [data-card]').first()).toHaveAttribute('data-card', '2025');
+    await row(page, '2025').getByRole('checkbox').check();
+    expect((await clickSave(page)).status()).toBe(200);
+    expect(await widgetIds(page)).toContain('2025');
   });
 
   test('お知らせを設定画面で書くと、ホームにバナーが出る', async ({ page }) => {
