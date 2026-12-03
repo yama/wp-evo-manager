@@ -399,16 +399,22 @@ test.describe('ホームの部品', () => {
           $cut = str_repeat( 'x', 100 ) . $d( 60 ) . 'PHP Warning:  cuttoken' . "\\n";
           $fill = WpEvoManager\\Dashboard_Cards::ERROR_LOG_BYTES + 100 - strlen( $cut ) - strlen( $tail );
           $file = tempnam( sys_get_temp_dir(), 'wpem-e2e-log' );
-          file_put_contents( $file, $cut . str_repeat( '-', $fill - 1 ) . "\\n" . $tail );
-          $groups = WpEvoManager\\Dashboard_Cards::error_groups( $file, time() - 7 * DAY_IN_SECONDS );
-          unlink( $file );
-          // タグを除かない印は、表のセルを検証しても残る（印のない文字は、これまでどおりタグを除く）
+          try {
+            file_put_contents( $file, $cut . str_repeat( '-', $fill - 1 ) . "\\n" . $tail );
+            $groups = WpEvoManager\\Dashboard_Cards::error_groups( $file, time() - 7 * DAY_IN_SECONDS );
+          } finally {
+            unlink( $file );
+          }
+          // タグを除かない印は、組み込みのカードのデータ（normalize() の 2 つめが true）でだけ受け付ける。
+          // ほか（サイトのコードのカード）で渡されたら、印のない文字と同じくタグを除く
           $sql = "a<'2026-12-01' AND b>3 x < y %E3%81%82";
-          $cells = WpEvoManager\\Dashboard::normalize( array( 'table' => array( 'rows' => array( array(
-            array( 'text' => new WpEvoManager\\Dashboard_Plain_Text( $sql . chr( 7 ) ) ),
+          $raw = array( 'table' => array( 'rows' => array( array(
+            array( 'text' => new WpEvoManager\\Dashboard_Plain_Text( $sql . chr( 7 ) . "\\u{202E}\\u{0085}" ) ),
             array( 'text' => $sql ),
-          ) ) ) ) );
-          echo wp_json_encode( array( 'groups' => $groups, 'cells' => $cells[0]['rows'][0], 'size' => WpEvoManager\\Dashboard_Cards::ERROR_LOG_BYTES ) );`)
+          ) ) ) );
+          $builtin = WpEvoManager\\Dashboard::normalize( $raw, true );
+          $site    = WpEvoManager\\Dashboard::normalize( $raw );
+          echo wp_json_encode( array( 'groups' => $groups, 'cells' => $builtin[0]['rows'][0], 'site' => $site[0]['rows'][0], 'size' => WpEvoManager\\Dashboard_Cards::ERROR_LOG_BYTES ) );`)
       );
       const texts = out.groups.map((g) => g.text);
       const find = (s) => out.groups.filter((g) => g.text.includes(s));
@@ -416,7 +422,7 @@ test.describe('ホームの部品', () => {
       expect(find('outside')).toEqual([expect.objectContaining({ text: 'PHP Warning:  outside in …/a.php on line 4', count: 2 })]);
       // Windows のパス・: の直後のパス
       expect(find('win in')[0].text).toBe('PHP Warning:  win in …/b.php on line 4');
-      expect(find('include_path')[0].text).toContain("include_path='.:…/php'");
+      expect(find('include_path')[0].text).toContain("include_path='.:…/'");
       // サイトの中は相対に。スタックトレースの続きの行は数えない
       expect(find('Uncaught')).toEqual([expect.objectContaining({ text: 'PHP Fatal error:  Uncaught Exception: boom in wp-content/plugins/wpem-e2e/y.php:5', count: 1, state: 'ng' })]);
       expect(texts.some((t) => t.includes('stacktoken') || t.includes('thrown in'))).toBe(false);
@@ -432,9 +438,107 @@ test.describe('ホームの部品', () => {
       ]);
       // 2MB で切ったときの最初の（途中から始まる）行と、8 日前の行は数えない
       expect(texts.some((t) => t.includes('cuttoken') || t.includes('tooold'))).toBe(false);
-      // 表のセル: 印のあるものはタグを除かず制御文字だけを除く。印のないものはこれまでどおり
+      // 表のセル: 組み込みのカードの印のあるものはタグを除かず、制御文字（C0・C1）と双方向の制御文字だけを除く。印のないものはこれまでどおり
       expect(out.cells[0].text).toBe("a<'2026-12-01' AND b>3 x < y %E3%81%82");
       expect(out.cells[1].text).not.toContain('<');
+      // サイトのコードのカードで印を渡しても、タグを除く
+      expect(out.site[0].text).not.toContain('<');
+    });
+
+    // 伏せ方の決まり（docs/dashboard.md の「エラーの記録」）を、入力 → 期待する出力の表で確かめる。
+    // サイトのパスは、この環境の ABSPATH・WP_CONTENT_DIR と、Windows の空白を含むサイト・シンボリックリンクの実際のパスに見立てたもの
+    test('パスの伏せ方（入力 → 期待する出力の表）', () => {
+      const out = JSON.parse(
+        wpPhp(`
+          $bs  = chr( 92 );
+          $w   = function ( $s ) use ( $bs ) { return str_replace( '|', $bs, $s ); }; // | を \\ に（JS・PHP の二重のエスケープを避ける）
+          $win = $w( 'C:|Users|Taro Yamada|Local Sites|site|app|public|' );
+          $r   = ABSPATH;
+          $c   = trailingslashit( WP_CONTENT_DIR );
+          $dirs = array( WP_CONTENT_DIR => 'wp-content/', ABSPATH => '', $win => '', '/srv/real/site' => '' );
+          $table = array(
+            // サイトの中 → サイトのルートからの相対
+            array( 'in ' . $r . 'wp-content/plugins/x/y.php on line 3', 'in wp-content/plugins/x/y.php on line 3' ),
+            array( 'Uncaught Exception: boom in ' . $r . 'wp-content/plugins/wpem-e2e/y.php:5', 'Uncaught Exception: boom in wp-content/plugins/wpem-e2e/y.php:5' ),
+            array( '#0 ' . $r . 'wp-includes/a.php(10): f()', '#0 wp-includes/a.php(10): f()' ),
+            array( "Failed opening '" . $r . "index.php'", "Failed opening 'index.php'" ),
+            array( $c . 'plugins/a.php', 'wp-content/plugins/a.php' ),
+            array( 'x ' . $r . 'a.php and /home/x/b.php', 'x a.php and …/b.php' ),
+            array( '/srv/real/site/wp-content/a.php', 'wp-content/a.php' ),
+            // 区切りを見る: ほかのパスの途中にサイトのパスがあっても、相対にしない（外のパスとして伏せる）
+            array( '/backup' . $r . 'q.php', '…/q.php' ),
+            // サイトの外: ファイルは名前だけ、フォルダは …/ だけ
+            array( 'outside in /home/someone/secret/lib/a.php on line 3', 'outside in …/a.php on line 3' ),
+            array( "include(): Failed opening 'x.php' for inclusion (include_path='.:/usr/share/php')", "include(): Failed opening 'x.php' for inclusion (include_path='.:…/')" ),
+            array( 'opendir(/home/taro): failed', 'opendir(…/): failed' ),
+            array( 'PATH=/home/taro/:/tmp', 'PATH=…/:/tmp' ),
+            array( 'see /home/taro/', 'see …/' ),
+            array( 'in /home/taro/a.php.', 'in …/a.php.' ),
+            array( 'file_get_contents(/home/taro/x.json): Failed', 'file_get_contents(…/x.json): Failed' ),
+            // phar:// と file:// はスキームを外してパスとして
+            array( 'phar:///home/taro/x.phar/y.php on line 1', '…/y.php on line 1' ),
+            array( 'file:///home/taro/a/b.php', '…/b.php' ),
+            array( 'file:///C:/Users/taro/a.php', '…/a.php' ),
+            array( 'phar://' . $r . 'wp-content/x.phar/y.php', 'wp-content/x.phar/y.php' ),
+            // Windows: サイトのパス（空白を含む・小文字・区切りが混ざったもの）と、サイトの外
+            array( 'in ' . $win . $w( 'wp-content|plugins|x.php on line 2' ), 'in wp-content/plugins/x.php on line 2' ),
+            array( strtolower( $win ) . $w( 'wp-includes|a.php' ), 'wp-includes/a.php' ),
+            array( $w( 'C:|Users|Taro Yamada|Local Sites|site|app|public/wp-content/x.php' ), 'wp-content/x.php' ),
+            array( 'in ' . $w( 'C:|Users|Hanako Sato|AppData|x.php on line 1' ), 'in …/x.php on line 1' ),
+            array( 'win in ' . $w( 'C:|inetpub|wwwroot|x|b.php on line 4' ), 'win in …/b.php on line 4' ),
+            // 変えないもの: URL・名前空間・パスでない / ・1 段だけのパス
+            array( 'see https://example.com/home/taro/a.php', 'see https://example.com/home/taro/a.php' ),
+            array( 'GET http://localhost:8080/wp-content/x.php', 'GET http://localhost:8080/wp-content/x.php' ),
+            array( 'src=//cdn.example.com/a/b.js', 'src=//cdn.example.com/a/b.js' ),
+            array( $w( 'Class "Foo|Bar|Baz" not found' ), $w( 'Class "Foo|Bar|Baz" not found' ) ),
+            array( 'a / b / c and/or 1/2/3', 'a / b / c and/or 1/2/3' ),
+            array( 'cache /tmp full', 'cache /tmp full' ),
+          );
+          $rows = array();
+          foreach ( $table as $t ) {
+            $rows[] = array( 'in' => $t[0], 'want' => $t[1], 'got' => WpEvoManager\\Dashboard_Cards::redact_paths( $t[0], $dirs ) );
+          }
+          // 引数を省くと、このサイトのパス（ABSPATH など）で伏せる
+          $own = array(
+            WpEvoManager\\Dashboard_Cards::redact_paths( 'in ' . $r . 'wp-content/plugins/x/y.php on line 3' ),
+            WpEvoManager\\Dashboard_Cards::redact_paths( '/backup' . $r . 'q.php' ),
+          );
+          echo wp_json_encode( array( 'rows' => $rows, 'own' => $own ) );`)
+      );
+      expect(out.rows.length).toBeGreaterThanOrEqual(30);
+      // 1 行ずつ比べる（違ったときに入力が分かるように、表の形のまま比べる）
+      expect(out.rows.map((r) => [r.in, r.got])).toEqual(out.rows.map((r) => [r.in, r.want]));
+      expect(out.own).toEqual(['in wp-content/plugins/x/y.php on line 3', '…/q.php']);
+    });
+
+    // 正しくない UTF-8: WordPress のサイトの文字コード（blog_charset）に左右されず、行が消えず、Notice も出ない
+    test('正しくない UTF-8 の行も数え、Notice を出さない（サイトの文字コードが UTF-8 でなくても）', () => {
+      const out = JSON.parse(
+        wpPhp(`
+          $errors = array();
+          set_error_handler( function ( $no, $msg ) use ( &$errors ) { $errors[] = $msg; return true; } );
+          add_filter( 'pre_option_blog_charset', function () { return 'ISO-8859-1'; } );
+          $bad  = 'PHP Warning:  bad ' . chr( 255 ) . chr( 254 ) . ' utf8 あ';
+          $file = tempnam( sys_get_temp_dir(), 'wpem-e2e-log' );
+          try {
+            file_put_contents( $file, '[' . gmdate( 'd-M-Y H:i:s' ) . ' UTC] ' . $bad . "\\n" );
+            $groups = WpEvoManager\\Dashboard_Cards::error_groups( $file, time() - DAY_IN_SECONDS );
+          } finally {
+            unlink( $file );
+            restore_error_handler();
+          }
+          echo wp_json_encode( array(
+            'direct' => WpEvoManager\\Dashboard_Plain_Text::to_utf8( $bad ),
+            'texts'  => wp_list_pluck( $groups, 'text' ),
+            'errors' => $errors,
+          ) );`)
+      );
+      // U+FFFD に置き換えるか、正しくないバイトを除く（どちらでもよい）
+      const ok = /^PHP Warning: {2}bad \uFFFD* utf8 あ$/u;
+      expect(out.direct).toMatch(ok);
+      expect(out.texts).toHaveLength(1);
+      expect(out.texts[0]).toMatch(ok);
+      expect(out.errors).toEqual([]);
     });
 
     test('カード: 直近 7 日の分を数えて出し、文面はタグを除かずに文字として出す（パスはサイトのルートからの相対）', async ({ page }) => {

@@ -27,6 +27,12 @@ class Dashboard_Cards {
 	/** いつものフォルダ: 数える操作（編集・作成。ゴミ箱・移動などは数えない）。 */
 	const FOLDER_ACTIONS = array( 'created', 'updated', 'published' );
 
+	/**
+	 * いつものフォルダ: キャッシュを消す操作。数える操作のほか、親・状態が変わってフォルダの並びや件数が変わるもの
+	 * （移動・ゴミ箱・復元・削除）。
+	 */
+	const FOLDER_FLUSH_ACTIONS = array( 'created', 'updated', 'published', 'moved', 'trashed', 'restored', 'deleted' );
+
 	/** エラーの記録: ログの末尾から読む大きさ（バイト）。 */
 	const ERROR_LOG_BYTES = 2097152;
 
@@ -70,17 +76,31 @@ class Dashboard_Cards {
 	/* ===== いつものフォルダ ===== */
 
 	/**
-	 * 操作の記録を 1 件足したとき（Activity_Log::add() から）。いつものフォルダが数える操作なら、
+	 * callback が組み込みのカード（このクラス）のものか。Dashboard が Dashboard_Plain_Text の印を受け付けるかの判断に使う
+	 * （同じ ID をサイトのコードが登録し直したときは、そのカードの callback なので受け付けない）。
+	 *
+	 * @param mixed $callback 登録された callback。
+	 */
+	public static function owns( $callback ) {
+		return is_array( $callback ) && isset( $callback[0] ) && __CLASS__ === $callback[0];
+	}
+
+	/**
+	 * 操作の記録を 1 件足したとき（Activity_Log::add() から）。いつものフォルダの中身が変わる操作（FOLDER_FLUSH_ACTIONS）なら、
 	 * そのユーザーのカードのキャッシュを消す（編集してホームに戻ったときに、10 分待たずに出す）。
+	 * 一括の操作で記録が続いても、消すのは 1 リクエストでユーザーごとに 1 回だけ。
 	 *
 	 * @param string $action      操作。
 	 * @param string $object_type 対象の種類。
 	 * @param int    $user_id     操作したユーザー。
 	 */
 	public static function on_activity( $action, $object_type, $user_id ) {
-		if ( 'post' !== $object_type || ! $user_id || ! in_array( $action, self::FOLDER_ACTIONS, true ) ) {
+		static $flushed = array();
+		$user_id = (int) $user_id;
+		if ( 'post' !== $object_type || ! $user_id || isset( $flushed[ $user_id ] ) || ! in_array( $action, self::FOLDER_FLUSH_ACTIONS, true ) ) {
 			return;
 		}
+		$flushed[ $user_id ] = true;
 		Dashboard::flush_user_cache( 'usual-folders', $user_id );
 	}
 
@@ -246,8 +266,8 @@ class Dashboard_Cards {
 		}
 		$groups = array();
 		foreach ( preg_split( '/\r\n|\r|\n/', $text ) as $line ) {
-			// 正しくない UTF-8 のバイトは除く（WordPress の版によっては U+FFFD に置き換える）。そのままだと、下の /u の置き換えが null を返して行ごと消える
-			$line = wp_check_invalid_utf8( $line, true );
+			// 正しくない UTF-8 のバイトは U+FFFD に。そのままだと、下の /u の置き換えが null を返して行ごと消える
+			$line = Dashboard_Plain_Text::to_utf8( $line );
 			// 先頭に日時のある行だけ（スタックトレースの続きの行などは数えない）。形: [03-Dec-2026 01:02:03 UTC] メッセージ
 			// （タイムゾーンは America/Argentina/Buenos_Aires のような長い名前のこともある）
 			if ( ! preg_match( '/^\[([^\]]{10,64})\]\s*(.+)$/', $line, $m ) ) {
@@ -330,49 +350,122 @@ class Dashboard_Cards {
 	}
 
 	/**
-	 * メッセージの中のファイルのパスを、出しすぎないように直す。サイトのルート（ABSPATH）の下はルートからの相対に、
-	 * ほか（サーバーのホームのフォルダなど）はファイルの名前だけ（…/name.php）にする。URL の中のパスは変えない。
-	 * Windows のパス（C:\…）は、区切りを / にそろえてから置き換える。
-	 *
-	 * @param string $message メッセージ。
+	 * パスが始まってよい位置（正規表現の後読み）: 行頭か、直前が空白・引用符・括弧・: = , ; のどれか。
+	 * 直前がパスの文字（英数字・/・. など）のところからは始めない（/backup/var/www/html/… の途中や、URL の中のパスに当てない）。
 	 */
-	public static function redact_paths( $message ) {
-		// Windows のパス（ドライブ名から始まるもの）は、区切りを / にそろえる（ほかの \（名前空間など）は変えない）
-		$message = (string) preg_replace_callback(
-			'~(?<![\w/.\-])[A-Za-z]:\\\\[^\s\'"()\[\]]*~',
-			function ( $m ) {
-				return wp_normalize_path( $m[0] );
-			},
-			$message
-		);
-		foreach ( self::path_prefixes() as $from => $to ) {
-			$message = str_replace( $from, $to, $message );
+	const PATH_START = '(?<![^\s\'"`(\[{<:=,;])';
+
+	/**
+	 * パスの続きに使う文字（空白・引用符・括弧・: = , ; などで終わる）。区切り（/ と \）は含む。
+	 */
+	const PATH_REST = '[^\s\'"`()\[\]{}<>:,;=*?|]';
+
+	/**
+	 * パスの 1 つの部分（フォルダ・ファイルの名前）に使う文字。PATH_REST から区切りを除いたもの。
+	 */
+	const PATH_PART = '[^\s\/\\\\\'"`()\[\]{}<>:,;=*?|]';
+
+	/**
+	 * メッセージの中のパスを伏せる（決まりは docs/dashboard.md の「エラーの記録」に 1 か所で書く）。
+	 *
+	 * 1. phar:// と file:// は、スキームを外してパスとして扱う（https:// などの URL は変えない）。
+	 * 2. サイトのパス（$site_dirs）で始まるものは、サイトのルートからの相対にする（区切りは / と \ のどちらでもよい。
+	 *    Windows のドライブのパスは大文字・小文字を区別しない。続きの区切りは / にそろえる）。
+	 * 3. 残った絶対パス（/a/b… か C:\… の形）は伏せる: 最後の部分が拡張子のあるファイルなら …/name.ext、
+	 *    フォルダ（拡張子がない・末尾が区切り）なら …/ だけ。途中のフォルダの名前は空白を含んでもよい。
+	 *
+	 * @param string     $message   メッセージ（正しい UTF-8）。
+	 * @param array|null $site_dirs サイトのパス（フォルダ => 置き換えた後の頭）。null ならこのサイトのもの（ABSPATH・WP_CONTENT_DIR と
+	 *                              それぞれの realpath()。1 回だけ作る）。テストで別のサイトのパスを渡すときに使う。
+	 * @return string
+	 */
+	public static function redact_paths( $message, $site_dirs = null ) {
+		static $own = null;
+		if ( null === $site_dirs ) {
+			if ( null === $own ) {
+				$own = self::site_dir_patterns( self::site_dirs() );
+			}
+			$patterns = $own;
+		} else {
+			$patterns = self::site_dir_patterns( $site_dirs );
 		}
-		// 残った絶対パス（/ か C:/ から始まる、2 つ以上の区切りのあるもの）。直前が英数字・/・. のもの（URL・相対パス）は除く。
-		// 直前の : は除かない（include_path='.:/usr/share/php' など）。URL の :// は、/ の直後が / なので当たらない
-		return (string) preg_replace( '~(?<![\w/.\-])(?:[A-Za-z]:)?/(?:[^\s/:\'"()\[\]]+/)+([^\s/:\'"()\[\],]+)~u', '…/$1', $message );
+
+		// 1. phar:// と file://（file:///C:/… は C:/…）
+		$s = (string) preg_replace( '~\b(?:phar|file)://(?:/(?=[A-Za-z]:))?~i', '', (string) $message );
+
+		// 2. サイトのパス → サイトのルートからの相対
+		foreach ( $patterns as $pattern => $to ) {
+			$s = (string) preg_replace_callback(
+				$pattern,
+				function ( $m ) use ( $to ) {
+					return $to . str_replace( '\\', '/', $m[1] );
+				},
+				$s
+			);
+		}
+
+		// 3. 残った絶対パス
+		$part = self::PATH_PART;
+		$dir  = "{$part}+(?: {$part}+)*"; // 途中のフォルダ（区切りが続くもの）は、1 つずつの空白を含んでよい
+		return (string) preg_replace_callback(
+			'~' . self::PATH_START . "(?:[A-Za-z]:[\\\\/](?:{$dir}[\\\\/])*|/(?:{$dir}/)+)({$part}*(?<!\\.))~u",
+			function ( $m ) {
+				return preg_match( '/\.[A-Za-z0-9]+$/', $m[1] ) ? '…/' . $m[1] : '…/';
+			},
+			$s
+		);
 	}
 
 	/**
-	 * 置き換えるパスの頭（置き換える前 => 後）。wp-content がサイトのルートの外にあることもあるので、wp-content を先に。
-	 * シンボリックリンクで公開しているサイトでは、ログに実際のパス（realpath()）が出ることがあるので、違うときはそれも置き換える。
+	 * このサイトのパス（フォルダ => 置き換えた後の頭）。wp-content はサイトのルートの外にあることもあるので別に持つ。
+	 * シンボリックリンクで公開しているサイトでは、ログに実際のパス（realpath()）が出ることがあるので、それも足す。
 	 *
 	 * @return array<string,string>
 	 */
-	private static function path_prefixes() {
+	private static function site_dirs() {
 		$out = array();
-		foreach ( array( array( WP_CONTENT_DIR, 'wp-content/' ), array( ABSPATH, '' ) ) as $pair ) {
-			$dirs = array( $pair[0] );
-			$real = realpath( $pair[0] );
-			if ( false !== $real ) {
-				$dirs[] = $real;
-			}
-			foreach ( $dirs as $dir ) {
-				$dir = trailingslashit( wp_normalize_path( $dir ) );
-				if ( '/' !== $dir && ! isset( $out[ $dir ] ) ) {
-					$out[ $dir ] = $pair[1];
+		foreach ( array( WP_CONTENT_DIR => 'wp-content/', ABSPATH => '' ) as $dir => $to ) {
+			foreach ( array( $dir, realpath( $dir ) ) as $d ) {
+				if ( is_string( $d ) && ! isset( $out[ $d ] ) ) {
+					$out[ $d ] = $to;
 				}
 			}
+		}
+		return $out;
+	}
+
+	/**
+	 * サイトのパスを、置き換えの正規表現（=> 置き換えた後の頭）にする。長いもの（奥のフォルダ）から先に当てる。
+	 * 区切りは / と \ のどちらにも当て、Windows のドライブのパスは大文字・小文字を区別しない。続きのパスは $m[1]。
+	 *
+	 * @param array<string,string> $dirs フォルダ => 置き換えた後の頭。
+	 * @return array<string,string>
+	 */
+	private static function site_dir_patterns( $dirs ) {
+		$list = array();
+		foreach ( $dirs as $dir => $to ) {
+			$dir = rtrim( wp_normalize_path( (string) $dir ), '/' );
+			if ( '' === $dir ) {
+				continue; // ルート（/）は置き換えない
+			}
+			$parts = array_map(
+				function ( $p ) {
+					return preg_quote( $p, '~' );
+				},
+				explode( '/', $dir )
+			);
+			$flags        = preg_match( '/^[A-Za-z]:/', $dir ) ? 'ui' : 'u';
+			$list[ $dir ] = array( '~' . self::PATH_START . implode( '[\\\\/]', $parts ) . '[\\\\/](' . self::PATH_REST . '*)~' . $flags, (string) $to );
+		}
+		uksort(
+			$list,
+			function ( $a, $b ) {
+				return strlen( $b ) - strlen( $a );
+			}
+		);
+		$out = array();
+		foreach ( $list as $item ) {
+			$out[ $item[0] ] = $item[1];
 		}
 		return $out;
 	}
