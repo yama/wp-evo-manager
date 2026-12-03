@@ -20,13 +20,14 @@ import { storageGet, storageSet, storageGetJSON, storageSetJSON } from '../lib/s
 import { useApp, href } from '../lib/app-context';
 import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
-import { trashWithUndo, trashManyWithUndo, restore, deletePermanently, setStatus, setStatusManyWithUndo, moveManyWithUndo, contentChanged } from '../lib/content-actions';
-import { keyOf, nodesOfType, parentOf, ancestorsOf, isUnder, orderedNodes } from '../lib/tree-cache';
+import { trashWithUndo, restore, deletePermanently, setStatus, contentChanged } from '../lib/content-actions';
+import { keyOf, parentOf, ancestorsOf } from '../lib/tree-cache';
 import { useEscapeLayer, useShortcut } from '../lib/keys';
 import { useLockMarks } from '../lib/edit-lock';
 import { searchHasMore, searchSetSize, searchListTypes } from '../lib/tree-search';
 import { useTreeSearch } from './tree/use-tree-search';
 import { useTreeDnd } from './tree/use-tree-dnd';
+import { useTreeSelection } from './tree/use-tree-selection';
 
 const { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
@@ -190,11 +191,6 @@ export default function Tree() {
     }, 200);
   }, []);
   useEffect(() => () => window.clearTimeout(archiveTimer.current), []);
-  // 複数選択: id → ノード（1 つの種類の中だけ）。selMode は選択モード（修飾キーなしのクリック・タップで切り替える）
-  const [sel, setSel] = useState(() => new Map());
-  const [selMode, setSelMode] = useState(false);
-  const [bulkBusy, setBulkBusy] = useState(false);
-  const anchorRef = useRef(null); // Shift+クリックの起点 { id, type }
   // キーボード操作: Tab で入る項目（枝のキーと同じ「種類:ID」。見出しは ID が 0）
   const [focusKey, setFocusKey] = useState(null);
   const treeRef = useRef(null);
@@ -215,9 +211,6 @@ export default function Tree() {
   const selectedId = app.current && app.current.id;
   const currentRef = useRef(app.current);
   currentRef.current = app.current;
-  // いまの「値を選ぶモード」（一括操作の完了後など、古い描画の関数からも最新の状態を見るため）
-  const pickRef = useRef(app.pick);
-  pickRef.current = app.pick;
 
   /**
    * 子の読み込み。サーバーは一度に返す量を絞っている（class-rest-tree.php の children）。
@@ -429,166 +422,25 @@ export default function Tree() {
   const refreshParents = (type, parents) => app.refreshTree({ type, parents: [...new Set(parents)] });
 
   // ---- 複数選択と一括操作 ----
-  const selType = sel.size ? sel.values().next().value.type : null;
+  // sel: 選択中のノード（id → ノード。1 つの種類の中だけ）、selMode: 選択モード（修飾キーなしのクリック・タップで切り替える）。
+  // 枝の読み込み・開閉（load・setExpand）は、ほかの操作と共有するので渡す
+  const { sel, selMode, bulkBusy, bulkType, toggleSelect, selectRange, extendSelection, startSelectMode, resetSelection, bulkStatus, bulkTrash, bulkMove } = useTreeSelection({
+    app,
+    types,
+    cache,
+    cacheRef,
+    expanded,
+    load,
+    setExpand,
+  });
 
-  /** 一括移動の移動先を選んでいる途中なら、それをやめる（編集画面の「ツリーから選択」など、ほかの選択はやめない） */
-  const cancelBulkPick = () => {
-    if (pickRef.current && pickRef.current.bulk) app.cancelPick();
-  };
-
-  /**
-   * 選択をやめる（選択モードも終える）。移動先を選んでいる途中なら、それもやめる
-   * （選択だけが消えて移動先の選択が残ると、次のクリックで、もう選んでいないものを移動してしまう）
-   */
-  const resetSelection = () => {
-    setSel(new Map());
-    setSelMode(false);
-    anchorRef.current = null;
-    cancelBulkPick();
-  };
-
-  // Esc: 移動先を選んでいる途中ならそれをやめ、そうでなければ選択を解除する
-  useEscapeLayer(() => {
-    if (app.pick && app.pick.bulk) app.cancelPick();
-    else resetSelection();
-  }, sel.size > 0 || selMode);
-
-  // 選択がなくなったら（右クリックメニューでゴミ箱へ移した・再読み込みでなくなったなど）、移動先の選択もやめる
-  const selRef = useRef(sel);
-  selRef.current = sel;
-  useEffect(() => {
-    if (!sel.size) cancelBulkPick();
-  }, [sel]);
-
-  // 再読み込みでツリーからなくなったもの・ゴミ箱へ移ったものは選択から外し、残りは新しい内容（状態など）に差し替える
-  useEffect(() => {
-    if (!sel.size) return;
-    const live = nodesOfType(cache, selType);
-    let changed = false;
-    const next = new Map();
-    sel.forEach((n, id) => {
-      const cur = live.get(id);
-      if (cur && cur.status !== 'trash') next.set(id, cur);
-      if (cur !== n) changed = true;
-    });
-    if (changed) setSel(next);
-  }, [cache]);
-
-  const toggleSelect = (node) => {
-    if (node.status === 'trash') return;
-    const other = selType && selType !== node.type;
-    if (other) app.toast(__('Only content of the same type can be selected together. The selection was started again.', 'wp-evo-manager'), 'info');
-    setSel((prev) => {
-      const next = new Map(other ? [] : prev);
-      if (next.has(node.id)) next.delete(node.id);
-      else next.set(node.id, node);
-      return next;
-    });
-    anchorRef.current = { id: node.id, type: node.type };
-  };
-
-  /** Shift+クリック: 起点からそのノードまでの、見えているノードを選ぶ（同じ種類の中だけ） */
-  const selectRange = (node) => {
-    if (node.status === 'trash') return;
-    const anchor = anchorRef.current;
-    const visible = orderedNodes(cacheRef.current, node.type, (key) => expanded.has(key));
-    const from = anchor && anchor.type === node.type ? visible.findIndex((n) => n.id === anchor.id) : -1;
-    const to = visible.findIndex((n) => n.id === node.id);
-    if (from < 0 || to < 0) {
-      setSel(new Map([[node.id, node]]));
-      anchorRef.current = { id: node.id, type: node.type };
-      return;
-    }
-    const range = visible.slice(Math.min(from, to), Math.max(from, to) + 1).filter((n) => n.status !== 'trash');
-    setSel(new Map(range.map((n) => [n.id, n])));
-  };
-
+  /** 項目のクリック（Enter も同じ）: 開くか、選択するかを振り分ける */
   const onNodeClick = (e, node) => {
     // 値を選ぶモード（親の選択・一括移動の移動先）では、修飾キーにかかわらずそのノードを選ぶ
     if (app.pick) return open(node);
     if (e.shiftKey) return selectRange(node);
     if (e.ctrlKey || e.metaKey || selMode) return toggleSelect(node);
     return open(node);
-  };
-
-  /** 選択中のノードを、ツリーの上から順に並べたもの */
-  const selectedItems = () => {
-    if (!selType) return [];
-    const order = new Map(orderedNodes(cacheRef.current, selType).map((n, i) => [n.id, i]));
-    const at = (n) => (order.has(n.id) ? order.get(n.id) : Infinity);
-    return [...sel.values()].sort((a, b) => at(a) - at(b));
-  };
-
-  /** 祖先も選ばれているものを除く（移動は、いちばん上のものだけを対象にする。子は親に付いていく） */
-  const topMost = (items) => items.filter((item) => !isUnder(cacheRef.current, selType, item.parent, sel));
-
-  // 一括操作が変えたコンテンツを編集画面で開いていたときの追従（読み込み直す・変えた項目だけを取り込む）は、
-  // 操作の側（lib/content-actions.js の contentChanged）が編集画面へ知らせて行う
-
-  const bulkStatus = async (status) => {
-    cancelBulkPick();
-    setBulkBusy(true);
-    const n = await setStatusManyWithUndo(app, selectedItems(), status);
-    setBulkBusy(false);
-    if (n) resetSelection();
-  };
-
-  /**
-   * ゴミ箱は、親と子の両方を選んでいれば両方を移す（移動と違い、子は親に付いていかない。ゴミ箱へ移した親の子は公開されたまま残る）。
-   * 移す順はツリーの下から（子 → 親）。途中でできないものがあっても、ゴミ箱の親の下に公開の子が残る時間・場合を少なくするため。
-   * 「元に戻す」はその逆（親 → 子。trashManyWithUndo）で、戻した子がゴミ箱の親の下に出ないようにする。
-   * ゴミ箱へ移しても・戻しても親と並び順は変わらないので、順序で位置は変わらない
-   */
-  const bulkTrash = async () => {
-    const t = types.find((x) => x.name === selType) || {};
-    cancelBulkPick();
-    setBulkBusy(true);
-    const n = await trashManyWithUndo(app, selectedItems().reverse(), {
-      extraMessage: t.hierarchical ? __('Child pages that are not selected will be kept as they are.', 'wp-evo-manager') : '',
-    });
-    setBulkBusy(false);
-    if (n) resetSelection();
-  };
-
-  /** 移動先をツリーのクリックで選んでもらい（編集画面の「ツリーから選択」と同じ仕組み）、その末尾へ移す */
-  const bulkMove = () => {
-    const type = selType;
-    const items = topMost(selectedItems());
-    const ids = new Set(items.map((i) => i.id));
-    app.startPick({
-      type,
-      bulk: true,
-      label: __('Choose a destination: click the page to move under in the tree (click the heading to move to the top level)', 'wp-evo-manager'),
-      onPick: (dest) => {
-        if (dest.status === 'trash') {
-          app.toast(__('Invalid destination.', 'wp-evo-manager'), 'error');
-          return false;
-        }
-        // 自分自身・自分の子孫の下へは移せない（サーバーも断るが、選び直せるようここで知らせる）
-        if (isUnder(cacheRef.current, type, dest.id, ids)) {
-          app.toast(__('An item cannot be moved under itself or its descendants.', 'wp-evo-manager'), 'error');
-          return false;
-        }
-        // 移動先を選んでいる間に選択から外れたもの（右クリックメニューでゴミ箱へ移したものなど）は移さない
-        const targets = items.filter((i) => selRef.current.has(i.id));
-        if (!targets.length) return true;
-        (async () => {
-          setBulkBusy(true);
-          const n = await moveManyWithUndo(app, targets, dest, {
-            onMoved: () => {
-              // 移動先を開いて、移したものが見えるようにする
-              if (dest.id) {
-                setExpand(keyOf(type, dest.id), true);
-                load(type, dest.id);
-              }
-            },
-          });
-          setBulkBusy(false);
-          if (n) resetSelection();
-        })();
-        return true;
-      },
-    });
   };
 
   const action = async (kind, node, t) => {
@@ -660,9 +512,7 @@ export default function Tree() {
         case 'refresh':
           return load(node.type, node.id);
         case 'select':
-          // 選択モードに入る（修飾キーのないタッチ操作でも、タップで選択を切り替えられる）
-          setSelMode(true);
-          return toggleSelect(node);
+          return startSelectMode(node);
         // ルート（投稿タイプ）用
         case 'root-new':
           return app.navigate(href(`new/${t.name}`));
@@ -951,13 +801,6 @@ export default function Tree() {
       return app.toast(__('You do not have permission to move this to the trash.', 'wp-evo-manager'), 'error');
     }
     return many ? bulkTrash() : action('trash', item.node, item.t);
-  };
-
-  /** Shift+↑↓: 範囲選択を広げる（Shift+クリックと同じ。起点がなければ、いまの項目を起点にする） */
-  const extendSelection = (from, to) => {
-    const anchor = anchorRef.current;
-    if (!anchor || anchor.type !== to.type || !sel.size) anchorRef.current = { id: from.id, type: from.type };
-    selectRange(to);
   };
 
   /** 文字の入力: その文字（続けて打った文字）で始まる次の項目へ。同じ文字の連打は、その文字で始まる項目を順に巡る */
@@ -1258,7 +1101,6 @@ export default function Tree() {
     .map((name) => types.find((t) => t.name === name))
     .find((t) => t && t.caps.create) || types.find((t) => t.caps.create);
   // 一括操作の帯: 選択中の種類と、押せない状態（何も選んでいない・処理中）
-  const bulkType = selType ? types.find((t) => t.name === selType) : null;
   const bulkOff = !bulkType || bulkBusy;
   // 移動先を選んでいる間は、ほかの一括操作を押せない（「キャンセル」か Esc でやめてから）
   const bulkPicking = !!(app.pick && app.pick.bulk);
