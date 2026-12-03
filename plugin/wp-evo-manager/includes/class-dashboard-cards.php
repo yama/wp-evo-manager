@@ -91,9 +91,11 @@ class Dashboard_Cards {
 		$since = gmdate( 'Y-m-d H:i:s', time() - self::FOLDER_DAYS * DAY_IN_SECONDS );
 		// 当プラグインのテーブルの読み取り（結果はカードのキャッシュ（10 分）に持つ）。値はすべてプレースホルダーで渡す
 		// （IN の %s は投稿タイプ・操作の数だけ並べたもの）
+		// 件数で切らない: 親が消えた・ゴミ箱・編集できないものは下で除くので、先に切ると、出せるフォルダがあってもカードが出ないことがある
+		// （行は自分がさわった（種類, 親）の数だけで、結果はキャッシュに持つ）
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		$rows = $wpdb->get_results( $wpdb->prepare(
-			"SELECT p.post_type, p.post_parent, COUNT(DISTINCT l.object_id) AS n, MAX(l.created_at) AS last_at FROM %i l INNER JOIN %i p ON p.ID = l.object_id WHERE l.user_id = %d AND l.created_at >= %s AND l.object_type = %s AND l.action IN ({$action_ph}) AND p.post_status NOT IN (%s, %s) AND p.post_type IN ({$type_ph}) GROUP BY p.post_type, p.post_parent ORDER BY n DESC, last_at DESC LIMIT 50",
+			"SELECT p.post_type, p.post_parent, COUNT(DISTINCT l.object_id) AS n, MAX(l.created_at) AS last_at FROM %i l INNER JOIN %i p ON p.ID = l.object_id WHERE l.user_id = %d AND l.created_at >= %s AND l.object_type = %s AND l.action IN ({$action_ph}) AND p.post_status NOT IN (%s, %s) AND p.post_type IN ({$type_ph}) GROUP BY p.post_type, p.post_parent ORDER BY n DESC, last_at DESC",
 			array_merge( array( Activity_Log::table(), $wpdb->posts, get_current_user_id(), $since, 'post' ), self::FOLDER_ACTIONS, array( 'trash', 'auto-draft' ), $types )
 		) );
 		// phpcs:enable
