@@ -232,39 +232,6 @@ export default function ResourceList({ type, parent, query }) {
         </form>
       </div>
 
-      {selected.length > 0 && (
-        <SelectionDock>
-          <span>{sprintf(/* translators: %d: number of selected items */ _n('%d item selected', '%d items selected', selected.length, 'wp-evo-manager'), selected.length)}</span>
-          {status === 'trash' ? (
-            <>
-              <Button icon="undo" onClick={() => bulk('untrash')} busy={busy}>
-                {__('Restore', 'wp-evo-manager')}
-              </Button>
-              <Button icon="dismiss" variant="danger" onClick={() => bulk('delete')} busy={busy}>
-                {__('Delete permanently', 'wp-evo-manager')}
-              </Button>
-            </>
-          ) : (
-            <>
-              {t.caps.publish && (
-                <Button icon="visibility" onClick={() => bulk('publish')} busy={busy}>
-                  {_x('Publish', 'bulk action', 'wp-evo-manager')}
-                </Button>
-              )}
-              <Button icon="hidden" onClick={() => bulk('draft')} busy={busy}>
-                {__('Move to draft', 'wp-evo-manager')}
-              </Button>
-              <Button icon="trash" variant="danger" onClick={() => bulk('trash')} busy={busy}>
-                {_x('Move to trash', 'bulk action', 'wp-evo-manager')}
-              </Button>
-            </>
-          )}
-          <button type="button" className="wpem-link-btn" onClick={() => setSelected([])}>
-            {__('Clear selection', 'wp-evo-manager')}
-          </button>
-        </SelectionDock>
-      )}
-
       <LoadState error={error} ready={!!data} />
       {data && items.length === 0 && <EmptyState icon="media-default">{sprintf(/* translators: %s: post type label */ __('There are no %s yet.', 'wp-evo-manager'), t.label)}</EmptyState>}
       {data && items.length > 0 && (
@@ -349,6 +316,39 @@ export default function ResourceList({ type, parent, query }) {
         </div>
       )}
       {data && <Pagination page={page} pages={data.pages} total={data.total} onChange={setPage} />}
+      {/* 一括操作の帯は一覧の後ろに置き、画面の下に固定する（選んでも一覧の位置がずれないように） */}
+      {selected.length > 0 && (
+        <SelectionDock>
+          <span>{sprintf(/* translators: %d: number of selected items */ _n('%d item selected', '%d items selected', selected.length, 'wp-evo-manager'), selected.length)}</span>
+          {status === 'trash' ? (
+            <>
+              <Button icon="undo" onClick={() => bulk('untrash')} busy={busy}>
+                {__('Restore', 'wp-evo-manager')}
+              </Button>
+              <Button icon="dismiss" variant="danger" onClick={() => bulk('delete')} busy={busy}>
+                {__('Delete permanently', 'wp-evo-manager')}
+              </Button>
+            </>
+          ) : (
+            <>
+              {t.caps.publish && (
+                <Button icon="visibility" onClick={() => bulk('publish')} busy={busy}>
+                  {_x('Publish', 'bulk action', 'wp-evo-manager')}
+                </Button>
+              )}
+              <Button icon="hidden" onClick={() => bulk('draft')} busy={busy}>
+                {__('Move to draft', 'wp-evo-manager')}
+              </Button>
+              <Button icon="trash" variant="danger" onClick={() => bulk('trash')} busy={busy}>
+                {_x('Move to trash', 'bulk action', 'wp-evo-manager')}
+              </Button>
+            </>
+          )}
+          <button type="button" className="wpem-link-btn" onClick={() => setSelected([])}>
+            {__('Clear selection', 'wp-evo-manager')}
+          </button>
+        </SelectionDock>
+      )}
     </div>
   );
 }

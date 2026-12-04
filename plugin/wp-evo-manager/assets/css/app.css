@@ -1726,7 +1726,7 @@ fieldset.wpem-form:not(.wpem-panel) {
 }
 .wpem-screen .wpem-table:not(.wpem-table--compact) thead th {
   position: sticky;
-  top: calc(var(--wpem-header-h, 0px) + var(--wpem-dock-h, 0px));
+  top: var(--wpem-header-h, 0px);
   z-index: var(--wpem-z-sticky-head);
   box-shadow: inset 0 -1px 0 var(--wpem-border);
 }
@@ -1837,15 +1837,21 @@ tr:focus-within .wpem-row-actions {
 .wpem-date-sub {
   display: block;
 }
+/* 帯があるときは、キーボードで移った行が帯に隠れないよう、帯の高さだけ下に余白を取ってスクロールする */
+#wpem-root .wpem-main-pane {
+  scroll-padding-bottom: var(--wpem-dock-h, 0px);
+}
+/* 一括操作の帯は、画面の中身の最後に置き、スクロールしても画面の下に固定する（SelectionDock）。
+   （下の端から浮かせると、すき間から後ろの行が見えるので、端に付ける） */
 .wpem-selection-dock {
   position: sticky;
-  top: var(--wpem-header-h, 0px);
+  bottom: 0;
   z-index: var(--wpem-z-sticky-bar);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-top: 10px;
   padding: 8px 12px;
   border: 1px solid var(--wpem-accent-softer);
   border-radius: var(--wpem-radius-lg);
@@ -1878,10 +1884,11 @@ tr:focus-within .wpem-row-actions {
 }
 
 /* ===== 画面共通: ページ送り ===== */
-/* ページ送りは画面の下部に固定する（長い一覧でもスクロールせずに次のページへ移れるように） */
+/* ページ送りは画面の下部に固定する（長い一覧でもスクロールせずに次のページへ移れるように）。
+   一括操作の帯があるときは、その上に固定する（帯の裏に隠れないように） */
 .wpem-pagination {
   position: sticky;
-  bottom: 0;
+  bottom: var(--wpem-dock-h, 0px);
   z-index: var(--wpem-z-sticky-bar);
   display: flex;
   align-items: center;

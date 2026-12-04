@@ -81,11 +81,15 @@ export function useStickyHeight(varName) {
   return ref;
 }
 
-/** 一覧の一括操作の帯。見出しの帯の下に固定し、その高さを表の見出し行の位置に使う */
+/**
+ * 一覧の一括操作の帯。画面の中身の最後に置き、スクロールしても画面の下に固定する
+ *（一覧の上に差し込むと、選ぶたびに一覧が下にずれるため）
+ */
 export function SelectionDock({ children }) {
+  // 帯の高さは、キーボードで移った行が帯に隠れないよう、スクロールの下の余白に使う（app.css の .wpem-main-pane）
   const ref = useStickyHeight('--wpem-dock-h');
   return (
-    <div className="wpem-selection-dock" ref={ref}>
+    <div className="wpem-selection-dock" ref={ref} role="region" aria-label={__('Bulk actions', 'wp-evo-manager')}>
       {children}
     </div>
   );
