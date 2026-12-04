@@ -105,8 +105,8 @@ msgstr "Evo 管理画面"
 
 #: includes/class-admin-page.php:131
 #: assets/src/components/TermsField.jsx:95
-#: assets/src/components/Tree.jsx:593
-#: assets/src/components/Tree.jsx:922
+#: assets/src/components/Tree.jsx:606
+#: assets/src/components/Tree.jsx:935
 #: assets/src/components/ui.jsx:26
 #: assets/src/screens/Classic.jsx:187
 msgid "Loading…"
@@ -676,8 +676,8 @@ msgstr "この項目を編集する権限がありません。"
 #: assets/src/components/RevisionsPanel.jsx:79
 #: assets/src/components/Tree.jsx:82
 #: assets/src/components/Tree.jsx:434
-#: assets/src/components/Tree.jsx:668
-#: assets/src/components/Tree.jsx:913
+#: assets/src/components/Tree.jsx:681
+#: assets/src/components/Tree.jsx:926
 #: assets/src/lib/content-actions.js:22
 #: assets/src/screens/Dashboard.jsx:39
 #: assets/src/screens/Dashboard.jsx:70
@@ -927,7 +927,7 @@ msgstr "保存して閉じる"
 #: assets/js/quick.js:55
 #: assets/src/components/AiAssistant.jsx:112
 #: assets/src/components/EditLock.jsx:36
-#: assets/src/components/KeyboardHelp.jsx:98
+#: assets/src/components/KeyboardHelp.jsx:119
 #: assets/src/components/ui.jsx:320
 #: assets/src/components/ui.jsx:353
 #: assets/src/screens/Media.jsx:126
@@ -1296,108 +1296,108 @@ msgstr "ショートコードの引数（属性）は、提供しているプラ
 msgid "This screen could not be displayed."
 msgstr "この画面を表示できませんでした。"
 
-#: assets/src/components/KeyboardHelp.jsx:63
+#: assets/src/components/KeyboardHelp.jsx:70
 msgid "Move to the tree search box"
 msgstr "ツリーの検索欄へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:64
+#: assets/src/components/KeyboardHelp.jsx:71
 msgid "Move to the tree (opens the tree if it is hidden)"
 msgstr "ツリーへ移る（隠れていれば表示する）"
 
-#: assets/src/components/KeyboardHelp.jsx:66
+#: assets/src/components/KeyboardHelp.jsx:73
 msgid "Move to the heading of the main pane"
 msgstr "右ペインの見出しへ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:73
+#: assets/src/components/KeyboardHelp.jsx:80
 msgid "Create new content (of the type focused in the tree, otherwise the same as the “+” button)"
 msgstr "新規作成（ツリーでフォーカスしている種類。それ以外は「＋」ボタンと同じ種類）"
 
-#: assets/src/components/KeyboardHelp.jsx:75
+#: assets/src/components/KeyboardHelp.jsx:82
 msgid "Save (on screens that can be saved)"
 msgstr "保存（保存できる画面で）"
 
-#: assets/src/components/KeyboardHelp.jsx:76
+#: assets/src/components/KeyboardHelp.jsx:83
 msgid "Close the dialog or menu, clear the selection, or stop choosing from the tree"
 msgstr "ダイアログ・メニューを閉じる、選択を解除する、ツリーからの選択をやめる"
 
-#: assets/src/components/KeyboardHelp.jsx:77
+#: assets/src/components/KeyboardHelp.jsx:84
 msgid "Show this list"
 msgstr "この一覧を表示"
 
-#: assets/src/components/KeyboardHelp.jsx:80
+#: assets/src/components/KeyboardHelp.jsx:87
 msgid "Move to the previous or next item"
 msgstr "前後の項目へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:81
+#: assets/src/components/KeyboardHelp.jsx:88
 msgid "Expand the item, or move to its first child"
 msgstr "項目を開く。開いていれば最初の子へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:82
+#: assets/src/components/KeyboardHelp.jsx:89
 msgid "Collapse the item, or move to its parent"
 msgstr "項目を閉じる。閉じていれば親へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:83
+#: assets/src/components/KeyboardHelp.jsx:90
 msgid "Move to the first or last item"
 msgstr "最初・最後の項目へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:84
+#: assets/src/components/KeyboardHelp.jsx:91
 msgid "Letters"
 msgstr "文字"
 
-#: assets/src/components/KeyboardHelp.jsx:85
+#: assets/src/components/KeyboardHelp.jsx:92
 msgid "Open the item (while choosing from the tree: choose it)"
 msgstr "項目を開く（ツリーから選択しているときは、その項目を選ぶ）"
 
-#: assets/src/components/KeyboardHelp.jsx:86
+#: assets/src/components/KeyboardHelp.jsx:93
 msgid "Select or deselect the item"
 msgstr "項目の選択を切り替える"
 
-#: assets/src/components/KeyboardHelp.jsx:87
+#: assets/src/components/KeyboardHelp.jsx:94
 msgid "Extend the selection"
 msgstr "選択の範囲を広げる"
 
-#: assets/src/components/KeyboardHelp.jsx:88
+#: assets/src/components/KeyboardHelp.jsx:95
 msgid "Menu key"
 msgstr "メニューキー"
 
-#: assets/src/components/KeyboardHelp.jsx:88
+#: assets/src/components/KeyboardHelp.jsx:95
 msgid "Open the context menu of the item"
 msgstr "項目の右クリックメニューを開く"
 
-#: assets/src/components/KeyboardHelp.jsx:89
+#: assets/src/components/KeyboardHelp.jsx:96
 msgid "Move to trash (with a confirmation and undo). When the item is part of a selection, the whole selection"
 msgstr "ゴミ箱へ移動（確認と「元に戻す」付き）。選択中の項目にいるときは、選択したものすべて"
 
-#: assets/src/components/KeyboardHelp.jsx:92
+#: assets/src/components/KeyboardHelp.jsx:99
 msgid "Open the menu and move to its first item"
 msgstr "メニューを開いて最初の項目へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:93
+#: assets/src/components/KeyboardHelp.jsx:100
 msgid "Move between the items"
 msgstr "項目を移る"
 
-#: assets/src/components/KeyboardHelp.jsx:94
+#: assets/src/components/KeyboardHelp.jsx:101
 msgid "Move to the next menu (top menu)"
 msgstr "隣のメニューへ移る（上部メニュー）"
 
-#: assets/src/components/KeyboardHelp.jsx:95
+#: assets/src/components/KeyboardHelp.jsx:102
 msgid "Close the menu and return to where you were"
 msgstr "メニューを閉じて元の場所へ戻る"
 
-#: assets/src/components/KeyboardHelp.jsx:98
+#: assets/src/components/KeyboardHelp.jsx:113
 #: assets/src/components/TopMenu.jsx:48
 msgid "Keyboard shortcuts"
 msgstr "キーボード操作"
 
-#: assets/src/components/KeyboardHelp.jsx:100
+#: assets/src/components/KeyboardHelp.jsx:124
 msgid "Anywhere"
 msgstr "どの画面でも"
 
-#: assets/src/components/KeyboardHelp.jsx:101
+#: assets/src/components/KeyboardHelp.jsx:125
 msgid "In the tree"
 msgstr "ツリー"
 
-#: assets/src/components/KeyboardHelp.jsx:102
+#: assets/src/components/KeyboardHelp.jsx:126
 msgid "In menus"
 msgstr "メニュー"
 
@@ -1756,12 +1756,12 @@ msgid "Switch"
 msgstr "切り替える"
 
 #: assets/src/components/TopMenu.jsx:478
-#: assets/src/index.jsx:328
+#: assets/src/index.jsx:331
 msgid "Hide tree"
 msgstr "ツリーを隠す"
 
 #: assets/src/components/TopMenu.jsx:478
-#: assets/src/index.jsx:328
+#: assets/src/index.jsx:331
 msgid "Show tree"
 msgstr "ツリーを表示"
 
@@ -1814,7 +1814,7 @@ msgid "Protected by a password"
 msgstr "パスワード保護あり"
 
 #: assets/src/components/Tree.jsx:67
-#: assets/src/components/Tree.jsx:678
+#: assets/src/components/Tree.jsx:691
 msgid "Hidden from menus"
 msgstr "メニューに表示しない"
 
@@ -1927,7 +1927,7 @@ msgstr "フロントページに設定しました。"
 #: assets/src/components/Tree.jsx:342
 #: assets/src/components/Tree.jsx:413
 #: assets/src/components/Tree.jsx:485
-#: assets/src/components/Tree.jsx:830
+#: assets/src/components/Tree.jsx:843
 msgid "Empty trash"
 msgstr "ゴミ箱を空にする"
 
@@ -2043,7 +2043,7 @@ msgstr "新規作成"
 
 #. translators: %s: post type name
 #: assets/src/components/Tree.jsx:476
-#: assets/src/components/Tree.jsx:778
+#: assets/src/components/Tree.jsx:791
 #: assets/src/screens/ResourceEdit.jsx:249
 msgid "New link"
 msgstr "リンクを新規作成"
@@ -2062,109 +2062,109 @@ msgstr "ゴミ箱を空にする（%s）"
 msgid "You do not have permission to move this to the trash."
 msgstr "これをゴミ箱へ移動する権限がありません。"
 
-#: assets/src/components/Tree.jsx:595
+#: assets/src/components/Tree.jsx:608
 msgid "(None)"
 msgstr "（なし）"
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:604
+#: assets/src/components/Tree.jsx:617
 #, js-format
 msgid "Show %d more item"
 msgid_plural "Show %d more items"
 msgstr[0] "残り %d 件を表示"
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:606
+#: assets/src/components/Tree.jsx:619
 #, js-format
 msgid "Show more (%d item remaining)"
 msgid_plural "Show more (%d items remaining)"
 msgstr[0] "さらに表示（残り %d 件）"
 
 #. translators: %d: total number of items
-#: assets/src/components/Tree.jsx:609
+#: assets/src/components/Tree.jsx:622
 #, js-format
 msgid "View as a list (%d item in total)"
 msgid_plural "View as a list (%d items in total)"
 msgstr[0] "一覧で見る（全 %d 件）"
 
-#: assets/src/components/Tree.jsx:652
-#: assets/src/components/Tree.jsx:728
+#: assets/src/components/Tree.jsx:665
+#: assets/src/components/Tree.jsx:741
 msgid "Collapse"
 msgstr "折りたたむ"
 
-#: assets/src/components/Tree.jsx:652
-#: assets/src/components/Tree.jsx:728
+#: assets/src/components/Tree.jsx:665
+#: assets/src/components/Tree.jsx:741
 msgid "Expand"
 msgstr "展開する"
 
-#: assets/src/components/Tree.jsx:671
+#: assets/src/components/Tree.jsx:684
 #: assets/src/screens/ResourceEdit.jsx:204
 msgid "Draft"
 msgstr "下書き"
 
-#: assets/src/components/Tree.jsx:672
+#: assets/src/components/Tree.jsx:685
 #: assets/src/screens/ResourceEdit.jsx:205
 msgid "Pending review"
 msgstr "レビュー待ち"
 
-#: assets/src/components/Tree.jsx:673
+#: assets/src/components/Tree.jsx:686
 msgid "Scheduled"
 msgstr "予約"
 
-#: assets/src/components/Tree.jsx:674
+#: assets/src/components/Tree.jsx:687
 msgid "Private"
 msgstr "非公開"
 
 #. translators: %s: date and time
-#: assets/src/components/Tree.jsx:675
+#: assets/src/components/Tree.jsx:688
 #: assets/src/screens/ResourceEdit.jsx:342
 #, js-format
 msgid "Unpublishes on %s"
 msgstr "%s に公開終了"
 
-#: assets/src/components/Tree.jsx:676
+#: assets/src/components/Tree.jsx:689
 #: assets/src/screens/ResourceEdit.jsx:336
 #: assets/src/screens/ResourceList.jsx:302
 msgid "Password protected"
 msgstr "パスワード保護"
 
-#: assets/src/components/Tree.jsx:677
+#: assets/src/components/Tree.jsx:690
 #: assets/src/screens/ResourceEdit.jsx:599
 msgid "Sticky"
 msgstr "先頭に固定"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:718
+#: assets/src/components/Tree.jsx:731
 #, js-format
 msgid "%s (drop here to move to the top level)"
 msgstr "%s（ドロップでルート直下へ移動）"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:720
+#: assets/src/components/Tree.jsx:733
 #, js-format
 msgid "%s (click to show the list)"
 msgstr "%s（クリックで一覧を表示）"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:760
+#: assets/src/components/Tree.jsx:773
 #, js-format
 msgid "Create new %s"
 msgstr "%sを新規作成"
 
-#: assets/src/components/Tree.jsx:764
+#: assets/src/components/Tree.jsx:777
 msgid "Tree actions"
 msgstr "ツリーの操作"
 
-#: assets/src/components/Tree.jsx:793
+#: assets/src/components/Tree.jsx:806
 msgid "Reload tree"
 msgstr "ツリーを再読み込み"
 
-#: assets/src/components/Tree.jsx:796
+#: assets/src/components/Tree.jsx:809
 msgid "Show items in the trash"
 msgstr "ゴミ箱の中身を表示"
 
-#: assets/src/components/Tree.jsx:799
-#: assets/src/components/Tree.jsx:800
+#: assets/src/components/Tree.jsx:812
+#: assets/src/components/Tree.jsx:813
 #: assets/src/screens/FieldGroupEdit.jsx:755
 #: assets/src/screens/ResourceEdit.jsx:457
 #: assets/src/screens/ResourceList.jsx:248
@@ -2172,7 +2172,7 @@ msgid "Order"
 msgstr "並び順"
 
 #: assets/src/components/dashboard/DashboardSettings.jsx:131
-#: assets/src/components/Tree.jsx:801
+#: assets/src/components/Tree.jsx:814
 #: assets/src/screens/FieldGroupEdit.jsx:669
 #: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:169
@@ -2181,81 +2181,81 @@ msgstr "並び順"
 msgid "Title"
 msgstr "タイトル"
 
-#: assets/src/components/Tree.jsx:802
+#: assets/src/components/Tree.jsx:815
 msgid "Publish date"
 msgstr "公開日"
 
-#: assets/src/components/Tree.jsx:803
+#: assets/src/components/Tree.jsx:816
 msgid "Modified date"
 msgstr "更新日"
 
-#: assets/src/components/Tree.jsx:836
+#: assets/src/components/Tree.jsx:849
 msgid "Search content"
 msgstr "コンテンツを検索"
 
-#: assets/src/components/Tree.jsx:839
+#: assets/src/components/Tree.jsx:852
 #: assets/src/components/ui.jsx:92
 msgid "Bulk actions"
 msgstr "一括操作"
 
 #. translators: %d: number of selected items
-#: assets/src/components/Tree.jsx:842
+#: assets/src/components/Tree.jsx:855
 #: assets/src/screens/ResourceList.jsx:322
 #, js-format
 msgid "%d item selected"
 msgid_plural "%d items selected"
 msgstr[0] "%d 件を選択中"
 
-#: assets/src/components/Tree.jsx:845
+#: assets/src/components/Tree.jsx:858
 #: assets/src/screens/Plugins.jsx:418
 #: assets/src/screens/ResourceList.jsx:348
 msgid "Clear selection"
 msgstr "選択解除"
 
-#: assets/src/components/Tree.jsx:852
+#: assets/src/components/Tree.jsx:865
 #: assets/src/screens/ResourceList.jsx:336
 msgctxt "bulk action"
 msgid "Publish"
 msgstr "公開"
 
-#: assets/src/components/Tree.jsx:857
+#: assets/src/components/Tree.jsx:870
 #: assets/src/screens/ResourceList.jsx:340
 msgid "Move to draft"
 msgstr "下書きへ"
 
-#: assets/src/components/Tree.jsx:862
+#: assets/src/components/Tree.jsx:875
 #: assets/src/screens/ResourceList.jsx:343
 msgctxt "bulk action"
 msgid "Move to trash"
 msgstr "ゴミ箱へ"
 
-#: assets/src/components/Tree.jsx:869
+#: assets/src/components/Tree.jsx:882
 msgid "This type of content has no parent and child structure, so it cannot be moved."
 msgstr "この種類のコンテンツには親子関係がないため、移動できません。"
 
-#: assets/src/components/Tree.jsx:873
+#: assets/src/components/Tree.jsx:886
 msgid "Move to…"
 msgstr "移動…"
 
-#: assets/src/components/Tree.jsx:881
+#: assets/src/components/Tree.jsx:894
 msgid "Click an item in the tree to select it"
 msgstr "ツリーで項目をクリックして選択してください"
 
-#: assets/src/components/Tree.jsx:883
+#: assets/src/components/Tree.jsx:896
 msgctxt "picking in the tree"
 msgid "Cancel"
 msgstr "取消"
 
-#: assets/src/components/Tree.jsx:889
+#: assets/src/components/Tree.jsx:902
 msgid "Search results"
 msgstr "検索結果"
 
-#: assets/src/components/Tree.jsx:890
+#: assets/src/components/Tree.jsx:903
 msgid "No matches"
 msgstr "該当なし"
 
-#: assets/src/components/Tree.jsx:940
-#: assets/src/index.jsx:310
+#: assets/src/components/Tree.jsx:953
+#: assets/src/index.jsx:313
 msgid "Content tree"
 msgstr "コンテンツツリー"
 
@@ -2298,11 +2298,11 @@ msgstr "確認"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: assets/src/index.jsx:99
+#: assets/src/index.jsx:100
 msgid "You have unsaved changes. Discard them and leave?"
 msgstr "保存されていない変更があります。破棄して移動しますか？"
 
-#: assets/src/index.jsx:321
+#: assets/src/index.jsx:324
 msgid "Drag to resize, double-click to restore the width, click to collapse"
 msgstr "ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
 
@@ -4085,7 +4085,7 @@ msgctxt "separator between links"
 msgid "/"
 msgstr "／"
 
-#: assets/src/components/KeyboardHelp.jsx:70
+#: assets/src/components/KeyboardHelp.jsx:77
 #: assets/src/screens/ResourceEdit.jsx:97
 #: assets/src/screens/Welcome.jsx:51
 msgid "Go to Home"
@@ -4172,7 +4172,7 @@ msgstr "公開"
 msgid "Private (logged-in users only)"
 msgstr "非公開（ログインユーザーのみ）"
 
-#: assets/src/components/Tree.jsx:808
+#: assets/src/components/Tree.jsx:821
 #: assets/src/screens/ResourceEdit.jsx:212
 msgid "Trash"
 msgstr "ゴミ箱"
@@ -5719,23 +5719,23 @@ msgstr "該当なし。"
 msgid "Searching the body text…"
 msgstr "本文を検索しています…"
 
-#: assets/src/components/Tree.jsx:897
+#: assets/src/components/Tree.jsx:910
 msgid "Matches in the body text"
 msgstr "本文に一致"
 
-#: assets/src/components/Tree.jsx:927
+#: assets/src/components/Tree.jsx:940
 msgid "Show more"
 msgstr "さらに表示"
 
 #. translators: %d: number of remaining items whose title matches
-#: assets/src/components/Tree.jsx:929
+#: assets/src/components/Tree.jsx:942
 #, js-format
 msgid "Show more (%d title match remaining)"
 msgid_plural "Show more (%d title matches remaining)"
 msgstr[0] "さらに表示（タイトルの一致 残り %d 件）"
 
 #. translators: %s: content type name (plural)
-#: assets/src/components/Tree.jsx:933
+#: assets/src/components/Tree.jsx:946
 #, js-format
 msgid "Search %s in the list"
 msgstr "一覧で%sを検索"
@@ -5866,11 +5866,11 @@ msgstr[0] "%1$s: %2$d 件"
 msgid "Everything in the trash below will be permanently deleted. This action cannot be undone."
 msgstr "次のゴミ箱の中身をすべて完全に削除します。この操作は元に戻せません。"
 
-#: assets/src/components/Tree.jsx:819
+#: assets/src/components/Tree.jsx:832
 msgid "The trash is empty."
 msgstr "ゴミ箱は空です。"
 
-#: assets/src/components/Tree.jsx:826
+#: assets/src/components/Tree.jsx:839
 msgid "You do not have permission to delete these items."
 msgstr "これらを削除する権限がありません。"
 
@@ -6084,15 +6084,15 @@ msgstr "編集した件数"
 msgid "Last seen"
 msgstr "最後に起きた日時"
 
-#: assets/src/components/Tree.jsx:757
+#: assets/src/components/Tree.jsx:770
 msgid "Auto expand/collapse: on (opening a branch collapses the others)"
 msgstr "自動開閉: オン（枝を開くと、ほかの枝を閉じる）"
 
-#: assets/src/components/Tree.jsx:758
+#: assets/src/components/Tree.jsx:771
 msgid "Auto expand/collapse: off (other branches stay open)"
 msgstr "自動開閉: オフ（ほかの枝を閉じずに開いたままにする）"
 
-#: assets/src/components/Tree.jsx:788
+#: assets/src/components/Tree.jsx:801
 msgid "Auto expand/collapse"
 msgstr "自動開閉"
 
@@ -6428,23 +6428,23 @@ msgstr[0] "タイトル・スラッグが一致: %d 件。"
 msgid "No titles or slugs match."
 msgstr "タイトル・スラッグが一致するものはありません。"
 
-#: assets/src/components/Tree.jsx:836
+#: assets/src/components/Tree.jsx:849
 msgid "Search by title, slug, or ID"
 msgstr "タイトル・スラッグ・ID で検索"
 
-#: assets/src/components/KeyboardHelp.jsx:71
+#: assets/src/components/KeyboardHelp.jsx:78
 msgid "Go to the settings"
 msgstr "設定へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:72
+#: assets/src/components/KeyboardHelp.jsx:79
 msgid "Go to a list (choose the type with a number key)"
 msgstr "一覧へ移る（種類は数字のキーで選ぶ）"
 
-#: assets/src/components/KeyboardHelp.jsx:84
+#: assets/src/components/KeyboardHelp.jsx:91
 msgid "Move to the next item whose title starts with the typed letters (except “g” and “c”, which are shortcuts)"
 msgstr "打った文字で始まる次の項目へ移る（ショートカットの「g」「c」を除く）"
 
-#: assets/src/components/KeyboardHelp.jsx:104
+#: assets/src/components/KeyboardHelp.jsx:140
 msgid "Keys shown with a space, such as “g t”, are pressed one after the other. The shortcuts without Ctrl do not work while you are typing in a field. Press Tab to leave the field first."
 msgstr "「g t」のように空白で区切ったキーは、続けて押します。Ctrl を使わないショートカットは、入力欄で文字を入力している間は働きません。先に Tab で入力欄を離れてください。"
 
@@ -6463,3 +6463,39 @@ msgstr "右ペイン"
 #: assets/src/components/ShortcutHint.jsx:22
 msgid "Lists"
 msgstr "一覧"
+
+#: assets/src/components/KeyboardHelp.jsx:105
+msgid "Move to the next or previous item (in the tree) or row (in a list)"
+msgstr "次・前の項目（ツリー）や行（一覧）へ移る"
+
+#: assets/src/components/KeyboardHelp.jsx:106
+msgid "Collapse or expand the item (in the tree)"
+msgstr "項目を閉じる・開く（ツリー）"
+
+#: assets/src/components/KeyboardHelp.jsx:107
+msgid "Move to the first or last item or row"
+msgstr "最初・最後の項目や行へ移る"
+
+#: assets/src/components/KeyboardHelp.jsx:108
+msgid "Open the item or row"
+msgstr "項目や行を開く"
+
+#: assets/src/components/KeyboardHelp.jsx:109
+msgid "Select or deselect the item or row"
+msgstr "項目や行の選択を切り替える"
+
+#: assets/src/components/KeyboardHelp.jsx:129
+msgid "Vim-style keys"
+msgstr "vim 風のキー"
+
+#: assets/src/components/KeyboardHelp.jsx:130
+msgid "Use vim-style keys in the tree and lists (saved in this browser)"
+msgstr "ツリーと一覧で vim 風のキーを使う（このブラウザに保存）"
+
+#: assets/src/components/KeyboardHelp.jsx:134
+msgid "While vim-style keys are on, typing letters in the tree does not move to items. Use “/” to search instead."
+msgstr "vim 風のキーを使う間は、ツリーで文字を打っても項目へ移りません。代わりに「/」で検索してください。"
+
+#: assets/src/components/ShortcutHint.jsx:24
+msgid "First item"
+msgstr "最初の項目"

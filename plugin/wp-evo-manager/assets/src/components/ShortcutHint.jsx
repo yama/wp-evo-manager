@@ -20,6 +20,8 @@ function shortcutLabel(name) {
       return __('Settings', 'wp-evo-manager');
     case 'list':
       return __('Lists', 'wp-evo-manager');
+    case 'first':
+      return __('First item', 'wp-evo-manager');
     default:
       return name;
   }

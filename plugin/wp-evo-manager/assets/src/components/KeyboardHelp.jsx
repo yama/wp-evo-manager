@@ -2,8 +2,8 @@
  * キーボード操作の一覧（「?」で開く。上部メニュー「サイト」からも開ける）。
  * ここに載せる操作は lib/keys.js（画面全体）、components/Tree.jsx（ツリー）、ContextMenu.jsx・TopMenu.jsx（メニュー）にある。
  */
-import { Modal, Button } from './ui';
-import { IS_MAC } from '../lib/keys';
+import { Modal, Button, Checkbox } from './ui';
+import { IS_MAC, useVimMode, setVimMode } from '../lib/keys';
 import { isQuick } from '../lib/quick';
 import { boot } from '../lib/api';
 
@@ -39,23 +39,30 @@ function Section({ title, rows }) {
   return (
     <section className="wpem-keys__section">
       <h3>{title}</h3>
-      <table className="wpem-keys__table">
-        <tbody>
-          {rows.map(([combos, text], i) => (
-            <tr key={i}>
-              <th scope="row">
-                <Keys combos={combos} />
-              </th>
-              <td>{text}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <KeyTable rows={rows} />
     </section>
   );
 }
 
+function KeyTable({ rows }) {
+  return (
+    <table className="wpem-keys__table">
+      <tbody>
+        {rows.map(([combos, text], i) => (
+          <tr key={i}>
+            <th scope="row">
+              <Keys combos={combos} />
+            </th>
+            <td>{text}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export default function KeyboardHelp({ onClose }) {
+  const vim = useVimMode();
   const anywhere = [
     ...(isQuick
       ? []
@@ -94,12 +101,41 @@ export default function KeyboardHelp({ onClose }) {
     [[['←'], ['→']], __('Move to the next menu (top menu)', 'wp-evo-manager')],
     [[['Esc']], __('Close the menu and return to where you were', 'wp-evo-manager')],
   ];
+  const vimRows = [
+    [[['j'], ['k']], __('Move to the next or previous item (in the tree) or row (in a list)', 'wp-evo-manager')],
+    [[['h'], ['l']], __('Collapse or expand the item (in the tree)', 'wp-evo-manager')],
+    [[seq('g', 'g'), ['G']], __('Move to the first or last item or row', 'wp-evo-manager')],
+    [[['o']], __('Open the item or row', 'wp-evo-manager')],
+    [[['x']], __('Select or deselect the item or row', 'wp-evo-manager')],
+  ];
   return (
-    <Modal title={__('Keyboard shortcuts', 'wp-evo-manager')} onClose={onClose} width={640} footer={<Button variant="primary" onClick={onClose}>{__('Close', 'wp-evo-manager')}</Button>}>
+    <Modal
+      title={__('Keyboard shortcuts', 'wp-evo-manager')}
+      onClose={onClose}
+      width={640}
+      footer={
+        // 最初のフォーカスは「閉じる」に置く（vim 風のキーの切り替えより先に。開いてすぐ Enter で閉じられるように）
+        <Button variant="primary" onClick={onClose} data-autofocus="">
+          {__('Close', 'wp-evo-manager')}
+        </Button>
+      }
+    >
       <div className="wpem-keys">
         <Section title={__('Anywhere', 'wp-evo-manager')} rows={anywhere} />
         {!isQuick && <Section title={__('In the tree', 'wp-evo-manager')} rows={tree} />}
         {!isQuick && <Section title={__('In menus', 'wp-evo-manager')} rows={menus} />}
+        {!isQuick && (
+          <section className="wpem-keys__section">
+            <h3>{__('Vim-style keys', 'wp-evo-manager')}</h3>
+            <Checkbox checked={vim} onChange={setVimMode} label={__('Use vim-style keys in the tree and lists (saved in this browser)', 'wp-evo-manager')} />
+            {vim && (
+              <>
+                <KeyTable rows={vimRows} />
+                <p className="wpem-keys__note">{__('While vim-style keys are on, typing letters in the tree does not move to items. Use “/” to search instead.', 'wp-evo-manager')}</p>
+              </>
+            )}
+          </section>
+        )}
         <p className="wpem-keys__note">
           {__('Keys shown with a space, such as “g t”, are pressed one after the other. The shortcuts without Ctrl do not work while you are typing in a field. Press Tab to leave the field first.', 'wp-evo-manager')}
         </p>

@@ -13,7 +13,8 @@ import Tree from './components/Tree';
 import Router from './screens/Router';
 import { isQuick, notifyParent, onParentMessage } from './lib/quick';
 import { useIsNarrow } from './lib/viewport';
-import { requestSave, onUnhandledEscape, useShortcut } from './lib/keys';
+import { requestSave, onUnhandledEscape, useShortcut, useVimMode } from './lib/keys';
+import { useListVimKeys } from './components/use-list-vim-keys';
 import KeyboardHelp from './components/KeyboardHelp';
 import ShortcutHint from './components/ShortcutHint';
 import ListPicker from './components/ListPicker';
@@ -297,6 +298,8 @@ function App() {
   useShortcut('home', () => app.navigate(href('')), !isQuick);
   useShortcut('settings', () => app.navigate(href('settings/general')), !isQuick && !!boot.user.caps.manage_options);
   useShortcut('list', () => setListPickerOpen(true), !isQuick && postTypes.length > 0);
+  // vim 風のキー（設定でオンのとき）: 一覧の行を j・k などで操作する。ツリーの中は Tree.jsx の側で受ける
+  useListVimKeys(useVimMode() && !isQuick);
 
   const shellClass = ['wpem-shell', isQuick && 'is-quick', !isQuick && treeHidden && 'is-tree-hidden', !isQuick && drawerOpen && 'is-drawer-open'].filter(Boolean).join(' ');
 

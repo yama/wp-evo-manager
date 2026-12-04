@@ -15,6 +15,7 @@
  *   - モーダルを開いている間は、後ろの画面を動かさないよう、どれも働かせない。
  */
 import { stepSequence, SEQUENCE_TIMEOUT_MS } from './key-sequence';
+import { storageGet, storageSet } from './storage';
 
 const { useEffect, useRef, useState } = window.wp.element;
 
@@ -34,7 +35,43 @@ export const SHORTCUTS = [
   { name: 'settings', keys: ['g', 's'] },
   { name: 'list', keys: ['g', 'l'] },
   { name: 'new', keys: ['c'] },
+  // vim 風のキー（設定でオンにしたときだけ登録する。既定はオフ）。ツリーは j・k・h・l・o・x・G を自分で受けるので、
+  // ここで受けるのはツリーの外（一覧の行）と、続けて押す g g
+  { name: 'first', keys: ['g', 'g'] },
+  { name: 'last', keys: ['G'] },
+  { name: 'rowDown', keys: ['j'] },
+  { name: 'rowUp', keys: ['k'] },
+  { name: 'rowOpen', keys: ['o'] },
+  { name: 'rowToggle', keys: ['x'] },
 ];
+
+// vim 風のキーを使うか（人ごと・ブラウザごと。lib/storage.js）
+const VIM_MODE_KEY = 'wpem.keys.vim';
+let vimMode = storageGet(VIM_MODE_KEY, '0') === '1';
+const vimListeners = new Set();
+
+/** vim 風のキーのオン・オフを変えて、ブラウザに覚える */
+export function setVimMode(on) {
+  vimMode = !!on;
+  storageSet(VIM_MODE_KEY, vimMode ? '1' : '0');
+  vimListeners.forEach((fn) => fn(vimMode));
+}
+
+/** vim 風のキーを使うか（変わったら描画し直す） */
+export function useVimMode() {
+  const [on, setOn] = useState(vimMode);
+  useEffect(() => {
+    vimListeners.add(setOn);
+    setOn(vimMode);
+    return () => vimListeners.delete(setOn);
+  }, []);
+  return on;
+}
+
+/** 続きを待っているキーがあるか（ツリーが、g のあとのキーを vim 風のキーとして受けないため） */
+export function hasPendingKeys() {
+  return pendingKeys.length > 0;
+}
 
 // 押しただけでは何も起こらないキー（「?」の Shift など）。続きを待っている間に押しても、待つのをやめない
 const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock'];
@@ -186,12 +223,17 @@ export function useShortcut(name, fn, active = true) {
   }, [name, active]);
 }
 
-/** ショートカットの処理を呼ぶ（メニューの項目からも呼べる）。登録がない・処理が false を返したら false。 */
+/**
+ * ショートカットの処理を呼ぶ（メニューの項目からも呼べる）。新しく登録したものから順に呼び、false を返したら
+ * その前に登録したものへ回す（g g を、フォーカスがツリーにあればツリー、なければ一覧が受けるように）。
+ * どれも受けなければ false。
+ */
 export function runShortcut(name, e) {
   const list = shortcutHandlers[name] || [];
-  const top = list[list.length - 1];
-  if (!top) return false;
-  return top.run(e) !== false;
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i].run(e) !== false) return true;
+  }
+  return false;
 }
 
 /** 続きを待っているキー（「g」を押したあとの案内に使う）。待っていなければ空の配列 */

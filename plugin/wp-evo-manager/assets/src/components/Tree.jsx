@@ -25,7 +25,7 @@ import { Icon } from './ui';
 import ContextMenu from './ContextMenu';
 import { trashWithUndo, restore, deletePermanently, setStatus, contentChanged } from '../lib/content-actions';
 import { keyOf } from '../lib/tree-cache';
-import { useEscapeLayer, useShortcut } from '../lib/keys';
+import { useEscapeLayer, useShortcut, useVimMode } from '../lib/keys';
 import { useLockMarks } from '../lib/edit-lock';
 import { searchHasMore, searchSetSize, searchListTypes } from '../lib/tree-search';
 import { useTreeBranches } from './tree/use-tree-branches';
@@ -576,6 +576,19 @@ export default function Tree() {
       if (lost && opener && opener !== document.body && document.contains(opener) && !opener.disabled) opener.focus({ preventScroll: true });
     };
   }, [picking]);
+
+  // g g（vim 風のキーがオンのとき）: フォーカスがツリーにあれば最初の項目へ。なければ一覧（index.jsx）に回す
+  const vim = useVimMode();
+  useShortcut(
+    'first',
+    () => {
+      const a = document.activeElement;
+      if (!visible.length || !treeRef.current || !treeRef.current.contains(a)) return false;
+      focusTreeItem(treeRef.current, visible[0].key);
+      return true;
+    },
+    vim
+  );
 
   // c: 新規作成。ツリーの項目にフォーカスがあればその種類、なければ「＋」ボタンと同じ種類
   useShortcut('new', () => {

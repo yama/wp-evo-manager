@@ -10,12 +10,15 @@
  * 見えている項目の並び・Tab で入る項目・文字の入力で移る先の計算は lib/tree-keyboard.js の、状態を持たない関数。
  */
 import { resolveActiveKey, typeAheadMatch } from '../../lib/tree-keyboard';
-import { isShortcutKey } from '../../lib/keys';
+import { isShortcutKey, useVimMode, hasPendingKeys } from '../../lib/keys';
 
 const { useState, useLayoutEffect, useRef } = window.wp.element;
 
 /** 文字の入力で項目を探すとき、続けて打った文字をひとまとまりとして扱う時間 */
 const TYPE_AHEAD_MS = 700;
+
+/** vim 風のキー（設定でオンのとき）と、同じ動きをするキー。g g（最初の項目へ）は続けて押すので lib/keys.js のショートカットで受ける */
+const VIM_TREE_KEYS = { j: 'ArrowDown', k: 'ArrowUp', h: 'ArrowLeft', l: 'ArrowRight', G: 'End', o: 'Enter', x: ' ' };
 
 /**
  * その項目へフォーカスを移す（li は子の一覧も含むので、スクロールは行だけを見える位置へ）。
@@ -79,6 +82,7 @@ export function useTreeKeyboard({
   const treeFocusRef = useRef(false); // フォーカスがツリーの中にあるか（項目が消えたときに、代わりの項目へ移すため）
   const prevVisibleRef = useRef({ results: false, keys: [] });
   const typeRef = useRef({ buf: '', timer: 0 });
+  const vim = useVimMode();
 
   const visibleKeys = visible.map((v) => v.key);
   // 覚えている項目が見えなくなっていたら、代わりを決める（lib/tree-keyboard.js の resolveActiveKey）
@@ -164,12 +168,14 @@ export function useTreeKeyboard({
     }
     if (mod) return;
     const isOpen = item.expandable && expanded.has(item.key);
-    switch (e.key) {
+    // g のあとのキー（g l など）は、vim 風のキーとして受けない
+    const key = (vim && !hasPendingKeys() && VIM_TREE_KEYS[e.key]) || e.key;
+    switch (key) {
       case 'ArrowDown':
       case 'ArrowUp': {
         e.preventDefault();
-        const next = visible[idx + (e.key === 'ArrowDown' ? 1 : -1)];
-        if (!next && e.key === 'ArrowUp' && !e.shiftKey) onExitTop();
+        const next = visible[idx + (key === 'ArrowDown' ? 1 : -1)];
+        if (!next && key === 'ArrowUp' && !e.shiftKey) onExitTop();
         if (!next) return;
         if (e.shiftKey && !picking && item.kind === 'node' && next.kind === 'node' && next.t === t) onExtendSelection(node, next.node);
         focusItem(next.key);
@@ -204,8 +210,9 @@ export function useTreeKeyboard({
         return;
       default:
     }
-    // 画面全体のショートカットのキー（「/」「?」「c」、「g」とその続き）は、そちら（lib/keys.js）に任せる
-    if (e.key.length === 1 && !isShortcutKey(e)) {
+    // 画面全体のショートカットのキー（「/」「?」「c」、「g」とその続き）は、そちら（lib/keys.js）に任せる。
+    // vim 風のキーがオンの間は、文字で項目へ移るのをやめる（j・k などとぶつかるため）
+    if (e.key.length === 1 && !vim && !isShortcutKey(e)) {
       e.preventDefault();
       typeAhead(e.key, idx);
     }

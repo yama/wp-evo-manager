@@ -398,13 +398,91 @@ test.describe('キーボード操作', () => {
     await expect(tabStop(page)).not.toBeFocused();
   });
 
+  test('vim 風のキーは既定でオフで、「?」の一覧でオンにすると、ツリーで j・k・h・l・x・G・g g・o が効き、次に開いたときも続く', async ({ page }) => {
+    const { p, kids } = await setup(page);
+    const dialog = page.locator('.wpem-modal[aria-label="キーボード操作"]');
+    const vimToggle = dialog.getByLabel('ツリーと一覧で vim 風のキーを使う（このブラウザに保存）');
+    await item(page, p.id).focus();
+    await page.keyboard.press('?');
+    await expect(vimToggle).not.toBeChecked();
+    await vimToggle.check();
+    await expect(dialog.locator('kbd', { hasText: /^j$/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(item(page, p.id)).toBeFocused();
+
+    // l: 開く / l: 最初の子へ / j・k: 次・前の項目 / h: 親へ / h: 閉じる
+    await page.keyboard.press('l');
+    await expect(row(page, kids[0].id)).toBeVisible();
+    await page.keyboard.press('l');
+    await expect(item(page, kids[0].id)).toBeFocused();
+    await page.keyboard.press('j');
+    await expect(item(page, kids[1].id)).toBeFocused();
+    await page.keyboard.press('k');
+    await expect(item(page, kids[0].id)).toBeFocused();
+    // x: 選択の切り替え
+    await page.keyboard.press('x');
+    await expect(item(page, kids[0].id)).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('x');
+    await expect(item(page, kids[0].id)).toHaveAttribute('aria-selected', 'false');
+    await page.keyboard.press('h');
+    await expect(item(page, p.id)).toBeFocused();
+    await page.keyboard.press('h');
+    await expect(row(page, kids[0].id)).toBeHidden();
+    // G・g g: 最後・最初の項目
+    await page.keyboard.press('G');
+    const lastKey = await page.evaluate(() => document.activeElement.dataset.key);
+    await page.keyboard.press('g');
+    await page.keyboard.press('g');
+    await expect(items(page).first()).toBeFocused();
+    expect(lastKey).not.toBe(await page.evaluate(() => document.activeElement.dataset.key));
+    // オンの間は、文字で項目へ移らない（P のタイトルは Z で始まる）
+    await page.keyboard.press('z');
+    await expect(items(page).first()).toBeFocused();
+    // o: 開く
+    await item(page, p.id).focus();
+    await page.keyboard.press('o');
+    await expect(page).toHaveURL(new RegExp(`#/resource/${p.id}$`));
+
+    // ブラウザに覚え、開き直してもオンのまま
+    await openManager(page);
+    await page.keyboard.press('?');
+    await expect(vimToggle).toBeChecked();
+  });
+
+  test('vim 風のキーがオンなら、一覧の行を j・k・G・g g で移り、x で選び、o で開く', async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem('wpem.keys.vim', '1'));
+    await openManager(page, 'list/page');
+    const rows = page.locator('#wpem-main table.wpem-table > tbody > tr');
+    await expect(rows.nth(2)).toBeVisible();
+    await page.locator('.wpem-screen-title').click();
+    // 行にフォーカスがなければ、最初の行から
+    await page.keyboard.press('j');
+    await expect(rows.first()).toBeFocused();
+    await page.keyboard.press('j');
+    await expect(rows.nth(1)).toBeFocused();
+    await page.keyboard.press('k');
+    await expect(rows.first()).toBeFocused();
+    await page.keyboard.press('x');
+    await expect(rows.first().locator('.wpem-col-check input')).toBeChecked();
+    await page.keyboard.press('x');
+    await expect(rows.first().locator('.wpem-col-check input')).not.toBeChecked();
+    await page.keyboard.press('G');
+    await expect(rows.last()).toBeFocused();
+    await page.keyboard.press('g');
+    await page.keyboard.press('g');
+    await expect(rows.first()).toBeFocused();
+    const href = await rows.first().locator('a.wpem-title-link').getAttribute('href');
+    await page.keyboard.press('o');
+    await expect(page).toHaveURL(new RegExp(`${href.replace(/[/#]/g, '\\$&')}$`));
+  });
+
   test('「?」でキーボード操作の一覧を開き、Esc で閉じると元の場所へ戻る', async ({ page }) => {
     const { p } = await setup(page);
     const dialog = page.locator('.wpem-modal[aria-label="キーボード操作"]');
     await item(page, p.id).focus();
     await page.keyboard.press('?');
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator('.wpem-keys__section')).toHaveCount(3);
+    await expect(dialog.locator('.wpem-keys__section')).toHaveCount(4); // どこでも・ツリー・メニュー・vim 風のキー
     // 続けて押すキー（g t など）を並べ、Alt のショートカットはもうない
     await expect(dialog.locator('kbd', { hasText: /^g$/ }).first()).toBeVisible();
     await expect(dialog.locator('kbd', { hasText: /^(Alt|Option)$/ })).toHaveCount(0);

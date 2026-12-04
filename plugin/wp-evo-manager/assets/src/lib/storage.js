@@ -10,6 +10,7 @@
  *   wpem.afterSave        編集画面の保存後の動作
  *   wpem.editor           本文エディタの種類（{ default: 'rich' | 'html', posts: { [投稿ID]: 種類 } }。投稿ごとの記録は上限付き）
  *   wpem.collapse.<id>    畳める欄の開閉（'1' / '0'）
+ *   wpem.keys.vim         vim 風のキー（j・k など）を使うか（'1' / '0'。既定はオフ。lib/keys.js）
  */
 
 export function storageGet(key, fallback) {
