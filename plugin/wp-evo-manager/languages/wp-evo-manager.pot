@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T18:12:18+00:00\n"
+"POT-Creation-Date: 2026-12-04T23:26:03+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -140,7 +140,7 @@ msgstr ""
 #: includes/class-admin-page.php:162
 #: includes/class-mode.php:357
 #: assets/src/components/ErrorBoundary.jsx:49
-#: assets/src/components/TopMenu.jsx:571
+#: assets/src/components/TopMenu.jsx:596
 #: assets/src/screens/Settings.jsx:571
 msgid "Switch to the standard admin"
 msgstr ""
@@ -435,13 +435,13 @@ msgid "The site is under maintenance. Please check back soon."
 msgstr ""
 
 #: includes/class-maintenance.php:269
-#: assets/src/components/TopMenu.jsx:526
-#: assets/src/components/TopMenu.jsx:531
+#: assets/src/components/TopMenu.jsx:551
+#: assets/src/components/TopMenu.jsx:556
 msgid "Site offline"
 msgstr ""
 
 #: includes/class-maintenance.php:271
-#: assets/src/components/TopMenu.jsx:529
+#: assets/src/components/TopMenu.jsx:554
 msgid "Visitors see the maintenance page (HTTP 503)."
 msgstr ""
 
@@ -1139,9 +1139,9 @@ msgstr ""
 #: assets/js/quick.js:55
 #: assets/src/components/AiAssistant.jsx:112
 #: assets/src/components/EditLock.jsx:36
-#: assets/src/components/KeyboardHelp.jsx:119
-#: assets/src/components/ui.jsx:320
-#: assets/src/components/ui.jsx:353
+#: assets/src/components/KeyboardHelp.jsx:121
+#: assets/src/components/ui.jsx:321
+#: assets/src/components/ui.jsx:354
 #: assets/src/screens/Media.jsx:126
 #: assets/src/screens/ResourceEdit.jsx:329
 msgid "Close"
@@ -1930,135 +1930,143 @@ msgid "Go to a list (choose the type with a number key)"
 msgstr ""
 
 #: assets/src/components/KeyboardHelp.jsx:80
-msgid "Create new content (of the type focused in the tree, otherwise the same as the “+” button)"
+msgid "Move to the top menu"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:81
+msgid "Open the WordPress menu and move to its filter box"
 msgstr ""
 
 #: assets/src/components/KeyboardHelp.jsx:82
-msgid "Save (on screens that can be saved)"
-msgstr ""
-
-#: assets/src/components/KeyboardHelp.jsx:83
-msgid "Close the dialog or menu, clear the selection, or stop choosing from the tree"
+msgid "Create new content (of the type focused in the tree, otherwise the same as the “+” button)"
 msgstr ""
 
 #: assets/src/components/KeyboardHelp.jsx:84
+msgid "Save (on screens that can be saved)"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:85
+msgid "Close the dialog or menu, clear the selection, or stop choosing from the tree"
+msgstr ""
+
+#: assets/src/components/KeyboardHelp.jsx:86
 msgid "Show this list"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:87
+#: assets/src/components/KeyboardHelp.jsx:89
 msgid "Move to the previous or next item"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:88
+#: assets/src/components/KeyboardHelp.jsx:90
 msgid "Expand the item, or move to its first child"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:89
+#: assets/src/components/KeyboardHelp.jsx:91
 msgid "Collapse the item, or move to its parent"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:90
+#: assets/src/components/KeyboardHelp.jsx:92
 msgid "Move to the first or last item"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:91
+#: assets/src/components/KeyboardHelp.jsx:93
 msgid "Letters"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:91
+#: assets/src/components/KeyboardHelp.jsx:93
 msgid "Move to the next item whose title starts with the typed letters (except “g” and “c”, which are shortcuts)"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:92
+#: assets/src/components/KeyboardHelp.jsx:94
 msgid "Open the item (while choosing from the tree: choose it)"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:93
+#: assets/src/components/KeyboardHelp.jsx:95
 msgid "Select or deselect the item"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:94
+#: assets/src/components/KeyboardHelp.jsx:96
 msgid "Extend the selection"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:95
+#: assets/src/components/KeyboardHelp.jsx:97
 msgid "Menu key"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:95
+#: assets/src/components/KeyboardHelp.jsx:97
 msgid "Open the context menu of the item"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:96
+#: assets/src/components/KeyboardHelp.jsx:98
 msgid "Move to trash (with a confirmation and undo). When the item is part of a selection, the whole selection"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:99
+#: assets/src/components/KeyboardHelp.jsx:101
 msgid "Open the menu and move to its first item"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:100
+#: assets/src/components/KeyboardHelp.jsx:102
 msgid "Move between the items"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:101
+#: assets/src/components/KeyboardHelp.jsx:103
 msgid "Move to the next menu (top menu)"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:102
+#: assets/src/components/KeyboardHelp.jsx:104
 msgid "Close the menu and return to where you were"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:105
+#: assets/src/components/KeyboardHelp.jsx:107
 msgid "Move to the next or previous item (in the tree) or row (in a list)"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:106
+#: assets/src/components/KeyboardHelp.jsx:108
 msgid "Collapse or expand the item (in the tree)"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:107
+#: assets/src/components/KeyboardHelp.jsx:109
 msgid "Move to the first or last item or row"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:108
+#: assets/src/components/KeyboardHelp.jsx:110
 msgid "Open the item or row"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:109
+#: assets/src/components/KeyboardHelp.jsx:111
 msgid "Select or deselect the item or row"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:113
+#: assets/src/components/KeyboardHelp.jsx:115
 #: assets/src/components/TopMenu.jsx:48
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:124
+#: assets/src/components/KeyboardHelp.jsx:126
 msgid "Anywhere"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:125
+#: assets/src/components/KeyboardHelp.jsx:127
 msgid "In the tree"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:126
+#: assets/src/components/KeyboardHelp.jsx:128
 msgid "In menus"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:129
+#: assets/src/components/KeyboardHelp.jsx:131
 msgid "Vim-style keys"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:130
+#: assets/src/components/KeyboardHelp.jsx:132
 msgid "Use vim-style keys in the tree and lists (saved in this browser)"
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:134
+#: assets/src/components/KeyboardHelp.jsx:136
 msgid "While vim-style keys are on, typing letters in the tree does not move to items. Use “/” to search instead."
 msgstr ""
 
-#: assets/src/components/KeyboardHelp.jsx:140
+#: assets/src/components/KeyboardHelp.jsx:142
 msgid "Keys shown with a space, such as “g t”, are pressed one after the other. The shortcuts without Ctrl do not work while you are typing in a field. Press Tab to leave the field first."
 msgstr ""
 
@@ -2220,7 +2228,7 @@ msgstr ""
 
 #: assets/src/components/ShortcutHint.jsx:18
 #: assets/src/components/TopMenu.jsx:31
-#: assets/src/components/TopMenu.jsx:481
+#: assets/src/components/TopMenu.jsx:506
 #: assets/src/screens/Dashboard.jsx:285
 msgid "Home"
 msgstr ""
@@ -2236,6 +2244,14 @@ msgid "Lists"
 msgstr ""
 
 #: assets/src/components/ShortcutHint.jsx:24
+msgid "Top menu"
+msgstr ""
+
+#: assets/src/components/ShortcutHint.jsx:26
+msgid "WordPress menu"
+msgstr ""
+
+#: assets/src/components/ShortcutHint.jsx:28
 msgid "First item"
 msgstr ""
 
@@ -2282,8 +2298,8 @@ msgid "Site"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:32
-#: assets/src/components/TopMenu.jsx:534
-#: assets/src/components/TopMenu.jsx:536
+#: assets/src/components/TopMenu.jsx:559
+#: assets/src/components/TopMenu.jsx:561
 #: assets/src/screens/Dashboard.jsx:280
 msgid "View site"
 msgstr ""
@@ -2342,7 +2358,7 @@ msgid "New user"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:96
-#: assets/src/components/TopMenu.jsx:547
+#: assets/src/components/TopMenu.jsx:572
 #: assets/src/screens/UserEdit.jsx:222
 #: assets/src/screens/UserEdit.jsx:336
 msgid "Profile"
@@ -2429,66 +2445,66 @@ msgstr ""
 msgid "No matching menu items."
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:469
+#: assets/src/components/TopMenu.jsx:494
 #: assets/src/screens/Settings.jsx:557
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:470
+#: assets/src/components/TopMenu.jsx:495
 msgid "This switches to the standard WordPress admin. You can come back at any time from “Switch to Evo Manager” in the admin bar."
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:471
+#: assets/src/components/TopMenu.jsx:496
 #: assets/src/screens/Settings.jsx:557
 msgid "Switch"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:478
+#: assets/src/components/TopMenu.jsx:503
 #: assets/src/index.jsx:331
 msgid "Hide tree"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:478
+#: assets/src/components/TopMenu.jsx:503
 #: assets/src/index.jsx:331
 msgid "Show tree"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:478
+#: assets/src/components/TopMenu.jsx:503
 msgid "Toggle tree"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:496
+#: assets/src/components/TopMenu.jsx:521
 msgid "Menu"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:498
+#: assets/src/components/TopMenu.jsx:523
 msgid "Main menu"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:524
+#: assets/src/components/TopMenu.jsx:549
 msgid "Visitors see the maintenance page (HTTP 503). Click to change the site status."
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:552
+#: assets/src/components/TopMenu.jsx:577
 msgid "My Sites"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:553
+#: assets/src/components/TopMenu.jsx:578
 msgid "Network Admin"
 msgstr ""
 
 #. translators: %s: site name
-#: assets/src/components/TopMenu.jsx:555
+#: assets/src/components/TopMenu.jsx:580
 #, js-format
 msgid "%s (current)"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:557
+#: assets/src/components/TopMenu.jsx:582
 msgid "All my sites"
 msgstr ""
 
-#: assets/src/components/TopMenu.jsx:575
+#: assets/src/components/TopMenu.jsx:600
 msgid "Log out"
 msgstr ""
 
@@ -3087,11 +3103,11 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: assets/src/components/ui.jsx:367
+#: assets/src/components/ui.jsx:368
 msgid "Confirm"
 msgstr ""
 
-#: assets/src/components/ui.jsx:371
+#: assets/src/components/ui.jsx:372
 #: assets/src/screens/Elements.jsx:79
 #: assets/src/screens/FieldGroupEdit.jsx:641
 #: assets/src/screens/ResourceEdit.jsx:329
