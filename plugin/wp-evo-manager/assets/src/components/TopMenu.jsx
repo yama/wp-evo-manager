@@ -9,7 +9,7 @@ import { useApp, href, classicHref } from '../lib/app-context';
 import { boot } from '../lib/api';
 import { Icon } from './ui';
 import { isNarrow } from '../lib/viewport';
-import { useEscapeLayer, runShortcut, isShortcutKey } from '../lib/keys';
+import { useEscapeLayer, runShortcut, isShortcutKey, useShortcut } from '../lib/keys';
 import { splitAcfMenu } from '../lib/acf-menu';
 import { filterMenuItems } from '../lib/menu-filter';
 
@@ -296,6 +296,31 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
     const el = where === 'last' ? links[links.length - 1] : links[0];
     if (el) el.focus();
   }, [open]);
+  // g n: 最初の見出し（スマホ幅では、見出しを隠しているので「メニュー」ボタン）へ移る
+  useShortcut('menu', () => {
+    const el = ref.current && ref.current.querySelector(isNarrow() ? '.wpem-topbar__menu-toggle' : '.wpem-menu__top > button');
+    if (!el) return false;
+    el.focus();
+    return true;
+  });
+  // g w: 「WordPress」メニューを開いて、絞り込みの欄へ移る（スマホ幅では、メニューのパネルごと開く）
+  const hasWpMenu = menus.some((m) => m.id === 'wp');
+  useShortcut(
+    'wpMenu',
+    () => {
+      if (isNarrow()) setMobileOpen(true);
+      // すでに開いていれば、開き直さずに欄へ（開いたときのフォーカスの移動は、開く・閉じるが変わったときだけ動くため）
+      const filter = open === 'wp' && ref.current && ref.current.querySelector('.wpem-menu__top.is-open .wpem-menu__filter input');
+      if (filter) {
+        filter.focus();
+        return;
+      }
+      focusOnOpen.current = 'first';
+      setOpen('wp');
+    },
+    hasWpMenu
+  );
+
   useEffect(() => {
     setMenuQuery('');
   }, [open]);

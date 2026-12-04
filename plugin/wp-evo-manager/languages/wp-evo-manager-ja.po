@@ -139,7 +139,7 @@ msgstr "他のプラグインの JavaScript との競合や、通信の問題が
 #: includes/class-admin-page.php:162
 #: includes/class-mode.php:357
 #: assets/src/components/ErrorBoundary.jsx:49
-#: assets/src/components/TopMenu.jsx:571
+#: assets/src/components/TopMenu.jsx:596
 #: assets/src/screens/Settings.jsx:571
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替える"
@@ -212,13 +212,13 @@ msgid "The site is under maintenance. Please check back soon."
 msgstr "ただいまメンテナンス中です。しばらくお待ちください。"
 
 #: includes/class-maintenance.php:269
-#: assets/src/components/TopMenu.jsx:526
-#: assets/src/components/TopMenu.jsx:531
+#: assets/src/components/TopMenu.jsx:551
+#: assets/src/components/TopMenu.jsx:556
 msgid "Site offline"
 msgstr "サイト停止中"
 
 #: includes/class-maintenance.php:271
-#: assets/src/components/TopMenu.jsx:529
+#: assets/src/components/TopMenu.jsx:554
 msgid "Visitors see the maintenance page (HTTP 503)."
 msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。"
 
@@ -927,9 +927,9 @@ msgstr "保存して閉じる"
 #: assets/js/quick.js:55
 #: assets/src/components/AiAssistant.jsx:112
 #: assets/src/components/EditLock.jsx:36
-#: assets/src/components/KeyboardHelp.jsx:119
-#: assets/src/components/ui.jsx:320
-#: assets/src/components/ui.jsx:353
+#: assets/src/components/KeyboardHelp.jsx:121
+#: assets/src/components/ui.jsx:321
+#: assets/src/components/ui.jsx:354
 #: assets/src/screens/Media.jsx:126
 #: assets/src/screens/ResourceEdit.jsx:329
 msgid "Close"
@@ -1308,96 +1308,96 @@ msgstr "ツリーへ移る（隠れていれば表示する）"
 msgid "Move to the heading of the main pane"
 msgstr "右ペインの見出しへ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:80
+#: assets/src/components/KeyboardHelp.jsx:82
 msgid "Create new content (of the type focused in the tree, otherwise the same as the “+” button)"
 msgstr "新規作成（ツリーでフォーカスしている種類。それ以外は「＋」ボタンと同じ種類）"
 
-#: assets/src/components/KeyboardHelp.jsx:82
+#: assets/src/components/KeyboardHelp.jsx:84
 msgid "Save (on screens that can be saved)"
 msgstr "保存（保存できる画面で）"
 
-#: assets/src/components/KeyboardHelp.jsx:83
+#: assets/src/components/KeyboardHelp.jsx:85
 msgid "Close the dialog or menu, clear the selection, or stop choosing from the tree"
 msgstr "ダイアログ・メニューを閉じる、選択を解除する、ツリーからの選択をやめる"
 
-#: assets/src/components/KeyboardHelp.jsx:84
+#: assets/src/components/KeyboardHelp.jsx:86
 msgid "Show this list"
 msgstr "この一覧を表示"
 
-#: assets/src/components/KeyboardHelp.jsx:87
+#: assets/src/components/KeyboardHelp.jsx:89
 msgid "Move to the previous or next item"
 msgstr "前後の項目へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:88
+#: assets/src/components/KeyboardHelp.jsx:90
 msgid "Expand the item, or move to its first child"
 msgstr "項目を開く。開いていれば最初の子へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:89
+#: assets/src/components/KeyboardHelp.jsx:91
 msgid "Collapse the item, or move to its parent"
 msgstr "項目を閉じる。閉じていれば親へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:90
+#: assets/src/components/KeyboardHelp.jsx:92
 msgid "Move to the first or last item"
 msgstr "最初・最後の項目へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:91
+#: assets/src/components/KeyboardHelp.jsx:93
 msgid "Letters"
 msgstr "文字"
 
-#: assets/src/components/KeyboardHelp.jsx:92
+#: assets/src/components/KeyboardHelp.jsx:94
 msgid "Open the item (while choosing from the tree: choose it)"
 msgstr "項目を開く（ツリーから選択しているときは、その項目を選ぶ）"
 
-#: assets/src/components/KeyboardHelp.jsx:93
+#: assets/src/components/KeyboardHelp.jsx:95
 msgid "Select or deselect the item"
 msgstr "項目の選択を切り替える"
 
-#: assets/src/components/KeyboardHelp.jsx:94
+#: assets/src/components/KeyboardHelp.jsx:96
 msgid "Extend the selection"
 msgstr "選択の範囲を広げる"
 
-#: assets/src/components/KeyboardHelp.jsx:95
+#: assets/src/components/KeyboardHelp.jsx:97
 msgid "Menu key"
 msgstr "メニューキー"
 
-#: assets/src/components/KeyboardHelp.jsx:95
+#: assets/src/components/KeyboardHelp.jsx:97
 msgid "Open the context menu of the item"
 msgstr "項目の右クリックメニューを開く"
 
-#: assets/src/components/KeyboardHelp.jsx:96
+#: assets/src/components/KeyboardHelp.jsx:98
 msgid "Move to trash (with a confirmation and undo). When the item is part of a selection, the whole selection"
 msgstr "ゴミ箱へ移動（確認と「元に戻す」付き）。選択中の項目にいるときは、選択したものすべて"
 
-#: assets/src/components/KeyboardHelp.jsx:99
+#: assets/src/components/KeyboardHelp.jsx:101
 msgid "Open the menu and move to its first item"
 msgstr "メニューを開いて最初の項目へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:100
+#: assets/src/components/KeyboardHelp.jsx:102
 msgid "Move between the items"
 msgstr "項目を移る"
 
-#: assets/src/components/KeyboardHelp.jsx:101
+#: assets/src/components/KeyboardHelp.jsx:103
 msgid "Move to the next menu (top menu)"
 msgstr "隣のメニューへ移る（上部メニュー）"
 
-#: assets/src/components/KeyboardHelp.jsx:102
+#: assets/src/components/KeyboardHelp.jsx:104
 msgid "Close the menu and return to where you were"
 msgstr "メニューを閉じて元の場所へ戻る"
 
-#: assets/src/components/KeyboardHelp.jsx:113
+#: assets/src/components/KeyboardHelp.jsx:115
 #: assets/src/components/TopMenu.jsx:48
 msgid "Keyboard shortcuts"
 msgstr "キーボード操作"
 
-#: assets/src/components/KeyboardHelp.jsx:124
+#: assets/src/components/KeyboardHelp.jsx:126
 msgid "Anywhere"
 msgstr "どの画面でも"
 
-#: assets/src/components/KeyboardHelp.jsx:125
+#: assets/src/components/KeyboardHelp.jsx:127
 msgid "In the tree"
 msgstr "ツリー"
 
-#: assets/src/components/KeyboardHelp.jsx:126
+#: assets/src/components/KeyboardHelp.jsx:128
 msgid "In menus"
 msgstr "メニュー"
 
@@ -1580,14 +1580,14 @@ msgstr "サイト"
 
 #: assets/src/components/ShortcutHint.jsx:18
 #: assets/src/components/TopMenu.jsx:31
-#: assets/src/components/TopMenu.jsx:481
+#: assets/src/components/TopMenu.jsx:506
 #: assets/src/screens/Dashboard.jsx:285
 msgid "Home"
 msgstr "ホーム"
 
 #: assets/src/components/TopMenu.jsx:32
-#: assets/src/components/TopMenu.jsx:534
-#: assets/src/components/TopMenu.jsx:536
+#: assets/src/components/TopMenu.jsx:559
+#: assets/src/components/TopMenu.jsx:561
 #: assets/src/screens/Dashboard.jsx:280
 msgid "View site"
 msgstr "サイトを表示"
@@ -1659,7 +1659,7 @@ msgid "New user"
 msgstr "新規ユーザー"
 
 #: assets/src/components/TopMenu.jsx:96
-#: assets/src/components/TopMenu.jsx:547
+#: assets/src/components/TopMenu.jsx:572
 #: assets/src/screens/UserEdit.jsx:222
 #: assets/src/screens/UserEdit.jsx:336
 msgid "Profile"
@@ -1740,48 +1740,48 @@ msgstr "Evo 管理画面の設定"
 msgid "Custom fields (ACF)"
 msgstr "カスタムフィールド（ACF）"
 
-#: assets/src/components/TopMenu.jsx:469
+#: assets/src/components/TopMenu.jsx:494
 #: assets/src/screens/Settings.jsx:557
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替え"
 
-#: assets/src/components/TopMenu.jsx:470
+#: assets/src/components/TopMenu.jsx:495
 msgid "This switches to the standard WordPress admin. You can come back at any time from “Switch to Evo Manager” in the admin bar."
 msgstr "WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。"
 
-#: assets/src/components/TopMenu.jsx:471
+#: assets/src/components/TopMenu.jsx:496
 #: assets/src/screens/Settings.jsx:557
 msgid "Switch"
 msgstr "切り替える"
 
-#: assets/src/components/TopMenu.jsx:478
+#: assets/src/components/TopMenu.jsx:503
 #: assets/src/index.jsx:331
 msgid "Hide tree"
 msgstr "ツリーを隠す"
 
-#: assets/src/components/TopMenu.jsx:478
+#: assets/src/components/TopMenu.jsx:503
 #: assets/src/index.jsx:331
 msgid "Show tree"
 msgstr "ツリーを表示"
 
-#: assets/src/components/TopMenu.jsx:478
+#: assets/src/components/TopMenu.jsx:503
 msgid "Toggle tree"
 msgstr "ツリーの表示切替"
 
-#: assets/src/components/TopMenu.jsx:496
+#: assets/src/components/TopMenu.jsx:521
 msgid "Menu"
 msgstr "メニュー"
 
-#: assets/src/components/TopMenu.jsx:498
+#: assets/src/components/TopMenu.jsx:523
 msgid "Main menu"
 msgstr "メインメニュー"
 
-#: assets/src/components/TopMenu.jsx:524
+#: assets/src/components/TopMenu.jsx:549
 msgid "Visitors see the maintenance page (HTTP 503). Click to change the site status."
 msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。クリックでサイトの状態の設定を開きます。"
 
-#: assets/src/components/TopMenu.jsx:575
+#: assets/src/components/TopMenu.jsx:600
 msgid "Log out"
 msgstr "ログアウト"
 
@@ -2285,11 +2285,11 @@ msgstr "%d ページ目"
 msgid "Next page"
 msgstr "次のページ"
 
-#: assets/src/components/ui.jsx:367
+#: assets/src/components/ui.jsx:368
 msgid "Confirm"
 msgstr "確認"
 
-#: assets/src/components/ui.jsx:371
+#: assets/src/components/ui.jsx:372
 #: assets/src/screens/Elements.jsx:79
 #: assets/src/screens/FieldGroupEdit.jsx:641
 #: assets/src/screens/ResourceEdit.jsx:329
@@ -5639,21 +5639,21 @@ msgid "Cannot duplicate including child pages because there are more than %d chi
 msgid_plural "Cannot duplicate including child pages because there are more than %d child pages. Duplicate a smaller branch instead."
 msgstr[0] "子ページが %d 件より多いため、子ページを含めて複製できません。もっと小さい枝を複製してください。"
 
-#: assets/src/components/TopMenu.jsx:552
+#: assets/src/components/TopMenu.jsx:577
 msgid "My Sites"
 msgstr "参加サイト"
 
-#: assets/src/components/TopMenu.jsx:553
+#: assets/src/components/TopMenu.jsx:578
 msgid "Network Admin"
 msgstr "サイトネットワーク管理"
 
 #. translators: %s: site name
-#: assets/src/components/TopMenu.jsx:555
+#: assets/src/components/TopMenu.jsx:580
 #, js-format
 msgid "%s (current)"
 msgstr "%s（表示中）"
 
-#: assets/src/components/TopMenu.jsx:557
+#: assets/src/components/TopMenu.jsx:582
 msgid "All my sites"
 msgstr "すべての参加サイト"
 
@@ -6440,11 +6440,11 @@ msgstr "設定へ移る"
 msgid "Go to a list (choose the type with a number key)"
 msgstr "一覧へ移る（種類は数字のキーで選ぶ）"
 
-#: assets/src/components/KeyboardHelp.jsx:91
+#: assets/src/components/KeyboardHelp.jsx:93
 msgid "Move to the next item whose title starts with the typed letters (except “g” and “c”, which are shortcuts)"
 msgstr "打った文字で始まる次の項目へ移る（ショートカットの「g」「c」を除く）"
 
-#: assets/src/components/KeyboardHelp.jsx:140
+#: assets/src/components/KeyboardHelp.jsx:142
 msgid "Keys shown with a space, such as “g t”, are pressed one after the other. The shortcuts without Ctrl do not work while you are typing in a field. Press Tab to leave the field first."
 msgstr "「g t」のように空白で区切ったキーは、続けて押します。Ctrl を使わないショートカットは、入力欄で文字を入力している間は働きません。先に Tab で入力欄を離れてください。"
 
@@ -6464,38 +6464,54 @@ msgstr "右ペイン"
 msgid "Lists"
 msgstr "一覧"
 
-#: assets/src/components/KeyboardHelp.jsx:105
+#: assets/src/components/KeyboardHelp.jsx:107
 msgid "Move to the next or previous item (in the tree) or row (in a list)"
 msgstr "次・前の項目（ツリー）や行（一覧）へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:106
+#: assets/src/components/KeyboardHelp.jsx:108
 msgid "Collapse or expand the item (in the tree)"
 msgstr "項目を閉じる・開く（ツリー）"
 
-#: assets/src/components/KeyboardHelp.jsx:107
+#: assets/src/components/KeyboardHelp.jsx:109
 msgid "Move to the first or last item or row"
 msgstr "最初・最後の項目や行へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:108
+#: assets/src/components/KeyboardHelp.jsx:110
 msgid "Open the item or row"
 msgstr "項目や行を開く"
 
-#: assets/src/components/KeyboardHelp.jsx:109
+#: assets/src/components/KeyboardHelp.jsx:111
 msgid "Select or deselect the item or row"
 msgstr "項目や行の選択を切り替える"
 
-#: assets/src/components/KeyboardHelp.jsx:129
+#: assets/src/components/KeyboardHelp.jsx:131
 msgid "Vim-style keys"
 msgstr "vim 風のキー"
 
-#: assets/src/components/KeyboardHelp.jsx:130
+#: assets/src/components/KeyboardHelp.jsx:132
 msgid "Use vim-style keys in the tree and lists (saved in this browser)"
 msgstr "ツリーと一覧で vim 風のキーを使う（このブラウザに保存）"
 
-#: assets/src/components/KeyboardHelp.jsx:134
+#: assets/src/components/KeyboardHelp.jsx:136
 msgid "While vim-style keys are on, typing letters in the tree does not move to items. Use “/” to search instead."
 msgstr "vim 風のキーを使う間は、ツリーで文字を打っても項目へ移りません。代わりに「/」で検索してください。"
 
-#: assets/src/components/ShortcutHint.jsx:24
+#: assets/src/components/ShortcutHint.jsx:28
 msgid "First item"
 msgstr "最初の項目"
+
+#: assets/src/components/KeyboardHelp.jsx:80
+msgid "Move to the top menu"
+msgstr "上部メニューへ移る"
+
+#: assets/src/components/KeyboardHelp.jsx:81
+msgid "Open the WordPress menu and move to its filter box"
+msgstr "「WordPress」メニューを開き、絞り込みの欄へ移る"
+
+#: assets/src/components/ShortcutHint.jsx:24
+msgid "Top menu"
+msgstr "上部メニュー"
+
+#: assets/src/components/ShortcutHint.jsx:26
+msgid "WordPress menu"
+msgstr "WordPress メニュー"

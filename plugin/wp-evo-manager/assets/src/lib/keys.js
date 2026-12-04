@@ -34,6 +34,8 @@ export const SHORTCUTS = [
   { name: 'home', keys: ['g', 'h'] },
   { name: 'settings', keys: ['g', 's'] },
   { name: 'list', keys: ['g', 'l'] },
+  { name: 'menu', keys: ['g', 'n'] },
+  { name: 'wpMenu', keys: ['g', 'w'] },
   { name: 'new', keys: ['c'] },
   // vim 風のキー（設定でオンにしたときだけ登録する。既定はオフ）。ツリーは j・k・h・l・o・x・G を自分で受けるので、
   // ここで受けるのはツリーの外（一覧の行）と、続けて押す g g
