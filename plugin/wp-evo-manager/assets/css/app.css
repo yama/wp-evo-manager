@@ -2228,7 +2228,9 @@ tr:focus-within .wpem-row-actions {
   margin: 0 6px;
   color: var(--wpem-muted);
 }
-.wpem-keys kbd {
+.wpem-keys kbd,
+.wpem-shortcut-hint kbd,
+.wpem-list-picker kbd {
   display: inline-block;
   min-width: 1.6em;
   padding: 1px 5px;
@@ -2251,6 +2253,60 @@ tr:focus-within .wpem-row-actions {
     width: auto;
     white-space: normal;
   }
+}
+
+/* 「g」を押して続きを待っている間の案内（components/ShortcutHint.jsx）。画面の下の中央に、操作の邪魔にならないよう小さく出す */
+.wpem-shortcut-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: var(--wpem-z-toast);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--wpem-border);
+  border-radius: var(--wpem-radius);
+  background: var(--wpem-surface);
+  box-shadow: var(--wpem-shadow-lg);
+  transform: translateX(-50%);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.wpem-shortcut-hint__wait {
+  margin-left: -6px;
+  color: var(--wpem-muted);
+}
+
+/* 「g」「l」の、一覧へ移る種類を選ぶ画面（components/ListPicker.jsx） */
+.wpem-list-picker {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wpem-list-picker__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--wpem-radius);
+  background: none;
+  color: var(--wpem-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wpem-list-picker__item:hover,
+.wpem-list-picker__item:focus-visible {
+  background: var(--wpem-tree-hover-bg);
+  outline: 1px solid var(--wpem-tree-hover-border);
+}
+.wpem-list-picker__nokey {
+  display: inline-block;
+  min-width: 1.6em;
 }
 
 /* ===== 編集画面 ===== */

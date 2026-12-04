@@ -1,5 +1,5 @@
 // キーボード操作: ツリー（矢印キー・Home/End・文字の入力・Enter・Space・Shift+矢印・右クリックメニュー・Delete）、
-// 画面全体のショートカット（/・Alt+T・Alt+M・Alt+N・?）、上部メニュー、ツリーから選ぶモード、スマホ幅
+// 画面全体のショートカット（/・g t・g m・g h・g s・g l・c・?）、上部メニュー、ツリーから選ぶモード、スマホ幅
 import { test, expect } from '@playwright/test';
 import { MANAGER, openManager, rest, createPage, deletePages, ensurePagesExpanded, unique, treeItem as item, treeRow as row, bulkBar as bar, bulkCount as count, pageStatus as statusOf, toast } from './helpers.mjs';
 
@@ -310,36 +310,92 @@ test.describe('キーボード操作', () => {
     await expect(page).toHaveURL(new RegExp(`#/resource/${p.id}$`));
   });
 
-  test('Alt+T でツリーへ、Alt+M で右ペインの見出しへ、Alt+N で新規作成へ移る', async ({ page }) => {
+  test('g t でツリーへ、g m で右ペインの見出しへ、c で新規作成へ移る。入力欄の中では文字として入る', async ({ page }) => {
     const { p } = await setup(page);
     await openManager(page, `resource/${p.id}`);
     await expect(page.locator('#wpem-title')).toHaveValue(p.title.raw);
-    await page.locator('#wpem-title').focus();
-    await page.keyboard.press('Alt+t');
-    await expect(tabStop(page)).toBeFocused();
-    await expect(page.locator('#wpem-title')).toHaveValue(p.title.raw);
+    // 入力欄の中では文字として入り、フォーカスは移らない（編集中の内容を変えないよう、ツリーの検索欄で確かめる）
+    const search = page.locator('.wpem-tree-search input');
+    await search.focus();
+    await page.keyboard.type('gtc');
+    await expect(search).toHaveValue('gtc');
+    await expect(search).toBeFocused();
+    await search.fill('');
 
-    await page.keyboard.press('Alt+m');
+    await page.locator('.wpem-screen-header .wpem-btn').first().focus();
+    await page.keyboard.press('g');
+    await page.keyboard.press('t');
+    await expect(tabStop(page)).toBeFocused();
+
+    // ツリーの中でも「g」「c」はショートカット（文字で始まる項目へは移らない）
+    await page.keyboard.press('g');
+    await page.keyboard.press('m');
     await expect(page.locator('#wpem-main .wpem-screen-title')).toBeFocused();
 
-    // ツリー欄を隠していても、Alt+T で表示してフォーカスを移す
+    // ツリー欄を隠していても、g t で表示してフォーカスを移す
     await page.locator('.wpem-topbar__tree-toggle').click();
     await expect(page.locator('.wpem-shell')).toHaveClass(/is-tree-hidden/);
-    await page.keyboard.press('Alt+t');
+    await page.keyboard.press('g');
+    await page.keyboard.press('t');
     await expect(page.locator('.wpem-shell')).not.toHaveClass(/is-tree-hidden/);
     await expect(tabStop(page)).toBeFocused();
 
-    // Alt+N: ツリーの項目にフォーカスがあればその種類（ここでは投稿）
+    // c: ツリーの項目にフォーカスがあればその種類（ここでは投稿）
     await rootItem(page, 'ブログ').focus();
-    await page.keyboard.press('Alt+n');
+    await page.keyboard.press('c');
     await expect(page).toHaveURL(/#\/new\/post$/);
     // ツリーの外では「＋」ボタンと同じ種類
-    await page.locator('#wpem-title').focus();
-    await page.keyboard.press('Alt+m');
     await openManager(page, 'list/page');
     await page.locator('.wpem-screen-header .wpem-btn').first().focus();
-    await page.keyboard.press('Alt+n');
+    await page.keyboard.press('c');
     await expect(page).toHaveURL(/#\/new\/page$/);
+  });
+
+  test('g h でホーム、g s で設定へ移り、g l で種類を選んで一覧へ移る', async ({ page }) => {
+    await openManager(page, 'list/post');
+    await page.locator('.wpem-screen-header .wpem-btn').first().focus();
+    await page.keyboard.press('g');
+    await page.keyboard.press('s');
+    await expect(page).toHaveURL(/#\/settings\/general$/);
+    await page.keyboard.press('g');
+    await page.keyboard.press('h');
+    await expect(page).toHaveURL(/#\/$/);
+
+    // g l: 種類の一覧が開き、最初の項目にフォーカスがある。↓ で移り、数字のキーで選ぶ
+    await page.keyboard.press('g');
+    await page.keyboard.press('l');
+    const picker = page.locator('.wpem-modal[aria-label="一覧へ移る"]');
+    await expect(picker).toBeVisible();
+    const choices = picker.locator('.wpem-list-picker__item');
+    await expect(choices.first()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(choices.nth(1)).toBeFocused();
+    const second = await page.evaluate(() => window.wpemBoot.postTypes[1].name);
+    await page.keyboard.press('2');
+    await expect(picker).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`#/list/${second}$`));
+  });
+
+  test('「g」のあとは次のキーを待つ間だけ案内を出し、時間がたつか Esc で待つのをやめる', async ({ page }) => {
+    await page.clock.install();
+    await openManager(page, 'list/post');
+    const hint = page.locator('.wpem-shortcut-hint');
+    await page.locator('.wpem-screen-header .wpem-btn').first().focus();
+    await page.keyboard.press('g');
+    await expect(hint).toBeVisible();
+    await expect(hint).toContainText('ツリー');
+    // 1.5 秒たつと待つのをやめ、そのあとの「t」は何もしない
+    await page.clock.fastForward(1600);
+    await expect(hint).toHaveCount(0);
+    await page.keyboard.press('t');
+    await expect(tabStop(page)).not.toBeFocused();
+    // Esc でも待つのをやめる
+    await page.keyboard.press('g');
+    await expect(hint).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(hint).toHaveCount(0);
+    await page.keyboard.press('t');
+    await expect(tabStop(page)).not.toBeFocused();
   });
 
   test('「?」でキーボード操作の一覧を開き、Esc で閉じると元の場所へ戻る', async ({ page }) => {
@@ -349,7 +405,9 @@ test.describe('キーボード操作', () => {
     await page.keyboard.press('?');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.wpem-keys__section')).toHaveCount(3);
-    await expect(dialog.locator('kbd', { hasText: /^Alt$/ }).first()).toBeVisible();
+    // 続けて押すキー（g t など）を並べ、Alt のショートカットはもうない
+    await expect(dialog.locator('kbd', { hasText: /^g$/ }).first()).toBeVisible();
+    await expect(dialog.locator('kbd', { hasText: /^(Alt|Option)$/ })).toHaveCount(0);
     // 開いている間は、ほかのショートカットは働かない
     await page.keyboard.press('/');
     await expect(page.locator('.wpem-tree-search input')).not.toBeFocused();
@@ -493,19 +551,21 @@ test.describe('キーボード操作', () => {
     await expect(toggle).toBeFocused();
   });
 
-  test('スマホ幅では Alt+T でツリーの引き出しを開いてフォーカスを移す', async ({ page }) => {
+  test('スマホ幅では g t でツリーの引き出しを開いてフォーカスを移す', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('about:blank');
     await page.goto(`${MANAGER}#/list/post`);
     await expect(page.locator('.wpem-table tbody tr').first()).toBeVisible();
     const tree = page.locator('.wpem-tree-pane');
     await expect(tree).toBeHidden();
-    await page.keyboard.press('Alt+t');
+    await page.keyboard.press('g');
+    await page.keyboard.press('t');
     await expect(page.locator('.wpem-shell')).toHaveClass(/is-drawer-open/);
     await expect(tree).toBeVisible();
     await expect(tabStop(page)).toBeFocused();
-    // Alt+M で本文へ戻ると、引き出しは閉じる
-    await page.keyboard.press('Alt+m');
+    // g m で本文へ戻ると、引き出しは閉じる
+    await page.keyboard.press('g');
+    await page.keyboard.press('m');
     await expect(page.locator('.wpem-shell')).not.toHaveClass(/is-drawer-open/);
     await expect(page.locator('#wpem-main .wpem-screen-title')).toBeFocused();
   });

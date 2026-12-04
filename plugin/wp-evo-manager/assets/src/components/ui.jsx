@@ -287,8 +287,9 @@ export function Modal({ title, onClose, children, footer, width }) {
   useEffect(() => {
     const el = ref.current;
     const opener = document.activeElement;
-    // 入力欄か主ボタンへ。なければ（削除などの確認）最初のボタン＝「キャンセル」へ。Enter の押しっぱなしで実行されないようにする
-    const first = el && (el.querySelector('input,select,textarea,button.wpem-btn--primary') || el.querySelector('.wpem-modal__footer button') || el);
+    // 中身が指定した場所（data-autofocus）、入力欄か主ボタンへ。なければ（削除などの確認）最初のボタン＝「キャンセル」へ。
+    // Enter の押しっぱなしで実行されないようにする
+    const first = el && (el.querySelector('[data-autofocus],input,select,textarea,button.wpem-btn--primary') || el.querySelector('.wpem-modal__footer button') || el);
     if (first) first.focus();
     return () => {
       const active = document.activeElement;

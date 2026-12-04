@@ -10,6 +10,7 @@
  * 見えている項目の並び・Tab で入る項目・文字の入力で移る先の計算は lib/tree-keyboard.js の、状態を持たない関数。
  */
 import { resolveActiveKey, typeAheadMatch } from '../../lib/tree-keyboard';
+import { isShortcutKey } from '../../lib/keys';
 
 const { useState, useLayoutEffect, useRef } = window.wp.element;
 
@@ -203,8 +204,8 @@ export function useTreeKeyboard({
         return;
       default:
     }
-    // 「/」「?」は画面全体のショートカット（lib/keys.js）に任せる
-    if (e.key.length === 1 && e.key !== '/' && e.key !== '?') {
+    // 画面全体のショートカットのキー（「/」「?」「c」、「g」とその続き）は、そちら（lib/keys.js）に任せる
+    if (e.key.length === 1 && !isShortcutKey(e)) {
       e.preventDefault();
       typeAhead(e.key, idx);
     }
