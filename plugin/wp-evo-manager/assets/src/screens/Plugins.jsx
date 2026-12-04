@@ -9,7 +9,7 @@ import { useList, useSearchPaging } from '../lib/hooks';
 import { runEach, reasons } from '../lib/content-actions';
 import { Button, ScreenHeader, Tabs, StatusBadge, EmptyState, Spinner, Notice, SelectionDock, Modal } from '../components/ui';
 
-const { useState, useMemo, createInterpolateElement } = window.wp.element;
+const { useState, useMemo, useRef, useEffect, useCallback, createInterpolateElement } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const SELF_PREFIX = 'wp-evo-manager/';
@@ -63,6 +63,7 @@ export default function Plugins({ query = {} }) {
   const [bulkBusy, setBulkBusy] = useState(false);
   // 「詳細を表示」で開いているプラグイン（{ name, url }）
   const [details, setDetails] = useState(null);
+  const closeDetails = useCallback(() => setDetails(null), []);
   // ?slug=… で、検索の言葉を入れておける（部品 → カスタムフィールドの「ACF をインストール」から）
   const { search, setSearch, term } = useSearchPaging(/^[a-z0-9-]+$/.test(query.slug || '') ? query.slug : '', SEARCH_DELAY_MS);
   const [installingSlug, setInstallingSlug] = useState('');
@@ -295,24 +296,24 @@ export default function Plugins({ query = {} }) {
       {selected.length > 0 && (
         <SelectionDock>
           <span>{sprintf(/* translators: %d: number of selected plugins */ _n('%d plugin selected', '%d plugins selected', selected.length, 'wp-evo-manager'), selected.length)}</span>
-          <Button icon="yes" onClick={() => bulk('activate')} busy={bulkBusy}>
+          <Button icon="yes" onClick={() => bulk('activate')} busy={bulkBusy} disabled={!!busyId}>
             {__('Activate', 'wp-evo-manager')}
           </Button>
-          <Button icon="dismiss" onClick={() => bulk('deactivate')} busy={bulkBusy}>
+          <Button icon="dismiss" onClick={() => bulk('deactivate')} busy={bulkBusy} disabled={!!busyId}>
             {__('Deactivate', 'wp-evo-manager')}
           </Button>
           {rows.autoUpdates && (
             <>
-              <Button icon="update" onClick={() => bulk('enable-auto-update')} busy={bulkBusy}>
+              <Button icon="update" onClick={() => bulk('enable-auto-update')} busy={bulkBusy} disabled={!!busyId}>
                 {__('Enable auto-updates', 'wp-evo-manager')}
               </Button>
-              <Button icon="update" onClick={() => bulk('disable-auto-update')} busy={bulkBusy}>
+              <Button icon="update" onClick={() => bulk('disable-auto-update')} busy={bulkBusy} disabled={!!busyId}>
                 {__('Disable auto-updates', 'wp-evo-manager')}
               </Button>
             </>
           )}
           {caps.delete_plugins && (
-            <Button icon="trash" variant="danger" onClick={() => bulk('delete')} busy={bulkBusy}>
+            <Button icon="trash" variant="danger" onClick={() => bulk('delete')} busy={bulkBusy} disabled={!!busyId}>
               {__('Delete', 'wp-evo-manager')}
             </Button>
           )}
@@ -374,7 +375,8 @@ export default function Plugins({ query = {} }) {
                     </td>
                     {rows.autoUpdates && (
                       <td className="wpem-plugin-auto-update wpem-hide-sm">
-                        <AutoUpdateCell state={row.autoUpdate} busy={busy} onToggle={(enable) => toggleAutoUpdate(p, enable)} />
+                        {/* 本体の切り替えはオプションを読んで書き戻すので、続けて送ると先の変更が消えることがある。処理中はどの行も押せなくする */}
+                        <AutoUpdateCell state={row.autoUpdate} busy={!!busyId || bulkBusy} onToggle={(enable) => toggleAutoUpdate(p, enable)} />
                       </td>
                     )}
                     <td className="wpem-plugin-actions">
@@ -412,9 +414,9 @@ export default function Plugins({ query = {} }) {
       </div>
 
       {details && (
-        <Modal title={details.name} width="830px" onClose={() => setDetails(null)}>
+        <Modal title={details.name} width="830px" onClose={closeDetails}>
           {/* 標準の画面の「詳細を表示」と同じページ（説明・インストール・変更履歴・評価など）を、同じくモーダルの中に開く */}
-          <iframe className="wpem-plugin-details__frame" src={details.url} title={__('Plugin details', 'wp-evo-manager')} />
+          <PluginDetailsFrame url={details.url} onClose={closeDetails} />
         </Modal>
       )}
     </div>
@@ -493,6 +495,49 @@ function PluginMeta({ plugin: p, row, onDetails }) {
       ))}
     </div>
   );
+}
+
+/** フォーカスを受ける要素（iframe の中の Tab の行き先を調べる） */
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+/**
+ * 「詳細を表示」の中身（標準の画面のプラグインの情報のページ）。
+ * iframe の中にフォーカスがあるとキーが Modal に届かないので、本体のモーダルと同じく iframe の中でも
+ * Esc で閉じ、最後の項目からの Tab はモーダルの先頭（閉じるボタン）へ戻す（後ろの画面へ出ないように）
+ */
+function PluginDetailsFrame({ url, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const frame = ref.current;
+    let doc = null;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || e.shiftKey) return;
+      const items = [...doc.querySelectorAll(FOCUSABLE)].filter((x) => x.offsetParent !== null);
+      if (!items.length || doc.activeElement !== items[items.length - 1]) return;
+      const first = frame.closest('.wpem-modal').querySelector('button');
+      if (first) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    // iframe の中でページが変わるたびに付け直す（同じサイトのページなので中に手が届く）
+    const attach = () => {
+      if (doc) doc.removeEventListener('keydown', onKey);
+      doc = frame.contentDocument;
+      if (doc) doc.addEventListener('keydown', onKey);
+    };
+    frame.addEventListener('load', attach);
+    return () => {
+      frame.removeEventListener('load', attach);
+      if (doc) doc.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+  return <iframe ref={ref} className="wpem-plugin-details__frame" src={url} title={__('Plugin details', 'wp-evo-manager')} />;
 }
 
 /** 自動更新の列。サイトのコードで決まっているものは文字だけ、更新元のないものは何も出さない（標準の画面と同じ） */

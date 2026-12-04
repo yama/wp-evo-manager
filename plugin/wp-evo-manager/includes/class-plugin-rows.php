@@ -67,6 +67,11 @@ class Plugin_Rows {
 		$rows              = array();
 		/** This filter is documented in wp-admin/includes/class-wp-plugins-list-table.php */
 		foreach ( apply_filters( 'all_plugins', get_plugins() ) as $file => $data ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- コアのフィルター（標準のプラグインの一覧と同じ値にする）
+			// 本体の REST（WP_REST_Plugins_Controller::check_read_permission()）と同じく、
+			// 止まっているネットワーク専用のプラグインは、ネットワークの管理者にだけ見せる
+			if ( is_multisite() && is_network_only_plugin( $file ) && ! is_plugin_active( $file ) && ! current_user_can( 'manage_network_plugins' ) ) {
+				continue;
+			}
 			$data = self::with_update_info( $file, $data, $info );
 
 			/** This filter is documented in wp-admin/includes/class-wp-plugins-list-table.php */
@@ -179,23 +184,41 @@ class Plugin_Rows {
 			if ( ! is_string( $html ) ) {
 				continue;
 			}
-			$text = trim( html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' ) );
-			if ( '' === $text ) {
-				continue;
-			}
-			$url = '';
-			$tag = new \WP_HTML_Tag_Processor( $html );
-			if ( $tag->next_tag( 'a' ) ) {
-				$href = $tag->get_attribute( 'href' );
-				if ( is_string( $href ) && '' !== $href && '#' !== $href[0] ) {
-					$url = esc_url_raw( \WP_Http::make_absolute_url( $href, $base ) );
+			// 1 つの項目に複数のリンクがあれば（「設定 | ヘルプ」など）、リンクごとに分ける（標準の画面ではどれも押せるため）
+			$parts = preg_match_all( '#<a\b[^>]*>.*?</a>#is', $html, $anchors ) > 1 ? $anchors[0] : array( $html );
+			foreach ( $parts as $part ) {
+				$link = self::link( $part, $base );
+				if ( $link ) {
+					$links[] = $link;
 				}
 			}
-			$links[] = array(
-				'text' => $text,
-				'url'  => $url,
-			);
 		}
 		return $links;
+	}
+
+	/**
+	 * 1 つのリンクの HTML を、文字（タグを除いた本文）と URL（最初の <a> の href）にする。文字がなければ null。
+	 *
+	 * @param string $html リンクの HTML。
+	 * @param string $base 相対の URL の基準。
+	 * @return array{text: string, url: string}|null
+	 */
+	private static function link( $html, $base ) {
+		$text = trim( html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES, 'UTF-8' ) );
+		if ( '' === $text ) {
+			return null;
+		}
+		$url = '';
+		$tag = new \WP_HTML_Tag_Processor( $html );
+		if ( $tag->next_tag( 'a' ) ) {
+			$href = $tag->get_attribute( 'href' );
+			if ( is_string( $href ) && '' !== $href && '#' !== $href[0] ) {
+				$url = esc_url_raw( \WP_Http::make_absolute_url( $href, $base ) );
+			}
+		}
+		return array(
+			'text' => $text,
+			'url'  => $url,
+		);
 	}
 }

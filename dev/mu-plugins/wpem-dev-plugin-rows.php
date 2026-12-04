@@ -33,6 +33,8 @@ if ( is_admin() ) {
 			if ( 'hello.php' === $file ) {
 				$meta[] = 'E2E 文字だけ';
 				$meta[] = '<a href="https://example.com/docs">E2E 説明書</a>';
+				// 1 つの項目に複数のリンク（標準の画面ではどれも押せる）
+				$meta[] = '<a href="https://example.com/faq">E2E よくある質問</a> | <a href="https://example.com/support">E2E サポート</a>';
 			}
 			return $meta;
 		},

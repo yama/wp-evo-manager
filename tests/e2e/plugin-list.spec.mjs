@@ -2,7 +2,7 @@
 // リンクと更新の情報は dev/mu-plugins/wpem-dev-plugin-rows.php が、クッキー wpem_e2e_plugin_rows があるときだけ Hello Dolly に足す
 //（リンクのフィルターは、多くのプラグインと同じく管理画面の読み込みのときだけ登録する）。
 import { test, expect } from '@playwright/test';
-import { openManager, toast, wpPhp } from './helpers.mjs';
+import { openManager, toast, wpPhp, holdRequests } from './helpers.mjs';
 
 const COOKIE = 'wpem_e2e_plugin_rows';
 
@@ -31,11 +31,19 @@ test.describe('プラグインの一覧', () => {
     await expect(meta.locator('a', { hasText: 'Matt Mullenweg' })).toHaveAttribute('href', 'http://ma.tt/');
     await expect(meta).toContainText('E2E 文字だけ');
     await expect(meta.locator('a', { hasText: 'E2E 説明書' })).toHaveAttribute('href', 'https://example.com/docs');
+    // 1 つの項目の中の複数のリンクは、それぞれのリンクにする
+    await expect(meta.locator('a', { hasText: 'E2E よくある質問' })).toHaveAttribute('href', 'https://example.com/faq');
+    await expect(meta.locator('a', { hasText: 'E2E サポート' })).toHaveAttribute('href', 'https://example.com/support');
 
     // 「詳細を表示」は、標準の画面と同じプラグインの情報のページをモーダルで開く
     await meta.locator('a', { hasText: '詳細を表示' }).click();
     const frame = page.locator('.wpem-modal .wpem-plugin-details__frame');
     await expect(frame).toHaveAttribute('src', /\/wp-admin\/plugin-install\.php\?tab=plugin-information&plugin=hello-dolly$/);
+    // iframe の中にフォーカスがあっても、Esc で閉じる（本体のモーダルと同じ）
+    // キーの受け取りは iframe の読み込みが終わってから付ける（load のあと）
+    await expect.poll(() => frame.evaluate((f) => f.contentDocument && f.contentDocument.readyState)).toBe('complete');
+    const inner = page.frameLocator('.wpem-plugin-details__frame');
+    await inner.locator('#plugin-information-tabs a').first().focus();
     await page.keyboard.press('Escape');
     await expect(frame).toHaveCount(0);
   });
@@ -47,8 +55,16 @@ test.describe('プラグインの一覧', () => {
     try {
       await openManager(page, 'plugins');
       const cell = helloRow(page).locator('.wpem-plugin-auto-update');
+      // 切り替えの処理中は、ほかの切り替えと一括操作を押せない（本体の処理は読んで書き戻すので、続けて送ると先の変更が消えることがある）
+      const held = await holdRequests(page, '**/admin-ajax.php');
       await cell.getByRole('button', { name: '自動更新を有効化' }).click();
+      await held.posted;
+      await page.locator('.wpem-plugins-table tr[data-plugin="akismet/akismet"] input[type="checkbox"]').check();
+      await expect(page.locator('.wpem-selection-dock').getByRole('button', { name: '自動更新を有効化' })).toBeDisabled();
+      held.release();
       await expect(toast(page, '「Hello Dolly」の自動更新を有効にしました。', 'success')).toBeVisible();
+      await page.unroute('**/admin-ajax.php');
+      await page.locator('.wpem-selection-dock .wpem-link-btn').click();
       await expect(cell.getByRole('button', { name: '自動更新を無効化' })).toBeVisible();
       expect(JSON.parse(wpPhp(`echo wp_json_encode( array_values( (array) get_site_option( 'auto_update_plugins', array() ) ) );`))).toContain('hello.php');
 
