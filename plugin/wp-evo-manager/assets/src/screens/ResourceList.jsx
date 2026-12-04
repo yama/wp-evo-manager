@@ -8,22 +8,12 @@ import { useApp, href, rowLinkProps } from '../lib/app-context';
 import { trashManyWithUndo, setStatusManyWithUndo, apiUntrash, apiDeletePermanently, runEach, reasons } from '../lib/content-actions';
 import { useHashQuery, useLoad } from '../lib/hooks';
 import { useLockMarks } from '../lib/edit-lock';
-import { Button, Icon, ScreenHeader, Pagination, EmptyState, StatusBadge, useStickyHeight, LoadState } from '../components/ui';
+import { Button, Icon, ScreenHeader, Pagination, EmptyState, StatusBadge, SelectionDock, LoadState } from '../components/ui';
 
 const { useState } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const FILTERS = [{ id: 'any', label: __('All', 'wp-evo-manager') }, ...LIST_STATUSES.map((id) => ({ id, label: STATUS_LABELS[id] }))];
-
-// 一括操作の帯。見出しの帯の下に固定し、その高さを表の見出し行の位置に使う
-function SelectionDock({ children }) {
-  const ref = useStickyHeight('--wpem-dock-h');
-  return (
-    <div className="wpem-selection-dock" ref={ref}>
-      {children}
-    </div>
-  );
-}
 
 /**
  * 列名のクリックで並べ替えられる項目（REST API の orderby）と、最初にクリックしたときの向き。

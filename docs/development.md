@@ -79,6 +79,7 @@ npm run build
 | `roles.spec.mjs` | 権限ごとの表示（編集者・投稿者・寄稿者） |
 | `rest-not-found.spec.mjs` | 投稿の ID を受ける当プラグインの REST の、存在しない ID（404）と権限のない ID（403） |
 | `keyboard.spec.mjs` | キーボード操作 |
+| `plugin-list.spec.mjs` | プラグインの一覧の各プラグインのリンク・詳細を表示・自動更新・一括操作（確かめ用のリンクは `dev/mu-plugins/wpem-dev-plugin-rows.php`） |
 | `screens.spec.mjs` | そのほかの管理画面の表示と代表的な操作 |
 | `settings-api.spec.mjs` | 設定の REST（応答の形・項目ごとの検証とエラー・保存する値の形・取得の既定値・権限） |
 | `design.spec.mjs`・`usability.spec.mjs` | デザインとユーザビリティの修正の回帰 |
