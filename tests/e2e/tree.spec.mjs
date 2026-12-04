@@ -145,6 +145,15 @@ test.describe('リソースツリー', () => {
     // 日本語のスラッグ（URL の形で保存されている）も、日本語のまま探せる
     await input.fill('日本語スラッグ');
     await expect(results.locator('li[role=treeitem] .wpem-node__title')).toContainText([ja.title.raw]);
+
+    // 「-語」の除外（「,」「+」で区切ったものも、標準の検索と同じく除外）は、スラッグの一致でもすり抜けない
+    const ng = unique('Ng').toLowerCase();
+    const excluded = await createPage(page, unique('ExclSlug'), { slug: `${word}-${ng}`, content: `<p>${ng}</p>` });
+    created.push(excluded.id);
+    const ids = async (q) => (await rest(page, { path: `/wpem/v1/tree/search?q=${encodeURIComponent(q)}&scope=title` })).nodes.map((n) => n.id);
+    expect(await ids(`${word}-${ng}`)).toContain(excluded.id);
+    expect(await ids(`${word},-${ng}`)).not.toContain(excluded.id);
+    expect(await ids(`${word}+-${ng}`)).not.toContain(excluded.id);
   });
 
   test('検索ボックスで ↓ を押すと先頭の項目へ移り、先頭の項目で ↑ を押すと検索ボックスへ戻る', async ({ page }) => {

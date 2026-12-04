@@ -1170,7 +1170,8 @@ class Rest_Tree {
 	 * あっても除く）。タイトルの一致と本文の一致を合わせると標準の検索と同じ集合になり、並び順だけが違う。
 	 * スラッグ（post_name）に検索の言葉を含むものも「タイトルの一致」に入れる（標準の検索はスラッグを見ない）。
 	 * スラッグは日本語を URL の形（%e3…）で持つので、言葉も sanitize_title() でスラッグと同じ形にしてから比べる。
-	 * 「-語」の除外を含む検索では、スラッグでは探さない（除外の言葉がスラッグの条件に入らないように）。
+	 * 「-語」の除外を含む検索では、スラッグでは探さない（スラッグの条件が除外をすり抜けないように）。除外かどうかは
+	 * WordPress が分けた語（search_terms。空白のほか「,」「+」でも分ける）と除外の接頭辞で判断する。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
@@ -1223,7 +1224,7 @@ class Rest_Tree {
 		$state = array(
 			'q'    => $q,
 			'own'  => $own,
-			'slug' => self::search_slug( $q ),
+			'slug' => sanitize_title( $q ),
 		);
 		$hooks = array(
 			// どちらも標準の検索の条件（タイトル・抜粋・本文。「-語」の除外もすべての列）に、
@@ -1237,7 +1238,7 @@ class Rest_Tree {
 				}
 				$titles = (array) $query->get( 'search_orderby_title' );
 				$in     = $titles ? '(' . implode( ' AND ', $titles ) . ')' : '1=0';
-				if ( '' === $state['slug'] ) {
+				if ( '' === $state['slug'] || self::has_search_exclusion( $query ) ) {
 					return 'title' === $phase ? " AND {$in}{$search}" : "{$search} AND NOT {$in}";
 				}
 				$slug = $wpdb->prepare( "{$wpdb->posts}.post_name LIKE %s", '%' . $wpdb->esc_like( $state['slug'] ) . '%' );
@@ -1308,15 +1309,23 @@ class Rest_Tree {
 	}
 
 	/**
-	 * スラッグと比べる形にした検索の言葉。「-語」の除外を含むときは空（スラッグでは探さない）。
+	 * 検索に「-語」の除外があるか。WP_Query::parse_search() と同じく、分けた語（search_terms）が
+	 * 除外の接頭辞で始まり、接頭辞のあとに文字があるものを除外とする。
 	 *
-	 * @param string $q 検索の言葉。
-	 * @return string
+	 * @param \WP_Query $query 検索の問い合わせ（parse_search() のあと）。
+	 * @return bool
 	 */
-	private static function search_slug( $q ) {
-		if ( preg_match( '/(^|\s)-\S/u', $q ) ) {
-			return '';
+	private static function has_search_exclusion( $query ) {
+		/** This filter is documented in wp-includes/class-wp-query.php */
+		$prefix = apply_filters( 'wp_query_search_exclusion_prefix', '-' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- コアのフィルター（標準の検索と同じ接頭辞にする）
+		if ( ! $prefix ) {
+			return false;
 		}
-		return sanitize_title( $q );
+		foreach ( (array) $query->get( 'search_terms' ) as $term ) {
+			if ( strlen( $term ) > strlen( $prefix ) && str_starts_with( $term, $prefix ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
