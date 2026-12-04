@@ -36,9 +36,8 @@ test.describe('プラグインの一覧', () => {
     await expect(meta.locator('a', { hasText: 'E2E サポート' })).toHaveAttribute('href', 'https://example.com/support');
 
     // 「詳細を表示」は、標準の画面と同じプラグインの情報のページをモーダルで開く。
-    // ページの外の画像（WordPress.org）は返さずに止め、iframe の load が来ない間（CI で起きる）でも Esc が効くことを確かめる
-    const site = new URL(baseURL).host;
-    await page.route((url) => url.host !== site, () => {});
+    // WordPress.org の画像は返さずに止め、iframe の load が来ない間（CI で起きる）でも Esc が効くことを確かめる
+    await page.route(/^https:\/\/([a-z0-9-]+\.)*(w|wordpress)\.org\//, () => {});
     await meta.locator('a', { hasText: '詳細を表示' }).click();
     const frame = page.locator('.wpem-modal .wpem-plugin-details__frame');
     await expect(frame).toHaveAttribute('src', /\/wp-admin\/plugin-install\.php\?tab=plugin-information&plugin=hello-dolly$/);
@@ -117,5 +116,33 @@ test.describe('プラグインの一覧', () => {
     // 1 回目と同じ文の通知がまだ残っていることがあるので、届いた変更で待つ
     await expect.poll(() => changes).toEqual([['wpem-e2e-on/wpem-e2e-on', 'inactive']]);
     await expect(dock).toHaveCount(0);
+  });
+
+  test('行のボタンの操作で一覧から消えたプラグインは、選択からも外れる', async ({ page }) => {
+    // 一覧と有効化・無効化は差し替え、状態の変更を一覧に反映する（サイトのプラグインを変えない）
+    const list = [
+      { plugin: 'wpem-e2e-a/wpem-e2e-a', name: 'E2E A', version: '1.0', author: '', description: { raw: '' }, status: 'active' },
+      { plugin: 'wpem-e2e-b/wpem-e2e-b', name: 'E2E B', version: '1.0', author: '', description: { raw: '' }, status: 'active' },
+    ];
+    await page.route(/\/wp\/v2\/plugins/, (route) => {
+      const req = route.request();
+      if (req.method() === 'GET') return route.fulfill({ json: list });
+      const plugin = decodeURIComponent(new URL(req.url()).pathname.replace(/^.*\/wp\/v2\/plugins\//, ''));
+      const item = list.find((p) => p.plugin === plugin);
+      item.status = req.postDataJSON().status;
+      return route.fulfill({ json: item });
+    });
+    await openManager(page, 'plugins');
+    await page.getByRole('tab', { name: /^有効/ }).click();
+    const table = page.locator('.wpem-plugins-table');
+    await table.getByRole('checkbox', { name: 'すべて選択' }).check();
+    const dock = page.locator('.wpem-selection-dock');
+    await expect(dock).toContainText('2 件のプラグインを選択中');
+
+    // 選んだ行を、その行のボタンで無効化すると、「有効」の一覧から消え、選択からも外れる
+    await table.locator('tr[data-plugin="wpem-e2e-a/wpem-e2e-a"]').getByRole('button', { name: '無効化', exact: true }).click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(table.locator('tr[data-plugin="wpem-e2e-a/wpem-e2e-a"]')).toHaveCount(0);
+    await expect(dock).toContainText('1 件のプラグインを選択中');
   });
 });

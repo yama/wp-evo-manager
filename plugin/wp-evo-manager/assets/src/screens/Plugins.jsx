@@ -96,6 +96,12 @@ export default function Plugins({ query = {} }) {
   const selectable = visible.filter((p) => p.plugin.indexOf(SELF_PREFIX) !== 0 && p.status !== 'network-active').map((p) => p.plugin);
   const allChecked = selectable.length > 0 && selectable.every((id) => selected.includes(id));
   const toggleSelected = (id, on) => setSelected((cur) => (on ? [...cur, id] : cur.filter((x) => x !== id)));
+  // 行の操作（有効化・無効化・削除）で一覧から消えた行は、選択からも外す（見えない行に一括操作が及ばないように）
+  const selectableKey = selectable.join('\n');
+  useEffect(() => {
+    const ids = new Set(selectableKey.split('\n'));
+    setSelected((cur) => (cur.every((id) => ids.has(id)) ? cur : cur.filter((id) => ids.has(id))));
+  }, [selectableKey]);
 
   const setStatus = async (p, status) => {
     // 無効化は公開サイトの機能（フォーム・SEO など）も止めるため、確認してから行う
