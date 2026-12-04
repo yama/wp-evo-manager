@@ -29,6 +29,7 @@ foreach ( array(
 	'Tree_Menus'    => 'class-tree-menus.php',
 	'Dashboard'     => 'class-dashboard.php',
 	'Unpublish'     => 'class-unpublish.php',
+	'Ai_Assistant'  => 'class-ai-assistant.php',
 ) as $wpem_class => $wpem_file ) {
 	if ( ! class_exists( 'WpEvoManager\\' . $wpem_class, false ) ) {
 		require_once __DIR__ . '/includes/' . $wpem_file;
@@ -49,6 +50,7 @@ function wpem_uninstall_site() {
 		WpEvoManager\Activity_Log::OPTION_ENABLED,
 		WpEvoManager\Activity_Log::OPTION_DB_VERSION,
 		WpEvoManager\Rest_Tree::OPTION_SPARSE,
+		WpEvoManager\Ai_Assistant::OPTION_ENABLED,
 		WpEvoManager\Maintenance::OPTION_STATUS,
 		WpEvoManager\Maintenance::OPTION_MODE,
 		WpEvoManager\Maintenance::OPTION_PAGE,

@@ -111,6 +111,7 @@
   --wpem-z-sticky-bar: 15; /* 一括操作の帯・ページ送り */
   --wpem-z-screen-header: 20; /* 画面上部の見出しの帯 */
   --wpem-z-resizer: 25; /* ツリーの開閉ボタン（見出しの帯より手前） */
+  --wpem-z-ai-panel: 30; /* 編集画面の AI アシスタントのパネル（見出しの帯・開閉ボタンより手前、スマホ幅の引き出しより奥） */
   --wpem-z-drawer-backdrop: 39; /* スマホ幅のツリーの引き出しの背景 */
   --wpem-z-drawer: 40; /* スマホ幅のツリーの引き出し */
   --wpem-z-topbar: 50; /* 上部メニュー（メニューのプルダウンを含む） */
@@ -2218,6 +2219,150 @@ tr:focus-within .wpem-row-actions {
 }
 
 /* ===== 編集画面 ===== */
+/* AI アシスタントのパネル（components/AiAssistant.jsx）。右端に固定し、広い画面では編集画面にパネルの幅の余白を足して本文を隠さない */
+.wpem-ai-dock {
+  --wpem-ai-panel-w: 380px;
+  position: fixed;
+  top: var(--wpem-topbar-h);
+  right: 0;
+  bottom: 0;
+  z-index: var(--wpem-z-ai-panel);
+  width: var(--wpem-ai-panel-w);
+  max-width: 100%;
+  border-left: 1px solid var(--wpem-border);
+  background: var(--wpem-surface);
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.06);
+}
+@media (min-width: 1100px) {
+  .wpem-edit.has-ai-panel {
+    padding-right: 380px;
+  }
+}
+.wpem-ai-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.wpem-ai-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: 1px solid var(--wpem-border-subtle);
+}
+.wpem-ai-panel__title {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  color: var(--wpem-heading);
+}
+.wpem-ai-panel > .wpem-notice {
+  margin: 10px 14px 0;
+}
+.wpem-ai-panel__note {
+  margin: 8px 14px 0;
+  font-size: 11px;
+}
+.wpem-ai-panel__tasks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--wpem-border-subtle);
+}
+.wpem-ai-panel__log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+.wpem-ai-msg {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.wpem-ai-msg--user {
+  margin-left: 32px;
+  background: var(--wpem-accent-soft);
+}
+.wpem-ai-msg--assistant {
+  margin-right: 8px;
+  background: var(--wpem-bg-muted);
+}
+.wpem-ai-msg--assistant.is-error {
+  background: var(--wpem-danger-bg);
+  color: var(--wpem-danger);
+}
+.wpem-ai-msg--busy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wpem-muted);
+}
+.wpem-ai-msg--busy .wpem-btn {
+  margin-left: auto;
+}
+.wpem-ai-msg--assistant.is-canceled {
+  color: var(--wpem-muted);
+}
+.wpem-ai-msg__text {
+  /* 返事は文字として出す（HTML として描画しない）。改行と空行をそのまま見せる */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wpem-ai-msg__text.is-revealing {
+  cursor: pointer;
+}
+/* 新しく出たかたまりだけを、うすい色から浮かび上がらせる（ストリーム出力の見え方に寄せる） */
+.wpem-ai-reveal-chunk {
+  animation: wpem-ai-reveal 0.2s ease-out;
+}
+@keyframes wpem-ai-reveal {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.wpem-ai-msg__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.wpem-ai-titles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wpem-ai-titles li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--wpem-border-subtle);
+}
+.wpem-ai-titles li:last-child {
+  border-bottom: 0;
+}
+.wpem-ai-titles .wpem-btn {
+  flex-shrink: 0;
+}
+.wpem-ai-panel__input {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--wpem-border-subtle);
+}
+.wpem-ai-panel__input textarea {
+  flex: 1;
+  resize: vertical;
+}
 .wpem-edit-meta {
   display: flex;
   flex-wrap: wrap;
