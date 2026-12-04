@@ -1,7 +1,7 @@
 // E2E テスト設定。事前に `docker compose up -d && ./bin/setup.sh` で検証環境を起動しておく。
 import { defineConfig } from '@playwright/test';
 
-const baseURL = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 80}`;
+const baseURL = process.env.WP_BASE_URL || new URL(`http://localhost:${process.env.WP_PORT || 80}`).origin; // 80 番は :80 を省いた形（ブラウザの URL と比べるため）
 // CI（GitHub Actions。.github/workflows/ci.yml）では、一時的な失敗に備えて 1 回だけやり直し、HTML のレポートも残す
 const ci = !!process.env.CI;
 // マルチサイトの環境（./bin/setup-multisite.sh）では tests/e2e/multisite.spec.mjs だけを、ほかの環境ではそれ以外を流す

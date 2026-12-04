@@ -8,7 +8,10 @@ cd "$(dirname "$0")/.."
 source bin/lib/compose-guard.sh && wpem_compose_guard
 
 PORT="${WP_PORT:-80}"
-URL="http://localhost:${PORT}"
+# 80 番は URL にポートを書かない。ブラウザは :80 を省くので、書くと公開ページで正規の URL への転送が繰り返し、
+# クイック編集の通信元（origin）の確認も食い違う
+if [ "$PORT" = 80 ]; then HOST=localhost; else HOST="localhost:${PORT}"; fi
+URL="http://${HOST}"
 WP="docker compose run --rm -T cli wp"
 
 docker compose up -d db wordpress
@@ -56,6 +59,10 @@ if ! $WP core is-installed >/dev/null 2>&1; then
   # 他プラグインが有効な状態での動作確認用に、同梱プラグインを有効化しておく
   $WP plugin activate akismet hello || true
 fi
+# すでにある環境でも、サイトの URL をいまのポートに合わせる（別のポートで作った環境を流し直したとき。
+# URL は core install のときにしか入らないため）
+$WP option update home "$URL" >/dev/null
+$WP option update siteurl "$URL" >/dev/null
 
 # 権限ごとの表示を確かめるためのユーザー（tests/e2e/roles.spec.mjs など）。
 # 既存の開発環境にも足りないユーザーを作れるよう、インストール済みかどうかにかかわらず毎回確かめる

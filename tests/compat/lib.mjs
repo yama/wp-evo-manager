@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const base = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 80}`;
+export const base = process.env.WP_BASE_URL || new URL(`http://localhost:${process.env.WP_PORT || 80}`).origin; // 80 番は :80 を省いた形（ブラウザの URL と比べるため）
 export const MANAGER = `${base}/wp-admin/admin.php?page=wp-evo-manager`;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 

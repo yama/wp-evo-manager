@@ -16,13 +16,15 @@ cd "$(dirname "$0")/.."
 source bin/lib/compose-guard.sh && wpem_compose_guard
 
 PORT="${WP_PORT:-80}"
+# ./bin/setup.sh と同じく、80 番はホストにポートを書かない（ブラウザは :80 を省くため）
+if [ "$PORT" = 80 ]; then HOST=localhost; else HOST="localhost:${PORT}"; fi
 
 SKIP_SEED=1 ./bin/setup.sh
 
 # WP-CLI のコンテナを 1 回だけ立てて、続けて実行する（コマンドごとに立てると 1 回に数秒かかる）
-docker compose run --rm -T -e PORT="$PORT" cli sh -eu <<'SCRIPT'
+docker compose run --rm -T -e HOST="$HOST" cli sh -eu <<'SCRIPT'
 if ! wp core is-installed --network >/dev/null 2>&1; then
-  # 書き込む定数（MULTISITE・DOMAIN_CURRENT_SITE など）は wp-config.php に入る。ドメインはポートを含めた localhost:PORT
+  # 書き込む定数（MULTISITE・DOMAIN_CURRENT_SITE など）は wp-config.php に入る。ドメインは HOST（80 番以外はポートを含めた localhost:PORT）
   wp core multisite-convert --title="WP Evo Manager ネットワーク"
 fi
 
@@ -54,7 +56,7 @@ for n in 2 3; do
 done
 
 if ! wp user get siteadmin >/dev/null 2>&1; then
-  wp user create siteadmin siteadmin@example.com --user_pass=siteadmin --url="localhost:${PORT}/site2/" --role=administrator
+  wp user create siteadmin siteadmin@example.com --user_pass=siteadmin --url="${HOST}/site2/" --role=administrator
 fi
 
 # サイトごとの有効化（./bin/setup.sh が行ったもの）を外し、ネットワークで有効化する
@@ -65,4 +67,4 @@ fi
 SCRIPT
 
 echo
-echo "準備完了（マルチサイト）: http://localhost:${PORT}/wp-admin/  ・ /site2/wp-admin/  (admin / admin, siteadmin / siteadmin)"
+echo "準備完了（マルチサイト）: http://${HOST}/wp-admin/  ・ /site2/wp-admin/  (admin / admin, siteadmin / siteadmin)"

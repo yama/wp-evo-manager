@@ -226,7 +226,7 @@ export const bulkCount = (page) => page.locator('.wpem-tree-bulk__count');
 export const classicFrame = (page) => page.frameLocator('.wpem-classic__frame');
 
 /** テストの WordPress の URL（ログインしていない要求の送り先） */
-export const BASE_URL = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 80}`;
+export const BASE_URL = process.env.WP_BASE_URL || new URL(`http://localhost:${process.env.WP_PORT || 80}`).origin; // 80 番は :80 を省いた形（ブラウザの URL と比べるため）
 
 /**
  * 保存したログイン状態（role: authFile の権限）で GET する（転送は追わない）。role が null ならログインしていない訪問者。
