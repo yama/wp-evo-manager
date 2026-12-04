@@ -163,4 +163,44 @@ test.describe('各管理画面', () => {
       await rest(page, { path: `/wp/v2/media/${m.id}?force=true`, method: 'DELETE' });
     }
   });
+
+  test('プラグインは名前を入れると WordPress.org の候補を一覧にし、選んで「インストール」を押すまでインストールしない', async ({ page }) => {
+    // WordPress.org の検索とインストールは差し替える（テストから外部へ問い合わせず、プラグインも増やさない）
+    const searches = [];
+    await page.route((url) => decodeURIComponent(url.href).includes('/wpem/v1/plugins/search'), (route) => {
+      searches.push(new URL(route.request().url()).searchParams.get('search'));
+      return route.fulfill({
+        json: {
+          plugins: [
+            { slug: 'wpem-e2e-sample', name: 'E2E Sample', version: '1.2.3', author: 'E2E Author', short_description: 'サンプルの説明', icon: '', rating: 90, num_ratings: 10, active_installs: 5000, last_updated: '2026-11-01 1:00am GMT', requires: '7.0', tested: '7.1', requires_php: '8.3', installed: false },
+            { slug: 'akismet', name: 'Akismet', version: '5.0', author: 'Automattic', short_description: '', icon: '', rating: 0, num_ratings: 0, active_installs: 0, last_updated: '', requires: '', tested: '', requires_php: '', installed: true },
+          ],
+        },
+      });
+    });
+    const installs = [];
+    await page.route((url) => /\/wp\/v2\/plugins(\?|&|$)/.test(decodeURIComponent(url.href)), (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      installs.push(route.request().postDataJSON());
+      return route.fulfill({ json: { plugin: 'wpem-e2e-sample/wpem-e2e-sample', name: 'E2E Sample', status: 'inactive' } });
+    });
+    await openManager(page, 'plugins');
+    await page.locator('#wpem-plugin-search').pressSequentially('e2e sample');
+    const sample = page.locator('.wpem-plugin-result[data-slug="wpem-e2e-sample"]');
+    await expect(sample).toContainText('E2E Sample');
+    await expect(sample).toContainText('作者: E2E Author');
+    await expect(sample).toContainText('評価 4.5 / 5（10 件）');
+    await expect(sample).toContainText('PHP 8.3 以上');
+    await expect(sample.locator('a', { hasText: '詳細' })).toHaveAttribute('href', 'https://wordpress.org/plugins/wpem-e2e-sample/');
+    // 入力が止まってから 1 回だけ検索し、まだインストールしない
+    expect(searches).toEqual(['e2e sample']);
+    expect(installs).toEqual([]);
+    // 入っているものは「インストール済み」で押せない
+    await expect(page.locator('.wpem-plugin-result[data-slug="akismet"] .wpem-btn', { hasText: 'インストール済み' })).toBeDisabled();
+
+    await sample.locator('.wpem-btn', { hasText: 'インストール' }).click();
+    await expect(toast(page, '「E2E Sample」をインストールしました', 'success')).toBeVisible();
+    expect(installs).toEqual([{ slug: 'wpem-e2e-sample', status: 'inactive' }]);
+    await expect(sample.locator('.wpem-btn', { hasText: 'インストール済み' })).toBeDisabled();
+  });
 });

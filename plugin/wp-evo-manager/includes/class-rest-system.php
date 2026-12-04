@@ -22,6 +22,11 @@ class Rest_System {
 	const UTC_OFFSET_PATTERN = '/^UTC([+-]?[0-9.]+)$/';
 
 	/**
+	 * プラグインの検索で返す件数（標準の画面の 1 ページ分より少なく、見比べやすい数）。
+	 */
+	const PLUGIN_SEARCH_PER_PAGE = 12;
+
+	/**
 	 * 設定画面で扱うオプションの表。取得（get_settings）と保存（update_settings）は、この表を 1 本のループで回す。
 	 *
 	 * 各項目のキー:
@@ -400,6 +405,18 @@ class Rest_System {
 			),
 		) );
 
+		// WordPress.org のプラグインの検索。インストールの前に、候補の一覧と詳細を見せるため（コアの REST には検索がない）
+		register_rest_route( self::NS, '/plugins/search', array(
+			'methods'             => 'GET',
+			'callback'            => array( __CLASS__, 'search_plugins' ),
+			'permission_callback' => function () {
+				return current_user_can( 'install_plugins' );
+			},
+			'args'                => array(
+				'search' => array( 'type' => 'string', 'required' => true, 'minLength' => 1, 'maxLength' => 100 ),
+			),
+		) );
+
 		register_rest_route( self::NS, '/welcome/complete', array(
 			'methods'             => 'POST',
 			'callback'            => function () {
@@ -676,5 +693,67 @@ class Rest_System {
 		}
 		switch_theme( $theme->get_stylesheet() );
 		return rest_ensure_response( array( 'stylesheet' => get_stylesheet() ) );
+	}
+
+	/**
+	 * WordPress.org のプラグインを検索する（標準の「新規プラグインを追加」の検索と同じ plugins_api()）。
+	 * 画面でそのまま文字として出せるよう、タグを除き、実体参照を戻した値を返す。
+	 *
+	 * @param \WP_REST_Request $req リクエスト。
+	 */
+	public static function search_plugins( $req ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$res = plugins_api(
+			'query_plugins',
+			array(
+				'search'   => trim( (string) $req['search'] ),
+				'per_page' => self::PLUGIN_SEARCH_PER_PAGE,
+				'fields'   => array(
+					'description' => false,
+					'sections'    => false,
+					'banners'     => false,
+					'tags'        => false,
+				),
+			)
+		);
+		if ( is_wp_error( $res ) ) {
+			return new \WP_Error( 'wpem_plugin_search_failed', $res->get_error_message(), array( 'status' => 502 ) );
+		}
+		// 入っているプラグインのフォルダ名（WordPress.org のスラッグと同じ）。「インストール済み」と出すため
+		$installed = array();
+		foreach ( array_keys( get_plugins() ) as $file ) {
+			$installed[ dirname( $file ) ] = true;
+		}
+		$text  = function ( $v ) {
+			return html_entity_decode( wp_strip_all_tags( (string) $v ), ENT_QUOTES, 'UTF-8' );
+		};
+		$items = array();
+		foreach ( (array) $res->plugins as $p ) {
+			$p     = (array) $p;
+			$icons = isset( $p['icons'] ) ? (array) $p['icons'] : array();
+			$icon  = $icons['1x'] ?? $icons['svg'] ?? $icons['default'] ?? '';
+			$slug  = sanitize_key( $p['slug'] ?? '' );
+			if ( '' === $slug ) {
+				continue;
+			}
+			$items[] = array(
+				'slug'              => $slug,
+				'name'              => $text( $p['name'] ?? $slug ),
+				'version'           => $text( $p['version'] ?? '' ),
+				'author'            => $text( $p['author'] ?? '' ),
+				'short_description' => $text( $p['short_description'] ?? '' ),
+				'icon'              => esc_url_raw( $icon ),
+				'rating'            => (int) ( $p['rating'] ?? 0 ),
+				'num_ratings'       => (int) ( $p['num_ratings'] ?? 0 ),
+				'active_installs'   => (int) ( $p['active_installs'] ?? 0 ),
+				'last_updated'      => $text( $p['last_updated'] ?? '' ),
+				'requires'          => $text( $p['requires'] ?? '' ),
+				'tested'            => $text( $p['tested'] ?? '' ),
+				'requires_php'      => $text( $p['requires_php'] ?? '' ),
+				'installed'         => isset( $installed[ $slug ] ),
+			);
+		}
+		return rest_ensure_response( array( 'plugins' => $items ) );
 	}
 }

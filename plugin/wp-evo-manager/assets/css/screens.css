@@ -190,11 +190,57 @@
 }
 
 /* ===== プラグイン ===== */
-.wpem-plugin-install {
+.wpem-plugin-install .wpem-toolbar {
   flex-wrap: wrap;
 }
 .wpem-plugin-install .wpem-input {
-  width: 260px;
+  width: 320px;
+}
+.wpem-plugin-results {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 10px;
+}
+.wpem-plugin-result {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--wpem-border);
+  border-radius: 6px;
+  background: var(--wpem-surface);
+}
+.wpem-plugin-result__icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 4px;
+  background: var(--wpem-bg-subtle);
+}
+.wpem-plugin-result__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.wpem-plugin-result__desc {
+  margin: 6px 0;
+  font-size: 12px;
+}
+.wpem-plugin-result__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+}
+.wpem-plugin-result__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
 }
 .wpem-plugins-table tr.is-inactive td {
   background: var(--wpem-bg-subtle);

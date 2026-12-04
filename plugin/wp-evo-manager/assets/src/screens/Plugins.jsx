@@ -2,15 +2,17 @@
  * プラグイン管理（有効化・無効化・削除・WordPress.org からのインストール）。
  * コア REST /wp/v2/plugins を使う。
  */
-import { api, boot, errorMessage, decodeEntities } from '../lib/api';
+import { api, qs, boot, errorMessage, decodeEntities } from '../lib/api';
 import { useApp, href } from '../lib/app-context';
-import { useList } from '../lib/hooks';
+import { useList, useSearchPaging } from '../lib/hooks';
 import { Button, ScreenHeader, Tabs, StatusBadge, EmptyState, Spinner, Notice } from '../components/ui';
 
 const { useState, useMemo, createInterpolateElement } = window.wp.element;
 const { __, _n, _x, sprintf } = window.wp.i18n;
 
 const SELF_PREFIX = 'wp-evo-manager/';
+/** 入力が止まってから検索するまでの時間（ミリ秒）。WordPress.org への問い合わせを打鍵ごとに出さないため */
+const SEARCH_DELAY_MS = 500;
 
 /** "akismet/akismet" → /wp/v2/plugins/akismet/akismet（区切りの / はそのまま） */
 function pluginPath(plugin) {
@@ -28,9 +30,11 @@ export default function Plugins({ query = {} }) {
   const caps = boot.user.caps;
   const [filter, setFilter] = useState('all');
   const [busyId, setBusyId] = useState('');
-  // ?slug=… で、インストールするスラッグを入れておける（部品 → カスタムフィールドの「ACF をインストール」から）
-  const [slug, setSlug] = useState(/^[a-z0-9-]+$/.test(query.slug || '') ? query.slug : '');
-  const [installing, setInstalling] = useState(false);
+  // ?slug=… で、検索の言葉を入れておける（部品 → カスタムフィールドの「ACF をインストール」から）
+  const { search, setSearch, term } = useSearchPaging(/^[a-z0-9-]+$/.test(query.slug || '') ? query.slug : '', SEARCH_DELAY_MS);
+  const [installingSlug, setInstallingSlug] = useState('');
+  // WordPress.org の検索結果。いきなりインストールせず、候補の説明・評価・対応バージョンを見てから選んでもらう
+  const found = useList(async () => (term && caps.install_plugins ? (await api(qs('/wpem/v1/plugins/search', { search: term }))).plugins : null), [term]);
 
   const pluginList = useList(async () => {
     const items = await api({ path: '/wp/v2/plugins?context=edit' });
@@ -99,20 +103,18 @@ export default function Plugins({ query = {} }) {
     }
   };
 
-  const install = async () => {
-    const s = slug.trim();
-    if (!s) return;
-    setInstalling(true);
+  const install = async (item) => {
+    setInstallingSlug(item.slug);
     try {
-      const r = await api({ path: '/wp/v2/plugins', method: 'POST', data: { slug: s, status: 'inactive' } });
+      const r = await api({ path: '/wp/v2/plugins', method: 'POST', data: { slug: item.slug, status: 'inactive' } });
       /* translators: %s: plugin name */
       app.toast(sprintf(__('“%s” was installed (it is currently inactive).', 'wp-evo-manager'), decodeEntities(r.name)), 'success');
-      setSlug('');
+      found.setData((list) => (list || []).map((x) => (x.slug === item.slug ? { ...x, installed: true } : x)));
       await pluginList.reload();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
     } finally {
-      setInstalling(false);
+      setInstallingSlug('');
     }
   };
 
@@ -134,22 +136,25 @@ export default function Plugins({ query = {} }) {
       </ScreenHeader>
 
       {caps.install_plugins && (
-        <div className="wpem-toolbar wpem-plugin-install">
-          <label htmlFor="wpem-plugin-slug" className="wpem-muted">
-            {__('Install from WordPress.org', 'wp-evo-manager')}
-          </label>
-          <input
-            id="wpem-plugin-slug"
-            type="text"
-            className="wpem-input"
-            placeholder={__('Slug (e.g. classic-editor)', 'wp-evo-manager')}
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && install()}
-          />
-          <Button icon="download" busy={installing} disabled={!slug.trim()} onClick={install}>
-            {__('Install', 'wp-evo-manager')}
-          </Button>
+        <div className="wpem-plugin-install">
+          <div className="wpem-toolbar">
+            <label htmlFor="wpem-plugin-search" className="wpem-muted">
+              {__('Install from WordPress.org', 'wp-evo-manager')}
+            </label>
+            <input
+              id="wpem-plugin-search"
+              type="search"
+              className="wpem-input"
+              placeholder={__('Search plugins (e.g. classic editor)', 'wp-evo-manager')}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          {term && found.loading && <Spinner label={__('Searching…', 'wp-evo-manager')} />}
+          {term && found.error && <Notice type="error">{found.error}</Notice>}
+          {term && found.data && (
+            <PluginSearchResults items={found.data} installingSlug={installingSlug} onInstall={install} />
+          )}
         </div>
       )}
 
@@ -232,5 +237,65 @@ export default function Plugins({ query = {} }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** 有効インストール数の表示（WordPress.org と同じく、下の桁を丸めた数に「+」を付ける） */
+function formatInstalls(n) {
+  if (n >= 1000000) {
+    /* translators: %s: number of millions */
+    return sprintf(__('%s+ million active installations', 'wp-evo-manager'), Math.floor(n / 1000000).toLocaleString());
+  }
+  /* translators: %s: number of active installations */
+  return sprintf(__('%s+ active installations', 'wp-evo-manager'), n.toLocaleString());
+}
+
+/** WordPress.org の検索結果。1 件ごとに、説明・作者・評価・インストール数・対応バージョンと「インストール」を出す */
+function PluginSearchResults({ items, installingSlug, onInstall }) {
+  if (items.length === 0) {
+    return <EmptyState icon="search">{__('No plugins matched your search.', 'wp-evo-manager')}</EmptyState>;
+  }
+  return (
+    <ul className="wpem-plugin-results">
+      {items.map((item) => (
+        <li key={item.slug} className="wpem-plugin-result" data-slug={item.slug}>
+          {item.icon ? <img className="wpem-plugin-result__icon" src={item.icon} alt="" width="64" height="64" loading="lazy" /> : <span className="wpem-plugin-result__icon" />}
+          <div className="wpem-plugin-result__body">
+            <div className="wpem-plugin-result__head">
+              <strong className="wpem-plugin-result__name">{item.name}</strong>
+              {item.version && <span className="wpem-muted">{sprintf(/* translators: %s: plugin version */ __('Version %s', 'wp-evo-manager'), item.version)}</span>}
+            </div>
+            {item.author && <div className="wpem-muted">{sprintf(/* translators: %s: plugin author */ __('By %s', 'wp-evo-manager'), item.author)}</div>}
+            <p className="wpem-plugin-result__desc">{item.short_description}</p>
+            <div className="wpem-plugin-result__meta wpem-muted">
+              {item.num_ratings > 0 ? (
+                <span>{sprintf(/* translators: 1: rating out of 5, 2: number of ratings */ __('Rating %1$s / 5 (%2$s)', 'wp-evo-manager'), (item.rating / 20).toFixed(1), item.num_ratings.toLocaleString())}</span>
+              ) : (
+                <span>{__('No ratings yet', 'wp-evo-manager')}</span>
+              )}
+              <span>{formatInstalls(item.active_installs)}</span>
+              {item.last_updated && <span>{sprintf(/* translators: %s: date */ __('Last updated: %s', 'wp-evo-manager'), item.last_updated.split(' ')[0])}</span>}
+              {item.requires && <span>{sprintf(/* translators: %s: WordPress version */ __('Requires WordPress %s', 'wp-evo-manager'), item.requires)}</span>}
+              {item.tested && <span>{sprintf(/* translators: %s: WordPress version */ __('Tested up to %s', 'wp-evo-manager'), item.tested)}</span>}
+              {item.requires_php && <span>{sprintf(/* translators: %s: PHP version */ __('Requires PHP %s', 'wp-evo-manager'), item.requires_php)}</span>}
+            </div>
+          </div>
+          <div className="wpem-plugin-result__actions">
+            {item.installed ? (
+              <Button disabled icon="yes">
+                {__('Installed', 'wp-evo-manager')}
+              </Button>
+            ) : (
+              <Button variant="primary" icon="download" busy={installingSlug === item.slug} disabled={!!installingSlug} onClick={() => onInstall(item)}>
+                {__('Install', 'wp-evo-manager')}
+              </Button>
+            )}
+            <a className="wpem-btn wpem-btn--ghost" href={`https://wordpress.org/plugins/${item.slug}/`} target="_blank" rel="noreferrer">
+              {__('More details', 'wp-evo-manager')}
+            </a>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
