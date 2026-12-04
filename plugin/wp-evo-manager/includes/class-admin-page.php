@@ -302,6 +302,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 				'onceUrl'     => admin_url( 'index.php?wpem_classic=1' ),
 			),
 			'defaultMode' => Mode::get_default_mode(),
+			// 編集画面の AI アシスタント（class-ai-assistant.php）
+			'ai'          => Ai_Assistant::boot_data(),
 		);
 	}
 
