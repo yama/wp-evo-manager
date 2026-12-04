@@ -928,8 +928,8 @@ msgstr "保存して閉じる"
 #: assets/src/components/AiAssistant.jsx:112
 #: assets/src/components/EditLock.jsx:36
 #: assets/src/components/KeyboardHelp.jsx:119
-#: assets/src/components/ui.jsx:320
-#: assets/src/components/ui.jsx:353
+#: assets/src/components/ui.jsx:321
+#: assets/src/components/ui.jsx:354
 #: assets/src/screens/Media.jsx:126
 #: assets/src/screens/ResourceEdit.jsx:329
 msgid "Close"
@@ -1756,12 +1756,12 @@ msgid "Switch"
 msgstr "切り替える"
 
 #: assets/src/components/TopMenu.jsx:478
-#: assets/src/index.jsx:331
+#: assets/src/index.jsx:332
 msgid "Hide tree"
 msgstr "ツリーを隠す"
 
 #: assets/src/components/TopMenu.jsx:478
-#: assets/src/index.jsx:331
+#: assets/src/index.jsx:332
 msgid "Show tree"
 msgstr "ツリーを表示"
 
@@ -2255,7 +2255,7 @@ msgid "No matches"
 msgstr "該当なし"
 
 #: assets/src/components/Tree.jsx:953
-#: assets/src/index.jsx:313
+#: assets/src/index.jsx:314
 msgid "Content tree"
 msgstr "コンテンツツリー"
 
@@ -2285,11 +2285,11 @@ msgstr "%d ページ目"
 msgid "Next page"
 msgstr "次のページ"
 
-#: assets/src/components/ui.jsx:367
+#: assets/src/components/ui.jsx:368
 msgid "Confirm"
 msgstr "確認"
 
-#: assets/src/components/ui.jsx:371
+#: assets/src/components/ui.jsx:372
 #: assets/src/screens/Elements.jsx:79
 #: assets/src/screens/FieldGroupEdit.jsx:641
 #: assets/src/screens/ResourceEdit.jsx:329
@@ -2302,7 +2302,7 @@ msgstr "キャンセル"
 msgid "You have unsaved changes. Discard them and leave?"
 msgstr "保存されていない変更があります。破棄して移動しますか？"
 
-#: assets/src/index.jsx:324
+#: assets/src/index.jsx:325
 msgid "Drag to resize, double-click to restore the width, click to collapse"
 msgstr "ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
 
@@ -6464,14 +6464,6 @@ msgstr "右ペイン"
 msgid "Lists"
 msgstr "一覧"
 
-#: assets/src/components/KeyboardHelp.jsx:105
-msgid "Move to the next or previous item (in the tree) or row (in a list)"
-msgstr "次・前の項目（ツリー）や行（一覧）へ移る"
-
-#: assets/src/components/KeyboardHelp.jsx:106
-msgid "Collapse or expand the item (in the tree)"
-msgstr "項目を閉じる・開く（ツリー）"
-
 #: assets/src/components/KeyboardHelp.jsx:107
 msgid "Move to the first or last item or row"
 msgstr "最初・最後の項目や行へ移る"
@@ -6488,10 +6480,6 @@ msgstr "項目や行の選択を切り替える"
 msgid "Vim-style keys"
 msgstr "vim 風のキー"
 
-#: assets/src/components/KeyboardHelp.jsx:130
-msgid "Use vim-style keys in the tree and lists (saved in this browser)"
-msgstr "ツリーと一覧で vim 風のキーを使う（このブラウザに保存）"
-
 #: assets/src/components/KeyboardHelp.jsx:134
 msgid "While vim-style keys are on, typing letters in the tree does not move to items. Use “/” to search instead."
 msgstr "vim 風のキーを使う間は、ツリーで文字を打っても項目へ移りません。代わりに「/」で検索してください。"
@@ -6499,3 +6487,15 @@ msgstr "vim 風のキーを使う間は、ツリーで文字を打っても項�
 #: assets/src/components/ShortcutHint.jsx:24
 msgid "First item"
 msgstr "最初の項目"
+
+#: assets/src/components/KeyboardHelp.jsx:105
+msgid "Move to the next or previous item (in the tree) or row (in a list). Elsewhere, the same as ↓ ↑ (scrolls the main pane)"
+msgstr "次・前の項目（ツリー）や行（一覧）へ移る。ほかの画面では ↓ ↑ と同じ（右ペインをスクロールする）"
+
+#: assets/src/components/KeyboardHelp.jsx:106
+msgid "Collapse or expand the item (in the tree). Elsewhere, the same as ← →"
+msgstr "項目を閉じる・開く（ツリー）。ほかの画面では ← → と同じ"
+
+#: assets/src/components/KeyboardHelp.jsx:130
+msgid "Use vim-style keys (saved in this browser)"
+msgstr "vim 風のキーを使う（このブラウザに保存）"
