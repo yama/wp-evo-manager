@@ -81,6 +81,16 @@ export function useStickyHeight(varName) {
   return ref;
 }
 
+/** 一覧の一括操作の帯。見出しの帯の下に固定し、その高さを表の見出し行の位置に使う */
+export function SelectionDock({ children }) {
+  const ref = useStickyHeight('--wpem-dock-h');
+  return (
+    <div className="wpem-selection-dock" ref={ref}>
+      {children}
+    </div>
+  );
+}
+
 /** 画面の見出しと操作ボタンの帯（MODX の #actions に相当）。 */
 export function ScreenHeader({ title, icon, sub, children }) {
   const ref = useStickyHeight('--wpem-header-h');

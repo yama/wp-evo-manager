@@ -67,6 +67,19 @@ export function taxPath(tax) {
 }
 
 /** エラーを人が読める文字列へ。 */
+/**
+ * admin-ajax を呼び、wp_send_json_success() の data を返す。
+ * REST で取れないもの（管理画面の読み込みのときだけ登録されるフィルターの結果）と、本体の admin-ajax の操作に使う。
+ */
+export async function ajax(url, params) {
+  const res = await fetch(url, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams(params) });
+  const json = await res.json().catch(() => null);
+  if (!json || !json.success) {
+    throw new Error((json && json.data && (json.data.error || json.data.message)) || __('A communication error occurred', 'wp-evo-manager'));
+  }
+  return json.data;
+}
+
 export function errorMessage(e) {
   if (!e) return __('Unknown error', 'wp-evo-manager');
   if (typeof e === 'string') return e;

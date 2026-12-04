@@ -74,6 +74,8 @@ CSS は `assets/css/app.css`（シェルと画面共通の部品。先頭に目�
 | 機能のクラスの中（`register_routes()`） | 機能が自分のデータ（オプション・投稿タイプ・テーブル）やフック（公開ページ・保存・予定）を持ち、REST はその一部 | `class-activity-log.php`・`class-custom-shortcodes.php`・`class-dashboard.php` |
 | コアの REST に項目を足す（`register_rest_field()`） | 既存の投稿の応答・保存に値を足すだけ | `class-unpublish.php`・`class-weblink.php`・`class-tree-menus.php` |
 
+REST で取れないもの（各プラグインが管理画面の読み込みのときだけ登録するフィルターの結果）だけは、admin-ajax を使います（`class-plugin-rows.php` の `wp_ajax_wpem_plugin_rows`。理由は [PLAN 27 章](PLAN.md)）。画面からは `lib/api.js` の `ajax()` で呼びます。
+
 `class-edit-lock.php` は REST だけですが、機能の名前で置いています（WordPress 標準の `_edit_lock` を扱う 1 つの機能のため）。どちらに置いても、`init()` で `rest_api_init` に登録し、各ルートに `permission_callback` を付けます。投稿の ID を受けるルートは、`permission_callback` で `Rest_Util::post_permission()` を使って権限を確かめます（ないものは 404、あるものは投稿ごとの権限。なければ 403）。
 
 ## 足すときに触る場所

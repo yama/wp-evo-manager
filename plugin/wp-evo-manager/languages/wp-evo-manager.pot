@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T08:52:39+00:00\n"
+"POT-Creation-Date: 2026-12-04T13:40:14+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -165,7 +165,7 @@ msgstr ""
 msgid "If you cannot get into the admin screen at all, rename or delete the %s folder using FTP or a file manager. WordPress will automatically treat the plugin as deactivated."
 msgstr ""
 
-#: includes/class-admin-page.php:330
+#: includes/class-admin-page.php:332
 msgid "Blog"
 msgstr ""
 
@@ -282,8 +282,8 @@ msgstr ""
 #: assets/src/screens/ResourceEdit.jsx:170
 #: assets/src/screens/ResourceEdit.jsx:256
 #: assets/src/screens/ResourceEdit.jsx:397
-#: assets/src/screens/ResourceList.jsx:92
-#: assets/src/screens/ResourceList.jsx:301
+#: assets/src/screens/ResourceList.jsx:82
+#: assets/src/screens/ResourceList.jsx:291
 #: assets/src/screens/Settings.jsx:261
 #: assets/src/screens/Settings.jsx:278
 msgid "(no title)"
@@ -298,7 +298,7 @@ msgstr ""
 #: includes/class-dashboard-cards.php:225
 #: assets/src/components/Tree.jsx:475
 #: assets/src/screens/ResourceEdit.jsx:289
-#: assets/src/screens/ResourceList.jsx:187
+#: assets/src/screens/ResourceList.jsx:177
 msgid "Create new"
 msgstr ""
 
@@ -453,6 +453,11 @@ msgstr ""
 #: includes/class-mode.php:421
 #, php-format
 msgid "WP Evo Manager is disabled by the %s constant. The standard admin is in use."
+msgstr ""
+
+#: includes/class-plugin-rows.php:56
+#: assets/src/screens/Plugins.jsx:244
+msgid "You do not have permission to manage plugins."
 msgstr ""
 
 #: includes/class-quick-edit.php:65
@@ -791,7 +796,7 @@ msgstr ""
 #: includes/class-rest-tree.php:488
 #: assets/src/components/Tree.jsx:54
 #: assets/src/lib/content-actions.js:72
-#: assets/src/screens/ResourceList.jsx:311
+#: assets/src/screens/ResourceList.jsx:301
 #, php-format,js-format
 msgid "%s is currently editing it."
 msgstr ""
@@ -908,7 +913,7 @@ msgid "Sorry, you are not allowed to edit this item."
 msgstr ""
 
 #: includes/class-tree-menus.php:812
-#: assets/src/components/ui.jsx:228
+#: assets/src/components/ui.jsx:238
 msgid "Pagination"
 msgstr ""
 
@@ -1135,8 +1140,8 @@ msgstr ""
 #: assets/src/components/AiAssistant.jsx:112
 #: assets/src/components/EditLock.jsx:36
 #: assets/src/components/KeyboardHelp.jsx:88
-#: assets/src/components/ui.jsx:305
-#: assets/src/components/ui.jsx:338
+#: assets/src/components/ui.jsx:315
+#: assets/src/components/ui.jsx:348
 #: assets/src/screens/Media.jsx:126
 #: assets/src/screens/ResourceEdit.jsx:329
 msgid "Close"
@@ -1463,10 +1468,12 @@ msgstr ""
 #: assets/src/screens/FieldGroupEdit.jsx:258
 #: assets/src/screens/FieldGroupEdit.jsx:587
 #: assets/src/screens/Media.jsx:196
-#: assets/src/screens/Plugins.jsx:94
-#: assets/src/screens/Plugins.jsx:229
+#: assets/src/screens/Plugins.jsx:133
+#: assets/src/screens/Plugins.jsx:203
+#: assets/src/screens/Plugins.jsx:316
+#: assets/src/screens/Plugins.jsx:400
 #: assets/src/screens/ResourceEdit.jsx:302
-#: assets/src/screens/ResourceList.jsx:155
+#: assets/src/screens/ResourceList.jsx:145
 #: assets/src/screens/Terms.jsx:147
 #: assets/src/screens/Terms.jsx:260
 #: assets/src/screens/UserEdit.jsx:246
@@ -1595,7 +1602,7 @@ msgstr ""
 #: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:169
 #: assets/src/screens/ResourceEdit.jsx:371
-#: assets/src/screens/ResourceList.jsx:289
+#: assets/src/screens/ResourceList.jsx:279
 msgid "Title"
 msgstr ""
 
@@ -2226,7 +2233,7 @@ msgstr ""
 
 #. translators: %s: post type label
 #: assets/src/components/TopMenu.jsx:57
-#: assets/src/screens/ResourceList.jsx:179
+#: assets/src/screens/ResourceList.jsx:169
 #, js-format
 msgid "%s list"
 msgstr ""
@@ -2288,8 +2295,8 @@ msgstr ""
 
 #: assets/src/components/TopMenu.jsx:100
 #: assets/src/screens/Dashboard.jsx:277
-#: assets/src/screens/Plugins.jsx:127
-#: assets/src/screens/Plugins.jsx:138
+#: assets/src/screens/Plugins.jsx:243
+#: assets/src/screens/Plugins.jsx:254
 msgid "Plugins"
 msgstr ""
 
@@ -2449,7 +2456,7 @@ msgstr ""
 
 #: assets/src/components/Tree.jsx:70
 #: assets/src/screens/ResourceEdit.jsx:338
-#: assets/src/screens/ResourceList.jsx:333
+#: assets/src/screens/ResourceList.jsx:323
 msgid "Front page"
 msgstr ""
 
@@ -2531,7 +2538,7 @@ msgstr ""
 #. translators: used between list items, there is a space after the comma
 #: assets/src/components/Tree.jsx:292
 #: assets/src/lib/content-actions.js:37
-#: assets/src/screens/ResourceList.jsx:308
+#: assets/src/screens/ResourceList.jsx:298
 #: assets/src/screens/UserEdit.jsx:13
 #: assets/src/screens/Users.jsx:13
 msgid ", "
@@ -2617,7 +2624,7 @@ msgstr ""
 #: assets/src/screens/Elements.jsx:430
 #: assets/src/screens/Elements.jsx:471
 #: assets/src/screens/ElementsFields.jsx:258
-#: assets/src/screens/ResourceList.jsx:336
+#: assets/src/screens/ResourceList.jsx:326
 #: assets/src/screens/Terms.jsx:255
 #: assets/src/screens/Users.jsx:108
 msgid "Edit"
@@ -2692,8 +2699,8 @@ msgstr ""
 #: assets/src/lib/content-actions.js:307
 #: assets/src/lib/content-actions.js:310
 #: assets/src/screens/Media.jsx:96
-#: assets/src/screens/ResourceList.jsx:151
-#: assets/src/screens/ResourceList.jsx:254
+#: assets/src/screens/ResourceList.jsx:141
+#: assets/src/screens/ResourceList.jsx:244
 msgid "Delete permanently"
 msgstr ""
 
@@ -2787,7 +2794,7 @@ msgstr ""
 
 #: assets/src/components/Tree.jsx:669
 #: assets/src/screens/ResourceEdit.jsx:336
-#: assets/src/screens/ResourceList.jsx:345
+#: assets/src/screens/ResourceList.jsx:335
 msgid "Password protected"
 msgstr ""
 
@@ -2842,7 +2849,7 @@ msgstr ""
 #: assets/src/components/Tree.jsx:793
 #: assets/src/screens/FieldGroupEdit.jsx:755
 #: assets/src/screens/ResourceEdit.jsx:457
-#: assets/src/screens/ResourceList.jsx:291
+#: assets/src/screens/ResourceList.jsx:281
 msgid "Order"
 msgstr ""
 
@@ -2881,7 +2888,7 @@ msgstr ""
 
 #. translators: %d: number of selected items
 #: assets/src/components/Tree.jsx:835
-#: assets/src/screens/ResourceList.jsx:247
+#: assets/src/screens/ResourceList.jsx:237
 #, js-format
 msgid "%d item selected"
 msgid_plural "%d items selected"
@@ -2889,23 +2896,24 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/src/components/Tree.jsx:838
-#: assets/src/screens/ResourceList.jsx:273
+#: assets/src/screens/Plugins.jsx:320
+#: assets/src/screens/ResourceList.jsx:263
 msgid "Clear selection"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:845
-#: assets/src/screens/ResourceList.jsx:261
+#: assets/src/screens/ResourceList.jsx:251
 msgctxt "bulk action"
 msgid "Publish"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:850
-#: assets/src/screens/ResourceList.jsx:265
+#: assets/src/screens/ResourceList.jsx:255
 msgid "Move to draft"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:855
-#: assets/src/screens/ResourceList.jsx:268
+#: assets/src/screens/ResourceList.jsx:258
 msgctxt "bulk action"
 msgid "Move to trash"
 msgstr ""
@@ -2975,7 +2983,7 @@ msgid "Choose a destination: click the page to move under in the tree (click the
 msgstr ""
 
 #. translators: %d: number of items
-#: assets/src/components/ui.jsx:222
+#: assets/src/components/ui.jsx:232
 #: assets/src/screens/Dashboard.jsx:137
 #: assets/src/screens/ElementsFields.jsx:142
 #: assets/src/screens/Media.jsx:270
@@ -2987,25 +2995,25 @@ msgid_plural "%d items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/components/ui.jsx:230
+#: assets/src/components/ui.jsx:240
 msgid "Previous page"
 msgstr ""
 
 #. translators: %d: page number
-#: assets/src/components/ui.jsx:244
+#: assets/src/components/ui.jsx:254
 #, js-format
 msgid "Page %d"
 msgstr ""
 
-#: assets/src/components/ui.jsx:252
+#: assets/src/components/ui.jsx:262
 msgid "Next page"
 msgstr ""
 
-#: assets/src/components/ui.jsx:352
+#: assets/src/components/ui.jsx:362
 msgid "Confirm"
 msgstr ""
 
-#: assets/src/components/ui.jsx:356
+#: assets/src/components/ui.jsx:366
 #: assets/src/screens/Elements.jsx:79
 #: assets/src/screens/FieldGroupEdit.jsx:641
 #: assets/src/screens/ResourceEdit.jsx:329
@@ -3082,65 +3090,66 @@ msgstr ""
 msgid "Unsupported taxonomy: %s"
 msgstr ""
 
-#: assets/src/lib/api.js:71
-msgid "Unknown error"
-msgstr ""
-
-#: assets/src/lib/api.js:73
+#: assets/src/lib/api.js:78
+#: assets/src/lib/api.js:86
 msgid "A communication error occurred"
 msgstr ""
 
-#: assets/src/lib/api.js:103
+#: assets/src/lib/api.js:84
+msgid "Unknown error"
+msgstr ""
+
+#: assets/src/lib/api.js:116
 msgctxt "status"
 msgid "Published"
 msgstr ""
 
-#: assets/src/lib/api.js:104
+#: assets/src/lib/api.js:117
 msgctxt "status"
 msgid "Scheduled"
 msgstr ""
 
-#: assets/src/lib/api.js:105
+#: assets/src/lib/api.js:118
 msgctxt "status"
 msgid "Draft"
 msgstr ""
 
-#: assets/src/lib/api.js:106
+#: assets/src/lib/api.js:119
 msgctxt "status"
 msgid "Pending review"
 msgstr ""
 
-#: assets/src/lib/api.js:107
+#: assets/src/lib/api.js:120
 msgctxt "status"
 msgid "Private"
 msgstr ""
 
-#: assets/src/lib/api.js:108
+#: assets/src/lib/api.js:121
 msgctxt "status"
 msgid "Trash"
 msgstr ""
 
-#: assets/src/lib/api.js:109
+#: assets/src/lib/api.js:122
 msgctxt "status"
 msgid "Inherit"
 msgstr ""
 
-#: assets/src/lib/api.js:110
+#: assets/src/lib/api.js:123
 msgctxt "status"
 msgid "Active"
 msgstr ""
 
-#: assets/src/lib/api.js:111
+#: assets/src/lib/api.js:124
 msgctxt "status"
 msgid "Inactive"
 msgstr ""
 
-#: assets/src/lib/api.js:135
+#: assets/src/lib/api.js:148
 msgid "just now"
 msgstr ""
 
 #. translators: %d: number of minutes
-#: assets/src/lib/api.js:138
+#: assets/src/lib/api.js:151
 #, js-format
 msgid "%d minute ago"
 msgid_plural "%d minutes ago"
@@ -3148,7 +3157,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of hours
-#: assets/src/lib/api.js:141
+#: assets/src/lib/api.js:154
 #, js-format
 msgid "%d hour ago"
 msgid_plural "%d hours ago"
@@ -3156,7 +3165,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of days
-#: assets/src/lib/api.js:144
+#: assets/src/lib/api.js:157
 #, js-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -3636,7 +3645,7 @@ msgstr ""
 #: assets/src/screens/ElementsFields.jsx:382
 #: assets/src/screens/FieldGroupEdit.jsx:743
 #: assets/src/screens/Media.jsx:180
-#: assets/src/screens/Plugins.jsx:186
+#: assets/src/screens/Plugins.jsx:340
 #: assets/src/screens/Terms.jsx:204
 #: assets/src/screens/Terms.jsx:235
 msgid "Description"
@@ -3683,7 +3692,7 @@ msgid "These are similar to MODX “template variables”. This is a list of the
 msgstr ""
 
 #: assets/src/screens/Elements.jsx:149
-#: assets/src/screens/Plugins.jsx:156
+#: assets/src/screens/Plugins.jsx:272
 msgid "Searching…"
 msgstr ""
 
@@ -3975,13 +3984,13 @@ msgid "Duplicated as “%s”."
 msgstr ""
 
 #: assets/src/screens/ElementsFields.jsx:250
-#: assets/src/screens/Plugins.jsx:167
+#: assets/src/screens/Plugins.jsx:284
 #: assets/src/screens/Themes.jsx:94
 msgid "Active"
 msgstr ""
 
 #: assets/src/screens/ElementsFields.jsx:250
-#: assets/src/screens/Plugins.jsx:168
+#: assets/src/screens/Plugins.jsx:285
 msgid "Inactive"
 msgstr ""
 
@@ -4666,185 +4675,291 @@ msgstr ""
 msgid "No media found."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:64
+#: assets/src/screens/Plugins.jsx:103
 msgid "Deactivate plugin"
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:66
+#: assets/src/screens/Plugins.jsx:105
 #, js-format
 msgid "“%s” will be deactivated. Its features will also stop working on the public site (its settings are kept)."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:67
+#: assets/src/screens/Plugins.jsx:106
+#: assets/src/screens/Plugins.jsx:196
 msgctxt "confirm button"
 msgid "Deactivate"
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:78
+#: assets/src/screens/Plugins.jsx:117
 #, js-format
 msgid "“%s” was activated."
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:79
+#: assets/src/screens/Plugins.jsx:118
 #, js-format
 msgid "“%s” was deactivated."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:91
+#: assets/src/screens/Plugins.jsx:130
 msgid "Delete plugin"
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:93
+#: assets/src/screens/Plugins.jsx:132
 #, js-format
 msgid "The files of “%s” will be deleted from the server. Depending on the plugin, its settings and data may also be deleted. This action cannot be undone."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:101
+#: assets/src/screens/Plugins.jsx:140
 msgid "Plugin deleted."
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:115
+#: assets/src/screens/Plugins.jsx:159
+#, js-format
+msgid "Auto-updates were enabled for “%s”."
+msgstr ""
+
+#. translators: %s: plugin name
+#: assets/src/screens/Plugins.jsx:160
+#, js-format
+msgid "Auto-updates were disabled for “%s”."
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:185
+msgid "None of the selected plugins can be changed this way."
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:193
+msgid "Deactivate plugins"
+msgstr ""
+
+#. translators: %d: number of plugins
+#: assets/src/screens/Plugins.jsx:195
+#, js-format
+msgid "%d plugin will be deactivated. Its features will also stop working on the public site (its settings are kept)."
+msgid_plural "%d plugins will be deactivated. Their features will also stop working on the public site (their settings are kept)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/screens/Plugins.jsx:200
+msgid "Delete plugins"
+msgstr ""
+
+#. translators: %d: number of plugins
+#: assets/src/screens/Plugins.jsx:202
+#, js-format
+msgid "The files of %d plugin will be deleted from the server. Depending on the plugin, its settings and data may also be deleted. This action cannot be undone."
+msgid_plural "The files of %d plugins will be deleted from the server. Depending on the plugin, their settings and data may also be deleted. This action cannot be undone."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of plugins
+#: assets/src/screens/Plugins.jsx:220
+#, js-format
+msgid "%d plugin processed."
+msgid_plural "%d plugins processed."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: plugin name
+#: assets/src/screens/Plugins.jsx:231
 #, js-format
 msgid "“%s” was installed (it is currently inactive)."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:128
-msgid "You do not have permission to manage plugins."
-msgstr ""
-
 #. translators: %d: number of active plugins
-#: assets/src/screens/Plugins.jsx:134
+#: assets/src/screens/Plugins.jsx:250
 #, js-format
 msgid "%d active"
 msgid_plural "%d active"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/screens/Plugins.jsx:145
+#: assets/src/screens/Plugins.jsx:261
 msgid "Install from WordPress.org"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:151
+#: assets/src/screens/Plugins.jsx:267
 msgid "Search plugins (e.g. classic editor)"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:166
+#: assets/src/screens/Plugins.jsx:283
 #: assets/src/screens/ResourceList.jsx:16
 msgid "All"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:180
-msgid "No plugins found."
-msgstr ""
-
-#: assets/src/screens/Plugins.jsx:185
-msgid "Plugin"
-msgstr ""
-
-#: assets/src/screens/Plugins.jsx:187
-#: assets/src/screens/ResourceList.jsx:290
-msgid "Status"
-msgstr ""
-
-#: assets/src/screens/Plugins.jsx:188
-msgid "Actions"
-msgstr ""
-
-#. translators: %s: plugin version
-#: assets/src/screens/Plugins.jsx:201
-#: assets/src/screens/Plugins.jsx:269
+#. translators: %d: number of selected plugins
+#: assets/src/screens/Plugins.jsx:297
 #, js-format
-msgid "Version %s"
-msgstr ""
+msgid "%d plugin selected"
+msgid_plural "%d plugins selected"
+msgstr[0] ""
+msgstr[1] ""
 
-#: assets/src/screens/Plugins.jsx:212
-msgid "To stop using this plugin, go to <a>Evo Manager settings</a>."
-msgstr ""
-
-#: assets/src/screens/Plugins.jsx:215
-msgid "Network active"
-msgstr ""
-
-#: assets/src/screens/Plugins.jsx:220
-msgid "Deactivate"
-msgstr ""
-
-#: assets/src/screens/Plugins.jsx:224
+#: assets/src/screens/Plugins.jsx:299
+#: assets/src/screens/Plugins.jsx:395
 #: assets/src/screens/Themes.jsx:38
 #: assets/src/screens/Themes.jsx:131
 msgid "Activate"
 msgstr ""
 
+#: assets/src/screens/Plugins.jsx:302
+#: assets/src/screens/Plugins.jsx:391
+msgid "Deactivate"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:307
+#: assets/src/screens/Plugins.jsx:506
+msgid "Enable auto-updates"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:310
+#: assets/src/screens/Plugins.jsx:506
+msgid "Disable auto-updates"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:331
+msgid "No plugins found."
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:337
+#: assets/src/screens/ResourceList.jsx:276
+msgid "Select all"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:339
+msgid "Plugin"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:341
+#: assets/src/screens/ResourceList.jsx:280
+msgid "Status"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:342
+msgid "Auto-updates"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:343
+msgid "Actions"
+msgstr ""
+
+#. translators: %s: plugin name
+#. translators: %s: content title
+#: assets/src/screens/Plugins.jsx:362
+#: assets/src/screens/ResourceList.jsx:296
+#, js-format
+msgid "Select %s"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:383
+msgid "To stop using this plugin, go to <a>Evo Manager settings</a>."
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:386
+msgid "Network active"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:417
+msgid "Plugin details"
+msgstr ""
+
+#. translators: %s: plugin version
+#: assets/src/screens/Plugins.jsx:459
+#: assets/src/screens/Plugins.jsx:534
+#, js-format
+msgid "Version %s"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:462
+msgid "By <author />"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:485
+msgid "View details"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:489
+msgid "Visit plugin site"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:500
+msgid "Auto-updates enabled"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:501
+msgid "Auto-updates disabled"
+msgstr ""
+
 #. translators: %s: number of millions
-#: assets/src/screens/Plugins.jsx:250
+#: assets/src/screens/Plugins.jsx:515
 #, js-format
 msgid "%s+ million active installations"
 msgstr ""
 
 #. translators: %s: number of active installations
-#: assets/src/screens/Plugins.jsx:253
+#: assets/src/screens/Plugins.jsx:518
 #, js-format
 msgid "%s+ active installations"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:259
+#: assets/src/screens/Plugins.jsx:524
 msgid "No plugins matched your search."
 msgstr ""
 
 #. translators: %s: plugin author
-#: assets/src/screens/Plugins.jsx:271
+#: assets/src/screens/Plugins.jsx:536
 #, js-format
 msgid "By %s"
 msgstr ""
 
 #. translators: 1: rating out of 5, 2: number of ratings
-#: assets/src/screens/Plugins.jsx:275
+#: assets/src/screens/Plugins.jsx:540
 #, js-format
 msgid "Rating %1$s / 5 (%2$s)"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:277
+#: assets/src/screens/Plugins.jsx:542
 msgid "No ratings yet"
 msgstr ""
 
 #. translators: %s: date
-#: assets/src/screens/Plugins.jsx:280
+#: assets/src/screens/Plugins.jsx:545
 #, js-format
 msgid "Last updated: %s"
 msgstr ""
 
 #. translators: %s: WordPress version
-#: assets/src/screens/Plugins.jsx:281
+#: assets/src/screens/Plugins.jsx:546
 #, js-format
 msgid "Requires WordPress %s"
 msgstr ""
 
 #. translators: %s: WordPress version
-#: assets/src/screens/Plugins.jsx:282
+#: assets/src/screens/Plugins.jsx:547
 #, js-format
 msgid "Tested up to %s"
 msgstr ""
 
 #. translators: %s: PHP version
-#: assets/src/screens/Plugins.jsx:283
+#: assets/src/screens/Plugins.jsx:548
 #, js-format
 msgid "Requires PHP %s"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:289
+#: assets/src/screens/Plugins.jsx:554
 msgid "Installed"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:293
+#: assets/src/screens/Plugins.jsx:558
 msgid "Install"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:297
+#: assets/src/screens/Plugins.jsx:562
 msgid "More details"
 msgstr ""
 
@@ -5058,12 +5173,12 @@ msgid "Continue editing"
 msgstr ""
 
 #: assets/src/screens/ResourceEdit.jsx:307
-#: assets/src/screens/ResourceList.jsx:251
+#: assets/src/screens/ResourceList.jsx:241
 msgid "Restore"
 msgstr ""
 
 #: assets/src/screens/ResourceEdit.jsx:313
-#: assets/src/screens/ResourceList.jsx:339
+#: assets/src/screens/ResourceList.jsx:329
 #: assets/src/screens/Terms.jsx:265
 msgid "View"
 msgstr ""
@@ -5316,21 +5431,21 @@ msgid "Excerpt updated."
 msgstr ""
 
 #. translators: %s: column name
-#: assets/src/screens/ResourceList.jsx:67
+#: assets/src/screens/ResourceList.jsx:57
 #, js-format
 msgid "Sort by %s"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:88
+#: assets/src/screens/ResourceList.jsx:78
 msgid "Root"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:129
+#: assets/src/screens/ResourceList.jsx:119
 msgid "This post type cannot be displayed."
 msgstr ""
 
 #. translators: %d: number of items
-#: assets/src/screens/ResourceList.jsx:153
+#: assets/src/screens/ResourceList.jsx:143
 #, js-format
 msgid "%d item will be permanently deleted. This cannot be undone."
 msgid_plural "%d items will be permanently deleted. This cannot be undone."
@@ -5338,7 +5453,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of items
-#: assets/src/screens/ResourceList.jsx:164
+#: assets/src/screens/ResourceList.jsx:154
 #, js-format
 msgid "%d item processed."
 msgid_plural "%d items processed."
@@ -5346,79 +5461,69 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: parent page title
-#: assets/src/screens/ResourceList.jsx:177
+#: assets/src/screens/ResourceList.jsx:167
 #, js-format
 msgid "Child pages of %s"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:180
+#: assets/src/screens/ResourceList.jsx:170
 msgid "Reset to the default (menu order)"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:180
+#: assets/src/screens/ResourceList.jsx:170
 msgid "Reset to the default (newest first)"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:192
+#: assets/src/screens/ResourceList.jsx:182
 msgid "Edit parent"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:197
+#: assets/src/screens/ResourceList.jsx:187
 msgid "Show all"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:229
+#: assets/src/screens/ResourceList.jsx:219
 msgid "Reset order"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:240
-#: assets/src/screens/ResourceList.jsx:241
+#: assets/src/screens/ResourceList.jsx:230
+#: assets/src/screens/ResourceList.jsx:231
 msgid "Search"
 msgstr ""
 
 #. translators: %s: post type label
-#: assets/src/screens/ResourceList.jsx:279
+#: assets/src/screens/ResourceList.jsx:269
 #, js-format
 msgid "There are no %s yet."
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:286
-msgid "Select all"
-msgstr ""
-
-#: assets/src/screens/ResourceList.jsx:292
+#: assets/src/screens/ResourceList.jsx:282
 msgid "Author"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:293
+#: assets/src/screens/ResourceList.jsx:283
 msgid "Terms"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:294
+#: assets/src/screens/ResourceList.jsx:284
 msgid "Date"
 msgstr ""
 
-#. translators: %s: content title
-#: assets/src/screens/ResourceList.jsx:306
-#, js-format
-msgid "Select %s"
-msgstr ""
-
-#: assets/src/screens/ResourceList.jsx:328
+#: assets/src/screens/ResourceList.jsx:318
 msgid "You do not have permission to edit this."
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:334
+#: assets/src/screens/ResourceList.jsx:324
 msgctxt "list badge"
 msgid "Sticky"
 msgstr ""
 
-#: assets/src/screens/ResourceList.jsx:337
+#: assets/src/screens/ResourceList.jsx:327
 msgid "Child pages"
 msgstr ""
 
 #. translators: %s: last modified date
-#: assets/src/screens/ResourceList.jsx:352
+#: assets/src/screens/ResourceList.jsx:342
 #, js-format
 msgid "Updated %s"
 msgstr ""

@@ -304,6 +304,8 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 			'defaultMode' => Mode::get_default_mode(),
 			// 編集画面の AI アシスタント（class-ai-assistant.php）
 			'ai'          => Ai_Assistant::boot_data(),
+			// プラグインの一覧の、各プラグインのリンクと自動更新（class-plugin-rows.php。admin-ajax）
+			'pluginRows'  => Plugin_Rows::boot_data(),
 		);
 	}
 
