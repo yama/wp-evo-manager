@@ -1733,6 +1733,11 @@ fieldset.wpem-form:not(.wpem-panel) {
 .wpem-table tbody tr:hover {
   background: var(--wpem-bg-subtle);
 }
+/* vim 風のキー（j・k）で移った行（components/use-list-vim-keys.js）。行の中のセルに隠れないよう、枠は内側に描く */
+#wpem-root .wpem-table tbody tr:focus-visible {
+  outline: 2px solid var(--wpem-focus);
+  outline-offset: -2px;
+}
 /* 行全体をクリックで開ける一覧（ResourceList.jsx） */
 .wpem-table tbody tr.wpem-row-link {
   cursor: pointer;
