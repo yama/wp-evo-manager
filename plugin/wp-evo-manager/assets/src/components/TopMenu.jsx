@@ -302,12 +302,15 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
 
   /** 絞り込みの欄のキー: ↓ で最初の項目へ、↑ で最後の項目へ、Enter で最初に当たった項目を開く */
   const onFilterKeyDown = (e, shown) => {
+    // 日本語の変換中の ↑↓・Enter は、変換の候補を選ぶ・確定するためのキーなので、ここでは扱わない
+    //（Safari は確定の Enter で isComposing が false になり、keyCode が 229 になる）
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     const top = e.currentTarget.closest('.wpem-menu__top');
     const links = top ? dropLinks(top) : [];
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && links.length) {
       e.preventDefault();
       links[e.key === 'ArrowDown' ? 0 : links.length - 1].focus();
-    } else if (e.key === 'Enter' && shown.length && !e.nativeEvent.isComposing) {
+    } else if (e.key === 'Enter' && shown.length) {
       e.preventDefault();
       // 子だけに当たった項目は、親ではなく最初に当たった子（親のリンクのすぐ後ろ）を開く
       const target = shown[0].matchedChildren ? links[1] : links[0];

@@ -84,6 +84,9 @@ test.describe('標準管理画面との共存', () => {
     const drop = page.locator('.wpem-menu__top[data-menu="wp"] .wpem-menu__drop');
     const filter = drop.getByRole('searchbox', { name: 'WordPress のメニューを絞り込む' });
     await filter.fill('ツール');
+    // 日本語の変換中の ↓ は変換の候補を選ぶキーなので、欄から移らない
+    await filter.dispatchEvent('keydown', { key: 'ArrowDown', isComposing: true, bubbles: true });
+    await expect(filter).toBeFocused();
     await filter.press('ArrowDown');
     await expect(drop.locator('a').first()).toBeFocused();
     // 先頭の項目から ↑ で欄へ戻り、欄で ↑ なら最後の項目へ、最後の項目から ↓ で欄へ戻る
