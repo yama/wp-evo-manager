@@ -660,6 +660,8 @@ class Rest_System {
 		$settings['notice']  = $notice;
 		// 本文エディタの設定を、再読み込みなしで画面に反映できるように返す
 		$settings['editor']  = Editor_Styles::config();
+		// AI アシスタントのオン・オフと使える状態も、再読み込みなしで編集画面に反映できるように返す
+		$settings['ai']      = Ai_Assistant::boot_data();
 		return rest_ensure_response( $settings );
 	}
 

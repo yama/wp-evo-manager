@@ -479,6 +479,8 @@ export default function Settings({ section }) {
       }
       // 本文エディタのスタイルは、再読み込みなしで次に開くエディタから反映する
       if (r.editor) updateBoot('editor', r.editor);
+      // AI アシスタントのオン・オフも、再読み込みなしで次に開く編集画面から反映する
+      if (r.ai) updateBoot('ai', r.ai);
       // パーマリンクの変更で .htaccess に書き込めなかったときなど
       if (r.notice) app.toast(r.notice, 'error');
       if (section === 'manager') {

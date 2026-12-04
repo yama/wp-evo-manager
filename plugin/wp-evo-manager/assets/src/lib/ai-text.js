@@ -7,6 +7,9 @@
 /** 会話の履歴として送る件数の上限（サーバーの Ai_Assistant::MAX_MESSAGES と同じ） */
 export const AI_MAX_MESSAGES = 20;
 
+/** 履歴の 1 件の文字数の上限（サーバーの Ai_Assistant::MAX_MESSAGE_CHARS と同じ） */
+export const AI_MAX_MESSAGE_CHARS = 4000;
+
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -37,7 +40,8 @@ export function parseTitles(text) {
     .map((line) =>
       line
         .trim()
-        .replace(/^(?:[-*•・]|\d+[.)．、]|[（(]\d+[)）])\s*/, '')
+        // 「1. 」「2）」などの番号を外す。番号の記号の直後が数字なら外さない（「1.5倍速で学ぶ」の「1.」は番号ではない）
+        .replace(/^(?:[-*•・]|\d+[.)．、](?!\d)|[（(]\d+[)）])\s*/, '')
         .replace(/^["“「『](.*)["”」』]$/, '$1')
         .trim(),
     )
@@ -46,12 +50,13 @@ export function parseTitles(text) {
 
 /**
  * 送る会話の履歴。新しいものから上限の件数まで（サーバーが古い発言を受け取らないため）。
+ * 1 件の文字数も上限に収める（AI の長い返事を履歴として送り返すと、サーバーの検証で断られ、以後の相談が続けられなくなるため）。
  * 先頭が AI の返事になっても、サーバーが落とす（会話の最初は利用者の発言でなければならない）。
  * @param {{ role: 'user'|'assistant', text: string }[]} messages
  * @param {number} max 上限（定型の依頼はサーバーが 1 件足すので、その分を引いて渡す）
  */
 export function recentMessages(messages, max = AI_MAX_MESSAGES) {
-  return messages.slice(-max).map(({ role, text }) => ({ role, text }));
+  return messages.slice(-max).map(({ role, text }) => ({ role, text: text.length > AI_MAX_MESSAGE_CHARS ? `${text.slice(0, AI_MAX_MESSAGE_CHARS - 1)}…` : text }));
 }
 
 /** 少しずつ出すときの、かたまりの文字数・待ち時間（ミリ秒）・出し切るまでの時間の上限 */

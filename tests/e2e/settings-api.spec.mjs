@@ -62,7 +62,7 @@ test.describe('設定の REST', () => {
     expect(r.errors).toEqual([]);
     expect(r.notice).toBe('');
     expect(r.editor).toEqual(editor);
-    expect(Object.keys(r).sort()).toEqual(['choices', 'editor', 'errors', 'notice', 'page_titles', 'updated', 'values']);
+    expect(Object.keys(r).sort()).toEqual(['ai', 'choices', 'editor', 'errors', 'notice', 'page_titles', 'updated', 'values']);
     expect(r.values.no_such_option).toBeUndefined();
     expect(r.values.blogdescription).toBe(desc);
     expect(r.values.wpem_default_mode).toBe('evo');

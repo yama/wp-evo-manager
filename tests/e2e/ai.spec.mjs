@@ -69,6 +69,19 @@ test.describe('AI アシスタント', () => {
     expect(err).toMatchObject({ code: 'wpem_ai_disabled', status: 403 });
   });
 
+  test('設定画面でオンにして保存すると、再読み込みなしで編集画面にボタンが出る', async ({ page }) => {
+    await openManager(page);
+    await saveSettings(page, { wpem_ai_enabled: false });
+    await openManager(page, 'settings/manager');
+    const toggle = page.locator('.wpem-check', { hasText: '編集画面に AI アシスタントを表示する' }).locator('input');
+    await toggle.check();
+    await page.locator('.wpem-screen-header .wpem-btn--primary', { hasText: '保存' }).click();
+    await expect(toast(page, '設定を保存しました', 'success')).toBeVisible();
+    // 同じ画面の中で、ハッシュだけを変えて編集画面へ移る（読み込み直さない）
+    await page.evaluate((id) => (window.location.hash = `#/resource/${id}`), pageId);
+    await expect(page.locator('.wpem-btn', { hasText: 'AI アシスタント' })).toBeVisible();
+  });
+
   test('オンにすると、編集中の（未保存の）記事を送ってレビューを頼め、返事を本文に挿入できる', async ({ page }) => {
     await openManager(page);
     await saveSettings(page, { wpem_ai_enabled: true });

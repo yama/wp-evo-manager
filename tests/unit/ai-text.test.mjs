@@ -2,7 +2,7 @@
 // ブラウザも WordPress も要らない（node だけで動く）: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { textToHtml, parseTitles, recentMessages, revealSteps, REVEAL } from '../../plugin/wp-evo-manager/assets/src/lib/ai-text.js';
+import { textToHtml, parseTitles, recentMessages, revealSteps, REVEAL, AI_MAX_MESSAGE_CHARS } from '../../plugin/wp-evo-manager/assets/src/lib/ai-text.js';
 
 test('返事を本文に入れるときは、空行で段落に分け、段落の中の改行は <br /> にする', () => {
   assert.equal(textToHtml('一つ目の段落。\n続きの行。\n\n二つ目の段落。'), '<p>一つ目の段落。<br />続きの行。</p>\n<p>二つ目の段落。</p>');
@@ -19,6 +19,10 @@ test('前後や途中の余分な空行・CRLF の改行は、段落の区切り
 
 test('タイトル案は 1 行 1 案にし、番号・箇条書きの記号・囲みの引用符を外す', () => {
   assert.deepEqual(parseTitles('1. 一つ目\n2) 二つ目\n- 三つ目\n・四つ目\n「五つ目」\n\n“Six”'), ['一つ目', '二つ目', '三つ目', '四つ目', '五つ目', 'Six']);
+});
+
+test('番号の記号の直後が数字なら、小数として残す（「1.5倍速」の「1.」を番号とみなさない）', () => {
+  assert.deepEqual(parseTitles('1.5倍速で学ぶ Web 制作\n2．全角の番号\n3、読点の番号'), ['1.5倍速で学ぶ Web 制作', '全角の番号', '読点の番号']);
 });
 
 test('タイトルの途中の記号や引用符は残す', () => {
@@ -60,4 +64,14 @@ test('長い返事でも、出し切るまでの時間は上限を超えない',
   assert.equal(steps.at(-1).end, text.length);
   const total = steps.reduce((sum, s) => sum + s.delay, 0);
   assert.ok(total <= REVEAL.maxTotalMs + steps.length, `${total}ms`);
+});
+
+test('送る履歴の 1 件は、サーバーの上限の字数に収める（長い返事のあとも相談を続けられる）', () => {
+  const long = 'あ'.repeat(AI_MAX_MESSAGE_CHARS + 500);
+  const [sent] = recentMessages([{ role: 'assistant', text: long }]);
+  assert.equal(sent.text.length, AI_MAX_MESSAGE_CHARS);
+  assert.ok(sent.text.endsWith('…'));
+  // 上限ちょうどまでは、そのまま送る
+  const exact = 'い'.repeat(AI_MAX_MESSAGE_CHARS);
+  assert.equal(recentMessages([{ role: 'user', text: exact }])[0].text, exact);
 });
