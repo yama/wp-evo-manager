@@ -4,17 +4,19 @@
  * 定型の依頼（レビュー・校正・タイトル案・抜粋）と自由な相談。送るたびに、編集中の記事（未保存の入力も含む）を getContext() から取る。
  * 返事は文字として表示し（HTML として描画しない）、本文への挿入・タイトルや抜粋への反映・コピーができる。
  * 会話は保存しない（この画面を離れると消える）。
- * 本体の AI クライアントは返事を少しずつ受け取れない（ストリームがない）ので、待つ間は経過秒数と「中止」を出す（docs/PLAN.md 25 章）。
+ * 本体の AI クライアントは返事を少しずつ受け取れない（ストリームがない）。待つ間は「中止」を出し、届いた返事は少しずつ表示する
+ * （全文が一度に現れる視線の飛びを和らげる。AiRevealText）。
  */
 import { api, boot, errorMessage } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useMountedRef } from '../lib/hooks';
 import { copyText } from '../lib/elements';
-import { textToHtml, parseTitles, recentMessages, AI_MAX_MESSAGES } from '../lib/ai-text';
+import { textToHtml, parseTitles, recentMessages, revealSteps, AI_MAX_MESSAGES } from '../lib/ai-text';
 import { Button, Notice } from './ui';
 
 const { useEffect, useRef, useState, createInterpolateElement } = window.wp.element;
-const { __, _n, sprintf } = window.wp.i18n;
+const { __ } = window.wp.i18n;
+
 
 /** 定型の依頼。label は会話の一覧に、利用者の依頼として残る */
 const TASKS = [
@@ -35,6 +37,9 @@ const TASKS = [
  */
 export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, onUseExcerpt, onClose }) {
   const app = useApp();
+  const ai = boot.ai || {};
+  // 事業者か API キーがないときは、案内を出して依頼を送れないようにする（送っても必ず失敗するため）
+  const ready = ai.status === 'ready';
   const aliveRef = useMountedRef();
   // { role: 'user'|'assistant', text, task, failed }。failed の組は、次からの履歴として送らない
   const [messages, setMessages] = useState([]);
@@ -45,8 +50,12 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
   const abortRef = useRef(null);
   useEffect(() => () => abortRef.current && abortRef.current.abort(), []);
 
-  useEffect(() => {
+  const scrollToEnd = () => {
     if (endRef.current) endRef.current.scrollIntoView({ block: 'end' });
+  };
+  // useEffect に scrollToEnd を直接渡さない（返す値が後片付けとして扱われるため、何も返さない関数で包む）
+  useEffect(() => {
+    scrollToEnd();
   }, [messages, busy]);
 
   const send = async (task, text) => {
@@ -62,7 +71,8 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
     try {
       const r = await api({ path: '/wpem/v1/ai/chat', method: 'POST', data: { post: postId, task, messages: sent, context: getContext() }, signal: controller.signal });
       if (!aliveRef.current) return;
-      setMessages((list) => [...list, { role: 'assistant', text: r.text, task }]);
+      // タイトル案は案の一覧で出すので、少しずつ出さない
+      setMessages((list) => [...list, { role: 'assistant', text: r.text, task, revealing: task !== 'titles' }]);
     } catch (e) {
       if (!aliveRef.current) return;
       const canceled = controller.signal.aborted;
@@ -76,14 +86,13 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
 
   const submit = () => {
     const text = input.trim();
-    if (!text || busy) return;
+    if (!text || busy || !ready) return;
     setInput('');
     send('chat', text);
   };
 
   const copy = async (text) => app.toast((await copyText(text)) ? __('Copied.', 'wp-evo-manager') : __('Could not copy.', 'wp-evo-manager'), 'info');
 
-  const ai = boot.ai || {};
 
   return (
     <aside className="wpem-ai-panel" aria-label={__('AI assistant', 'wp-evo-manager')}>
@@ -96,19 +105,11 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
         )}
         <Button variant="ghost" icon="no-alt" onClick={onClose} aria-label={__('Close', 'wp-evo-manager')} />
       </div>
-      {!ai.hasProvider && (
-        <Notice type="warning">
-          {ai.connectorsUrl
-            ? createInterpolateElement(__('No AI provider is set up. Install a provider plugin and enter its API key in <a>Settings → Connectors</a>.', 'wp-evo-manager'), {
-                a: <a href={ai.connectorsUrl} target="_blank" rel="noreferrer" />,
-              })
-            : __('No AI provider is set up. Ask an administrator to set one up in Settings → Connectors.', 'wp-evo-manager')}
-        </Notice>
-      )}
+      {!ready && <AiSetupNotice status={ai.status} connectorsUrl={ai.connectorsUrl} />}
       <p className="wpem-ai-panel__note wpem-muted">{__('The article being edited (including unsaved changes) is sent to the AI provider. Check AI output before using it.', 'wp-evo-manager')}</p>
       <div className="wpem-ai-panel__tasks">
         {TASKS.map((t) => (
-          <Button key={t.id} onClick={() => send(t.id, t.label)} disabled={busy}>
+          <Button key={t.id} onClick={() => send(t.id, t.label)} disabled={busy || !ready}>
             {t.label}
           </Button>
         ))}
@@ -119,8 +120,12 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
         {messages.map((m, i) => (
           <div key={i} className={`wpem-ai-msg wpem-ai-msg--${m.role}${m.failed && m.role === 'assistant' ? (m.canceled ? ' is-canceled' : ' is-error') : ''}`}>
             {/* タイトル案は、案ごとの一覧（AiReplyActions）だけを出す */}
-            {!(m.role === 'assistant' && !m.failed && m.task === 'titles' && onUseTitle) && <div className="wpem-ai-msg__text">{m.text}</div>}
-            {m.role === 'assistant' && !m.failed && (
+            {m.revealing ? (
+              <AiRevealText text={m.text} onProgress={scrollToEnd} onDone={() => setMessages((list) => list.map((x) => (x === m ? { ...x, revealing: false } : x)))} />
+            ) : (
+              !(m.role === 'assistant' && !m.failed && m.task === 'titles' && onUseTitle) && <div className="wpem-ai-msg__text">{m.text}</div>
+            )}
+            {m.role === 'assistant' && !m.failed && !m.revealing && (
               <AiReplyActions message={m} onInsert={onInsert} onUseTitle={onUseTitle} onUseExcerpt={onUseExcerpt} onCopy={copy} />
             )}
           </div>
@@ -134,6 +139,7 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
           className="wpem-input"
           rows={3}
           value={input}
+          disabled={!ready}
           aria-label={__('Message to the AI assistant', 'wp-evo-manager')}
           placeholder={__('Ask about the article (Enter to send, Shift+Enter for a new line)', 'wp-evo-manager')}
           onChange={(e) => setInput(e.target.value)}
@@ -145,7 +151,7 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
             }
           }}
         />
-        <Button variant="primary" icon="arrow-right-alt" onClick={submit} disabled={busy || !input.trim()}>
+        <Button variant="primary" icon="arrow-right-alt" onClick={submit} disabled={busy || !ready || !input.trim()}>
           {__('Send', 'wp-evo-manager')}
         </Button>
       </div>
@@ -153,24 +159,78 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
   );
 }
 
-/** 返事を待つ間の表示。経過秒数を 1 秒ごとに数え、「中止」で待つのをやめる */
+/**
+ * AI が使えない理由と直し方の案内。管理者には「設定 → 接続」へのリンクを出し、ほかの人には管理者への依頼を案内する。
+ * status: no_provider（事業者のプラグインがない）・no_key（API キーが入っていない）
+ */
+function AiSetupNotice({ status, connectorsUrl }) {
+  const link = { a: <a href={connectorsUrl} target="_blank" rel="noreferrer" /> };
+  let message;
+  if (status === 'no_key') {
+    message = connectorsUrl
+      ? createInterpolateElement(__('No API key is set for the AI provider. Enter one in <a>Settings → Connectors</a>.', 'wp-evo-manager'), link)
+      : __('No API key is set for the AI provider. Ask an administrator to enter one in Settings → Connectors.', 'wp-evo-manager');
+  } else {
+    message = connectorsUrl
+      ? createInterpolateElement(__('No AI provider is set up. Install a provider plugin and enter its API key in <a>Settings → Connectors</a>.', 'wp-evo-manager'), link)
+      : __('No AI provider is set up. Ask an administrator to set one up in Settings → Connectors.', 'wp-evo-manager');
+  }
+  return <Notice type="warning">{message}</Notice>;
+}
+
+/** 返事を待つ間の表示。「中止」で待つのをやめる */
 function AiWaiting({ onCancel }) {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const t = window.setInterval(() => setSeconds((n) => n + 1), 1000);
-    return () => window.clearInterval(t);
-  }, []);
   return (
     <div className="wpem-ai-msg wpem-ai-msg--assistant wpem-ai-msg--busy" role="status">
       <span className="wpem-spinner__dot" />
-      <span>
-        {seconds > 0
-          ? sprintf(/* translators: %d: seconds elapsed */ _n('Thinking… (%d second)', 'Thinking… (%d seconds)', seconds, 'wp-evo-manager'), seconds)
-          : __('Thinking…', 'wp-evo-manager')}
-      </span>
+      <span>{__('Thinking…', 'wp-evo-manager')}</span>
       <Button variant="ghost" icon="no-alt" onClick={onCancel}>
         {__('Stop', 'wp-evo-manager')}
       </Button>
+    </div>
+  );
+}
+
+/**
+ * 届いた返事を、数文字ずつ息継ぎしながら出す（段取りは lib/ai-text.js の revealSteps）。新しく出たかたまりだけを浮かび上がらせる。
+ * クリックすると残りをすぐ出す。「視覚効果を減らす」の設定の人には、すぐ全部出す。出し切ったら onDone（返事の操作のボタンはそれから出す）。
+ */
+function AiRevealText({ text, onProgress, onDone }) {
+  // [前のかたまりまで, いま出したかたまりの終わり]
+  const [range, setRange] = useState([0, 0]);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  const progressRef = useRef(onProgress);
+  progressRef.current = onProgress;
+  useEffect(() => {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      doneRef.current();
+      return undefined;
+    }
+    const steps = revealSteps(text);
+    let i = 0;
+    let timer = 0;
+    const next = () => {
+      const step = steps[i];
+      timer = window.setTimeout(() => {
+        setRange(([, prevEnd]) => [prevEnd, step.end]);
+        progressRef.current();
+        i++;
+        if (i < steps.length) next();
+        else timer = window.setTimeout(() => doneRef.current(), 200);
+      }, step.delay);
+    };
+    next();
+    return () => window.clearTimeout(timer);
+  }, [text]);
+  const [from, to] = range;
+  return (
+    // 読み上げには、出し切った全文を 1 度だけ届ける（少しずつの途中を読ませない）
+    <div className="wpem-ai-msg__text is-revealing" aria-hidden="true" onClick={() => doneRef.current()}>
+      {text.slice(0, from)}
+      <span key={to} className="wpem-ai-reveal-chunk">
+        {text.slice(from, to)}
+      </span>
     </div>
   );
 }

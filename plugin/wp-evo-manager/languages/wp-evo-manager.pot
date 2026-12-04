@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T05:32:44+00:00\n"
+"POT-Creation-Date: 2026-12-04T07:16:24+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -169,24 +169,28 @@ msgstr ""
 msgid "Blog"
 msgstr ""
 
-#: includes/class-ai-assistant.php:139
+#: includes/class-ai-assistant.php:173
 msgid "The AI assistant is turned off."
 msgstr ""
 
-#: includes/class-ai-assistant.php:152
+#: includes/class-ai-assistant.php:187
 msgid "No AI provider is set up. An administrator can set one up in Settings → Connectors."
 msgstr ""
 
-#: includes/class-ai-assistant.php:157
+#: includes/class-ai-assistant.php:190
+msgid "No API key is set for the AI provider. An administrator can enter one in Settings → Connectors."
+msgstr ""
+
+#: includes/class-ai-assistant.php:195
 msgid "Enter a message."
 msgstr ""
 
-#: includes/class-ai-assistant.php:166
+#: includes/class-ai-assistant.php:204
 msgid "No AI model is available. Check that the API key is set in Settings → Connectors."
 msgstr ""
 
 #. translators: %s: error message from the AI provider
-#: includes/class-ai-assistant.php:169
+#: includes/class-ai-assistant.php:207
 #, php-format
 msgid "The AI request failed: %s"
 msgstr ""
@@ -1124,7 +1128,7 @@ msgid "Save and close"
 msgstr ""
 
 #: assets/js/quick.js:55
-#: assets/src/components/AiAssistant.jsx:97
+#: assets/src/components/AiAssistant.jsx:106
 #: assets/src/components/EditLock.jsx:36
 #: assets/src/components/KeyboardHelp.jsx:88
 #: assets/src/components/ui.jsx:305
@@ -1159,106 +1163,106 @@ msgstr ""
 msgid "● Saved. Changes made after saving have not been saved yet"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:21
+#: assets/src/components/AiAssistant.jsx:23
 msgid "Review"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:22
+#: assets/src/components/AiAssistant.jsx:24
 msgid "Proofread"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:23
+#: assets/src/components/AiAssistant.jsx:25
 msgid "Suggest titles"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:24
+#: assets/src/components/AiAssistant.jsx:26
 msgid "Write an excerpt"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:69
+#: assets/src/components/AiAssistant.jsx:79
 msgid "Canceled."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:84
+#: assets/src/components/AiAssistant.jsx:94
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Copied."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:84
+#: assets/src/components/AiAssistant.jsx:94
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Could not copy."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:89
-#: assets/src/components/AiAssistant.jsx:91
+#: assets/src/components/AiAssistant.jsx:98
+#: assets/src/components/AiAssistant.jsx:100
 #: assets/src/screens/ResourceEdit.jsx:325
 #: assets/src/screens/Settings.jsx:176
 msgid "AI assistant"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:94
+#: assets/src/components/AiAssistant.jsx:103
 msgid "New conversation"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:102
-msgid "No AI provider is set up. Install a provider plugin and enter its API key in <a>Settings → Connectors</a>."
-msgstr ""
-
-#: assets/src/components/AiAssistant.jsx:105
-msgid "No AI provider is set up. Ask an administrator to set one up in Settings → Connectors."
-msgstr ""
-
-#: assets/src/components/AiAssistant.jsx:108
+#: assets/src/components/AiAssistant.jsx:109
 msgid "The article being edited (including unsaved changes) is sent to the AI provider. Check AI output before using it."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:118
+#: assets/src/components/AiAssistant.jsx:119
 msgid "Choose a request above, or ask anything about the article below."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:137
+#: assets/src/components/AiAssistant.jsx:143
 msgid "Message to the AI assistant"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:138
+#: assets/src/components/AiAssistant.jsx:144
 msgid "Ask about the article (Enter to send, Shift+Enter for a new line)"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:149
+#: assets/src/components/AiAssistant.jsx:155
 msgid "Send"
 msgstr ""
 
-#. translators: %d: seconds elapsed
-#: assets/src/components/AiAssistant.jsx:168
-#, js-format
-msgid "Thinking… (%d second)"
-msgid_plural "Thinking… (%d seconds)"
-msgstr[0] ""
-msgstr[1] ""
-
-#: assets/src/components/AiAssistant.jsx:169
-msgid "Thinking…"
+#: assets/src/components/AiAssistant.jsx:171
+msgid "No API key is set for the AI provider. Enter one in <a>Settings → Connectors</a>."
 msgstr ""
 
 #: assets/src/components/AiAssistant.jsx:172
+msgid "No API key is set for the AI provider. Ask an administrator to enter one in Settings → Connectors."
+msgstr ""
+
+#: assets/src/components/AiAssistant.jsx:175
+msgid "No AI provider is set up. Install a provider plugin and enter its API key in <a>Settings → Connectors</a>."
+msgstr ""
+
+#: assets/src/components/AiAssistant.jsx:176
+msgid "No AI provider is set up. Ask an administrator to set one up in Settings → Connectors."
+msgstr ""
+
+#: assets/src/components/AiAssistant.jsx:186
+msgid "Thinking…"
+msgstr ""
+
+#: assets/src/components/AiAssistant.jsx:188
 msgid "Stop"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:187
+#: assets/src/components/AiAssistant.jsx:247
 msgid "Use as title"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:197
+#: assets/src/components/AiAssistant.jsx:257
 msgid "Use as excerpt"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:199
+#: assets/src/components/AiAssistant.jsx:259
 msgid "Insert into content"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:202
+#: assets/src/components/AiAssistant.jsx:262
 #: assets/src/components/CustomFields.jsx:214
 #: assets/src/screens/Elements.jsx:215
 msgid "Copy"

@@ -53,3 +53,55 @@ export function parseTitles(text) {
 export function recentMessages(messages, max = AI_MAX_MESSAGES) {
   return messages.slice(-max).map(({ role, text }) => ({ role, text }));
 }
+
+/** 少しずつ出すときの、かたまりの文字数・待ち時間（ミリ秒）・出し切るまでの時間の上限 */
+export const REVEAL = {
+  minChunk: 4,
+  maxChunk: 12,
+  minDelay: 90,
+  maxDelay: 200,
+  // 文の終わり・改行のあとの息継ぎ（足す時間）
+  sentencePause: [250, 450],
+  // 読点などのあとの短い息継ぎ
+  clausePause: [120, 220],
+  maxTotalMs: 6000,
+  // これより長い返事は、かたまりを大きくする（段の数を抑えて、細かすぎる間隔にしない）
+  baseLength: 1200,
+};
+
+const SENTENCE_END = /[。．！？!?\n]/;
+const CLAUSE_END = /[、，,；;：:）)」』]/;
+
+/**
+ * 返事を数文字ずつ出す段取り。ChatGPT などのストリーム出力のように、不規則な間隔で数文字ずつ進み、句読点のあとで息継ぎする。
+ * かたまりは、範囲の中に句読点があればその直後で切る。合計の時間が上限を超えるときは、間隔を同じ割合で縮める。
+ * @param {string} text
+ * @param {() => number} random 0 以上 1 未満を返す関数（テストでは決まった値を返すものを渡す）
+ * @returns {{ end: number, delay: number }[]} 各段で、先頭から end 文字目までを出す。delay はその段を出す前に待つ時間
+ */
+export function revealSteps(text, random = Math.random) {
+  const len = text.length;
+  const scale = Math.max(1, len / REVEAL.baseLength);
+  const between = (min, max) => min + random() * (max - min);
+  const steps = [];
+  let pos = 0;
+  let pause = 0;
+  while (pos < len) {
+    const size = Math.max(1, Math.floor(between(REVEAL.minChunk, REVEAL.maxChunk + 1) * scale));
+    let end = Math.min(len, pos + size);
+    // 範囲の中の最後の句読点の直後で切る（息継ぎの位置を句読点に合わせる）
+    for (let i = end - 1; i > pos; i--) {
+      if (SENTENCE_END.test(text[i]) || CLAUSE_END.test(text[i])) {
+        end = i + 1;
+        break;
+      }
+    }
+    steps.push({ end, delay: between(REVEAL.minDelay, REVEAL.maxDelay) + pause });
+    const last = text[end - 1];
+    pause = SENTENCE_END.test(last) ? between(...REVEAL.sentencePause) : CLAUSE_END.test(last) ? between(...REVEAL.clausePause) : 0;
+    pos = end;
+  }
+  const total = steps.reduce((sum, s) => sum + s.delay, 0);
+  const shrink = total > REVEAL.maxTotalMs ? REVEAL.maxTotalMs / total : 1;
+  return steps.map((s) => ({ end: s.end, delay: Math.round(s.delay * shrink) }));
+}

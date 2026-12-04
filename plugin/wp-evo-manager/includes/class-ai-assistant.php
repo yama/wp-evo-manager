@@ -70,14 +70,48 @@ class Ai_Assistant {
 	}
 
 	/**
-	 * 本体の AI クライアントがあり、事業者のプラグインが 1 つ以上入っているか。
-	 * 事業者の API への問い合わせはしない（API キーの不足などは、送ったときのエラーで分かる）。
+	 * 使える状態か。
+	 *   ready        事業者のプラグインがあり、API キーが入っている（または API キーの要らない事業者がある）
+	 *   no_provider  本体の AI クライアントがない・AI が止められている・事業者のプラグインがない
+	 *   no_key       事業者のプラグインはあるが、どれにも API キーが入っていない
+	 * 事業者の API には問い合わせない（本体の is_supported_for_text_generation() は問い合わせるので、画面を開くたびには使わない）。
+	 * そのため API キーが正しいかまでは分からない。間違ったキーは、送ったときのエラーで分かる。
 	 */
-	public static function has_provider() {
-		if ( ! function_exists( 'wp_ai_client_prompt' ) || ! wp_supports_ai() ) {
-			return false;
+	public static function status() {
+		if ( ! function_exists( 'wp_ai_client_prompt' ) || ! function_exists( 'wp_get_connectors' ) || ! wp_supports_ai() ) {
+			return 'no_provider';
 		}
-		return array() !== array_filter( AiClient::defaultRegistry()->getRegisteredProviderIds() );
+		$registry     = AiClient::defaultRegistry();
+		$has_provider = false;
+		foreach ( wp_get_connectors() as $id => $connector ) {
+			if ( 'ai_provider' !== ( $connector['type'] ?? '' ) || ! $registry->hasProvider( $id ) ) {
+				continue;
+			}
+			$has_provider = true;
+			$auth         = $connector['authentication'] ?? array();
+			if ( 'api_key' !== ( $auth['method'] ?? '' ) || self::has_api_key( $auth ) ) {
+				return 'ready';
+			}
+		}
+		return $has_provider ? 'no_key' : 'no_provider';
+	}
+
+	/**
+	 * 接続の API キーが入っているか。本体の「接続」と同じく、環境変数・定数・オプションの順に見る（値の正しさは見ない）。
+	 *
+	 * @param array $auth 接続の authentication（setting_name・env_var_name・constant_name）。
+	 */
+	private static function has_api_key( array $auth ) {
+		$env = (string) ( $auth['env_var_name'] ?? '' );
+		if ( '' !== $env && '' !== (string) getenv( $env ) ) {
+			return true;
+		}
+		$constant = (string) ( $auth['constant_name'] ?? '' );
+		if ( '' !== $constant && defined( $constant ) && '' !== (string) constant( $constant ) ) {
+			return true;
+		}
+		$setting = (string) ( $auth['setting_name'] ?? '' );
+		return '' !== $setting && '' !== (string) get_option( $setting, '' );
 	}
 
 	/**
@@ -86,7 +120,7 @@ class Ai_Assistant {
 	public static function boot_data() {
 		return array(
 			'enabled'       => self::is_enabled(),
-			'hasProvider'   => self::is_enabled() && self::has_provider(),
+			'status'        => self::is_enabled() ? self::status() : 'no_provider',
 			// 事業者と API キーを設定するページ（管理者だけに案内する）
 			'connectorsUrl' => current_user_can( 'manage_options' ) ? admin_url( 'options-connectors.php' ) : '',
 		);
@@ -148,8 +182,12 @@ class Ai_Assistant {
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
 	public static function chat( $req ) {
-		if ( ! self::has_provider() ) {
+		$status = self::status();
+		if ( 'no_provider' === $status ) {
 			return new \WP_Error( 'wpem_ai_no_provider', __( 'No AI provider is set up. An administrator can set one up in Settings → Connectors.', 'wp-evo-manager' ), array( 'status' => 400 ) );
+		}
+		if ( 'no_key' === $status ) {
+			return new \WP_Error( 'wpem_ai_no_key', __( 'No API key is set for the AI provider. An administrator can enter one in Settings → Connectors.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 		}
 		$task     = (string) $req['task'];
 		$messages = self::messages( (array) $req['messages'], $task );

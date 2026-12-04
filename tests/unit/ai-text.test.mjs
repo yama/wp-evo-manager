@@ -2,7 +2,7 @@
 // ブラウザも WordPress も要らない（node だけで動く）: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { textToHtml, parseTitles, recentMessages } from '../../plugin/wp-evo-manager/assets/src/lib/ai-text.js';
+import { textToHtml, parseTitles, recentMessages, revealSteps, REVEAL } from '../../plugin/wp-evo-manager/assets/src/lib/ai-text.js';
 
 test('返事を本文に入れるときは、空行で段落に分け、段落の中の改行は <br /> にする', () => {
   assert.equal(textToHtml('一つ目の段落。\n続きの行。\n\n二つ目の段落。'), '<p>一つ目の段落。<br />続きの行。</p>\n<p>二つ目の段落。</p>');
@@ -32,4 +32,32 @@ test('送る会話の履歴は新しいものから上限まで、role と text 
     { role: 'assistant', text: 'm3' },
     { role: 'user', text: 'm4' },
   ]);
+});
+
+test('少しずつ出す段取りは、数文字ずつ進んで最後に全文に届き、範囲の中の句読点の直後で区切る', () => {
+  const text = 'こんにちは。今日は、良い天気です。';
+  // 大きめのかたまり（12 文字）でも、その中の最後の句読点「、」（10 文字目）の直後で切る
+  assert.deepEqual(revealSteps(text, () => 0.99).map((s) => s.end), [10, 17]);
+  const steps = revealSteps('句読点のない長めの文がここで続いていく', () => 0.5);
+  assert.equal(steps.at(-1).end, 19);
+  steps.reduce((prev, s) => {
+    assert.ok(s.end > prev && s.end - prev <= REVEAL.maxChunk, `${prev} → ${s.end}`);
+    return s.end;
+  }, 0);
+});
+
+test('句読点のあとは息継ぎとして長めに待つ', () => {
+  const steps = revealSteps('ああ。いい', () => 0);
+  // 1 段目「ああ。」のあと、2 段目は文の終わりの息継ぎの分だけ長く待つ
+  assert.deepEqual(steps.map((s) => s.end), [3, 5]);
+  assert.equal(steps[0].delay, REVEAL.minDelay);
+  assert.equal(steps[1].delay, REVEAL.minDelay + REVEAL.sentencePause[0]);
+});
+
+test('長い返事でも、出し切るまでの時間は上限を超えない', () => {
+  const text = 'あいうえおかきくけこさしすせそたちつてと。'.repeat(300);
+  const steps = revealSteps(text, () => 0.5);
+  assert.equal(steps.at(-1).end, text.length);
+  const total = steps.reduce((sum, s) => sum + s.delay, 0);
+  assert.ok(total <= REVEAL.maxTotalMs + steps.length, `${total}ms`);
 });

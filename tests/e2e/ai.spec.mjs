@@ -20,6 +20,24 @@ async function mockAi(page, reply) {
   return sent;
 }
 
+/**
+ * 画面の起動データの AI の状態を「使える」にする（CI には事業者のプラグインも API キーもないため。AI の返事は mockAi で差し替える）。
+ * 起動データは読み込み時のインラインのスクリプトで window.wpemBoot に入るので、入るときに書き換える
+ */
+async function forceReady(page) {
+  await page.addInitScript(() => {
+    let boot;
+    Object.defineProperty(window, 'wpemBoot', {
+      configurable: true,
+      get: () => boot,
+      set: (value) => {
+        boot = value;
+        if (boot && boot.ai) boot.ai.status = 'ready';
+      },
+    });
+  });
+}
+
 const panel = (page) => page.locator('.wpem-ai-panel');
 const editorContent = (page) => page.evaluate(() => window.tinymce.activeEditor.getContent());
 
@@ -54,6 +72,7 @@ test.describe('AI アシスタント', () => {
   test('オンにすると、編集中の（未保存の）記事を送ってレビューを頼め、返事を本文に挿入できる', async ({ page }) => {
     await openManager(page);
     await saveSettings(page, { wpem_ai_enabled: true });
+    await forceReady(page);
     const sent = await mockAi(page, '一つ目の提案。\n\n二つ目の提案。');
     await openManager(page, `resource/${pageId}`);
     // 保存していないタイトルの変更も送られる
@@ -75,6 +94,7 @@ test.describe('AI アシスタント', () => {
   test('タイトル案は案ごとに「タイトルに使う」で反映でき、自由な相談はそれまでの会話と一緒に送る', async ({ page }) => {
     await openManager(page);
     await saveSettings(page, { wpem_ai_enabled: true });
+    await forceReady(page);
     const sent = await mockAi(page, (data) => (data.task === 'titles' ? '1. 案その一\n2. 「案その二」' : '短くしました。'));
     await openManager(page, `resource/${pageId}`);
     await page.locator('.wpem-btn', { hasText: 'AI アシスタント' }).click();
@@ -101,6 +121,7 @@ test.describe('AI アシスタント', () => {
   test('失敗した依頼はエラーとして出し、次の相談の履歴には含めない', async ({ page }) => {
     await openManager(page);
     await saveSettings(page, { wpem_ai_enabled: true });
+    await forceReady(page);
     let calls = 0;
     const sent = [];
     await page.route(isChat, (route) => {
@@ -121,10 +142,10 @@ test.describe('AI アシスタント', () => {
     expect(sent[1].messages).toEqual([{ role: 'user', text: 'もう一度' }]);
   });
 
-  test('返事を待つ間は経過秒数を出し、「中止」で待つのをやめて、次の相談の履歴には含めない', async ({ page }) => {
+  test('返事を待つ間は「中止」で待つのをやめられ、中止した依頼は次の相談の履歴に含めない', async ({ page }) => {
     await openManager(page);
     await saveSettings(page, { wpem_ai_enabled: true });
-    await page.clock.install();
+    await forceReady(page);
     const held = await holdRequests(page, isChat);
     await openManager(page, `resource/${pageId}`);
     await page.locator('.wpem-btn', { hasText: 'AI アシスタント' }).click();
@@ -132,8 +153,6 @@ test.describe('AI アシスタント', () => {
     await held.posted;
     const waiting = panel(page).locator('.wpem-ai-msg--busy');
     await expect(waiting).toContainText('考えています…');
-    await page.clock.fastForward(3000);
-    await expect(waiting).toContainText('考えています…（3 秒）');
     await waiting.locator('.wpem-btn', { hasText: '中止' }).click();
     await expect(panel(page).locator('.wpem-ai-msg.is-canceled')).toContainText('中止しました。');
     await expect(waiting).toHaveCount(0);
@@ -149,12 +168,15 @@ test.describe('AI アシスタント', () => {
     expect(sent[0].messages).toEqual([{ role: 'user', text: '続けて' }]);
   });
 
-  test('事業者が設定されていないときは、パネルで接続の設定を案内し、REST は 400 を返す', async ({ page }) => {
+  test('事業者が設定されていないときは、パネルで接続の設定を案内して依頼を送れないようにし、REST は 400 を返す', async ({ page }) => {
     await openManager(page);
     await saveSettings(page, { wpem_ai_enabled: true });
     await openManager(page, `resource/${pageId}`);
     await page.locator('.wpem-btn', { hasText: 'AI アシスタント' }).click();
     await expect(panel(page).locator('.wpem-notice--warning a', { hasText: '設定 → 接続' })).toHaveAttribute('href', /options-connectors\.php$/);
+    // 送っても失敗するので、依頼のボタンと入力欄は使えない
+    await expect(panel(page).locator('.wpem-btn', { hasText: 'レビュー' })).toBeDisabled();
+    await expect(panel(page).getByRole('textbox', { name: 'AI アシスタントへのメッセージ' })).toBeDisabled();
     const err = await restError(page, { path: '/wpem/v1/ai/chat', method: 'POST', data: { post: pageId, task: 'review' } });
     expect(err).toMatchObject({ code: 'wpem_ai_no_provider', status: 400 });
   });

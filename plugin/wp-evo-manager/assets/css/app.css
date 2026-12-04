@@ -2312,6 +2312,21 @@ tr:focus-within .wpem-row-actions {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.wpem-ai-msg__text.is-revealing {
+  cursor: pointer;
+}
+/* 新しく出たかたまりだけを、うすい色から浮かび上がらせる（ストリーム出力の見え方に寄せる） */
+.wpem-ai-reveal-chunk {
+  animation: wpem-ai-reveal 0.2s ease-out;
+}
+@keyframes wpem-ai-reveal {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .wpem-ai-msg__actions {
   display: flex;
   flex-wrap: wrap;
