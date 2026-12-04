@@ -289,7 +289,8 @@ export function Modal({ title, onClose, children, footer, width }) {
     const opener = document.activeElement;
     // 中身が指定した場所（data-autofocus）、入力欄か主ボタンへ。なければ（削除などの確認）最初のボタン＝「キャンセル」へ。
     // Enter の押しっぱなしで実行されないようにする
-    const first = el && (el.querySelector('[data-autofocus],input,select,textarea,button.wpem-btn--primary') || el.querySelector('.wpem-modal__footer button') || el);
+    // （data-autofocus は別に先に探す。1 つのセレクターにまとめると、文書の順で前にある入力欄が勝つため）
+    const first = el && (el.querySelector('[data-autofocus]') || el.querySelector('input,select,textarea,button.wpem-btn--primary') || el.querySelector('.wpem-modal__footer button') || el);
     if (first) first.focus();
     return () => {
       const active = document.activeElement;

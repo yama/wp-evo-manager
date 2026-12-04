@@ -59,6 +59,9 @@ function openRow() {
   if (inTree()) return false;
   const row = currentRow(listRows());
   if (!row || !row.classList.contains('wpem-row-link')) return false;
+  // 行のクリックは、文字を選んでいる間は開かない（選ぶためのドラッグで開かないように）。キーで開くときは選択を外してから
+  const sel = window.getSelection && window.getSelection();
+  if (sel) sel.removeAllRanges();
   row.click();
   return true;
 }

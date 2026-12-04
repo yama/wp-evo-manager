@@ -472,8 +472,10 @@ test.describe('キーボード操作', () => {
     await page.keyboard.press('g');
     await expect(rows.first()).toBeFocused();
     const href = await rows.first().locator('a.wpem-title-link').getAttribute('href');
+    // 文字を選んだままでも、キーでは開く（マウスのクリックは、選択中は開かない）
+    await rows.first().locator('a.wpem-title-link').evaluate((a) => window.getSelection().selectAllChildren(a));
     await page.keyboard.press('o');
-    await expect(page).toHaveURL(new RegExp(`${href.replace(/[/#]/g, '\\$&')}$`));
+    await expect.poll(() => new URL(page.url()).hash).toBe(href);
   });
 
   test('「?」でキーボード操作の一覧を開き、Esc で閉じると元の場所へ戻る', async ({ page }) => {
@@ -483,6 +485,8 @@ test.describe('キーボード操作', () => {
     await page.keyboard.press('?');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.wpem-keys__section')).toHaveCount(4); // どこでも・ツリー・メニュー・vim 風のキー
+    // 最初のフォーカスは「閉じる」（vim 風のキーのチェックボックスではない。開いてすぐ Enter で閉じられる）
+    await expect(dialog.locator('.wpem-modal__footer .wpem-btn--primary')).toBeFocused();
     // 続けて押すキー（g t など）を並べ、Alt のショートカットはもうない
     await expect(dialog.locator('kbd', { hasText: /^g$/ }).first()).toBeVisible();
     await expect(dialog.locator('kbd', { hasText: /^(Alt|Option)$/ })).toHaveCount(0);
