@@ -258,6 +258,8 @@ class Rest_System {
 			// 並び順を間隔のある値で持つか（class-rest-tree.php）。
 			// 切り替えても既存の値は書き換えない（次に移動したときに、その方式で兄弟を扱う）
 			Rest_Tree::OPTION_SPARSE      => array( 'section' => 'manager', 'type' => 'bool' ),
+			// 編集画面の AI アシスタント（class-ai-assistant.php）。既定はオフ
+			Ai_Assistant::OPTION_ENABLED  => array( 'section' => 'manager', 'type' => 'bool' ),
 			// サイトの停止（class-maintenance.php）。
 			Maintenance::OPTION_STATUS    => array(
 				'section'  => 'manager',

@@ -75,6 +75,7 @@ npm run build
 | `quick.spec.mjs` | 公開ページからのクイック編集 |
 | `coexistence.spec.mjs` | 標準の管理画面との共存（振り替え・切り替えと復帰・iframe） |
 | `welcome.spec.mjs` | はじめに画面と起動の見張り |
+| `ai.spec.mjs` | 編集画面の AI アシスタント（AI の返事は差し替える） |
 | `roles.spec.mjs` | 権限ごとの表示（編集者・投稿者・寄稿者） |
 | `rest-not-found.spec.mjs` | 投稿の ID を受ける当プラグインの REST の、存在しない ID（404）と権限のない ID（403） |
 | `keyboard.spec.mjs` | キーボード操作 |

@@ -18,6 +18,8 @@ import { api, boot, postType, typePath, qs, errorMessage, STATUS_LABELS, formatD
 import { useApp, href, classicHref } from '../lib/app-context';
 import { Button, Icon, ScreenHeader, Tabs, Field, TextInput, Select, Checkbox, Spinner, EmptyState, StatusBadge, Collapsible } from '../components/ui';
 import ContentEditor from '../components/ContentEditor';
+import AiAssistant from '../components/AiAssistant';
+import { withLatestContent } from '../lib/resource-save';
 import TermsField from '../components/TermsField';
 import RevisionsPanel from '../components/RevisionsPanel';
 import CustomFields from '../components/CustomFields';
@@ -36,7 +38,7 @@ import { useResourceParentTitle } from './resource-edit/use-resource-parent-titl
 import { useResourceSave, unpublishError } from './resource-edit/use-resource-save';
 import { toLocalInput } from '../lib/resource-payload';
 
-const { useState, useEffect, createInterpolateElement } = window.wp.element;
+const { useState, useEffect, useRef, createInterpolateElement } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
 
 /** 公開終了を待つ状態か（公開中・予約中） */
@@ -76,6 +78,12 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   // 保存（保存前の確かめ → 編集ロックの確認 → POST → カスタムフィールド → 結果の反映）と、保存中か・「保存後の動作」・部品の口（editorApi・fieldsApi）。
   // 読み込み前（res・t がない）の描画でも呼ぶ。markDirty・editGenRef に頼るので useResourceDirty の後で呼ぶ（エフェクトは持たない）。
   // lockAllowsWrite は、その描画の関数のまま渡す
+  // AI アシスタントのパネル（設定でオンのとき。includes/class-ai-assistant.php）。閉じても会話を残すよう、一度開いたら付けたままにする
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiMounted, setAiMounted] = useState(false);
+  // 本文のカーソルの位置に挿入する（ContentEditor が入れる）
+  const contentInsertRef = useRef(null);
+
   const { save, saving, afterSave, chooseAfterSave, editorApi, fieldsApi } = useResourceSave({ app, t, orig, resRef, aliveRef, setRes, setOrig, editorMode, dateTouched, setDateTouched, setTab, markDirty, editGenRef, lockAllowsWrite });
 
   // Ctrl+S / Cmd+S・本文エディタの中の Ctrl+S・クイック編集の「保存して閉じる」で保存（lib/keys.js）
@@ -240,8 +248,11 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
   /* translators: %s: post type name */
   const newTitle = newLink && t.link ? __('New link', 'wp-evo-manager') : sprintf(__('New %s', 'wp-evo-manager'), t.singular || t.label);
 
+  // 本文の欄がある投稿タイプで、クイック編集（公開ページの狭いパネル）以外
+  const aiAvailable = !!(boot.ai && boot.ai.enabled) && supports('editor') && !res.builder && !isQuick;
+
   return (
-    <div className="wpem-screen wpem-edit">
+    <div className={`wpem-screen wpem-edit${aiOpen ? ' has-ai-panel' : ''}`}>
       <ScreenHeader title={isNew ? newTitle : res.title || __('(no title)', 'wp-evo-manager')} icon={t.icon} sub={isNew ? t.label : `${t.label} / ID: ${res.id}`}>
         {dirty && (
           <span className="wpem-dirty" role="status">
@@ -301,6 +312,18 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
             <Icon name="visibility" />
             <span>{res.status === 'publish' ? __('View', 'wp-evo-manager') : __('Preview', 'wp-evo-manager')}</span>
           </a>
+        )}
+        {aiAvailable && (
+          <Button
+            icon="lightbulb"
+            aria-pressed={aiOpen}
+            onClick={() => {
+              setAiMounted(true);
+              setAiOpen(!aiOpen);
+            }}
+          >
+            {__('AI assistant', 'wp-evo-manager')}
+          </Button>
         )}
         <Button icon="no-alt" variant="ghost" onClick={() => (isQuick ? notifyParent('close') : app.navigate(href(`list/${type}`)))}>
           {isQuick ? __('Close', 'wp-evo-manager') : __('Cancel', 'wp-evo-manager')}
@@ -487,6 +510,7 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               }}
               mode={editorMode}
               apiRef={editorApi}
+              insertRef={contentInsertRef}
               bodyClass={`post-type-${res.type || t.name} post-status-${res.status || 'auto-draft'}`}
               onModeChange={(m) => {
                 setEditorMode(m);
@@ -630,6 +654,42 @@ export default function ResourceEdit({ id, type: newType, parent: newParent, tab
               app.refreshTree({ type: res.type, parents: [res.parent] });
               app.navigate(href(`resource/${res.id}`, { tab: 'revisions' }), { force: true });
             }}
+          />
+        </div>
+      )}
+
+      {aiAvailable && aiMounted && (
+        <div className="wpem-ai-dock" hidden={!aiOpen}>
+          <AiAssistant
+            postId={res.id || 0}
+            // 本文は、エディタの最新の内容（入力の反映が state に届く前のものも含む）を取る
+            getContext={() => {
+              const cur = withLatestContent(resRef.current, editorApi.current ? editorApi.current() : undefined);
+              return { title: cur.title || '', content: cur.content || '', excerpt: cur.excerpt || '' };
+            }}
+            onInsert={
+              linkOn
+                ? undefined
+                : (html) => {
+                    if (!contentInsertRef.current) return;
+                    setTab('general');
+                    contentInsertRef.current(html);
+                    app.toast(__('Inserted into the content.', 'wp-evo-manager'), 'success');
+                  }
+            }
+            onUseTitle={(title) => {
+              set({ title });
+              app.toast(__('Title updated.', 'wp-evo-manager'), 'success');
+            }}
+            onUseExcerpt={
+              supports('excerpt')
+                ? (excerpt) => {
+                    set({ excerpt });
+                    app.toast(__('Excerpt updated.', 'wp-evo-manager'), 'success');
+                  }
+                : undefined
+            }
+            onClose={() => setAiOpen(false)}
           />
         </div>
       )}

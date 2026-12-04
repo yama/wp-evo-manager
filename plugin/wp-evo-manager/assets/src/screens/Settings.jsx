@@ -170,6 +170,14 @@ const SECTIONS = {
         text: __('Store the order as spaced values (10, 20, 30…)', 'wp-evo-manager'),
         help: __('When on, moving a page in the tree rewrites only that page, which is much faster when a page has thousands of child pages, but the “Order” field shows values with gaps (such as 15 or 2505). New pages and pages moved to another parent are placed last, and duplicates right after the original. When off, the children of the destination are renumbered 0, 1, 2… on every move. Switching does not change existing values; they are renumbered the next time a sibling is moved.', 'wp-evo-manager'),
       },
+      // 編集画面の AI アシスタント（includes/class-ai-assistant.php）
+      {
+        key: 'wpem_ai_enabled',
+        label: __('AI assistant', 'wp-evo-manager'),
+        type: 'bool',
+        text: __('Show the AI assistant on the edit screen', 'wp-evo-manager'),
+        help: __('Lets anyone who can edit an article ask AI to review or proofread it, suggest titles and excerpts, and help with writing. It uses the AI provider set up in Settings → Connectors (an API key from Anthropic, Google, OpenAI or another provider is required, and usage is billed by the provider). The article being edited is sent to that provider.', 'wp-evo-manager'),
+      },
       {
         key: 'wpem_log_enabled',
         label: __('Activity log', 'wp-evo-manager'),

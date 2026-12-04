@@ -192,11 +192,14 @@ export function HtmlEditor({ id, label, initial, onChange, apiRef, insertRef, he
 /**
  * apiRef.current() で、保存時にエディタの最新の内容を取得できる
  * （CodeMirror・TinyMCE は入力の反映が非同期のため、直前の入力が state に届いていないことがある）。
+ * insertRef を渡すと、insertRef.current(html) で、外（AI アシスタントなど）からカーソルの位置に挿入できる
+ * （選択していれば置き換える。メディア・部品の挿入と同じ処理）。
  */
-export default function ContentEditor({ id, value, onChange, mode, onModeChange, apiRef, bodyClass }) {
+export default function ContentEditor({ id, value, onChange, mode, onModeChange, apiRef, insertRef: outerInsertRef, bodyClass }) {
   const valueRef = useRef(value);
   valueRef.current = value;
-  const insertRef = useRef(null);
+  const ownInsertRef = useRef(null);
+  const insertRef = outerInsertRef || ownInsertRef;
   const [picking, setPicking] = useState(false);
 
   // メディアライブラリ（WordPress 標準）から選んで、カーソル位置に挿入する。リッチテキスト・HTML の両方で使える
