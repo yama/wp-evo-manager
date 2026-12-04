@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T07:16:24+00:00\n"
+"POT-Creation-Date: 2026-12-04T07:56:43+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -141,7 +141,7 @@ msgstr ""
 #: includes/class-mode.php:357
 #: assets/src/components/ErrorBoundary.jsx:49
 #: assets/src/components/TopMenu.jsx:502
-#: assets/src/screens/Settings.jsx:569
+#: assets/src/screens/Settings.jsx:571
 msgid "Switch to the standard admin"
 msgstr ""
 
@@ -185,14 +185,18 @@ msgstr ""
 msgid "Enter a message."
 msgstr ""
 
-#: includes/class-ai-assistant.php:204
-msgid "No AI model is available. Check that the API key is set in Settings → Connectors."
+#: includes/class-ai-assistant.php:209
+msgid "The AI provider could not be used. Check that the API key in Settings → Connectors is correct."
 msgstr ""
 
 #. translators: %s: error message from the AI provider
-#: includes/class-ai-assistant.php:207
+#: includes/class-ai-assistant.php:212
 #, php-format
 msgid "The AI request failed: %s"
+msgstr ""
+
+#: includes/class-ai-assistant.php:216
+msgid "The AI returned an empty reply. Try again."
 msgstr ""
 
 #: includes/class-custom-shortcodes.php:46
@@ -825,7 +829,7 @@ msgstr ""
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ""
 
-#: includes/class-rest-system.php:674
+#: includes/class-rest-system.php:676
 msgid "Theme not found."
 msgstr ""
 
@@ -1128,7 +1132,7 @@ msgid "Save and close"
 msgstr ""
 
 #: assets/js/quick.js:55
-#: assets/src/components/AiAssistant.jsx:106
+#: assets/src/components/AiAssistant.jsx:112
 #: assets/src/components/EditLock.jsx:36
 #: assets/src/components/KeyboardHelp.jsx:88
 #: assets/src/components/ui.jsx:305
@@ -1183,86 +1187,92 @@ msgstr ""
 msgid "Canceled."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:94
+#. translators: 1: maximum number of characters, 2: current number of characters
+#: assets/src/components/AiAssistant.jsx:93
+#, js-format
+msgid "Messages can be up to %1$s characters (currently %2$s)."
+msgstr ""
+
+#: assets/src/components/AiAssistant.jsx:100
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Copied."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:94
+#: assets/src/components/AiAssistant.jsx:100
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Could not copy."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:98
-#: assets/src/components/AiAssistant.jsx:100
+#: assets/src/components/AiAssistant.jsx:104
+#: assets/src/components/AiAssistant.jsx:106
 #: assets/src/screens/ResourceEdit.jsx:325
 #: assets/src/screens/Settings.jsx:176
 msgid "AI assistant"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:103
+#: assets/src/components/AiAssistant.jsx:109
 msgid "New conversation"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:109
+#: assets/src/components/AiAssistant.jsx:115
 msgid "The article being edited (including unsaved changes) is sent to the AI provider. Check AI output before using it."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:119
+#: assets/src/components/AiAssistant.jsx:125
 msgid "Choose a request above, or ask anything about the article below."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:143
+#: assets/src/components/AiAssistant.jsx:149
 msgid "Message to the AI assistant"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:144
+#: assets/src/components/AiAssistant.jsx:150
 msgid "Ask about the article (Enter to send, Shift+Enter for a new line)"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:155
+#: assets/src/components/AiAssistant.jsx:161
 msgid "Send"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:171
+#: assets/src/components/AiAssistant.jsx:177
 msgid "No API key is set for the AI provider. Enter one in <a>Settings → Connectors</a>."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:172
+#: assets/src/components/AiAssistant.jsx:178
 msgid "No API key is set for the AI provider. Ask an administrator to enter one in Settings → Connectors."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:175
+#: assets/src/components/AiAssistant.jsx:181
 msgid "No AI provider is set up. Install a provider plugin and enter its API key in <a>Settings → Connectors</a>."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:176
+#: assets/src/components/AiAssistant.jsx:182
 msgid "No AI provider is set up. Ask an administrator to set one up in Settings → Connectors."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:186
+#: assets/src/components/AiAssistant.jsx:192
 msgid "Thinking…"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:188
+#: assets/src/components/AiAssistant.jsx:194
 msgid "Stop"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:247
+#: assets/src/components/AiAssistant.jsx:258
 msgid "Use as title"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:257
+#: assets/src/components/AiAssistant.jsx:268
 msgid "Use as excerpt"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:259
+#: assets/src/components/AiAssistant.jsx:270
 msgid "Insert into content"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:262
+#: assets/src/components/AiAssistant.jsx:273
 #: assets/src/components/CustomFields.jsx:214
 #: assets/src/screens/Elements.jsx:215
 msgid "Copy"
@@ -2336,7 +2346,7 @@ msgid "Custom fields (ACF)"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:403
-#: assets/src/screens/Settings.jsx:555
+#: assets/src/screens/Settings.jsx:557
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr ""
@@ -2346,7 +2356,7 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:405
-#: assets/src/screens/Settings.jsx:555
+#: assets/src/screens/Settings.jsx:557
 msgid "Switch"
 msgstr ""
 
@@ -3612,7 +3622,7 @@ msgstr ""
 #: assets/src/screens/FieldGroupEdit.jsx:629
 #: assets/src/screens/Media.jsx:187
 #: assets/src/screens/ResourceEdit.jsx:277
-#: assets/src/screens/Settings.jsx:512
+#: assets/src/screens/Settings.jsx:514
 #: assets/src/screens/UserEdit.jsx:235
 msgid "Save"
 msgstr ""
@@ -5818,47 +5828,47 @@ msgid "Settings saved."
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:504
+#: assets/src/screens/Settings.jsx:506
 #, js-format
 msgid "Settings: %s"
 msgstr ""
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:506
+#: assets/src/screens/Settings.jsx:508
 #, js-format
 msgid "Settings › %s"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:517
+#: assets/src/screens/Settings.jsx:519
 #: assets/src/screens/Themes.jsx:75
 msgid "Open in the standard admin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:542
+#: assets/src/screens/Settings.jsx:544
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:555
+#: assets/src/screens/Settings.jsx:557
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:565
+#: assets/src/screens/Settings.jsx:567
 msgid "Your view"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:566
+#: assets/src/screens/Settings.jsx:568
 msgid "You are currently using Evo Manager."
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:572
+#: assets/src/screens/Settings.jsx:574
 msgid "How to switch back if something goes wrong"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:574
+#: assets/src/screens/Settings.jsx:576
 msgid "To stop using this plugin"
 msgstr ""
 
-#: assets/src/screens/Settings.jsx:575
+#: assets/src/screens/Settings.jsx:577
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr ""
 

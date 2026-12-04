@@ -11,11 +11,11 @@ import { api, boot, errorMessage } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useMountedRef } from '../lib/hooks';
 import { copyText } from '../lib/elements';
-import { textToHtml, parseTitles, recentMessages, revealSteps, AI_MAX_MESSAGES } from '../lib/ai-text';
+import { textToHtml, parseTitles, recentMessages, revealSteps, AI_MAX_MESSAGES, AI_MAX_MESSAGE_CHARS } from '../lib/ai-text';
 import { Button, Notice } from './ui';
 
 const { useEffect, useRef, useState, createInterpolateElement } = window.wp.element;
-const { __ } = window.wp.i18n;
+const { __, sprintf } = window.wp.i18n;
 
 
 /** 定型の依頼。label は会話の一覧に、利用者の依頼として残る */
@@ -87,6 +87,12 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
   const submit = () => {
     const text = input.trim();
     if (!text || busy || !ready) return;
+    // 長すぎる相談は送らず、入力を残して知らせる（黙って切り詰めると、末尾の質問や条件が AI に届かないため）
+    if (text.length > AI_MAX_MESSAGE_CHARS) {
+      /* translators: 1: maximum number of characters, 2: current number of characters */
+      app.toast(sprintf(__('Messages can be up to %1$s characters (currently %2$s).', 'wp-evo-manager'), AI_MAX_MESSAGE_CHARS.toLocaleString(), text.length.toLocaleString()), 'error');
+      return;
+    }
     setInput('');
     send('chat', text);
   };
@@ -208,6 +214,11 @@ function AiRevealText({ text, onProgress, onDone }) {
       return undefined;
     }
     const steps = revealSteps(text);
+    // 出す文字がなければ、すぐ出し切ったことにする
+    if (steps.length === 0) {
+      doneRef.current();
+      return undefined;
+    }
     let i = 0;
     let timer = 0;
     const next = () => {

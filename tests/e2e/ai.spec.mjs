@@ -181,6 +181,36 @@ test.describe('AI アシスタント', () => {
     expect(sent[0].messages).toEqual([{ role: 'user', text: '続けて' }]);
   });
 
+  test('4,000 字を超える相談は送らずに知らせ、入力を残す', async ({ page }) => {
+    await openManager(page);
+    await saveSettings(page, { wpem_ai_enabled: true });
+    await forceReady(page);
+    const sent = await mockAi(page, '答えます。');
+    await openManager(page, `resource/${pageId}`);
+    await page.locator('.wpem-btn', { hasText: 'AI アシスタント' }).click();
+    const input = panel(page).getByRole('textbox', { name: 'AI アシスタントへのメッセージ' });
+    const long = 'あ'.repeat(4001);
+    await input.fill(long);
+    await input.press('Enter');
+    await expect(toast(page, '4,000 文字まで', 'error')).toBeVisible();
+    await expect(input).toHaveValue(long);
+    expect(sent).toEqual([]);
+  });
+
+  test('空の返事が届いても、パネルは止まらずに続けて使える', async ({ page }) => {
+    await openManager(page);
+    await saveSettings(page, { wpem_ai_enabled: true });
+    await forceReady(page);
+    const sent = await mockAi(page, () => (sent.length === 1 ? '' : '二回目の返事。'));
+    await openManager(page, `resource/${pageId}`);
+    await page.locator('.wpem-btn', { hasText: 'AI アシスタント' }).click();
+    await panel(page).locator('.wpem-btn', { hasText: 'レビュー' }).click();
+    // 空の返事は、すぐ出し切ったことになり、操作のボタンが出る
+    await expect(panel(page).locator('.wpem-ai-msg--assistant .wpem-btn', { hasText: 'コピー' })).toHaveCount(1);
+    await panel(page).locator('.wpem-btn', { hasText: '校正' }).click();
+    await expect(panel(page).locator('.wpem-ai-msg--assistant').last()).toContainText('二回目の返事。');
+  });
+
   test('事業者が設定されていないときは、パネルで接続の設定を案内して依頼を送れないようにし、REST は 400 を返す', async ({ page }) => {
     await openManager(page);
     await saveSettings(page, { wpem_ai_enabled: true });

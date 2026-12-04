@@ -199,12 +199,21 @@ class Ai_Assistant {
 			->using_max_tokens( self::MAX_OUTPUT_TOKENS )
 			->generate_text();
 		if ( is_wp_error( $text ) ) {
-			// 使えるモデルがない（事業者のプラグインはあるが API キーがない・正しくない）ときは、AI クライアントの英語のメッセージではなく、直し方を案内する
-			if ( 'prompt_invalid_argument' === $text->get_error_code() ) {
-				return new \WP_Error( 'wpem_ai_no_model', __( 'No AI model is available. Check that the API key is set in Settings → Connectors.', 'wp-evo-manager' ), array( 'status' => 400 ) );
+			// API キーが原因らしいときは、AI クライアントの英語のメッセージではなく、直し方を案内する:
+			// 使えるモデルが見つからない（prompt_invalid_argument。キーが正しくないとモデルの一覧が取れない）と、
+			// 事業者がキーを拒否した（prompt_client_error で、事業者の応答の 401・403 が状態に入る）
+			$code   = $text->get_error_code();
+			$data   = $text->get_error_data();
+			$status = is_array( $data ) ? (int) ( $data['status'] ?? 0 ) : 0;
+			if ( 'prompt_invalid_argument' === $code || ( 'prompt_client_error' === $code && in_array( $status, array( 401, 403 ), true ) ) ) {
+				return new \WP_Error( 'wpem_ai_bad_key', __( 'The AI provider could not be used. Check that the API key in Settings → Connectors is correct.', 'wp-evo-manager' ), array( 'status' => 400 ) );
 			}
 			/* translators: %s: error message from the AI provider */
 			return new \WP_Error( 'wpem_ai_failed', sprintf( __( 'The AI request failed: %s', 'wp-evo-manager' ), $text->get_error_message() ), array( 'status' => 502 ) );
+		}
+		// 空の返事は、返事として扱わない（画面に何も出ず、失敗も分からないため）
+		if ( '' === trim( (string) $text ) ) {
+			return new \WP_Error( 'wpem_ai_empty_reply', __( 'The AI returned an empty reply. Try again.', 'wp-evo-manager' ), array( 'status' => 502 ) );
 		}
 		return rest_ensure_response( array( 'text' => (string) $text ) );
 	}

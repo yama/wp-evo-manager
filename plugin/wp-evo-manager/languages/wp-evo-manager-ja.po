@@ -140,7 +140,7 @@ msgstr "他のプラグインの JavaScript との競合や、通信の問題が
 #: includes/class-mode.php:357
 #: assets/src/components/ErrorBoundary.jsx:49
 #: assets/src/components/TopMenu.jsx:502
-#: assets/src/screens/Settings.jsx:569
+#: assets/src/screens/Settings.jsx:571
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替える"
 
@@ -607,7 +607,7 @@ msgstr "言語が不正です。"
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ".htaccess に書き込めませんでした。標準のパーマリンク設定画面に表示される内容で、.htaccess を手動で更新してください。"
 
-#: includes/class-rest-system.php:674
+#: includes/class-rest-system.php:676
 msgid "Theme not found."
 msgstr "テーマが見つかりません。"
 
@@ -925,7 +925,7 @@ msgid "Save and close"
 msgstr "保存して閉じる"
 
 #: assets/js/quick.js:55
-#: assets/src/components/AiAssistant.jsx:106
+#: assets/src/components/AiAssistant.jsx:112
 #: assets/src/components/EditLock.jsx:36
 #: assets/src/components/KeyboardHelp.jsx:88
 #: assets/src/components/ui.jsx:305
@@ -1027,19 +1027,19 @@ msgstr "カスタムフィールドを読み込み直せなかったため、表
 msgid "These changes could not be saved because the field no longer applies:"
 msgstr "次の変更は、項目がこのコンテンツに当てはまらなくなったため保存できませんでした:"
 
-#: assets/src/components/AiAssistant.jsx:94
+#: assets/src/components/AiAssistant.jsx:100
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Copied."
 msgstr "コピーしました。"
 
-#: assets/src/components/AiAssistant.jsx:94
+#: assets/src/components/AiAssistant.jsx:100
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Could not copy."
 msgstr "コピーできませんでした。"
 
-#: assets/src/components/AiAssistant.jsx:262
+#: assets/src/components/AiAssistant.jsx:273
 #: assets/src/components/CustomFields.jsx:214
 #: assets/src/screens/Elements.jsx:215
 msgid "Copy"
@@ -1748,7 +1748,7 @@ msgid "Custom fields (ACF)"
 msgstr "カスタムフィールド（ACF）"
 
 #: assets/src/components/TopMenu.jsx:403
-#: assets/src/screens/Settings.jsx:555
+#: assets/src/screens/Settings.jsx:557
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替え"
@@ -1758,7 +1758,7 @@ msgid "This switches to the standard WordPress admin. You can come back at any t
 msgstr "WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。"
 
 #: assets/src/components/TopMenu.jsx:405
-#: assets/src/screens/Settings.jsx:555
+#: assets/src/screens/Settings.jsx:557
 msgid "Switch"
 msgstr "切り替える"
 
@@ -2898,7 +2898,7 @@ msgstr "ショートコードを作成"
 #: assets/src/screens/FieldGroupEdit.jsx:629
 #: assets/src/screens/Media.jsx:187
 #: assets/src/screens/ResourceEdit.jsx:277
-#: assets/src/screens/Settings.jsx:512
+#: assets/src/screens/Settings.jsx:514
 #: assets/src/screens/UserEdit.jsx:235
 msgid "Save"
 msgstr "保存"
@@ -5046,47 +5046,47 @@ msgid "Settings saved."
 msgstr "設定を保存しました。"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:504
+#: assets/src/screens/Settings.jsx:506
 #, js-format
 msgid "Settings: %s"
 msgstr "設定: %s"
 
 #. translators: %s: settings section name
-#: assets/src/screens/Settings.jsx:506
+#: assets/src/screens/Settings.jsx:508
 #, js-format
 msgid "Settings › %s"
 msgstr "設定 › %s"
 
-#: assets/src/screens/Settings.jsx:517
+#: assets/src/screens/Settings.jsx:519
 #: assets/src/screens/Themes.jsx:75
 msgid "Open in the standard admin"
 msgstr "標準画面で開く"
 
-#: assets/src/screens/Settings.jsx:542
+#: assets/src/screens/Settings.jsx:544
 msgid "Settings added by plugins can be edited via “Open in the standard admin”."
 msgstr "プラグインが追加した設定項目は「標準画面で開く」から編集できます。"
 
-#: assets/src/screens/Settings.jsx:555
+#: assets/src/screens/Settings.jsx:557
 msgid "Your view will switch to the standard WordPress admin. You can switch back at any time from the admin bar."
 msgstr "あなたの表示を WordPress 標準の管理画面に切り替えます。管理バーからいつでも戻せます。"
 
-#: assets/src/screens/Settings.jsx:565
+#: assets/src/screens/Settings.jsx:567
 msgid "Your view"
 msgstr "あなたの表示"
 
-#: assets/src/screens/Settings.jsx:566
+#: assets/src/screens/Settings.jsx:568
 msgid "You are currently using Evo Manager."
 msgstr "現在、Evo 管理画面を使用しています。"
 
-#: assets/src/screens/Settings.jsx:572
+#: assets/src/screens/Settings.jsx:574
 msgid "How to switch back if something goes wrong"
 msgstr "困ったときの戻し方"
 
-#: assets/src/screens/Settings.jsx:574
+#: assets/src/screens/Settings.jsx:576
 msgid "To stop using this plugin"
 msgstr "利用をやめるとき"
 
-#: assets/src/screens/Settings.jsx:575
+#: assets/src/screens/Settings.jsx:577
 msgid "Deactivate and delete WP Evo Manager on the Plugins screen. Content you created or edited stays as it is. Deleting the plugin also erases its settings (such as each user’s view preference)."
 msgstr "プラグイン画面で WP Evo Manager を無効化・削除してください。作成・編集したコンテンツはそのまま残ります。削除すると、当プラグインの設定（各ユーザーの表示切替など）も消去されます。"
 
@@ -6129,12 +6129,8 @@ msgstr "AI の事業者が設定されていません。管理者が「設定 �
 msgid "Enter a message."
 msgstr "メッセージを入力してください。"
 
-#: includes/class-ai-assistant.php:204
-msgid "No AI model is available. Check that the API key is set in Settings → Connectors."
-msgstr "使える AI のモデルがありません。「設定 → 接続」で API キーが設定されているか確かめてください。"
-
 #. translators: %s: error message from the AI provider
-#: includes/class-ai-assistant.php:207
+#: includes/class-ai-assistant.php:212
 #, php-format
 msgid "The AI request failed: %s"
 msgstr "AI への問い合わせに失敗しました: %s"
@@ -6155,58 +6151,58 @@ msgstr "タイトル案"
 msgid "Write an excerpt"
 msgstr "抜粋を作る"
 
-#: assets/src/components/AiAssistant.jsx:98
-#: assets/src/components/AiAssistant.jsx:100
+#: assets/src/components/AiAssistant.jsx:104
+#: assets/src/components/AiAssistant.jsx:106
 #: assets/src/screens/ResourceEdit.jsx:325
 #: assets/src/screens/Settings.jsx:176
 msgid "AI assistant"
 msgstr "AI アシスタント"
 
-#: assets/src/components/AiAssistant.jsx:103
+#: assets/src/components/AiAssistant.jsx:109
 msgid "New conversation"
 msgstr "新しい会話"
 
-#: assets/src/components/AiAssistant.jsx:175
+#: assets/src/components/AiAssistant.jsx:181
 msgid "No AI provider is set up. Install a provider plugin and enter its API key in <a>Settings → Connectors</a>."
 msgstr "AI の事業者が設定されていません。事業者のプラグインを入れ、<a>設定 → 接続</a>で API キーを入力してください。"
 
-#: assets/src/components/AiAssistant.jsx:176
+#: assets/src/components/AiAssistant.jsx:182
 msgid "No AI provider is set up. Ask an administrator to set one up in Settings → Connectors."
 msgstr "AI の事業者が設定されていません。管理者に「設定 → 接続」での設定を依頼してください。"
 
-#: assets/src/components/AiAssistant.jsx:109
+#: assets/src/components/AiAssistant.jsx:115
 msgid "The article being edited (including unsaved changes) is sent to the AI provider. Check AI output before using it."
 msgstr "編集中の記事（未保存の内容を含む）が AI の事業者に送られます。AI の返事は、確かめてから使ってください。"
 
-#: assets/src/components/AiAssistant.jsx:119
+#: assets/src/components/AiAssistant.jsx:125
 msgid "Choose a request above, or ask anything about the article below."
 msgstr "上のボタンから依頼を選ぶか、下の欄で記事について自由に相談できます。"
 
-#: assets/src/components/AiAssistant.jsx:186
+#: assets/src/components/AiAssistant.jsx:192
 msgid "Thinking…"
 msgstr "考えています…"
 
-#: assets/src/components/AiAssistant.jsx:143
+#: assets/src/components/AiAssistant.jsx:149
 msgid "Message to the AI assistant"
 msgstr "AI アシスタントへのメッセージ"
 
-#: assets/src/components/AiAssistant.jsx:144
+#: assets/src/components/AiAssistant.jsx:150
 msgid "Ask about the article (Enter to send, Shift+Enter for a new line)"
 msgstr "記事について相談する（Enter で送信、Shift+Enter で改行）"
 
-#: assets/src/components/AiAssistant.jsx:155
+#: assets/src/components/AiAssistant.jsx:161
 msgid "Send"
 msgstr "送信"
 
-#: assets/src/components/AiAssistant.jsx:247
+#: assets/src/components/AiAssistant.jsx:258
 msgid "Use as title"
 msgstr "タイトルに使う"
 
-#: assets/src/components/AiAssistant.jsx:257
+#: assets/src/components/AiAssistant.jsx:268
 msgid "Use as excerpt"
 msgstr "抜粋に使う"
 
-#: assets/src/components/AiAssistant.jsx:259
+#: assets/src/components/AiAssistant.jsx:270
 msgid "Insert into content"
 msgstr "本文に挿入"
 
@@ -6234,7 +6230,7 @@ msgstr "記事を編集できる人が、AI に記事のレビュー・校正・
 msgid "Canceled."
 msgstr "中止しました。"
 
-#: assets/src/components/AiAssistant.jsx:188
+#: assets/src/components/AiAssistant.jsx:194
 msgid "Stop"
 msgstr "中止"
 
@@ -6242,10 +6238,24 @@ msgstr "中止"
 msgid "No API key is set for the AI provider. An administrator can enter one in Settings → Connectors."
 msgstr "AI の事業者の API キーが設定されていません。管理者が「設定 → 接続」で入力できます。"
 
-#: assets/src/components/AiAssistant.jsx:171
+#: assets/src/components/AiAssistant.jsx:177
 msgid "No API key is set for the AI provider. Enter one in <a>Settings → Connectors</a>."
 msgstr "AI の事業者の API キーが設定されていません。<a>設定 → 接続</a>で入力してください。"
 
-#: assets/src/components/AiAssistant.jsx:172
+#: assets/src/components/AiAssistant.jsx:178
 msgid "No API key is set for the AI provider. Ask an administrator to enter one in Settings → Connectors."
 msgstr "AI の事業者の API キーが設定されていません。管理者に「設定 → 接続」での入力を依頼してください。"
+
+#: includes/class-ai-assistant.php:209
+msgid "The AI provider could not be used. Check that the API key in Settings → Connectors is correct."
+msgstr "AI の事業者を使えませんでした。「設定 → 接続」の API キーが正しいか確かめてください。"
+
+#: includes/class-ai-assistant.php:216
+msgid "The AI returned an empty reply. Try again."
+msgstr "AI の返事が空でした。もう一度試してください。"
+
+#. translators: 1: maximum number of characters, 2: current number of characters
+#: assets/src/components/AiAssistant.jsx:93
+#, js-format
+msgid "Messages can be up to %1$s characters (currently %2$s)."
+msgstr "メッセージは %1$s 文字までです（いま %2$s 文字）。"
