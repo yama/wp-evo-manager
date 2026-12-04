@@ -450,6 +450,34 @@ body.wpem-resizing iframe {
 .wpem-menu__children {
   padding-left: 24px;
 }
+/* 「WordPress」メニューの絞り込みの欄（ツリーの検索欄と同じ見た目）。メニューをスクロールしても先頭に残す */
+.wpem-menu__filter {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  margin: -4px -4px 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--wpem-border);
+  background: var(--wpem-surface);
+}
+.wpem-menu__filter .dashicons {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.wpem-menu__filter input {
+  width: 100%;
+  padding: 3px 8px 3px 28px !important; /* WordPress のコアの input[type=search] の余白に勝つため（ツリーの検索欄と同じ） */
+  border: 1px solid var(--wpem-border) !important;
+  border-radius: var(--wpem-radius) !important;
+  font-size: 13px;
+  background: var(--wpem-surface);
+}
+.wpem-menu__empty {
+  padding: 6px 10px;
+  color: var(--wpem-muted);
+}
 /* メニューの中の小見出しと、項目の説明（ACF の画面など、何をする画面かを添える項目） */
 .wpem-menu__heading {
   padding: 4px 10px 2px;

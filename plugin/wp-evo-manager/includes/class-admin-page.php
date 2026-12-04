@@ -454,6 +454,37 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		return $out;
 	}
 
+	/**
+	 * 訳されたメニューの名前から、元の英語（複数あればすべて）を引く関数を返す。
+	 * 「WordPress」メニューを英語でも絞り込めるようにするため。メニューの名前は登録のときに __() で訳されているので、
+	 * 読み込み済みの翻訳（本体・各プラグイン）を逆に引く。同じ訳に元の英語が複数ある（「投稿」← Posts・Writing など）ので、
+	 * どれが元かは決めずにすべてを返す（絞り込みの言葉なので、余分に当たっても困らない）。英語の画面では引かない。
+	 *
+	 * @return callable(string): string[]
+	 */
+	private static function english_lookup() {
+		if ( 0 === strpos( determine_locale(), 'en' ) ) {
+			return function () {
+				return array();
+			};
+		}
+		$map = array();
+		foreach ( (array) ( $GLOBALS['l10n'] ?? array() ) as $translations ) {
+			if ( ! is_object( $translations ) ) {
+				continue;
+			}
+			foreach ( (array) $translations->entries as $entry ) {
+				$text = $entry->translations[0] ?? '';
+				if ( '' !== $text && $text !== $entry->singular ) {
+					$map[ $text ][ $entry->singular ] = true;
+				}
+			}
+		}
+		return function ( $title ) use ( $map ) {
+			return isset( $map[ $title ] ) ? array_keys( $map[ $title ] ) : array();
+		};
+	}
+
 	/** 右上のメニューに出す参加サイトの数（超えたら「すべての参加サイト」で標準の画面を開く） */
 	const SITES_LIMIT = 20;
 
@@ -512,9 +543,13 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 		};
 		$clean = function ( $title ) {
 			// 件数バッジ等の HTML を除去する。
+			// 先にバッジの中の読み上げ用の文（コメントの「0件のコメントが承認待ちです」など）を消す。入れ子のため、下の 1 段の除去では残るので
+			$title = preg_replace( '#<span[^>]*class="[^"]*screen-reader-text[^"]*"[^>]*>.*?</span>#s', '', (string) $title );
 			$title = preg_replace( '#<span[^>]*class="[^"]*(count|awaiting|update-plugins|plugin-count|pending)[^"]*"[^>]*>.*?</span>(\s*</span>)?#s', '', (string) $title );
 			return trim( html_entity_decode( wp_strip_all_tags( $title ), ENT_QUOTES, 'UTF-8' ) );
 		};
+
+		$english = self::english_lookup();
 
 		ksort( $menu );
 		foreach ( $menu as $item ) {
@@ -531,15 +566,19 @@ body.wpem-app{overflow:hidden;background:#f3f5f7}
 					if ( empty( $sub[2] ) || ! current_user_can( $sub[1] ) ) {
 						continue;
 					}
+					$title      = $clean( $sub[0] );
 					$children[] = array(
-						'title' => $clean( $sub[0] ),
+						'title'    => $title,
+						'en'       => $english( $title ),
 						'url'      => $url_for( $sub[2], $slug ),
 						'external' => $is_external( $url_for( $sub[2], $slug ) ),
 					);
 				}
 			}
+			$title = $clean( $item[0] );
 			$out[] = array(
-				'title'    => $clean( $item[0] ),
+				'title'    => $title,
+				'en'       => $english( $title ),
 				'url'      => $children ? $children[0]['url'] : $url_for( $slug ),
 				'external' => $children ? $children[0]['external'] : $is_external( $url_for( $slug ) ),
 				'icon'     => isset( $item[6] ) && is_string( $item[6] ) && 0 === strpos( $item[6], 'dashicons-' ) ? $item[6] : 'dashicons-admin-generic',
