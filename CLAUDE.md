@@ -28,8 +28,8 @@ WordPress の管理画面を、MODX Evolution のようなツリー中心の画�
 
 ## 開発環境（Docker）
 
-- 8088 番はユーザーと共有の環境で、`.claude/worktrees/poc` をマウントしている。**8088 の環境を止めない・作り直さない・テストを流さない**。
-- 自分の環境は、`COMPOSE_PROJECT_NAME=wpem-<作業名>` と `WP_PORT=<8088 以外の空いている番号>` を**両方**指定して `./bin/setup.sh` で作る。片方だけだと、共有の環境のコンテナやデータベースを書き換える（`compose.yml` のプロジェクト名が固定のため）。
+- 80 番（<http://localhost/>）はユーザーと共有の環境で、リポジトリの元のディレクトリ（main）をマウントしている。**80 番の環境を止めない・作り直さない・テストを流さない**。PR をマージしたら、元のディレクトリを `git pull --ff-only` で main に合わせる。
+- 自分の環境は、`COMPOSE_PROJECT_NAME=wpem-<作業名>` と `WP_PORT=<80 以外の空いている番号>` を**両方**指定して `./bin/setup.sh` で作る。片方だけだと、共有の環境のコンテナやデータベースを書き換える（`compose.yml` のプロジェクト名が固定のため）。
 - 終わったら、同じ 2 つの変数を付けて `docker compose down -v` で消す。
 - 手元の E2E が `net::ERR_NETWORK_CHANGED` や `openManager` の `.wpem-shell` が見つからないで落ちるのは、ほかの作業の Docker ネットワークの作成・削除による。流し直し、テストの待ち時間をいじって「直さない」。
 

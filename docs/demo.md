@@ -12,7 +12,7 @@ cd wp-evo-manager
 ./bin/setup.sh
 ```
 
-<http://localhost:8088/wp-admin/> を開き、`admin` / `admin` でログインします（編集者: `editor` / `editor`、投稿者: `author` / `author`、寄稿者: `contributor` / `contributor`）。
+<http://localhost/wp-admin/> を開き、`admin` / `admin` でログインします（編集者: `editor` / `editor`、投稿者: `author` / `author`、寄稿者: `contributor` / `contributor`）。
 ポートを変える場合は `WP_PORT=8090 ./bin/setup.sh`。
 
 `setup.sh` は次を行います（何度実行しても安全）。

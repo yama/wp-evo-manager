@@ -6,7 +6,7 @@ paths:
 
 # E2E テスト（Playwright）
 
-- 流す環境は自分用（`COMPOSE_PROJECT_NAME=wpem-<作業名>` と `WP_PORT` の両方）。8088 の共有の環境に対して流さない。`wpPhp()`・`wp()` は、コンテナのポートがテストの URL と違うと止まる。
+- 流す環境は自分用（`COMPOSE_PROJECT_NAME=wpem-<作業名>` と `WP_PORT` の両方）。80 番の共有の環境に対して流さない。`wpPhp()`・`wp()` は、コンテナのポートがテストの URL と違うと止まる。
 - 手元では変更に関係するファイルだけを流す。全体は CI が流す。
 - 共通の操作は `tests/e2e/helpers.mjs` を使う（`openManager`・`createPage`・`deletePages`・`unique`・`toast`・`wpPhp`・`asRole`・`getAsRole`・`holdRequests` など）。通知は `.wpem-toast` を直接書かずに `toast(page, text, kind)` で取る。同じ名前の関数をテストのファイルで定義し直さない。
 - 作るものの名前は `unique('Prefix')` で一意にする。作ったものは `afterAll` か `finally` で消す（テストが途中で落ちても消せる形にする）。

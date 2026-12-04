@@ -108,7 +108,7 @@ export function wpTry(...args) {
 // 読み込みの途中の出力（通知など）は捨て、実行中のエラーは標準エラーへ出す（標準出力は、コードが echo したものだけにする）
 // マルチサイトでは、ホスト名（ポートを含む）でサイトを見分けるので、ネットワークのドメイン（localhost:ポート）にする。
 // 単一サイトは従来どおり localhost
-const WP_PHP_HOST = process.env.E2E_MULTISITE ? new URL(process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 8088}`).host : 'localhost';
+const WP_PHP_HOST = process.env.E2E_MULTISITE ? new URL(process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 80}`).host : 'localhost';
 const WP_PHP_BOOT = [
   `$_SERVER += array( 'HTTP_HOST' => '${WP_PHP_HOST}', 'SERVER_NAME' => 'localhost', 'REQUEST_URI' => '/', 'REQUEST_METHOD' => 'GET', 'SERVER_PROTOCOL' => 'HTTP/1.1' );`,
   "ob_start(); require '/var/www/html/wp-load.php'; ob_end_clean();",
@@ -121,7 +121,7 @@ let wpContainer = '';
  * docker compose の wordpress コンテナ（wp・wpPhp が使う）を返す。
  * そのコンテナが公開しているポートが、テストが開く URL（WP_PORT）のものと違えば止める。
  * COMPOSE_PROJECT_NAME を付け忘れると、WP_PORT で別に立てた環境を開きながら、
- * 既定のプロジェクト（8088 の共有の環境）のデータを書き換えてしまうため
+ * 既定のプロジェクト（80 番の共有の環境）のデータを書き換えてしまうため
  */
 function composeContainer() {
   if (wpContainer) return wpContainer;
@@ -226,7 +226,7 @@ export const bulkCount = (page) => page.locator('.wpem-tree-bulk__count');
 export const classicFrame = (page) => page.frameLocator('.wpem-classic__frame');
 
 /** テストの WordPress の URL（ログインしていない要求の送り先） */
-export const BASE_URL = process.env.WP_BASE_URL || `http://localhost:${process.env.WP_PORT || 8088}`;
+export const BASE_URL = process.env.WP_BASE_URL || new URL(`http://localhost:${process.env.WP_PORT || 80}`).origin; // 80 番は :80 を省いた形（ブラウザの URL と比べるため）
 
 /**
  * 保存したログイン状態（role: authFile の権限）で GET する（転送は追わない）。role が null ならログインしていない訪問者。

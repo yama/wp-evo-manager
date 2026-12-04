@@ -1,7 +1,7 @@
 # Docker を使う bin のスクリプトが、最初に読み込む確認（source bin/lib/compose-guard.sh）。
 #
 # compose.yml はプロジェクト名を wp-evo-manager に固定している。そのため、変数を付けずに別のチェックアウト
-# （ワークツリー）から docker compose を動かすと、共有の環境（8088）の WordPress のコンテナが作り直され、
+# （ワークツリー）から docker compose を動かすと、共有の環境（80 番）の WordPress のコンテナが作り直され、
 # そのチェックアウトのプラグインをマウントする形に変わる（2026-12 に 3 回起きた）。
 # 自分用の環境は COMPOSE_PROJECT_NAME と WP_PORT を両方指定して作る（docs/development.md）。
 
@@ -29,7 +29,7 @@ wpem_compose_guard() {
     echo "共有の環境（$WPEM_SHARED_CONTAINER）は別のチェックアウトを使っています:" >&2
     echo "  $mounted" >&2
     echo "このまま進めるとコンテナが作り直されます。自分用の環境で動かしてください:" >&2
-    echo "  export COMPOSE_PROJECT_NAME=wpem-<作業名> WP_PORT=<8088 以外の番号>" >&2
+    echo "  export COMPOSE_PROJECT_NAME=wpem-<作業名> WP_PORT=<80 以外の番号>" >&2
     exit 1
   fi
 }

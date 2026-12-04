@@ -90,7 +90,7 @@ test.describe('マルチサイト', () => {
     await expect(drop.locator('a', { hasText: 'サイトネットワーク管理' })).toHaveAttribute('href', /\/wp-admin\/network\/$/);
     // 属するサイト（admin はすべてのサイトの管理者）。いまのサイトには「（表示中）」
     await expect(drop.locator('a', { hasText: /（表示中）$/ })).toHaveCount(1);
-    await expect(drop.locator('a', { hasText: /（表示中）$/ })).toHaveAttribute('href', /localhost:\d+\/wp-admin\/$/);
+    await expect(drop.locator('a', { hasText: /（表示中）$/ })).toHaveAttribute('href', /localhost(:\d+)?\/wp-admin\/$/);
     await expect(drop.locator('a', { hasText: /^サイト 3$/ })).toHaveAttribute('href', /\/site3\/wp-admin\/$/);
 
     // サイト 2 へ移ると、サイト 2 の Evo 管理画面が開き、ツリーや REST もサイト 2 のもの

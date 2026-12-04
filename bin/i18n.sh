@@ -10,7 +10,7 @@
 #    ビルド後のファイルの翻訳として出力する（--use-map）。WordPress は wp_set_script_translations() で読み込む。
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# 共有の環境（8088）を別のチェックアウトから作り直さない（bin/lib/compose-guard.sh）
+# 共有の環境（80 番）を別のチェックアウトから作り直さない（bin/lib/compose-guard.sh）
 source bin/lib/compose-guard.sh && wpem_compose_guard
 
 PLUGIN=/var/www/html/wp-content/plugins/wp-evo-manager
