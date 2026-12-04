@@ -104,10 +104,10 @@ function SearchStatus({ results: r }) {
   } else if (r.mode === 'id') {
     text = r.nodes.length ? __('Found by ID.', 'wp-evo-manager') : __('No matches.', 'wp-evo-manager');
   } else if (r.total > 0) {
-    /* translators: %d: number of items whose title matches the search */
-    text = sprintf(_n('%d item has a matching title.', '%d items have a matching title.', r.total, 'wp-evo-manager'), r.total);
+    /* translators: %d: number of items whose title or slug matches the search */
+    text = sprintf(_n('%d item has a matching title or slug.', '%d items have a matching title or slug.', r.total, 'wp-evo-manager'), r.total);
   } else {
-    text = r.nodes.length || r.loading ? __('No titles match.', 'wp-evo-manager') : __('No matches.', 'wp-evo-manager');
+    text = r.nodes.length || r.loading ? __('No titles or slugs match.', 'wp-evo-manager') : __('No matches.', 'wp-evo-manager');
   }
   return (
     <div className="wpem-tree-search__status" role="status">
@@ -553,7 +553,14 @@ export default function Tree() {
     onExtendSelection: extendSelection,
     onDelete: trashFocused,
     onMenu: openMenuFor,
+    onExitTop: () => searchRef.current && searchRef.current.focus(),
   });
+  /** 検索欄の ↓: ツリー（検索中は検索結果）の先頭の項目へ移る。日本語の変換中の ↓ は変換の候補を選ぶキーなので扱わない */
+  const onSearchKeyDown = (e) => {
+    if (e.key !== 'ArrowDown' || e.nativeEvent.isComposing || e.keyCode === 229 || !visible.length) return;
+    e.preventDefault();
+    focusTreeItem(treeRef.current, visible[0].key);
+  };
 
   // 値を選ぶモード（親の選択・一括移動の移動先）: 始まったらツリーへフォーカスを移し（Enter で選ぶ）、終わったら元の場所へ戻す。
   // 編集画面の「ツリーから選択」は Esc でやめられる（一括移動の移動先の Esc は、上の選択の解除と同じ層で受ける）
@@ -826,7 +833,7 @@ export default function Tree() {
       )}
       <div className="wpem-tree-search">
         <Icon name="search" />
-        <input ref={searchRef} type="search" placeholder={__('Search by title or ID', 'wp-evo-manager')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={__('Search content', 'wp-evo-manager')} />
+        <input ref={searchRef} type="search" placeholder={__('Search by title, slug, or ID', 'wp-evo-manager')} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={onSearchKeyDown} aria-label={__('Search content', 'wp-evo-manager')} />
       </div>
       {(sel.size > 0 || selMode) && (
         <div className="wpem-tree-bulk" role="toolbar" aria-label={__('Bulk actions', 'wp-evo-manager')}>

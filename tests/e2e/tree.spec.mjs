@@ -128,6 +128,57 @@ test.describe('リソースツリー', () => {
     await expect(page.locator('#wpem-title')).toHaveValue('沿革');
   });
 
+  test('検索ボックスはスラッグ（日本語のスラッグも）でも探し、本文の一致には重ねて出さない', async ({ page }) => {
+    await openManager(page);
+    const word = unique('Slug').toLowerCase();
+    const ascii = await createPage(page, unique('SlugTitle'), { slug: `${word}-page`, content: `<p>${word}</p>` });
+    const ja = await createPage(page, unique('JaSlug'), { slug: `${word}-日本語スラッグ` });
+    created.push(ascii.id, ja.id);
+    const input = page.locator('.wpem-tree-search input');
+    const results = page.locator('.wpem-tree--results');
+    await input.fill(word);
+    await expect(page.locator('.wpem-tree-search__status')).toHaveText('タイトル・スラッグが一致: 2 件。');
+    // 本文にも言葉があるものも、スラッグの一致として 1 回だけ出す
+    await expect(results.locator('li[role=treeitem]')).toHaveCount(2);
+    await expect(results.locator('.wpem-tree__match-heading')).toHaveCount(0);
+
+    // 日本語のスラッグ（URL の形で保存されている）も、日本語のまま探せる
+    await input.fill('日本語スラッグ');
+    await expect(results.locator('li[role=treeitem] .wpem-node__title')).toContainText([ja.title.raw]);
+
+    // 「-語」の除外（「,」「+」で区切ったものも、標準の検索と同じく除外）は、スラッグの一致でもすり抜けない
+    const ng = unique('Ng').toLowerCase();
+    const excluded = await createPage(page, unique('ExclSlug'), { slug: `${word}-${ng}`, content: `<p>${ng}</p>` });
+    created.push(excluded.id);
+    const ids = async (q) => (await rest(page, { path: `/wpem/v1/tree/search?q=${encodeURIComponent(q)}&scope=title` })).nodes.map((n) => n.id);
+    expect(await ids(`${word}-${ng}`)).toContain(excluded.id);
+    expect(await ids(`${word},-${ng}`)).not.toContain(excluded.id);
+    expect(await ids(`${word}+-${ng}`)).not.toContain(excluded.id);
+  });
+
+  test('検索ボックスで ↓ を押すと先頭の項目へ移り、先頭の項目で ↑ を押すと検索ボックスへ戻る', async ({ page }) => {
+    await openManager(page);
+    const input = page.locator('.wpem-tree-search input');
+    // 検索していないときは、ツリーの先頭の項目へ
+    await input.focus();
+    await input.press('ArrowDown');
+    await expect(page.locator('.wpem-tree li[role=treeitem]').first()).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(input).toBeFocused();
+
+    // 検索しているときは、検索結果の先頭の項目へ
+    await input.fill('沿革');
+    const first = page.locator('.wpem-tree--results li[role=treeitem]').first();
+    await expect(first).toContainText('沿革');
+    // 日本語の変換中の ↓ は変換の候補を選ぶキーなので、検索ボックスから移らない
+    await input.dispatchEvent('keydown', { key: 'ArrowDown', isComposing: true, bubbles: true });
+    await expect(input).toBeFocused();
+    await input.press('ArrowDown');
+    await expect(first).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(input).toBeFocused();
+  });
+
   test('検索は 30 件を超えると件数を知らせ、タイトルの一致の続き・本文の一致を出し、一覧の検索へつなぐ', async ({ page }) => {
     test.setTimeout(150_000);
     await openManager(page);
@@ -145,7 +196,7 @@ test.describe('リソースツリー', () => {
     const results = page.locator('.wpem-tree--results');
     const items = results.locator('li[role=treeitem]');
     const status = page.locator('.wpem-tree-search__status');
-    await expect(status).toHaveText('タイトルが一致: 32 件。');
+    await expect(status).toHaveText('タイトル・スラッグが一致: 32 件。');
     await expect(status).toHaveAttribute('role', 'status');
     await expect(items).toHaveCount(30);
     // 完全一致が先頭（新しい順より優先）
@@ -165,7 +216,7 @@ test.describe('リソースツリー', () => {
     await expect(items.last().locator('.wpem-node__title')).toHaveText(body.title.raw);
     await expect(more).toHaveCount(0);
     await expect(items.first()).toHaveAttribute('aria-setsize', '33');
-    await expect(status).toHaveText('タイトルが一致: 32 件。');
+    await expect(status).toHaveText('タイトル・スラッグが一致: 32 件。');
 
     // キーボード: 検索欄から Tab で結果へ入り、End で最後（本文の一致）へ移り、Enter で開く
     await page.locator('.wpem-tree-search input').focus();
@@ -196,7 +247,7 @@ test.describe('リソースツリー', () => {
     await input.fill(tok);
     await expect(results.locator('li[role=treeitem] .wpem-node__title')).toHaveText([p.title.raw]);
     await expect(results.locator('.wpem-tree__match-heading')).toHaveText('本文に一致');
-    await expect(status).toHaveText('タイトルが一致するものはありません。');
+    await expect(status).toHaveText('タイトル・スラッグが一致するものはありません。');
     await expect(results.locator('.wpem-tree__more')).toHaveCount(0);
 
     await input.fill(`${tok}-none`);
@@ -245,7 +296,7 @@ test.describe('リソースツリー', () => {
     await page.locator('.wpem-tree-search input').fill(q);
     const results = page.locator('.wpem-tree--results');
     await expect(results.locator('li[role=treeitem] .wpem-node__title')).toHaveText([ok.title.raw, bodyOk.title.raw]);
-    await expect(page.locator('.wpem-tree-search__status')).toHaveText('タイトルが一致: 1 件。');
+    await expect(page.locator('.wpem-tree-search__status')).toHaveText('タイトル・スラッグが一致: 1 件。');
   });
 });
 

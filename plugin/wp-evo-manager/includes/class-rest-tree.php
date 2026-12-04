@@ -1156,7 +1156,7 @@ class Rest_Tree {
 	}
 
 	/**
-	 * タイトル・ID 検索（ツリーの検索ボックス用）。
+	 * タイトル・スラッグ・ID 検索（ツリーの検索ボックス用）。
 	 *
 	 * 大量のコンテンツでも速く、多すぎることが分かるように、タイトルと本文を分けて探す:
 	 * - 数字だけなら ID で探す。
@@ -1168,6 +1168,10 @@ class Rest_Tree {
 	 * 探す条件（語の分け方・「-語」の除外・引用符）は WordPress の検索（WP_Query の s）と同じ。「タイトルの一致」は
 	 * 標準の検索に当たり、かつ除外でない語がすべてタイトルにあるもの（「-語」は標準どおりタイトル・抜粋・本文のどこに
 	 * あっても除く）。タイトルの一致と本文の一致を合わせると標準の検索と同じ集合になり、並び順だけが違う。
+	 * スラッグ（post_name）に検索の言葉を含むものも「タイトルの一致」に入れる（標準の検索はスラッグを見ない）。
+	 * スラッグは日本語を URL の形（%e3…）で持つので、言葉も sanitize_title() でスラッグと同じ形にしてから比べる。
+	 * 「-語」の除外を含む検索では、スラッグでは探さない（スラッグの条件が除外をすり抜けないように）。除外かどうかは
+	 * WordPress が分けた語（search_terms。空白のほか「,」「+」でも分ける）と除外の接頭辞で判断する。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
@@ -1218,21 +1222,28 @@ class Rest_Tree {
 			}
 		}
 		$state = array(
-			'q'   => $q,
-			'own' => $own,
+			'q'    => $q,
+			'own'  => $own,
+			'slug' => sanitize_title( $q ),
 		);
 		$hooks = array(
 			// どちらも標準の検索の条件（タイトル・抜粋・本文。「-語」の除外もすべての列）に、
 			// 「除外でない語がすべてタイトルにある」（WP_Query が並べ替えのために組み立てる search_orderby_title）を
 			// title は足し、body は否定して足す。title は本文を読まずに絞れるよう、タイトルの条件を先に置く
-			'posts_search'  => function ( $search, $query ) {
+			'posts_search'  => function ( $search, $query ) use ( &$state ) {
+				global $wpdb;
 				$phase = $query->get( 'wpem_search' );
 				if ( ( 'title' !== $phase && 'body' !== $phase ) || '' === trim( $search ) ) {
 					return $search;
 				}
 				$titles = (array) $query->get( 'search_orderby_title' );
 				$in     = $titles ? '(' . implode( ' AND ', $titles ) . ')' : '1=0';
-				return 'title' === $phase ? " AND {$in}{$search}" : "{$search} AND NOT {$in}";
+				if ( '' === $state['slug'] || self::has_search_exclusion( $query ) ) {
+					return 'title' === $phase ? " AND {$in}{$search}" : "{$search} AND NOT {$in}";
+				}
+				$slug = $wpdb->prepare( "{$wpdb->posts}.post_name LIKE %s", '%' . $wpdb->esc_like( $state['slug'] ) . '%' );
+				// $search は「 AND (標準の検索の条件)」の形。スラッグに一致するものは、標準の検索に当たらなくても title に入れ、body から除く
+				return 'title' === $phase ? " AND (({$in}{$search}) OR {$slug})" : "{$search} AND NOT {$in} AND NOT {$slug}";
 			},
 			'posts_where'   => function ( $where, $query ) use ( &$state ) {
 				global $wpdb;
@@ -1247,8 +1258,8 @@ class Rest_Tree {
 			'posts_clauses' => function ( $clauses, $query ) use ( &$state ) {
 				global $wpdb;
 				if ( 'title' === $query->get( 'wpem_search' ) ) {
-					// 完全一致 → 前方一致 → 新しい順
-					$clauses['orderby'] = $wpdb->prepare( "({$wpdb->posts}.post_title = %s) DESC, ({$wpdb->posts}.post_title LIKE %s) DESC, ", $state['q'], $wpdb->esc_like( $state['q'] ) . '%' ) . $clauses['orderby'];
+					// タイトルの完全一致 → スラッグの完全一致 → タイトルの前方一致 → 新しい順
+					$clauses['orderby'] = $wpdb->prepare( "({$wpdb->posts}.post_title = %s) DESC, ({$wpdb->posts}.post_name = %s) DESC, ({$wpdb->posts}.post_title LIKE %s) DESC, ", $state['q'], $state['slug'], $wpdb->esc_like( $state['q'] ) . '%' ) . $clauses['orderby'];
 				}
 				return $clauses;
 			},
@@ -1295,5 +1306,26 @@ class Rest_Tree {
 		}
 		$out['next_offset'] = $offset + count( $posts );
 		return rest_ensure_response( $out );
+	}
+
+	/**
+	 * 検索に「-語」の除外があるか。WP_Query::parse_search() と同じく、分けた語（search_terms）が
+	 * 除外の接頭辞で始まり、接頭辞のあとに文字があるものを除外とする。
+	 *
+	 * @param \WP_Query $query 検索の問い合わせ（parse_search() のあと）。
+	 * @return bool
+	 */
+	private static function has_search_exclusion( $query ) {
+		/** This filter is documented in wp-includes/class-wp-query.php */
+		$prefix = apply_filters( 'wp_query_search_exclusion_prefix', '-' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- コアのフィルター（標準の検索と同じ接頭辞にする）
+		if ( ! $prefix ) {
+			return false;
+		}
+		foreach ( (array) $query->get( 'search_terms' ) as $term ) {
+			if ( strlen( $term ) > strlen( $prefix ) && str_starts_with( $term, $prefix ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 }
