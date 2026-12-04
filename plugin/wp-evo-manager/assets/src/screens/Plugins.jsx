@@ -14,6 +14,18 @@ const SELF_PREFIX = 'wp-evo-manager/';
 /** 入力が止まってから検索するまでの時間（ミリ秒）。WordPress.org への問い合わせを打鍵ごとに出さないため */
 const SEARCH_DELAY_MS = 500;
 
+/**
+ * フォルダに入っていないプラグインの、REST の識別子と WordPress.org のスラッグの対応。
+ * 本体に入っている Hello Dolly は直下の hello.php で、REST では "hello" になる（本体の delete_plugins() も同じ読み替えをしている）
+ */
+const SLUG_BY_ROOT_FILE = { hello: 'hello-dolly' };
+
+/** REST のプラグインの識別子（"akismet/akismet"・"hello"）→ WordPress.org のスラッグ */
+function installedSlug(plugin) {
+  if (plugin.includes('/')) return plugin.split('/')[0];
+  return SLUG_BY_ROOT_FILE[plugin] || plugin;
+}
+
 /** "akismet/akismet" → /wp/v2/plugins/akismet/akismet（区切りの / はそのまま） */
 function pluginPath(plugin) {
   return `/wp/v2/plugins/${plugin.split('/').map(encodeURIComponent).join('/')}`;
@@ -53,7 +65,7 @@ export default function Plugins({ query = {} }) {
 
   // 入っているプラグインのフォルダ名（WordPress.org のスラッグと同じ）。検索結果の「インストール済み」は、下の一覧だけから求める
   // （インストール・削除のあとに一覧を取り直せば、検索結果も合う）
-  const installedSlugs = useMemo(() => new Set((plugins || []).map((p) => p.plugin.split('/')[0])), [plugins]);
+  const installedSlugs = useMemo(() => new Set((plugins || []).map((p) => installedSlug(p.plugin))), [plugins]);
 
   const visible = (plugins || []).filter((p) => (filter === 'all' ? true : filter === 'active' ? p.status !== 'inactive' : p.status === 'inactive'));
 
@@ -155,7 +167,8 @@ export default function Plugins({ query = {} }) {
           </div>
           {term && found.loading && <Spinner label={__('Searching…', 'wp-evo-manager')} />}
           {term && found.error && <Notice type="error">{found.error}</Notice>}
-          {term && found.data && (
+          {/* 取り直している間と失敗したときは、前の言葉の候補を出さない（いまの言葉の結果と取り違えてインストールしないため） */}
+          {term && !found.loading && !found.error && found.data && (
             <PluginSearchResults items={found.data} installedSlugs={installedSlugs} installingSlug={installingSlug} onInstall={install} />
           )}
         </div>

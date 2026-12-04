@@ -221,4 +221,31 @@ test.describe('各管理画面', () => {
     await page.locator('.wpem-modal .wpem-btn--danger').click();
     await expect(sample.locator('.wpem-btn--primary', { hasText: 'インストール' })).toBeEnabled();
   });
+
+  test('直下の hello.php の Hello Dolly は「インストール済み」と出し、検索に失敗したら前の言葉の候補を消す', async ({ page }) => {
+    // 入っているプラグインの一覧に、直下のファイルの Hello Dolly（REST の識別子は "hello"）を足す
+    const HELLO = { plugin: 'hello', name: 'Hello Dolly', version: '1.7.2', author: '', description: { raw: '' }, status: 'inactive' };
+    await page.route((url) => /\/wp\/v2\/plugins(\?|&|$)/.test(decodeURIComponent(url.href)), async (route) => {
+      const res = await route.fetch();
+      return route.fulfill({ response: res, json: [...(await res.json()).filter((p) => p.plugin !== 'hello'), HELLO] });
+    });
+    await page.route((url) => decodeURIComponent(url.href).includes('/wpem/v1/plugins/search'), (route) => {
+      const search = new URL(route.request().url()).searchParams.get('search');
+      if (search !== 'hello') return route.fulfill({ status: 500, json: { code: 'wpem_plugin_search_failed', message: '検索できませんでした。' } });
+      return route.fulfill({
+        json: { plugins: [{ slug: 'hello-dolly', name: 'Hello Dolly', version: '1.7.2', author: 'Matt Mullenweg', short_description: '', icon: '', rating: 0, num_ratings: 0, active_installs: 0, last_updated: '', requires: '', tested: '', requires_php: '' }] },
+      });
+    });
+
+    await openManager(page, 'plugins');
+    const input = page.locator('#wpem-plugin-search');
+    await input.pressSequentially('hello');
+    const hello = page.locator('.wpem-plugin-result[data-slug="hello-dolly"]');
+    await expect(hello.locator('.wpem-btn', { hasText: 'インストール済み' })).toBeDisabled();
+
+    // 次の言葉の検索に失敗したら、エラーだけを出し、前の言葉（hello）の候補は出さない
+    await input.fill('broken');
+    await expect(page.locator('.wpem-plugin-install .wpem-notice', { hasText: '検索できませんでした。' })).toBeVisible();
+    await expect(hello).toHaveCount(0);
+  });
 });
