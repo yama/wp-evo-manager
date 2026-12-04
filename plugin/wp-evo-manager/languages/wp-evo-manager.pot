@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T04:34:45+00:00\n"
+"POT-Creation-Date: 2026-12-04T05:32:44+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -1124,7 +1124,7 @@ msgid "Save and close"
 msgstr ""
 
 #: assets/js/quick.js:55
-#: assets/src/components/AiAssistant.jsx:88
+#: assets/src/components/AiAssistant.jsx:97
 #: assets/src/components/EditLock.jsx:36
 #: assets/src/components/KeyboardHelp.jsx:88
 #: assets/src/components/ui.jsx:305
@@ -1159,90 +1159,106 @@ msgstr ""
 msgid "● Saved. Changes made after saving have not been saved yet"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:20
+#: assets/src/components/AiAssistant.jsx:21
 msgid "Review"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:21
+#: assets/src/components/AiAssistant.jsx:22
 msgid "Proofread"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:22
+#: assets/src/components/AiAssistant.jsx:23
 msgid "Suggest titles"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:23
+#: assets/src/components/AiAssistant.jsx:24
 msgid "Write an excerpt"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:75
+#: assets/src/components/AiAssistant.jsx:69
+msgid "Canceled."
+msgstr ""
+
+#: assets/src/components/AiAssistant.jsx:84
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Copied."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:75
+#: assets/src/components/AiAssistant.jsx:84
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Could not copy."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:80
-#: assets/src/components/AiAssistant.jsx:82
+#: assets/src/components/AiAssistant.jsx:89
+#: assets/src/components/AiAssistant.jsx:91
 #: assets/src/screens/ResourceEdit.jsx:325
 #: assets/src/screens/Settings.jsx:176
 msgid "AI assistant"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:85
+#: assets/src/components/AiAssistant.jsx:94
 msgid "New conversation"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:93
+#: assets/src/components/AiAssistant.jsx:102
 msgid "No AI provider is set up. Install a provider plugin and enter its API key in <a>Settings → Connectors</a>."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:96
+#: assets/src/components/AiAssistant.jsx:105
 msgid "No AI provider is set up. Ask an administrator to set one up in Settings → Connectors."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:99
+#: assets/src/components/AiAssistant.jsx:108
 msgid "The article being edited (including unsaved changes) is sent to the AI provider. Check AI output before using it."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:109
+#: assets/src/components/AiAssistant.jsx:118
 msgid "Choose a request above, or ask anything about the article below."
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:122
-msgid "Thinking…"
-msgstr ""
-
-#: assets/src/components/AiAssistant.jsx:133
+#: assets/src/components/AiAssistant.jsx:137
 msgid "Message to the AI assistant"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:134
+#: assets/src/components/AiAssistant.jsx:138
 msgid "Ask about the article (Enter to send, Shift+Enter for a new line)"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:145
+#: assets/src/components/AiAssistant.jsx:149
 msgid "Send"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:161
+#. translators: %d: seconds elapsed
+#: assets/src/components/AiAssistant.jsx:168
+#, js-format
+msgid "Thinking… (%d second)"
+msgid_plural "Thinking… (%d seconds)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/components/AiAssistant.jsx:169
+msgid "Thinking…"
+msgstr ""
+
+#: assets/src/components/AiAssistant.jsx:172
+msgid "Stop"
+msgstr ""
+
+#: assets/src/components/AiAssistant.jsx:187
 msgid "Use as title"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:171
+#: assets/src/components/AiAssistant.jsx:197
 msgid "Use as excerpt"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:173
+#: assets/src/components/AiAssistant.jsx:199
 msgid "Insert into content"
 msgstr ""
 
-#: assets/src/components/AiAssistant.jsx:176
+#: assets/src/components/AiAssistant.jsx:202
 #: assets/src/components/CustomFields.jsx:214
 #: assets/src/screens/Elements.jsx:215
 msgid "Copy"

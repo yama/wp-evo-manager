@@ -925,7 +925,7 @@ msgid "Save and close"
 msgstr "保存して閉じる"
 
 #: assets/js/quick.js:55
-#: assets/src/components/AiAssistant.jsx:88
+#: assets/src/components/AiAssistant.jsx:97
 #: assets/src/components/EditLock.jsx:36
 #: assets/src/components/KeyboardHelp.jsx:88
 #: assets/src/components/ui.jsx:305
@@ -1027,19 +1027,19 @@ msgstr "カスタムフィールドを読み込み直せなかったため、表
 msgid "These changes could not be saved because the field no longer applies:"
 msgstr "次の変更は、項目がこのコンテンツに当てはまらなくなったため保存できませんでした:"
 
-#: assets/src/components/AiAssistant.jsx:75
+#: assets/src/components/AiAssistant.jsx:84
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Copied."
 msgstr "コピーしました。"
 
-#: assets/src/components/AiAssistant.jsx:75
+#: assets/src/components/AiAssistant.jsx:84
 #: assets/src/components/CustomFields.jsx:213
 #: assets/src/screens/Elements.jsx:213
 msgid "Could not copy."
 msgstr "コピーできませんでした。"
 
-#: assets/src/components/AiAssistant.jsx:176
+#: assets/src/components/AiAssistant.jsx:202
 #: assets/src/components/CustomFields.jsx:214
 #: assets/src/screens/Elements.jsx:215
 msgid "Copy"
@@ -6139,74 +6139,74 @@ msgstr "使える AI のモデルがありません。「設定 → 接続」で
 msgid "The AI request failed: %s"
 msgstr "AI への問い合わせに失敗しました: %s"
 
-#: assets/src/components/AiAssistant.jsx:20
+#: assets/src/components/AiAssistant.jsx:21
 msgid "Review"
 msgstr "レビュー"
 
-#: assets/src/components/AiAssistant.jsx:21
+#: assets/src/components/AiAssistant.jsx:22
 msgid "Proofread"
 msgstr "校正"
 
-#: assets/src/components/AiAssistant.jsx:22
+#: assets/src/components/AiAssistant.jsx:23
 msgid "Suggest titles"
 msgstr "タイトル案"
 
-#: assets/src/components/AiAssistant.jsx:23
+#: assets/src/components/AiAssistant.jsx:24
 msgid "Write an excerpt"
 msgstr "抜粋を作る"
 
-#: assets/src/components/AiAssistant.jsx:80
-#: assets/src/components/AiAssistant.jsx:82
+#: assets/src/components/AiAssistant.jsx:89
+#: assets/src/components/AiAssistant.jsx:91
 #: assets/src/screens/ResourceEdit.jsx:325
 #: assets/src/screens/Settings.jsx:176
 msgid "AI assistant"
 msgstr "AI アシスタント"
 
-#: assets/src/components/AiAssistant.jsx:85
+#: assets/src/components/AiAssistant.jsx:94
 msgid "New conversation"
 msgstr "新しい会話"
 
-#: assets/src/components/AiAssistant.jsx:93
+#: assets/src/components/AiAssistant.jsx:102
 msgid "No AI provider is set up. Install a provider plugin and enter its API key in <a>Settings → Connectors</a>."
 msgstr "AI の事業者が設定されていません。事業者のプラグインを入れ、<a>設定 → 接続</a>で API キーを入力してください。"
 
-#: assets/src/components/AiAssistant.jsx:96
+#: assets/src/components/AiAssistant.jsx:105
 msgid "No AI provider is set up. Ask an administrator to set one up in Settings → Connectors."
 msgstr "AI の事業者が設定されていません。管理者に「設定 → 接続」での設定を依頼してください。"
 
-#: assets/src/components/AiAssistant.jsx:99
+#: assets/src/components/AiAssistant.jsx:108
 msgid "The article being edited (including unsaved changes) is sent to the AI provider. Check AI output before using it."
 msgstr "編集中の記事（未保存の内容を含む）が AI の事業者に送られます。AI の返事は、確かめてから使ってください。"
 
-#: assets/src/components/AiAssistant.jsx:109
+#: assets/src/components/AiAssistant.jsx:118
 msgid "Choose a request above, or ask anything about the article below."
 msgstr "上のボタンから依頼を選ぶか、下の欄で記事について自由に相談できます。"
 
-#: assets/src/components/AiAssistant.jsx:122
+#: assets/src/components/AiAssistant.jsx:169
 msgid "Thinking…"
 msgstr "考えています…"
 
-#: assets/src/components/AiAssistant.jsx:133
+#: assets/src/components/AiAssistant.jsx:137
 msgid "Message to the AI assistant"
 msgstr "AI アシスタントへのメッセージ"
 
-#: assets/src/components/AiAssistant.jsx:134
+#: assets/src/components/AiAssistant.jsx:138
 msgid "Ask about the article (Enter to send, Shift+Enter for a new line)"
 msgstr "記事について相談する（Enter で送信、Shift+Enter で改行）"
 
-#: assets/src/components/AiAssistant.jsx:145
+#: assets/src/components/AiAssistant.jsx:149
 msgid "Send"
 msgstr "送信"
 
-#: assets/src/components/AiAssistant.jsx:161
+#: assets/src/components/AiAssistant.jsx:187
 msgid "Use as title"
 msgstr "タイトルに使う"
 
-#: assets/src/components/AiAssistant.jsx:171
+#: assets/src/components/AiAssistant.jsx:197
 msgid "Use as excerpt"
 msgstr "抜粋に使う"
 
-#: assets/src/components/AiAssistant.jsx:173
+#: assets/src/components/AiAssistant.jsx:199
 msgid "Insert into content"
 msgstr "本文に挿入"
 
@@ -6229,3 +6229,18 @@ msgstr "編集画面に AI アシスタントを表示する"
 #: assets/src/screens/Settings.jsx:179
 msgid "Lets anyone who can edit an article ask AI to review or proofread it, suggest titles and excerpts, and help with writing. It uses the AI provider set up in Settings → Connectors (an API key from Anthropic, Google, OpenAI or another provider is required, and usage is billed by the provider). The article being edited is sent to that provider."
 msgstr "記事を編集できる人が、AI に記事のレビュー・校正・タイトル案や抜粋の作成・文章の相談を頼めるようにします。「設定 → 接続」で設定した AI の事業者を使います（Anthropic・Google・OpenAI などの API キーが必要で、利用料は事業者から請求されます）。編集中の記事は、その事業者に送られます。"
+
+#: assets/src/components/AiAssistant.jsx:69
+msgid "Canceled."
+msgstr "中止しました。"
+
+#. translators: %d: seconds elapsed
+#: assets/src/components/AiAssistant.jsx:168
+#, js-format
+msgid "Thinking… (%d second)"
+msgid_plural "Thinking… (%d seconds)"
+msgstr[0] "考えています…（%d 秒）"
+
+#: assets/src/components/AiAssistant.jsx:172
+msgid "Stop"
+msgstr "中止"

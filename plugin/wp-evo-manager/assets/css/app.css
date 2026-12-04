@@ -2301,6 +2301,12 @@ tr:focus-within .wpem-row-actions {
   gap: 8px;
   color: var(--wpem-muted);
 }
+.wpem-ai-msg--busy .wpem-btn {
+  margin-left: auto;
+}
+.wpem-ai-msg--assistant.is-canceled {
+  color: var(--wpem-muted);
+}
 .wpem-ai-msg__text {
   /* 返事は文字として出す（HTML として描画しない）。改行と空行をそのまま見せる */
   white-space: pre-wrap;

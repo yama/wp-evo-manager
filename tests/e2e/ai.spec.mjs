@@ -2,7 +2,7 @@
 // AI への問い合わせ（POST /wpem/v1/ai/chat）は page.route で差し替える（外部に送らない・API キーが要らない）。
 // CI の環境には AI の事業者のプラグインがないので、差し替えない問い合わせは「事業者が未設定」になる。
 import { test, expect } from '@playwright/test';
-import { openManager, rest, restError, createPage, deletePages, unique, saveSettings, toast, asRole } from './helpers.mjs';
+import { openManager, rest, restError, createPage, deletePages, unique, saveSettings, toast, asRole, holdRequests } from './helpers.mjs';
 
 // 設定（wpem_ai_enabled）をこのファイルの中で切り替えるので、順に流す
 test.describe.configure({ mode: 'serial' });
@@ -119,6 +119,34 @@ test.describe('AI アシスタント', () => {
     await input.press('Enter');
     await expect(panel(page).locator('.wpem-ai-msg--assistant').last()).toContainText('こんどは答えます。');
     expect(sent[1].messages).toEqual([{ role: 'user', text: 'もう一度' }]);
+  });
+
+  test('返事を待つ間は経過秒数を出し、「中止」で待つのをやめて、次の相談の履歴には含めない', async ({ page }) => {
+    await openManager(page);
+    await saveSettings(page, { wpem_ai_enabled: true });
+    await page.clock.install();
+    const held = await holdRequests(page, isChat);
+    await openManager(page, `resource/${pageId}`);
+    await page.locator('.wpem-btn', { hasText: 'AI アシスタント' }).click();
+    await panel(page).locator('.wpem-btn', { hasText: 'レビュー' }).click();
+    await held.posted;
+    const waiting = panel(page).locator('.wpem-ai-msg--busy');
+    await expect(waiting).toContainText('考えています…');
+    await page.clock.fastForward(3000);
+    await expect(waiting).toContainText('考えています…（3 秒）');
+    await waiting.locator('.wpem-btn', { hasText: '中止' }).click();
+    await expect(panel(page).locator('.wpem-ai-msg.is-canceled')).toContainText('中止しました。');
+    await expect(waiting).toHaveCount(0);
+    held.release();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+    // 中止した依頼は、次の相談の履歴に含めない
+    const sent = await mockAi(page, '答えます。');
+    const input = panel(page).getByRole('textbox', { name: 'AI アシスタントへのメッセージ' });
+    await input.fill('続けて');
+    await input.press('Enter');
+    await expect(panel(page).locator('.wpem-ai-msg--assistant').last()).toContainText('答えます。');
+    expect(sent[0].messages).toEqual([{ role: 'user', text: '続けて' }]);
   });
 
   test('事業者が設定されていないときは、パネルで接続の設定を案内し、REST は 400 を返す', async ({ page }) => {

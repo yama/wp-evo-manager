@@ -4,6 +4,7 @@
  * 定型の依頼（レビュー・校正・タイトル案・抜粋）と自由な相談。送るたびに、編集中の記事（未保存の入力も含む）を getContext() から取る。
  * 返事は文字として表示し（HTML として描画しない）、本文への挿入・タイトルや抜粋への反映・コピーができる。
  * 会話は保存しない（この画面を離れると消える）。
+ * 本体の AI クライアントは返事を少しずつ受け取れない（ストリームがない）ので、待つ間は経過秒数と「中止」を出す（docs/PLAN.md 25 章）。
  */
 import { api, boot, errorMessage } from '../lib/api';
 import { useApp } from '../lib/app-context';
@@ -13,7 +14,7 @@ import { textToHtml, parseTitles, recentMessages, AI_MAX_MESSAGES } from '../lib
 import { Button, Notice } from './ui';
 
 const { useEffect, useRef, useState, createInterpolateElement } = window.wp.element;
-const { __ } = window.wp.i18n;
+const { __, _n, sprintf } = window.wp.i18n;
 
 /** 定型の依頼。label は会話の一覧に、利用者の依頼として残る */
 const TASKS = [
@@ -40,6 +41,9 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const endRef = useRef(null);
+  // 待っている問い合わせの中止（画面が待つのをやめるだけ。送った問い合わせはサーバーで最後まで処理される）
+  const abortRef = useRef(null);
+  useEffect(() => () => abortRef.current && abortRef.current.abort(), []);
 
   useEffect(() => {
     if (endRef.current) endRef.current.scrollIntoView({ block: 'end' });
@@ -53,14 +57,19 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
     const sent = task === 'chat' ? recentMessages([...history, own]) : recentMessages(history, AI_MAX_MESSAGES - 1);
     setMessages((list) => [...list, own]);
     setBusy(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
-      const r = await api({ path: '/wpem/v1/ai/chat', method: 'POST', data: { post: postId, task, messages: sent, context: getContext() } });
+      const r = await api({ path: '/wpem/v1/ai/chat', method: 'POST', data: { post: postId, task, messages: sent, context: getContext() }, signal: controller.signal });
       if (!aliveRef.current) return;
       setMessages((list) => [...list, { role: 'assistant', text: r.text, task }]);
     } catch (e) {
       if (!aliveRef.current) return;
-      setMessages((list) => [...list.slice(0, -1), { ...own, failed: true }, { role: 'assistant', text: errorMessage(e), task, failed: true }]);
+      const canceled = controller.signal.aborted;
+      const text = canceled ? __('Canceled.', 'wp-evo-manager') : errorMessage(e);
+      setMessages((list) => [...list.slice(0, -1), { ...own, failed: true }, { role: 'assistant', text, task, failed: true, canceled }]);
     } finally {
+      abortRef.current = null;
       if (aliveRef.current) setBusy(false);
     }
   };
@@ -108,7 +117,7 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
       <div className="wpem-ai-panel__log" aria-live="polite">
         {messages.length === 0 && <p className="wpem-muted">{__('Choose a request above, or ask anything about the article below.', 'wp-evo-manager')}</p>}
         {messages.map((m, i) => (
-          <div key={i} className={`wpem-ai-msg wpem-ai-msg--${m.role}${m.failed && m.role === 'assistant' ? ' is-error' : ''}`}>
+          <div key={i} className={`wpem-ai-msg wpem-ai-msg--${m.role}${m.failed && m.role === 'assistant' ? (m.canceled ? ' is-canceled' : ' is-error') : ''}`}>
             {/* タイトル案は、案ごとの一覧（AiReplyActions）だけを出す */}
             {!(m.role === 'assistant' && !m.failed && m.task === 'titles' && onUseTitle) && <div className="wpem-ai-msg__text">{m.text}</div>}
             {m.role === 'assistant' && !m.failed && (
@@ -116,12 +125,7 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
             )}
           </div>
         ))}
-        {busy && (
-          <div className="wpem-ai-msg wpem-ai-msg--assistant wpem-ai-msg--busy" role="status">
-            <span className="wpem-spinner__dot" />
-            {__('Thinking…', 'wp-evo-manager')}
-          </div>
-        )}
+        {busy && <AiWaiting onCancel={() => abortRef.current && abortRef.current.abort()} />}
         <div ref={endRef} />
       </div>
 
@@ -146,6 +150,28 @@ export default function AiAssistant({ postId, getContext, onInsert, onUseTitle, 
         </Button>
       </div>
     </aside>
+  );
+}
+
+/** 返事を待つ間の表示。経過秒数を 1 秒ごとに数え、「中止」で待つのをやめる */
+function AiWaiting({ onCancel }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <div className="wpem-ai-msg wpem-ai-msg--assistant wpem-ai-msg--busy" role="status">
+      <span className="wpem-spinner__dot" />
+      <span>
+        {seconds > 0
+          ? sprintf(/* translators: %d: seconds elapsed */ _n('Thinking… (%d second)', 'Thinking… (%d seconds)', seconds, 'wp-evo-manager'), seconds)
+          : __('Thinking…', 'wp-evo-manager')}
+      </span>
+      <Button variant="ghost" icon="no-alt" onClick={onCancel}>
+        {__('Stop', 'wp-evo-manager')}
+      </Button>
+    </div>
   );
 }
 
