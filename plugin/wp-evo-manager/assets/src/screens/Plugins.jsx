@@ -525,15 +525,24 @@ function PluginDetailsFrame({ url, onClose }) {
         first.focus();
       }
     };
-    // iframe の中でページが変わるたびに付け直す（同じサイトのページなので中に手が届く）
+    // iframe の中の文書に付ける（同じサイトのページなので中に手が届く）。ページが変わると文書も変わるので付け直す
     const attach = () => {
+      const current = frame.contentDocument;
+      if (current === doc) return;
       if (doc) doc.removeEventListener('keydown', onKey);
-      doc = frame.contentDocument;
+      doc = current;
       if (doc) doc.addEventListener('keydown', onKey);
     };
+    // load はページの画像（WordPress.org から読む）まで読み終わるまで来ないので、
+    // 中身を操作できるようになってから load までの間のために、フォーカスが iframe に入ったとき（この画面の blur）にも付ける
+    const onBlur = () => {
+      if (document.activeElement === frame) attach();
+    };
     frame.addEventListener('load', attach);
+    window.addEventListener('blur', onBlur);
     return () => {
       frame.removeEventListener('load', attach);
+      window.removeEventListener('blur', onBlur);
       if (doc) doc.removeEventListener('keydown', onKey);
     };
   }, [onClose]);

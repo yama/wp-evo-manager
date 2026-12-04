@@ -35,13 +35,14 @@ test.describe('プラグインの一覧', () => {
     await expect(meta.locator('a', { hasText: 'E2E よくある質問' })).toHaveAttribute('href', 'https://example.com/faq');
     await expect(meta.locator('a', { hasText: 'E2E サポート' })).toHaveAttribute('href', 'https://example.com/support');
 
-    // 「詳細を表示」は、標準の画面と同じプラグインの情報のページをモーダルで開く
+    // 「詳細を表示」は、標準の画面と同じプラグインの情報のページをモーダルで開く。
+    // ページの外の画像（WordPress.org）は返さずに止め、iframe の load が来ない間（CI で起きる）でも Esc が効くことを確かめる
+    const site = new URL(baseURL).host;
+    await page.route((url) => url.host !== site, () => {});
     await meta.locator('a', { hasText: '詳細を表示' }).click();
     const frame = page.locator('.wpem-modal .wpem-plugin-details__frame');
     await expect(frame).toHaveAttribute('src', /\/wp-admin\/plugin-install\.php\?tab=plugin-information&plugin=hello-dolly$/);
     // iframe の中にフォーカスがあっても、Esc で閉じる（本体のモーダルと同じ）
-    // キーの受け取りは iframe の読み込みが終わってから付ける（load のあと）
-    await expect.poll(() => frame.evaluate((f) => f.contentDocument && f.contentDocument.readyState)).toBe('complete');
     const inner = page.frameLocator('.wpem-plugin-details__frame');
     await inner.locator('#plugin-information-tabs a').first().focus();
     await page.keyboard.press('Escape');
