@@ -201,7 +201,8 @@
   margin: 0 0 16px;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  /* 狭い画面（スマホ幅）では 1 列にし、画面の幅を超えない */
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
   gap: 10px;
 }
 .wpem-plugin-result {
@@ -241,6 +242,25 @@
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
+}
+.wpem-plugin-result__body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* 狭い幅では、ボタンを説明の下に回して説明の幅を確保する */
+@media (max-width: 600px) {
+  .wpem-plugin-result {
+    grid-template-columns: 48px 1fr;
+  }
+  .wpem-plugin-result__icon {
+    width: 48px;
+    height: 48px;
+  }
+  .wpem-plugin-result__actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }
 .wpem-plugins-table tr.is-inactive td {
   background: var(--wpem-bg-subtle);

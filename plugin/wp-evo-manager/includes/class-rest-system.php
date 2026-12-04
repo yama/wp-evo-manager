@@ -703,27 +703,31 @@ class Rest_System {
 	 */
 	public static function search_plugins( $req ) {
 		require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		$res = plugins_api(
 			'query_plugins',
 			array(
 				'search'   => trim( (string) $req['search'] ),
 				'per_page' => self::PLUGIN_SEARCH_PER_PAGE,
+				// 一覧に出す値は、既定に頼らず明示して求める（既定で返らない項目がある）
 				'fields'   => array(
-					'description' => false,
-					'sections'    => false,
-					'banners'     => false,
-					'tags'        => false,
+					'short_description' => true,
+					'icons'             => true,
+					'rating'            => true,
+					'num_ratings'       => true,
+					'active_installs'   => true,
+					'last_updated'      => true,
+					'requires'          => true,
+					'tested'            => true,
+					'requires_php'      => true,
+					'description'       => false,
+					'sections'          => false,
+					'banners'           => false,
+					'tags'              => false,
 				),
 			)
 		);
 		if ( is_wp_error( $res ) ) {
 			return new \WP_Error( 'wpem_plugin_search_failed', $res->get_error_message(), array( 'status' => 502 ) );
-		}
-		// 入っているプラグインのフォルダ名（WordPress.org のスラッグと同じ）。「インストール済み」と出すため
-		$installed = array();
-		foreach ( array_keys( get_plugins() ) as $file ) {
-			$installed[ dirname( $file ) ] = true;
 		}
 		$text  = function ( $v ) {
 			return html_entity_decode( wp_strip_all_tags( (string) $v ), ENT_QUOTES, 'UTF-8' );
@@ -751,7 +755,6 @@ class Rest_System {
 				'requires'          => $text( $p['requires'] ?? '' ),
 				'tested'            => $text( $p['tested'] ?? '' ),
 				'requires_php'      => $text( $p['requires_php'] ?? '' ),
-				'installed'         => isset( $installed[ $slug ] ),
 			);
 		}
 		return rest_ensure_response( array( 'plugins' => $items ) );

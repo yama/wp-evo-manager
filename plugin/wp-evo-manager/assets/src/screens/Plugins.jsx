@@ -51,6 +51,10 @@ export default function Plugins({ query = {} }) {
     return { all: list.length, active: list.filter((p) => p.status !== 'inactive').length, inactive: list.filter((p) => p.status === 'inactive').length };
   }, [plugins]);
 
+  // 入っているプラグインのフォルダ名（WordPress.org のスラッグと同じ）。検索結果の「インストール済み」は、下の一覧だけから求める
+  // （インストール・削除のあとに一覧を取り直せば、検索結果も合う）
+  const installedSlugs = useMemo(() => new Set((plugins || []).map((p) => p.plugin.split('/')[0])), [plugins]);
+
   const visible = (plugins || []).filter((p) => (filter === 'all' ? true : filter === 'active' ? p.status !== 'inactive' : p.status === 'inactive'));
 
   const setStatus = async (p, status) => {
@@ -109,7 +113,6 @@ export default function Plugins({ query = {} }) {
       const r = await api({ path: '/wp/v2/plugins', method: 'POST', data: { slug: item.slug, status: 'inactive' } });
       /* translators: %s: plugin name */
       app.toast(sprintf(__('“%s” was installed (it is currently inactive).', 'wp-evo-manager'), decodeEntities(r.name)), 'success');
-      found.setData((list) => (list || []).map((x) => (x.slug === item.slug ? { ...x, installed: true } : x)));
       await pluginList.reload();
     } catch (e) {
       app.toast(errorMessage(e), 'error');
@@ -153,7 +156,7 @@ export default function Plugins({ query = {} }) {
           {term && found.loading && <Spinner label={__('Searching…', 'wp-evo-manager')} />}
           {term && found.error && <Notice type="error">{found.error}</Notice>}
           {term && found.data && (
-            <PluginSearchResults items={found.data} installingSlug={installingSlug} onInstall={install} />
+            <PluginSearchResults items={found.data} installedSlugs={installedSlugs} installingSlug={installingSlug} onInstall={install} />
           )}
         </div>
       )}
@@ -251,7 +254,7 @@ function formatInstalls(n) {
 }
 
 /** WordPress.org の検索結果。1 件ごとに、説明・作者・評価・インストール数・対応バージョンと「インストール」を出す */
-function PluginSearchResults({ items, installingSlug, onInstall }) {
+function PluginSearchResults({ items, installedSlugs, installingSlug, onInstall }) {
   if (items.length === 0) {
     return <EmptyState icon="search">{__('No plugins matched your search.', 'wp-evo-manager')}</EmptyState>;
   }
@@ -281,7 +284,7 @@ function PluginSearchResults({ items, installingSlug, onInstall }) {
             </div>
           </div>
           <div className="wpem-plugin-result__actions">
-            {item.installed ? (
+            {installedSlugs.has(item.slug) ? (
               <Button disabled icon="yes">
                 {__('Installed', 'wp-evo-manager')}
               </Button>
