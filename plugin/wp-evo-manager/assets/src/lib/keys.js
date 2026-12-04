@@ -8,13 +8,15 @@
  *   別の iframe でキーを受けるため requestSave を呼ぶ）・クイック編集の「保存して閉じる」は、すべて requestSave を通る。
  * 画面全体のショートカット（SHORTCUTS）: 何をするかは、画面の側が useShortcut(名前, 処理) で登録する
  *   （登録がなければキーはブラウザに任せる）。
- *   - 「/」「?」は、文字の入力中（入力欄・選択欄・本文エディタ）には働かせない。
- *   - Alt+文字は物理的なキー（event.code）で見分ける（macOS の Option+文字は別の文字になるので event.key では見分けられない）。
- *     macOS では Option+文字が文字の入力そのものなので、入力欄にいる間は働かせない。
- *     AltGr（Ctrl+Alt）と、Shift 付き（TinyMCE の Alt+Shift+文字と重なる）は対象外。
+ *   - 修飾キーを使わない（GitHub・Gmail と同じ）。Ctrl・Alt の組み合わせは、ブラウザの拡張機能や
+ *     ブラウザ自身（Firefox の Alt+T など）とぶつかりやすく、macOS では Option+文字が文字の入力になるため（docs/PLAN.md）。
+ *   - 「g」のあとに文字、のように続けて押すものは、lib/key-sequence.js で判定する。待っている間は usePendingKeys で案内を出す。
+ *   - 文字の入力中（入力欄・選択欄・本文エディタ）には働かせない。
  *   - モーダルを開いている間は、後ろの画面を動かさないよう、どれも働かせない。
  */
-const { useEffect, useRef } = window.wp.element;
+import { stepSequence, SEQUENCE_TIMEOUT_MS } from './key-sequence';
+
+const { useEffect, useRef, useState } = window.wp.element;
 
 const escapeLayers = []; // { run } の配列。後ろほど手前
 const unhandledEscape = new Set();
@@ -22,14 +24,32 @@ const saveHandlers = []; // { run } の配列。後ろほど新しい（いま�
 const shortcutHandlers = {}; // 名前 → { run } の配列。後ろほど新しい
 let installed = false;
 
-/** 画面全体のショートカット。keys は一覧（キーボード操作のヘルプ）に出す表記 */
+/** 画面全体のショートカット。keys は押す順の event.key（キーボード操作の一覧にも、この表記で出す） */
 export const SHORTCUTS = [
-  { name: 'search', key: '/', keys: ['/'] },
-  { name: 'help', key: '?', keys: ['?'] },
-  { name: 'tree', code: 'KeyT', keys: ['Alt', 'T'] },
-  { name: 'main', code: 'KeyM', keys: ['Alt', 'M'] },
-  { name: 'new', code: 'KeyN', keys: ['Alt', 'N'] },
+  { name: 'search', keys: ['/'] },
+  { name: 'help', keys: ['?'] },
+  { name: 'tree', keys: ['g', 't'] },
+  { name: 'main', keys: ['g', 'm'] },
+  { name: 'home', keys: ['g', 'h'] },
+  { name: 'settings', keys: ['g', 's'] },
+  { name: 'list', keys: ['g', 'l'] },
+  { name: 'new', keys: ['c'] },
 ];
+
+// 押しただけでは何も起こらないキー（「?」の Shift など）。続きを待っている間に押しても、待つのをやめない
+const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock'];
+
+let pendingKeys = []; // 「g」のあと、続きを待っているキー
+let pendingTimer = 0;
+const pendingListeners = new Set();
+
+function setPending(keys) {
+  window.clearTimeout(pendingTimer);
+  if (keys.length) pendingTimer = window.setTimeout(() => setPending([]), SEQUENCE_TIMEOUT_MS);
+  if (!keys.length && !pendingKeys.length) return;
+  pendingKeys = keys;
+  pendingListeners.forEach((fn) => fn(keys));
+}
 
 export const IS_MAC = /Mac|iPhone|iPad/.test((window.navigator && (window.navigator.platform || window.navigator.userAgent)) || '');
 const NON_TEXT_INPUTS = ['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'image', 'range', 'color'];
@@ -47,21 +67,23 @@ function modalOpen() {
   return !!document.querySelector('.wpem-modal-backdrop, .media-modal:not([style*="display: none"])');
 }
 
-function matchShortcut(e) {
-  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey) return null;
-  if (e.getModifierState && e.getModifierState('AltGraph')) return null;
-  const typing = isTypingTarget(e.target);
-  if (e.altKey) {
-    if (e.shiftKey || (typing && IS_MAC)) return null;
-    return SHORTCUTS.find((s) => s.code && s.code === e.code) || null;
-  }
-  if (typing) return null;
-  return SHORTCUTS.find((s) => s.key && s.key === e.key) || null;
+/** 処理が登録されているショートカット（登録のないものは、続きを待つ対象にもしない） */
+const registeredShortcuts = () => SHORTCUTS.filter((s) => (shortcutHandlers[s.name] || []).length);
+
+/** 押したキーで、ショートカットが決まるか・続きを待つか（lib/key-sequence.js）。ショートカットとして受けないキーなら null */
+function stepShortcut(e) {
+  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return null;
+  if (MODIFIER_KEYS.includes(e.key) || isTypingTarget(e.target)) return null;
+  return stepSequence(registeredShortcuts(), pendingKeys, e.key);
 }
 
-/** 画面全体のショートカットのキーか（メニューなどが、ショートカットが動く前に後始末をするため） */
+/**
+ * 画面全体のショートカットのキーか（続きを待つ「g」も含む）。メニューなどが、ショートカットが動く前に後始末をするため、
+ * ツリーがそのキーを「文字で始まる項目へ移る」に使わないため。
+ */
 export function isShortcutKey(e) {
-  return !!matchShortcut(e);
+  const step = stepShortcut(e);
+  return !!(step && (step.match || step.pending.length));
 }
 
 function install() {
@@ -70,6 +92,12 @@ function install() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (e.defaultPrevented) return;
+      // 「g」のあとの Esc は、続きを待つのをやめるだけ
+      if (pendingKeys.length) {
+        e.preventDefault();
+        setPending([]);
+        return;
+      }
       const top = escapeLayers[escapeLayers.length - 1];
       if (top) {
         e.preventDefault();
@@ -83,8 +111,14 @@ function install() {
       if (requestSave()) e.preventDefault();
       return;
     }
-    const shortcut = matchShortcut(e);
-    if (shortcut && !modalOpen() && runShortcut(shortcut.name, e)) e.preventDefault();
+    if (MODIFIER_KEYS.includes(e.key)) return;
+    const step = stepShortcut(e);
+    if (!step || modalOpen()) {
+      setPending([]);
+      return;
+    }
+    setPending(step.pending);
+    if (step.match && runShortcut(step.match.name, e)) e.preventDefault();
   });
 }
 
@@ -158,4 +192,20 @@ export function runShortcut(name, e) {
   const top = list[list.length - 1];
   if (!top) return false;
   return top.run(e) !== false;
+}
+
+/** 続きを待っているキー（「g」を押したあとの案内に使う）。待っていなければ空の配列 */
+export function usePendingKeys() {
+  const [keys, setKeys] = useState(pendingKeys);
+  useEffect(() => {
+    install();
+    pendingListeners.add(setKeys);
+    return () => pendingListeners.delete(setKeys);
+  }, []);
+  return keys;
+}
+
+/** そのショートカットの処理が登録されているか（案内に、いまの画面で使えるものだけを出すため） */
+export function hasShortcut(name) {
+  return !!(shortcutHandlers[name] || []).length;
 }

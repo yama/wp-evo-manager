@@ -694,14 +694,14 @@ msgstr "この項目を編集する権限がありません。"
 #: assets/src/screens/ResourceEdit.jsx:256
 #: assets/src/screens/ResourceEdit.jsx:397
 #: assets/src/screens/ResourceList.jsx:82
-#: assets/src/screens/ResourceList.jsx:291
+#: assets/src/screens/ResourceList.jsx:258
 #: assets/src/screens/Settings.jsx:261
 #: assets/src/screens/Settings.jsx:278
 msgid "(no title)"
 msgstr "(無題)"
 
 #: includes/class-tree-menus.php:812
-#: assets/src/components/ui.jsx:238
+#: assets/src/components/ui.jsx:242
 msgid "Pagination"
 msgstr "ページ送り"
 
@@ -927,9 +927,9 @@ msgstr "保存して閉じる"
 #: assets/js/quick.js:55
 #: assets/src/components/AiAssistant.jsx:112
 #: assets/src/components/EditLock.jsx:36
-#: assets/src/components/KeyboardHelp.jsx:88
-#: assets/src/components/ui.jsx:315
-#: assets/src/components/ui.jsx:348
+#: assets/src/components/KeyboardHelp.jsx:98
+#: assets/src/components/ui.jsx:320
+#: assets/src/components/ui.jsx:353
 #: assets/src/screens/Media.jsx:126
 #: assets/src/screens/ResourceEdit.jsx:329
 msgid "Close"
@@ -1157,8 +1157,8 @@ msgstr "元に戻す"
 #: assets/src/screens/Media.jsx:196
 #: assets/src/screens/Plugins.jsx:140
 #: assets/src/screens/Plugins.jsx:210
-#: assets/src/screens/Plugins.jsx:323
-#: assets/src/screens/Plugins.jsx:408
+#: assets/src/screens/Plugins.jsx:378
+#: assets/src/screens/Plugins.jsx:414
 #: assets/src/screens/ResourceEdit.jsx:302
 #: assets/src/screens/ResourceList.jsx:145
 #: assets/src/screens/Terms.jsx:147
@@ -1296,122 +1296,110 @@ msgstr "ショートコードの引数（属性）は、提供しているプラ
 msgid "This screen could not be displayed."
 msgstr "この画面を表示できませんでした。"
 
-#: assets/src/components/KeyboardHelp.jsx:60
+#: assets/src/components/KeyboardHelp.jsx:63
 msgid "Move to the tree search box"
 msgstr "ツリーの検索欄へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:61
+#: assets/src/components/KeyboardHelp.jsx:64
 msgid "Move to the tree (opens the tree if it is hidden)"
 msgstr "ツリーへ移る（隠れていれば表示する）"
 
-#: assets/src/components/KeyboardHelp.jsx:63
+#: assets/src/components/KeyboardHelp.jsx:66
 msgid "Move to the heading of the main pane"
 msgstr "右ペインの見出しへ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:64
+#: assets/src/components/KeyboardHelp.jsx:73
 msgid "Create new content (of the type focused in the tree, otherwise the same as the “+” button)"
 msgstr "新規作成（ツリーでフォーカスしている種類。それ以外は「＋」ボタンと同じ種類）"
 
-#: assets/src/components/KeyboardHelp.jsx:65
+#: assets/src/components/KeyboardHelp.jsx:75
 msgid "Save (on screens that can be saved)"
 msgstr "保存（保存できる画面で）"
 
-#: assets/src/components/KeyboardHelp.jsx:66
+#: assets/src/components/KeyboardHelp.jsx:76
 msgid "Close the dialog or menu, clear the selection, or stop choosing from the tree"
 msgstr "ダイアログ・メニューを閉じる、選択を解除する、ツリーからの選択をやめる"
 
-#: assets/src/components/KeyboardHelp.jsx:67
+#: assets/src/components/KeyboardHelp.jsx:77
 msgid "Show this list"
 msgstr "この一覧を表示"
 
-#: assets/src/components/KeyboardHelp.jsx:70
+#: assets/src/components/KeyboardHelp.jsx:80
 msgid "Move to the previous or next item"
 msgstr "前後の項目へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:71
+#: assets/src/components/KeyboardHelp.jsx:81
 msgid "Expand the item, or move to its first child"
 msgstr "項目を開く。開いていれば最初の子へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:72
+#: assets/src/components/KeyboardHelp.jsx:82
 msgid "Collapse the item, or move to its parent"
 msgstr "項目を閉じる。閉じていれば親へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:73
+#: assets/src/components/KeyboardHelp.jsx:83
 msgid "Move to the first or last item"
 msgstr "最初・最後の項目へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:74
+#: assets/src/components/KeyboardHelp.jsx:84
 msgid "Letters"
 msgstr "文字"
 
-#: assets/src/components/KeyboardHelp.jsx:74
-msgid "Move to the next item whose title starts with the typed letters"
-msgstr "打った文字で始まるタイトルの、次の項目へ移る"
-
-#: assets/src/components/KeyboardHelp.jsx:75
+#: assets/src/components/KeyboardHelp.jsx:85
 msgid "Open the item (while choosing from the tree: choose it)"
 msgstr "項目を開く（ツリーから選択しているときは、その項目を選ぶ）"
 
-#: assets/src/components/KeyboardHelp.jsx:76
+#: assets/src/components/KeyboardHelp.jsx:86
 msgid "Select or deselect the item"
 msgstr "項目の選択を切り替える"
 
-#: assets/src/components/KeyboardHelp.jsx:77
+#: assets/src/components/KeyboardHelp.jsx:87
 msgid "Extend the selection"
 msgstr "選択の範囲を広げる"
 
-#: assets/src/components/KeyboardHelp.jsx:78
+#: assets/src/components/KeyboardHelp.jsx:88
 msgid "Menu key"
 msgstr "メニューキー"
 
-#: assets/src/components/KeyboardHelp.jsx:78
+#: assets/src/components/KeyboardHelp.jsx:88
 msgid "Open the context menu of the item"
 msgstr "項目の右クリックメニューを開く"
 
-#: assets/src/components/KeyboardHelp.jsx:79
+#: assets/src/components/KeyboardHelp.jsx:89
 msgid "Move to trash (with a confirmation and undo). When the item is part of a selection, the whole selection"
 msgstr "ゴミ箱へ移動（確認と「元に戻す」付き）。選択中の項目にいるときは、選択したものすべて"
 
-#: assets/src/components/KeyboardHelp.jsx:82
+#: assets/src/components/KeyboardHelp.jsx:92
 msgid "Open the menu and move to its first item"
 msgstr "メニューを開いて最初の項目へ移る"
 
-#: assets/src/components/KeyboardHelp.jsx:83
+#: assets/src/components/KeyboardHelp.jsx:93
 msgid "Move between the items"
 msgstr "項目を移る"
 
-#: assets/src/components/KeyboardHelp.jsx:84
+#: assets/src/components/KeyboardHelp.jsx:94
 msgid "Move to the next menu (top menu)"
 msgstr "隣のメニューへ移る（上部メニュー）"
 
-#: assets/src/components/KeyboardHelp.jsx:85
+#: assets/src/components/KeyboardHelp.jsx:95
 msgid "Close the menu and return to where you were"
 msgstr "メニューを閉じて元の場所へ戻る"
 
-#: assets/src/components/KeyboardHelp.jsx:88
+#: assets/src/components/KeyboardHelp.jsx:98
 #: assets/src/components/TopMenu.jsx:48
 msgid "Keyboard shortcuts"
 msgstr "キーボード操作"
 
-#: assets/src/components/KeyboardHelp.jsx:90
+#: assets/src/components/KeyboardHelp.jsx:100
 msgid "Anywhere"
 msgstr "どの画面でも"
 
-#: assets/src/components/KeyboardHelp.jsx:91
+#: assets/src/components/KeyboardHelp.jsx:101
 msgid "In the tree"
 msgstr "ツリー"
 
-#: assets/src/components/KeyboardHelp.jsx:92
+#: assets/src/components/KeyboardHelp.jsx:102
 msgid "In menus"
 msgstr "メニュー"
-
-#: assets/src/components/KeyboardHelp.jsx:95
-msgid "“/”, “?” and the Option shortcuts do not work while you are typing in a field (Option+letter types a character on macOS). Press Tab to leave the field first."
-msgstr "「/」「?」と Option を使う操作は、入力欄に文字を入力している間は使えません（macOS では Option+文字が文字の入力になるため）。Tab で入力欄の外へ出てから使ってください。"
-
-#: assets/src/components/KeyboardHelp.jsx:96
-msgid "“/” and “?” do not work while you are typing in a field. The Alt shortcuts work there too, except inside the rich text editor."
-msgstr "「/」「?」は、入力欄に文字を入力している間は使えません。Alt を使う操作は入力欄でも使えます（リッチテキストの本文の中を除く）。"
 
 #: assets/src/components/RecoveryInfo.jsx:14
 msgid "When the display or behavior looks wrong"
@@ -1590,6 +1578,7 @@ msgstr "Enter またはカンマで追加します。"
 msgid "Site"
 msgstr "サイト"
 
+#: assets/src/components/ShortcutHint.jsx:18
 #: assets/src/components/TopMenu.jsx:31
 #: assets/src/components/TopMenu.jsx:481
 #: assets/src/screens/Dashboard.jsx:285
@@ -1629,6 +1618,7 @@ msgid "Content"
 msgstr "コンテンツ"
 
 #. translators: %s: post type label
+#: assets/src/components/ListPicker.jsx:11
 #: assets/src/components/TopMenu.jsx:58
 #: assets/src/screens/ResourceList.jsx:169
 #, js-format
@@ -1705,6 +1695,7 @@ msgstr "カスタマイズ（標準画面）"
 msgid "Appearance & extensions"
 msgstr "外観・拡張"
 
+#: assets/src/components/ShortcutHint.jsx:20
 #: assets/src/components/TopMenu.jsx:108
 #: assets/src/screens/Dashboard.jsx:279
 msgid "Settings"
@@ -1765,12 +1756,12 @@ msgid "Switch"
 msgstr "切り替える"
 
 #: assets/src/components/TopMenu.jsx:478
-#: assets/src/index.jsx:320
+#: assets/src/index.jsx:328
 msgid "Hide tree"
 msgstr "ツリーを隠す"
 
 #: assets/src/components/TopMenu.jsx:478
-#: assets/src/index.jsx:320
+#: assets/src/index.jsx:328
 msgid "Show tree"
 msgstr "ツリーを表示"
 
@@ -1835,7 +1826,7 @@ msgstr "メニューでの表示名: %s"
 
 #: assets/src/components/Tree.jsx:70
 #: assets/src/screens/ResourceEdit.jsx:338
-#: assets/src/screens/ResourceList.jsx:323
+#: assets/src/screens/ResourceList.jsx:290
 msgid "Front page"
 msgstr "フロントページ"
 
@@ -1909,7 +1900,7 @@ msgstr "「%1$s」を複製しましたが、次の子ページは複製でき�
 #. translators: used between list items, there is a space after the comma
 #: assets/src/components/Tree.jsx:292
 #: assets/src/lib/content-actions.js:37
-#: assets/src/screens/ResourceList.jsx:298
+#: assets/src/screens/ResourceList.jsx:265
 #: assets/src/screens/UserEdit.jsx:13
 #: assets/src/screens/Users.jsx:13
 msgid ", "
@@ -1963,7 +1954,7 @@ msgstr[0] "%d 件を削除しました。"
 #: assets/src/screens/Elements.jsx:430
 #: assets/src/screens/Elements.jsx:471
 #: assets/src/screens/ElementsFields.jsx:258
-#: assets/src/screens/ResourceList.jsx:326
+#: assets/src/screens/ResourceList.jsx:293
 #: assets/src/screens/Terms.jsx:255
 #: assets/src/screens/Users.jsx:108
 msgid "Edit"
@@ -2039,7 +2030,7 @@ msgstr "ゴミ箱から復元"
 #: assets/src/lib/content-actions.js:310
 #: assets/src/screens/Media.jsx:96
 #: assets/src/screens/ResourceList.jsx:141
-#: assets/src/screens/ResourceList.jsx:244
+#: assets/src/screens/ResourceList.jsx:329
 msgid "Delete permanently"
 msgstr "完全に削除"
 
@@ -2133,7 +2124,7 @@ msgstr "%s に公開終了"
 
 #: assets/src/components/Tree.jsx:676
 #: assets/src/screens/ResourceEdit.jsx:336
-#: assets/src/screens/ResourceList.jsx:335
+#: assets/src/screens/ResourceList.jsx:302
 msgid "Password protected"
 msgstr "パスワード保護"
 
@@ -2176,7 +2167,7 @@ msgstr "ゴミ箱の中身を表示"
 #: assets/src/components/Tree.jsx:800
 #: assets/src/screens/FieldGroupEdit.jsx:755
 #: assets/src/screens/ResourceEdit.jsx:457
-#: assets/src/screens/ResourceList.jsx:281
+#: assets/src/screens/ResourceList.jsx:248
 msgid "Order"
 msgstr "並び順"
 
@@ -2186,7 +2177,7 @@ msgstr "並び順"
 #: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:169
 #: assets/src/screens/ResourceEdit.jsx:371
-#: assets/src/screens/ResourceList.jsx:279
+#: assets/src/screens/ResourceList.jsx:246
 msgid "Title"
 msgstr "タイトル"
 
@@ -2203,36 +2194,37 @@ msgid "Search content"
 msgstr "コンテンツを検索"
 
 #: assets/src/components/Tree.jsx:839
+#: assets/src/components/ui.jsx:92
 msgid "Bulk actions"
 msgstr "一括操作"
 
 #. translators: %d: number of selected items
 #: assets/src/components/Tree.jsx:842
-#: assets/src/screens/ResourceList.jsx:237
+#: assets/src/screens/ResourceList.jsx:322
 #, js-format
 msgid "%d item selected"
 msgid_plural "%d items selected"
 msgstr[0] "%d 件を選択中"
 
 #: assets/src/components/Tree.jsx:845
-#: assets/src/screens/Plugins.jsx:327
-#: assets/src/screens/ResourceList.jsx:263
+#: assets/src/screens/Plugins.jsx:418
+#: assets/src/screens/ResourceList.jsx:348
 msgid "Clear selection"
 msgstr "選択解除"
 
 #: assets/src/components/Tree.jsx:852
-#: assets/src/screens/ResourceList.jsx:251
+#: assets/src/screens/ResourceList.jsx:336
 msgctxt "bulk action"
 msgid "Publish"
 msgstr "公開"
 
 #: assets/src/components/Tree.jsx:857
-#: assets/src/screens/ResourceList.jsx:255
+#: assets/src/screens/ResourceList.jsx:340
 msgid "Move to draft"
 msgstr "下書きへ"
 
 #: assets/src/components/Tree.jsx:862
-#: assets/src/screens/ResourceList.jsx:258
+#: assets/src/screens/ResourceList.jsx:343
 msgctxt "bulk action"
 msgid "Move to trash"
 msgstr "ゴミ箱へ"
@@ -2263,12 +2255,12 @@ msgid "No matches"
 msgstr "該当なし"
 
 #: assets/src/components/Tree.jsx:940
-#: assets/src/index.jsx:302
+#: assets/src/index.jsx:310
 msgid "Content tree"
 msgstr "コンテンツツリー"
 
 #. translators: %d: number of items
-#: assets/src/components/ui.jsx:232
+#: assets/src/components/ui.jsx:236
 #: assets/src/screens/Dashboard.jsx:137
 #: assets/src/screens/ElementsFields.jsx:142
 #: assets/src/screens/Media.jsx:270
@@ -2279,25 +2271,25 @@ msgid "%d item"
 msgid_plural "%d items"
 msgstr[0] "%d 件"
 
-#: assets/src/components/ui.jsx:240
+#: assets/src/components/ui.jsx:244
 msgid "Previous page"
 msgstr "前のページ"
 
 #. translators: %d: page number
-#: assets/src/components/ui.jsx:254
+#: assets/src/components/ui.jsx:258
 #, js-format
 msgid "Page %d"
 msgstr "%d ページ目"
 
-#: assets/src/components/ui.jsx:262
+#: assets/src/components/ui.jsx:266
 msgid "Next page"
 msgstr "次のページ"
 
-#: assets/src/components/ui.jsx:362
+#: assets/src/components/ui.jsx:367
 msgid "Confirm"
 msgstr "確認"
 
-#: assets/src/components/ui.jsx:366
+#: assets/src/components/ui.jsx:371
 #: assets/src/screens/Elements.jsx:79
 #: assets/src/screens/FieldGroupEdit.jsx:641
 #: assets/src/screens/ResourceEdit.jsx:329
@@ -2306,11 +2298,11 @@ msgstr "確認"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: assets/src/index.jsx:96
+#: assets/src/index.jsx:99
 msgid "You have unsaved changes. Discard them and leave?"
 msgstr "保存されていない変更があります。破棄して移動しますか？"
 
-#: assets/src/index.jsx:313
+#: assets/src/index.jsx:321
 msgid "Drag to resize, double-click to restore the width, click to collapse"
 msgstr "ドラッグで幅を変更、ダブルクリックで元の幅、クリックで折りたたみ"
 
@@ -2912,7 +2904,7 @@ msgstr "半角の英小文字・数字・ハイフン・アンダースコア。
 #: assets/src/screens/ElementsFields.jsx:382
 #: assets/src/screens/FieldGroupEdit.jsx:743
 #: assets/src/screens/Media.jsx:180
-#: assets/src/screens/Plugins.jsx:347
+#: assets/src/screens/Plugins.jsx:317
 #: assets/src/screens/Terms.jsx:204
 #: assets/src/screens/Terms.jsx:235
 msgid "Description"
@@ -4013,7 +4005,7 @@ msgstr[0] "%d 件が有効"
 msgid "Install from WordPress.org"
 msgstr "WordPress.org からインストール"
 
-#: assets/src/screens/Plugins.jsx:618
+#: assets/src/screens/Plugins.jsx:619
 msgid "Install"
 msgstr "インストール"
 
@@ -4022,45 +4014,45 @@ msgstr "インストール"
 msgid "All"
 msgstr "すべて"
 
-#: assets/src/screens/Plugins.jsx:338
+#: assets/src/screens/Plugins.jsx:308
 msgid "No plugins found."
 msgstr "該当するプラグインはありません。"
 
-#: assets/src/screens/Plugins.jsx:346
+#: assets/src/screens/Plugins.jsx:316
 msgid "Plugin"
 msgstr "プラグイン"
 
-#: assets/src/screens/Plugins.jsx:348
-#: assets/src/screens/ResourceList.jsx:280
+#: assets/src/screens/Plugins.jsx:318
+#: assets/src/screens/ResourceList.jsx:247
 msgid "Status"
 msgstr "状態"
 
-#: assets/src/screens/Plugins.jsx:350
+#: assets/src/screens/Plugins.jsx:320
 msgid "Actions"
 msgstr "操作"
 
 #. translators: %s: plugin version
-#: assets/src/screens/Plugins.jsx:467
-#: assets/src/screens/Plugins.jsx:594
+#: assets/src/screens/Plugins.jsx:468
+#: assets/src/screens/Plugins.jsx:595
 #, js-format
 msgid "Version %s"
 msgstr "バージョン %s"
 
-#: assets/src/screens/Plugins.jsx:391
+#: assets/src/screens/Plugins.jsx:361
 msgid "To stop using this plugin, go to <a>Evo Manager settings</a>."
 msgstr "利用を終了する場合は <a>Evo 管理画面の設定</a> から"
 
-#: assets/src/screens/Plugins.jsx:394
+#: assets/src/screens/Plugins.jsx:364
 msgid "Network active"
 msgstr "ネットワークで有効"
 
-#: assets/src/screens/Plugins.jsx:309
-#: assets/src/screens/Plugins.jsx:399
+#: assets/src/screens/Plugins.jsx:369
+#: assets/src/screens/Plugins.jsx:400
 msgid "Deactivate"
 msgstr "無効化"
 
-#: assets/src/screens/Plugins.jsx:306
-#: assets/src/screens/Plugins.jsx:403
+#: assets/src/screens/Plugins.jsx:373
+#: assets/src/screens/Plugins.jsx:397
 #: assets/src/screens/Themes.jsx:38
 #: assets/src/screens/Themes.jsx:131
 msgid "Activate"
@@ -4093,6 +4085,7 @@ msgctxt "separator between links"
 msgid "/"
 msgstr "／"
 
+#: assets/src/components/KeyboardHelp.jsx:70
 #: assets/src/screens/ResourceEdit.jsx:97
 #: assets/src/screens/Welcome.jsx:51
 msgid "Go to Home"
@@ -4274,12 +4267,12 @@ msgid "Continue editing"
 msgstr "続けて編集"
 
 #: assets/src/screens/ResourceEdit.jsx:307
-#: assets/src/screens/ResourceList.jsx:241
+#: assets/src/screens/ResourceList.jsx:326
 msgid "Restore"
 msgstr "復元"
 
 #: assets/src/screens/ResourceEdit.jsx:313
-#: assets/src/screens/ResourceList.jsx:329
+#: assets/src/screens/ResourceList.jsx:296
 #: assets/src/screens/Terms.jsx:265
 msgid "View"
 msgstr "表示"
@@ -4579,51 +4572,51 @@ msgid "Search"
 msgstr "検索"
 
 #. translators: %s: post type label
-#: assets/src/screens/ResourceList.jsx:269
+#: assets/src/screens/ResourceList.jsx:236
 #, js-format
 msgid "There are no %s yet."
 msgstr "%sはまだありません。"
 
-#: assets/src/screens/Plugins.jsx:344
-#: assets/src/screens/ResourceList.jsx:276
+#: assets/src/screens/Plugins.jsx:314
+#: assets/src/screens/ResourceList.jsx:243
 msgid "Select all"
 msgstr "すべて選択"
 
-#: assets/src/screens/ResourceList.jsx:282
+#: assets/src/screens/ResourceList.jsx:249
 msgid "Author"
 msgstr "作成者"
 
-#: assets/src/screens/ResourceList.jsx:283
+#: assets/src/screens/ResourceList.jsx:250
 msgid "Terms"
 msgstr "分類"
 
-#: assets/src/screens/ResourceList.jsx:284
+#: assets/src/screens/ResourceList.jsx:251
 msgid "Date"
 msgstr "日付"
 
 #. translators: %s: plugin name
 #. translators: %s: content title
-#: assets/src/screens/Plugins.jsx:369
-#: assets/src/screens/ResourceList.jsx:296
+#: assets/src/screens/Plugins.jsx:339
+#: assets/src/screens/ResourceList.jsx:263
 #, js-format
 msgid "Select %s"
 msgstr "%s を選択"
 
-#: assets/src/screens/ResourceList.jsx:318
+#: assets/src/screens/ResourceList.jsx:285
 msgid "You do not have permission to edit this."
 msgstr "編集する権限がありません"
 
-#: assets/src/screens/ResourceList.jsx:324
+#: assets/src/screens/ResourceList.jsx:291
 msgctxt "list badge"
 msgid "Sticky"
 msgstr "先頭固定"
 
-#: assets/src/screens/ResourceList.jsx:327
+#: assets/src/screens/ResourceList.jsx:294
 msgid "Child pages"
 msgstr "子ページ"
 
 #. translators: %s: last modified date
-#: assets/src/screens/ResourceList.jsx:342
+#: assets/src/screens/ResourceList.jsx:309
 #, js-format
 msgid "Updated %s"
 msgstr "更新 %s"
@@ -5524,7 +5517,7 @@ msgstr "編集のためのロックを取得できませんでした。"
 #: includes/class-rest-tree.php:488
 #: assets/src/components/Tree.jsx:54
 #: assets/src/lib/content-actions.js:72
-#: assets/src/screens/ResourceList.jsx:301
+#: assets/src/screens/ResourceList.jsx:268
 #, php-format,js-format
 msgid "%s is currently editing it."
 msgstr "%s さんが編集中です。"
@@ -6259,66 +6252,66 @@ msgid "Search plugins (e.g. classic editor)"
 msgstr "プラグインを検索（例: classic editor）"
 
 #. translators: %s: number of millions
-#: assets/src/screens/Plugins.jsx:575
+#: assets/src/screens/Plugins.jsx:576
 #, js-format
 msgid "%s+ million active installations"
 msgstr "%s00万以上のサイトで有効"
 
 #. translators: %s: number of active installations
-#: assets/src/screens/Plugins.jsx:578
+#: assets/src/screens/Plugins.jsx:579
 #, js-format
 msgid "%s+ active installations"
 msgstr "%s以上のサイトで有効"
 
-#: assets/src/screens/Plugins.jsx:584
+#: assets/src/screens/Plugins.jsx:585
 msgid "No plugins matched your search."
 msgstr "検索に一致するプラグインはありません。"
 
 #. translators: %s: plugin author
-#: assets/src/screens/Plugins.jsx:596
+#: assets/src/screens/Plugins.jsx:597
 #, js-format
 msgid "By %s"
 msgstr "作者: %s"
 
 #. translators: 1: rating out of 5, 2: number of ratings
-#: assets/src/screens/Plugins.jsx:600
+#: assets/src/screens/Plugins.jsx:601
 #, js-format
 msgid "Rating %1$s / 5 (%2$s)"
 msgstr "評価 %1$s / 5（%2$s 件）"
 
-#: assets/src/screens/Plugins.jsx:602
+#: assets/src/screens/Plugins.jsx:603
 msgid "No ratings yet"
 msgstr "評価はまだありません"
 
 #. translators: %s: date
-#: assets/src/screens/Plugins.jsx:605
+#: assets/src/screens/Plugins.jsx:606
 #, js-format
 msgid "Last updated: %s"
 msgstr "最終更新: %s"
 
 #. translators: %s: WordPress version
-#: assets/src/screens/Plugins.jsx:606
+#: assets/src/screens/Plugins.jsx:607
 #, js-format
 msgid "Requires WordPress %s"
 msgstr "WordPress %s 以上"
 
 #. translators: %s: WordPress version
-#: assets/src/screens/Plugins.jsx:607
+#: assets/src/screens/Plugins.jsx:608
 #, js-format
 msgid "Tested up to %s"
 msgstr "%s まで検証済み"
 
 #. translators: %s: PHP version
-#: assets/src/screens/Plugins.jsx:608
+#: assets/src/screens/Plugins.jsx:609
 #, js-format
 msgid "Requires PHP %s"
 msgstr "PHP %s 以上"
 
-#: assets/src/screens/Plugins.jsx:614
+#: assets/src/screens/Plugins.jsx:615
 msgid "Installed"
 msgstr "インストール済み"
 
-#: assets/src/screens/Plugins.jsx:622
+#: assets/src/screens/Plugins.jsx:623
 msgid "More details"
 msgstr "詳細（WordPress.org）"
 
@@ -6368,47 +6361,47 @@ msgid_plural "%d plugins processed."
 msgstr[0] "%d 件のプラグインを処理しました。"
 
 #. translators: %d: number of selected plugins
-#: assets/src/screens/Plugins.jsx:304
+#: assets/src/screens/Plugins.jsx:395
 #, js-format
 msgid "%d plugin selected"
 msgid_plural "%d plugins selected"
 msgstr[0] "%d 件のプラグインを選択中"
 
-#: assets/src/screens/Plugins.jsx:314
-#: assets/src/screens/Plugins.jsx:566
+#: assets/src/screens/Plugins.jsx:405
+#: assets/src/screens/Plugins.jsx:567
 msgid "Enable auto-updates"
 msgstr "自動更新を有効化"
 
-#: assets/src/screens/Plugins.jsx:317
-#: assets/src/screens/Plugins.jsx:566
+#: assets/src/screens/Plugins.jsx:408
+#: assets/src/screens/Plugins.jsx:567
 msgid "Disable auto-updates"
 msgstr "自動更新を無効化"
 
-#: assets/src/screens/Plugins.jsx:349
+#: assets/src/screens/Plugins.jsx:319
 msgid "Auto-updates"
 msgstr "自動更新"
 
-#: assets/src/screens/Plugins.jsx:470
+#: assets/src/screens/Plugins.jsx:471
 msgid "By <author />"
 msgstr "作者: <author />"
 
-#: assets/src/screens/Plugins.jsx:493
+#: assets/src/screens/Plugins.jsx:494
 msgid "View details"
 msgstr "詳細を表示"
 
-#: assets/src/screens/Plugins.jsx:497
+#: assets/src/screens/Plugins.jsx:498
 msgid "Visit plugin site"
 msgstr "プラグインのサイトを表示"
 
-#: assets/src/screens/Plugins.jsx:560
+#: assets/src/screens/Plugins.jsx:561
 msgid "Auto-updates enabled"
 msgstr "自動更新は有効"
 
-#: assets/src/screens/Plugins.jsx:561
+#: assets/src/screens/Plugins.jsx:562
 msgid "Auto-updates disabled"
 msgstr "自動更新は無効"
 
-#: assets/src/screens/Plugins.jsx:555
+#: assets/src/screens/Plugins.jsx:556
 msgid "Plugin details"
 msgstr "プラグインの詳細"
 
@@ -6438,3 +6431,35 @@ msgstr "タイトル・スラッグが一致するものはありません。"
 #: assets/src/components/Tree.jsx:836
 msgid "Search by title, slug, or ID"
 msgstr "タイトル・スラッグ・ID で検索"
+
+#: assets/src/components/KeyboardHelp.jsx:71
+msgid "Go to the settings"
+msgstr "設定へ移る"
+
+#: assets/src/components/KeyboardHelp.jsx:72
+msgid "Go to a list (choose the type with a number key)"
+msgstr "一覧へ移る（種類は数字のキーで選ぶ）"
+
+#: assets/src/components/KeyboardHelp.jsx:84
+msgid "Move to the next item whose title starts with the typed letters (except “g” and “c”, which are shortcuts)"
+msgstr "打った文字で始まる次の項目へ移る（ショートカットの「g」「c」を除く）"
+
+#: assets/src/components/KeyboardHelp.jsx:104
+msgid "Keys shown with a space, such as “g t”, are pressed one after the other. The shortcuts without Ctrl do not work while you are typing in a field. Press Tab to leave the field first."
+msgstr "「g t」のように空白で区切ったキーは、続けて押します。Ctrl を使わないショートカットは、入力欄で文字を入力している間は働きません。先に Tab で入力欄を離れてください。"
+
+#: assets/src/components/ListPicker.jsx:40
+msgid "Go to a list"
+msgstr "一覧へ移る"
+
+#: assets/src/components/ShortcutHint.jsx:14
+msgid "Tree"
+msgstr "ツリー"
+
+#: assets/src/components/ShortcutHint.jsx:16
+msgid "Main pane"
+msgstr "右ペイン"
+
+#: assets/src/components/ShortcutHint.jsx:22
+msgid "Lists"
+msgstr "一覧"

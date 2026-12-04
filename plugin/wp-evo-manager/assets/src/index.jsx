@@ -5,7 +5,7 @@
  *   上部メニュー / 左: コンテンツツリー（幅を変更可）/ 右: 編集・一覧ペイン。
  * 右ペインだけをハッシュルーティングで切り替える。
  */
-import { AppContext, parseHash } from './lib/app-context';
+import { AppContext, parseHash, href } from './lib/app-context';
 import { boot, updateBoot } from './lib/api';
 import { Toasts, ConfirmDialog } from './components/ui';
 import TopMenu from './components/TopMenu';
@@ -15,6 +15,8 @@ import { isQuick, notifyParent, onParentMessage } from './lib/quick';
 import { useIsNarrow } from './lib/viewport';
 import { requestSave, onUnhandledEscape, useShortcut } from './lib/keys';
 import KeyboardHelp from './components/KeyboardHelp';
+import ShortcutHint from './components/ShortcutHint';
+import ListPicker from './components/ListPicker';
 import { storageGet, storageSet } from './lib/storage';
 import { AppBoundary, ScreenBoundary } from './components/ErrorBoundary';
 
@@ -58,6 +60,7 @@ function App() {
   const [siteOffline, setSiteOffline] = useState(() => !!boot.site.offline);
   const [current, setCurrent] = useState(null); // 右ペインで開いているコンテンツ { id, type }
   const [helpOpen, setHelpOpen] = useState(false); // キーボード操作の一覧
+  const [listPickerOpen, setListPickerOpen] = useState(false); // 「g」「l」の、一覧へ移る種類を選ぶ画面
   const dirtyRef = useRef(false);
   const lastHashRef = useRef(window.location.hash);
   const busRef = useRef(createBus());
@@ -260,7 +263,7 @@ function App() {
     setTreeHidden(false);
     storageSet(TREE_HIDDEN_KEY, '0');
   };
-  // Alt+T: ツリーへ / 「/」: ツリーの検索欄へ（フォーカスを移すのはツリーの側。見える状態になってから移す）
+  // g t: ツリーへ / 「/」: ツリーの検索欄へ（フォーカスを移すのはツリーの側。見える状態になってから移す）
   useShortcut(
     'tree',
     () => {
@@ -277,7 +280,7 @@ function App() {
     },
     !isQuick
   );
-  // Alt+M: 右ペインの見出しへ（見出しのない画面は右ペインそのものへ）
+  // g m: 右ペインの見出しへ（見出しのない画面は右ペインそのものへ）
   useShortcut('main', () => {
     setDrawerOpen(false);
     const main = document.getElementById('wpem-main');
@@ -289,6 +292,11 @@ function App() {
   });
   // 「?」: キーボード操作の一覧
   useShortcut('help', () => setHelpOpen(true));
+  const postTypes = boot.postTypes || [];
+  // g h: ホーム / g s: 設定（設定を変えられる人だけ） / g l: 種類を選んで一覧へ
+  useShortcut('home', () => app.navigate(href('')), !isQuick);
+  useShortcut('settings', () => app.navigate(href('settings/general')), !isQuick && !!boot.user.caps.manage_options);
+  useShortcut('list', () => setListPickerOpen(true), !isQuick && postTypes.length > 0);
 
   const shellClass = ['wpem-shell', isQuick && 'is-quick', !isQuick && treeHidden && 'is-tree-hidden', !isQuick && drawerOpen && 'is-drawer-open'].filter(Boolean).join(' ');
 
@@ -329,6 +337,17 @@ function App() {
           </ScreenBoundary>
         </main>
         {helpOpen && <KeyboardHelp onClose={() => setHelpOpen(false)} />}
+        {listPickerOpen && (
+          <ListPicker
+            types={postTypes}
+            onClose={() => setListPickerOpen(false)}
+            onPick={(t) => {
+              setListPickerOpen(false);
+              app.navigate(href(`list/${t.name}`));
+            }}
+          />
+        )}
+        <ShortcutHint />
         <Toasts items={toasts} onDismiss={(id) => setToasts((l) => l.filter((t) => t.id !== id))} />
         {confirmState && (
           <ConfirmDialog

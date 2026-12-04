@@ -577,7 +577,7 @@ export default function Tree() {
     };
   }, [picking]);
 
-  // Alt+N: 新規作成。ツリーの項目にフォーカスがあればその種類、なければ「＋」ボタンと同じ種類
+  // c: 新規作成。ツリーの項目にフォーカスがあればその種類、なければ「＋」ボタンと同じ種類
   useShortcut('new', () => {
     const a = document.activeElement;
     const item = a && treeRef.current && treeRef.current.contains(a) ? visible.find((v) => v.key === a.dataset.key) : null;
