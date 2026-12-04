@@ -6,7 +6,8 @@
  *   フォーカスがツリーにあるときは受けない（false を返し、ツリーの側の処理に回す）。
  * それ以外（一覧のない画面・メニュー・小さな画面）: h・j・k・l を ←・↓・↑・→ として、フォーカスのある場所へ渡す。
  *   矢印キーを受ける部品（上部メニュー・右クリックメニュー・種類の選択など）は、そのまま矢印キーとして動く。
- *   どれも受けなければ、右ペインをスクロールする（ブラウザの矢印キーのスクロールの代わり。作ったキーの出来事ではスクロールしないため）。
+ *   どれも受けなければ、右ペイン（モーダルの中ならモーダルの本文）をスクロールする
+ *   （ブラウザの矢印キーのスクロールの代わり。作ったキーの出来事ではスクロールしないため）。
  */
 import { useShortcut, isTypingTarget, hasPendingKeys } from '../lib/keys';
 
@@ -95,14 +96,17 @@ function sendArrow(e) {
   // ツリーの項目は、ツリーが自分で受ける（j・k のほかに o・x・G も）
   if (target.closest && target.closest('[role="tree"]')) return false;
   const main = document.getElementById('wpem-main');
-  const inMainPane = target === document.body || !!(main && main.contains(target));
+  // モーダルの中では、モーダルの本文をスクロールする（モーダルは右ペインの中にも出るので、後ろの画面を動かさないように）
+  const modal = target.closest && target.closest('.wpem-modal');
+  const inMainPane = !modal && (target === document.body || !!(main && main.contains(target)));
   // 一覧の j・k は行の移動（ショートカットの rowDown・rowUp に任せる）
   if ((e.key === 'j' || e.key === 'k') && inMainPane && listRows().length) return false;
   e.preventDefault();
   e.stopPropagation();
   const arrow = new window.KeyboardEvent('keydown', { key: map.key, code: map.key, bubbles: true, cancelable: true });
   const handled = !target.dispatchEvent(arrow);
-  if (!handled && inMainPane && main) main.scrollBy({ left: map.left * SCROLL_STEP, top: map.top * SCROLL_STEP });
+  const scroller = modal ? modal.querySelector('.wpem-modal__body') : inMainPane && main;
+  if (!handled && scroller) scroller.scrollBy({ left: map.left * SCROLL_STEP, top: map.top * SCROLL_STEP });
   return true;
 }
 

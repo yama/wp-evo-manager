@@ -531,6 +531,15 @@ test.describe('キーボード操作', () => {
     await expect(top('サイト').locator('.wpem-menu__drop')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.wpem-menu__drop')).toHaveCount(0);
+
+    // モーダルの中では、モーダルの本文をスクロールし、後ろの右ペインは動かさない
+    await page.locator('.wpem-screen-title').click();
+    await page.keyboard.press('?');
+    const body = page.locator('.wpem-modal[aria-label="キーボード操作"] .wpem-modal__body');
+    await expect(body).toBeVisible();
+    await page.keyboard.press('j');
+    await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await scrollTop()).toBe(0);
   });
 
   test('「?」でキーボード操作の一覧を開き、Esc で閉じると元の場所へ戻る', async ({ page }) => {
