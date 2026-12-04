@@ -50,6 +50,56 @@ test.describe('標準管理画面との共存', () => {
     await expect(frame.locator('#wpadminbar')).toBeHidden();
   });
 
+  test('上部メニュー「WordPress」は、日本語の名前でも元の英語の名前でも絞り込める', async ({ page }) => {
+    await openManager(page);
+    await page.locator('.wpem-menu__top > button', { hasText: 'WordPress' }).click();
+    const drop = page.locator('.wpem-menu__top[data-menu="wp"] .wpem-menu__drop');
+    const filter = drop.getByRole('searchbox', { name: 'WordPress のメニューを絞り込む' });
+    // 開いたらすぐ入力できる
+    await expect(filter).toBeFocused();
+
+    // 親に当たらなければ、当たった子だけを親の下に出す
+    await filter.fill('パーマリンク');
+    await expect(drop.locator('a', { hasText: /^設定$/ })).toBeVisible();
+    await expect(drop.locator('.wpem-menu__children a')).toHaveText(['パーマリンク']);
+
+    // 元の英語の名前（Permalinks）でも探せる。件数のバッジの読み上げの文は名前に含めない（Comments で探せる）
+    await filter.fill('perma');
+    await expect(drop.locator('.wpem-menu__children a')).toHaveText(['パーマリンク']);
+    await filter.fill('comments');
+    await expect(drop.locator('a', { hasText: /^コメント$/ })).toBeVisible();
+
+    await filter.fill('該当しない言葉');
+    await expect(drop.locator('.wpem-menu__empty')).toHaveText('当てはまるメニューはありません。');
+
+    // 開き直すと、絞り込みを消す
+    await page.keyboard.press('Escape');
+    await page.locator('.wpem-menu__top > button', { hasText: 'WordPress' }).click();
+    await expect(filter).toHaveValue('');
+  });
+
+  test('「WordPress」メニューの絞り込みの欄で、↓ で項目へ移り、↑ で欄へ戻り、Enter で最初に当たった項目を開く', async ({ page }) => {
+    await openManager(page);
+    await page.locator('.wpem-menu__top > button', { hasText: 'WordPress' }).click();
+    const drop = page.locator('.wpem-menu__top[data-menu="wp"] .wpem-menu__drop');
+    const filter = drop.getByRole('searchbox', { name: 'WordPress のメニューを絞り込む' });
+    await filter.fill('ツール');
+    await filter.press('ArrowDown');
+    await expect(drop.locator('a').first()).toBeFocused();
+    // 先頭の項目から ↑ で欄へ戻り、欄で ↑ なら最後の項目へ、最後の項目から ↓ で欄へ戻る
+    await page.keyboard.press('ArrowUp');
+    await expect(filter).toBeFocused();
+    await filter.press('ArrowUp');
+    await expect(drop.locator('a').last()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(filter).toBeFocused();
+
+    await filter.fill('パーマリンク');
+    await filter.press('Enter');
+    await expect(page).toHaveURL(/#\/classic\?url=.*options-permalink\.php/);
+    await expect(drop).toHaveCount(0);
+  });
+
   test('標準画面からの遷移で Evo 管理画面が iframe 内に入れ子にならない', async ({ page }) => {
     await openManager(page, `classic?url=${encodeURIComponent(`${BASE_URL}/wp-admin/admin.php?page=wp-evo-manager#/media`)}`);
     await expect(page).toHaveURL(/#\/media/);

@@ -11,6 +11,7 @@ import { Icon } from './ui';
 import { isNarrow } from '../lib/viewport';
 import { useEscapeLayer, runShortcut, isShortcutKey } from '../lib/keys';
 import { splitAcfMenu } from '../lib/acf-menu';
+import { filterMenuItems } from '../lib/menu-filter';
 
 const { useState, useEffect, useRef } = window.wp.element;
 const { __, _x, sprintf } = window.wp.i18n;
@@ -130,12 +131,15 @@ function buildMenus() {
     id: 'wp',
     label: 'WordPress',
     wide: true,
+    // 項目が多いので、名前（日本語の画面では元の英語でも）で絞り込めるようにする
+    filterable: true,
     items: acf.menu.map((m) => ({
       label: m.title,
+      en: m.en,
       icon: m.icon,
       // 外部サイトへのリンク（プラグインの宣伝ページなど）は iframe ではなく新しいタブで開く
       ...(m.external ? { url: m.url, external: true } : { href: classicHref(m.url, m.title) }),
-      children: m.children.map((c) => (c.external ? { label: c.title, url: c.url, external: true } : { label: c.title, href: classicHref(c.url, `${m.title} › ${c.title}`) })),
+      children: m.children.map((c) => ({ label: c.title, en: c.en, ...(c.external ? { url: c.url, external: true } : { href: classicHref(c.url, `${m.title} › ${c.title}`) }) })),
     })),
   });
 
@@ -184,7 +188,7 @@ function MenuItem({ item, onDone }) {
           {content}
         </a>
       )}
-      {item.children && item.children.length > 1 && (
+      {item.children && (item.children.length > 1 || (item.matchedChildren && item.children.length > 0)) && (
         <ul className="wpem-menu__children">
           {item.children.map((c, i) => (
             <li key={i}>
@@ -199,9 +203,37 @@ function MenuItem({ item, onDone }) {
   );
 }
 
+/** 開いたメニューの中身。絞り込みできるメニュー（WordPress）は、先頭に入力欄を出す */
+function MenuDrop({ menu, query, onQuery, onFilterKeyDown, onDone }) {
+  const shown = menu.filterable ? filterMenuItems(menu.items, query) : menu.items;
+  return (
+    <ul className={`wpem-menu__drop ${menu.wide ? 'is-wide' : ''}`}>
+      {menu.filterable && (
+        <li className="wpem-menu__filter">
+          <Icon name="search" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+            onKeyDown={(e) => onFilterKeyDown(e, shown)}
+            placeholder={__('Filter menu', 'wp-evo-manager')}
+            aria-label={__('Filter the WordPress menu', 'wp-evo-manager')}
+          />
+        </li>
+      )}
+      {shown.map((it, i) => (
+        <MenuItem key={i} item={it} onDone={onDone} />
+      ))}
+      {shown.length === 0 && <li className="wpem-menu__empty">{__('No matching menu items.', 'wp-evo-manager')}</li>}
+    </ul>
+  );
+}
+
 export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
   const app = useApp();
   const [open, setOpen] = useState(null);
+  // 「WordPress」メニューの絞り込みの入力（メニューを開き直したら空に戻す）
+  const [menuQuery, setMenuQuery] = useState('');
   // 狭い画面（スマホ）では、メニューを「メニュー」ボタンで開く縦並びのパネルにする
   const [mobileOpen, setMobileOpen] = useState(false);
   const ref = useRef(null);
@@ -254,10 +286,34 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
     focusOnOpen.current = null;
     if (!where || !open || !ref.current) return;
     const top = ref.current.querySelector('.wpem-menu__top.is-open');
+    // 絞り込みの欄があるメニューは、開いたらすぐ入力できるようにする（↓ で項目へ移れる）
+    const filter = top && top.querySelector('.wpem-menu__filter input');
+    if (filter && where !== 'last') {
+      filter.focus();
+      return;
+    }
     const links = top ? dropLinks(top) : [];
     const el = where === 'last' ? links[links.length - 1] : links[0];
     if (el) el.focus();
   }, [open]);
+  useEffect(() => {
+    setMenuQuery('');
+  }, [open]);
+
+  /** 絞り込みの欄のキー: ↓ で最初の項目へ、↑ で最後の項目へ、Enter で最初に当たった項目を開く */
+  const onFilterKeyDown = (e, shown) => {
+    const top = e.currentTarget.closest('.wpem-menu__top');
+    const links = top ? dropLinks(top) : [];
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && links.length) {
+      e.preventDefault();
+      links[e.key === 'ArrowDown' ? 0 : links.length - 1].focus();
+    } else if (e.key === 'Enter' && shown.length && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      // 子だけに当たった項目は、親ではなく最初に当たった子（親のリンクのすぐ後ろ）を開く
+      const target = shown[0].matchedChildren ? links[1] : links[0];
+      if (target) target.click();
+    }
+  };
   const onKeyDown = (e) => {
     // メニューを開いたまま画面全体のショートカット（? など）を押したら、先にメニューを閉じてフォーカスを見出しへ戻す。
     // 開いたままだと、キーボード操作の一覧がメニューの項目を戻し先として覚え、その項目はメニューと一緒に消えるため、
@@ -301,6 +357,13 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
         focusOnOpen.current = where;
         setOpen(id);
       }
+      return;
+    }
+    // 絞り込みの欄があれば、↑↓ の行き来に欄も入れる（先頭の項目から ↑、最後の項目から ↓ で欄へ戻る）
+    const filter = top.querySelector('.wpem-menu__filter input');
+    if (filter && ((e.key === 'ArrowUp' && at === 0) || (e.key === 'ArrowDown' && at === links.length - 1))) {
+      e.preventDefault();
+      filter.focus();
       return;
     }
     let next = -1;
@@ -433,16 +496,19 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
         <ul className="wpem-menu__bar">
           {menus.map((m) => (
             <li key={m.id} data-menu={m.id} className={`wpem-menu__top ${open === m.id ? 'is-open' : ''}`} onMouseEnter={() => open && setOpen(m.id)}>
-              <button type="button" aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>
+              <button
+                type="button"
+                aria-expanded={open === m.id}
+                onClick={() => {
+                  if (open !== m.id) focusOnOpen.current = 'first';
+                  setOpen(open === m.id ? null : m.id);
+                }}
+              >
                 {m.label}
                 <Icon name="arrow-down-alt2" className="wpem-menu__caret" />
               </button>
               {open === m.id && (
-                <ul className={`wpem-menu__drop ${m.wide ? 'is-wide' : ''}`}>
-                  {m.items.map((it, i) => (
-                    <MenuItem key={i} item={it} onDone={closeAll} />
-                  ))}
-                </ul>
+                <MenuDrop menu={m} query={m.filterable ? menuQuery : ''} onQuery={setMenuQuery} onFilterKeyDown={onFilterKeyDown} onDone={closeAll} />
               )}
             </li>
           ))}
