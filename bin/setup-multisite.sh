@@ -12,10 +12,10 @@
 #   - 当プラグインはネットワークで有効化する（サイトごとの有効化は外す）
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# 共有の環境（8088）を別のチェックアウトから作り直さない（bin/lib/compose-guard.sh）
+# 共有の環境（80 番）を別のチェックアウトから作り直さない（bin/lib/compose-guard.sh）
 source bin/lib/compose-guard.sh && wpem_compose_guard
 
-PORT="${WP_PORT:-8088}"
+PORT="${WP_PORT:-80}"
 
 SKIP_SEED=1 ./bin/setup.sh
 
