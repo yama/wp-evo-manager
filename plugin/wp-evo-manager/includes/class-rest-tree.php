@@ -1156,7 +1156,7 @@ class Rest_Tree {
 	}
 
 	/**
-	 * タイトル・ID 検索（ツリーの検索ボックス用）。
+	 * タイトル・スラッグ・ID 検索（ツリーの検索ボックス用）。
 	 *
 	 * 大量のコンテンツでも速く、多すぎることが分かるように、タイトルと本文を分けて探す:
 	 * - 数字だけなら ID で探す。
@@ -1168,6 +1168,9 @@ class Rest_Tree {
 	 * 探す条件（語の分け方・「-語」の除外・引用符）は WordPress の検索（WP_Query の s）と同じ。「タイトルの一致」は
 	 * 標準の検索に当たり、かつ除外でない語がすべてタイトルにあるもの（「-語」は標準どおりタイトル・抜粋・本文のどこに
 	 * あっても除く）。タイトルの一致と本文の一致を合わせると標準の検索と同じ集合になり、並び順だけが違う。
+	 * スラッグ（post_name）に検索の言葉を含むものも「タイトルの一致」に入れる（標準の検索はスラッグを見ない）。
+	 * スラッグは日本語を URL の形（%e3…）で持つので、言葉も sanitize_title() でスラッグと同じ形にしてから比べる。
+	 * 「-語」の除外を含む検索では、スラッグでは探さない（除外の言葉がスラッグの条件に入らないように）。
 	 *
 	 * @param \WP_REST_Request $req リクエスト。
 	 */
@@ -1218,21 +1221,28 @@ class Rest_Tree {
 			}
 		}
 		$state = array(
-			'q'   => $q,
-			'own' => $own,
+			'q'    => $q,
+			'own'  => $own,
+			'slug' => self::search_slug( $q ),
 		);
 		$hooks = array(
 			// どちらも標準の検索の条件（タイトル・抜粋・本文。「-語」の除外もすべての列）に、
 			// 「除外でない語がすべてタイトルにある」（WP_Query が並べ替えのために組み立てる search_orderby_title）を
 			// title は足し、body は否定して足す。title は本文を読まずに絞れるよう、タイトルの条件を先に置く
-			'posts_search'  => function ( $search, $query ) {
+			'posts_search'  => function ( $search, $query ) use ( &$state ) {
+				global $wpdb;
 				$phase = $query->get( 'wpem_search' );
 				if ( ( 'title' !== $phase && 'body' !== $phase ) || '' === trim( $search ) ) {
 					return $search;
 				}
 				$titles = (array) $query->get( 'search_orderby_title' );
 				$in     = $titles ? '(' . implode( ' AND ', $titles ) . ')' : '1=0';
-				return 'title' === $phase ? " AND {$in}{$search}" : "{$search} AND NOT {$in}";
+				if ( '' === $state['slug'] ) {
+					return 'title' === $phase ? " AND {$in}{$search}" : "{$search} AND NOT {$in}";
+				}
+				$slug = $wpdb->prepare( "{$wpdb->posts}.post_name LIKE %s", '%' . $wpdb->esc_like( $state['slug'] ) . '%' );
+				// $search は「 AND (標準の検索の条件)」の形。スラッグに一致するものは、標準の検索に当たらなくても title に入れ、body から除く
+				return 'title' === $phase ? " AND (({$in}{$search}) OR {$slug})" : "{$search} AND NOT {$in} AND NOT {$slug}";
 			},
 			'posts_where'   => function ( $where, $query ) use ( &$state ) {
 				global $wpdb;
@@ -1247,8 +1257,8 @@ class Rest_Tree {
 			'posts_clauses' => function ( $clauses, $query ) use ( &$state ) {
 				global $wpdb;
 				if ( 'title' === $query->get( 'wpem_search' ) ) {
-					// 完全一致 → 前方一致 → 新しい順
-					$clauses['orderby'] = $wpdb->prepare( "({$wpdb->posts}.post_title = %s) DESC, ({$wpdb->posts}.post_title LIKE %s) DESC, ", $state['q'], $wpdb->esc_like( $state['q'] ) . '%' ) . $clauses['orderby'];
+					// タイトルの完全一致 → スラッグの完全一致 → タイトルの前方一致 → 新しい順
+					$clauses['orderby'] = $wpdb->prepare( "({$wpdb->posts}.post_title = %s) DESC, ({$wpdb->posts}.post_name = %s) DESC, ({$wpdb->posts}.post_title LIKE %s) DESC, ", $state['q'], $state['slug'], $wpdb->esc_like( $state['q'] ) . '%' ) . $clauses['orderby'];
 				}
 				return $clauses;
 			},
@@ -1295,5 +1305,18 @@ class Rest_Tree {
 		}
 		$out['next_offset'] = $offset + count( $posts );
 		return rest_ensure_response( $out );
+	}
+
+	/**
+	 * スラッグと比べる形にした検索の言葉。「-語」の除外を含むときは空（スラッグでは探さない）。
+	 *
+	 * @param string $q 検索の言葉。
+	 * @return string
+	 */
+	private static function search_slug( $q ) {
+		if ( preg_match( '/(^|\s)-\S/u', $q ) ) {
+			return '';
+		}
+		return sanitize_title( $q );
 	}
 }

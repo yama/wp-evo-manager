@@ -105,8 +105,8 @@ msgstr "Evo 管理画面"
 
 #: includes/class-admin-page.php:131
 #: assets/src/components/TermsField.jsx:95
-#: assets/src/components/Tree.jsx:586
-#: assets/src/components/Tree.jsx:915
+#: assets/src/components/Tree.jsx:593
+#: assets/src/components/Tree.jsx:922
 #: assets/src/components/ui.jsx:26
 #: assets/src/screens/Classic.jsx:187
 msgid "Loading…"
@@ -139,7 +139,7 @@ msgstr "他のプラグインの JavaScript との競合や、通信の問題が
 #: includes/class-admin-page.php:162
 #: includes/class-mode.php:357
 #: assets/src/components/ErrorBoundary.jsx:49
-#: assets/src/components/TopMenu.jsx:568
+#: assets/src/components/TopMenu.jsx:571
 #: assets/src/screens/Settings.jsx:571
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替える"
@@ -212,13 +212,13 @@ msgid "The site is under maintenance. Please check back soon."
 msgstr "ただいまメンテナンス中です。しばらくお待ちください。"
 
 #: includes/class-maintenance.php:269
-#: assets/src/components/TopMenu.jsx:523
-#: assets/src/components/TopMenu.jsx:528
+#: assets/src/components/TopMenu.jsx:526
+#: assets/src/components/TopMenu.jsx:531
 msgid "Site offline"
 msgstr "サイト停止中"
 
 #: includes/class-maintenance.php:271
-#: assets/src/components/TopMenu.jsx:526
+#: assets/src/components/TopMenu.jsx:529
 msgid "Visitors see the maintenance page (HTTP 503)."
 msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。"
 
@@ -676,8 +676,8 @@ msgstr "この項目を編集する権限がありません。"
 #: assets/src/components/RevisionsPanel.jsx:79
 #: assets/src/components/Tree.jsx:82
 #: assets/src/components/Tree.jsx:434
-#: assets/src/components/Tree.jsx:661
-#: assets/src/components/Tree.jsx:906
+#: assets/src/components/Tree.jsx:668
+#: assets/src/components/Tree.jsx:913
 #: assets/src/lib/content-actions.js:22
 #: assets/src/screens/Dashboard.jsx:39
 #: assets/src/screens/Dashboard.jsx:70
@@ -1591,14 +1591,14 @@ msgid "Site"
 msgstr "サイト"
 
 #: assets/src/components/TopMenu.jsx:31
-#: assets/src/components/TopMenu.jsx:478
+#: assets/src/components/TopMenu.jsx:481
 #: assets/src/screens/Dashboard.jsx:285
 msgid "Home"
 msgstr "ホーム"
 
 #: assets/src/components/TopMenu.jsx:32
-#: assets/src/components/TopMenu.jsx:531
-#: assets/src/components/TopMenu.jsx:533
+#: assets/src/components/TopMenu.jsx:534
+#: assets/src/components/TopMenu.jsx:536
 #: assets/src/screens/Dashboard.jsx:280
 msgid "View site"
 msgstr "サイトを表示"
@@ -1669,7 +1669,7 @@ msgid "New user"
 msgstr "新規ユーザー"
 
 #: assets/src/components/TopMenu.jsx:96
-#: assets/src/components/TopMenu.jsx:544
+#: assets/src/components/TopMenu.jsx:547
 #: assets/src/screens/UserEdit.jsx:222
 #: assets/src/screens/UserEdit.jsx:336
 msgid "Profile"
@@ -1749,48 +1749,48 @@ msgstr "Evo 管理画面の設定"
 msgid "Custom fields (ACF)"
 msgstr "カスタムフィールド（ACF）"
 
-#: assets/src/components/TopMenu.jsx:466
+#: assets/src/components/TopMenu.jsx:469
 #: assets/src/screens/Settings.jsx:557
 msgctxt "dialog title"
 msgid "Switch to the standard admin"
 msgstr "標準の管理画面に切り替え"
 
-#: assets/src/components/TopMenu.jsx:467
+#: assets/src/components/TopMenu.jsx:470
 msgid "This switches to the standard WordPress admin. You can come back at any time from “Switch to Evo Manager” in the admin bar."
 msgstr "WordPress 標準の管理画面に切り替えます。管理バーの「Evo 管理画面に切り替える」からいつでも戻せます。"
 
-#: assets/src/components/TopMenu.jsx:468
+#: assets/src/components/TopMenu.jsx:471
 #: assets/src/screens/Settings.jsx:557
 msgid "Switch"
 msgstr "切り替える"
 
-#: assets/src/components/TopMenu.jsx:475
+#: assets/src/components/TopMenu.jsx:478
 #: assets/src/index.jsx:320
 msgid "Hide tree"
 msgstr "ツリーを隠す"
 
-#: assets/src/components/TopMenu.jsx:475
+#: assets/src/components/TopMenu.jsx:478
 #: assets/src/index.jsx:320
 msgid "Show tree"
 msgstr "ツリーを表示"
 
-#: assets/src/components/TopMenu.jsx:475
+#: assets/src/components/TopMenu.jsx:478
 msgid "Toggle tree"
 msgstr "ツリーの表示切替"
 
-#: assets/src/components/TopMenu.jsx:493
+#: assets/src/components/TopMenu.jsx:496
 msgid "Menu"
 msgstr "メニュー"
 
-#: assets/src/components/TopMenu.jsx:495
+#: assets/src/components/TopMenu.jsx:498
 msgid "Main menu"
 msgstr "メインメニュー"
 
-#: assets/src/components/TopMenu.jsx:521
+#: assets/src/components/TopMenu.jsx:524
 msgid "Visitors see the maintenance page (HTTP 503). Click to change the site status."
 msgstr "訪問者にはメンテナンス中のページ（HTTP 503）を表示しています。クリックでサイトの状態の設定を開きます。"
 
-#: assets/src/components/TopMenu.jsx:572
+#: assets/src/components/TopMenu.jsx:575
 msgid "Log out"
 msgstr "ログアウト"
 
@@ -1823,7 +1823,7 @@ msgid "Protected by a password"
 msgstr "パスワード保護あり"
 
 #: assets/src/components/Tree.jsx:67
-#: assets/src/components/Tree.jsx:671
+#: assets/src/components/Tree.jsx:678
 msgid "Hidden from menus"
 msgstr "メニューに表示しない"
 
@@ -1936,7 +1936,7 @@ msgstr "フロントページに設定しました。"
 #: assets/src/components/Tree.jsx:342
 #: assets/src/components/Tree.jsx:413
 #: assets/src/components/Tree.jsx:485
-#: assets/src/components/Tree.jsx:823
+#: assets/src/components/Tree.jsx:830
 msgid "Empty trash"
 msgstr "ゴミ箱を空にする"
 
@@ -2052,7 +2052,7 @@ msgstr "新規作成"
 
 #. translators: %s: post type name
 #: assets/src/components/Tree.jsx:476
-#: assets/src/components/Tree.jsx:771
+#: assets/src/components/Tree.jsx:778
 #: assets/src/screens/ResourceEdit.jsx:249
 msgid "New link"
 msgstr "リンクを新規作成"
@@ -2071,109 +2071,109 @@ msgstr "ゴミ箱を空にする（%s）"
 msgid "You do not have permission to move this to the trash."
 msgstr "これをゴミ箱へ移動する権限がありません。"
 
-#: assets/src/components/Tree.jsx:588
+#: assets/src/components/Tree.jsx:595
 msgid "(None)"
 msgstr "（なし）"
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:597
+#: assets/src/components/Tree.jsx:604
 #, js-format
 msgid "Show %d more item"
 msgid_plural "Show %d more items"
 msgstr[0] "残り %d 件を表示"
 
 #. translators: %d: number of remaining items
-#: assets/src/components/Tree.jsx:599
+#: assets/src/components/Tree.jsx:606
 #, js-format
 msgid "Show more (%d item remaining)"
 msgid_plural "Show more (%d items remaining)"
 msgstr[0] "さらに表示（残り %d 件）"
 
 #. translators: %d: total number of items
-#: assets/src/components/Tree.jsx:602
+#: assets/src/components/Tree.jsx:609
 #, js-format
 msgid "View as a list (%d item in total)"
 msgid_plural "View as a list (%d items in total)"
 msgstr[0] "一覧で見る（全 %d 件）"
 
-#: assets/src/components/Tree.jsx:645
-#: assets/src/components/Tree.jsx:721
+#: assets/src/components/Tree.jsx:652
+#: assets/src/components/Tree.jsx:728
 msgid "Collapse"
 msgstr "折りたたむ"
 
-#: assets/src/components/Tree.jsx:645
-#: assets/src/components/Tree.jsx:721
+#: assets/src/components/Tree.jsx:652
+#: assets/src/components/Tree.jsx:728
 msgid "Expand"
 msgstr "展開する"
 
-#: assets/src/components/Tree.jsx:664
+#: assets/src/components/Tree.jsx:671
 #: assets/src/screens/ResourceEdit.jsx:204
 msgid "Draft"
 msgstr "下書き"
 
-#: assets/src/components/Tree.jsx:665
+#: assets/src/components/Tree.jsx:672
 #: assets/src/screens/ResourceEdit.jsx:205
 msgid "Pending review"
 msgstr "レビュー待ち"
 
-#: assets/src/components/Tree.jsx:666
+#: assets/src/components/Tree.jsx:673
 msgid "Scheduled"
 msgstr "予約"
 
-#: assets/src/components/Tree.jsx:667
+#: assets/src/components/Tree.jsx:674
 msgid "Private"
 msgstr "非公開"
 
 #. translators: %s: date and time
-#: assets/src/components/Tree.jsx:668
+#: assets/src/components/Tree.jsx:675
 #: assets/src/screens/ResourceEdit.jsx:342
 #, js-format
 msgid "Unpublishes on %s"
 msgstr "%s に公開終了"
 
-#: assets/src/components/Tree.jsx:669
+#: assets/src/components/Tree.jsx:676
 #: assets/src/screens/ResourceEdit.jsx:336
 #: assets/src/screens/ResourceList.jsx:335
 msgid "Password protected"
 msgstr "パスワード保護"
 
-#: assets/src/components/Tree.jsx:670
+#: assets/src/components/Tree.jsx:677
 #: assets/src/screens/ResourceEdit.jsx:599
 msgid "Sticky"
 msgstr "先頭に固定"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:711
+#: assets/src/components/Tree.jsx:718
 #, js-format
 msgid "%s (drop here to move to the top level)"
 msgstr "%s（ドロップでルート直下へ移動）"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:713
+#: assets/src/components/Tree.jsx:720
 #, js-format
 msgid "%s (click to show the list)"
 msgstr "%s（クリックで一覧を表示）"
 
 #. translators: %s: post type name
-#: assets/src/components/Tree.jsx:753
+#: assets/src/components/Tree.jsx:760
 #, js-format
 msgid "Create new %s"
 msgstr "%sを新規作成"
 
-#: assets/src/components/Tree.jsx:757
+#: assets/src/components/Tree.jsx:764
 msgid "Tree actions"
 msgstr "ツリーの操作"
 
-#: assets/src/components/Tree.jsx:786
+#: assets/src/components/Tree.jsx:793
 msgid "Reload tree"
 msgstr "ツリーを再読み込み"
 
-#: assets/src/components/Tree.jsx:789
+#: assets/src/components/Tree.jsx:796
 msgid "Show items in the trash"
 msgstr "ゴミ箱の中身を表示"
 
-#: assets/src/components/Tree.jsx:792
-#: assets/src/components/Tree.jsx:793
+#: assets/src/components/Tree.jsx:799
+#: assets/src/components/Tree.jsx:800
 #: assets/src/screens/FieldGroupEdit.jsx:755
 #: assets/src/screens/ResourceEdit.jsx:457
 #: assets/src/screens/ResourceList.jsx:281
@@ -2181,7 +2181,7 @@ msgid "Order"
 msgstr "並び順"
 
 #: assets/src/components/dashboard/DashboardSettings.jsx:131
-#: assets/src/components/Tree.jsx:794
+#: assets/src/components/Tree.jsx:801
 #: assets/src/screens/FieldGroupEdit.jsx:669
 #: assets/src/screens/Log.jsx:146
 #: assets/src/screens/Media.jsx:169
@@ -2190,83 +2190,79 @@ msgstr "並び順"
 msgid "Title"
 msgstr "タイトル"
 
-#: assets/src/components/Tree.jsx:795
+#: assets/src/components/Tree.jsx:802
 msgid "Publish date"
 msgstr "公開日"
 
-#: assets/src/components/Tree.jsx:796
+#: assets/src/components/Tree.jsx:803
 msgid "Modified date"
 msgstr "更新日"
 
-#: assets/src/components/Tree.jsx:829
-msgid "Search by title or ID"
-msgstr "タイトル・ID で検索"
-
-#: assets/src/components/Tree.jsx:829
+#: assets/src/components/Tree.jsx:836
 msgid "Search content"
 msgstr "コンテンツを検索"
 
-#: assets/src/components/Tree.jsx:832
+#: assets/src/components/Tree.jsx:839
 msgid "Bulk actions"
 msgstr "一括操作"
 
 #. translators: %d: number of selected items
-#: assets/src/components/Tree.jsx:835
+#: assets/src/components/Tree.jsx:842
 #: assets/src/screens/ResourceList.jsx:237
 #, js-format
 msgid "%d item selected"
 msgid_plural "%d items selected"
 msgstr[0] "%d 件を選択中"
 
-#: assets/src/components/Tree.jsx:838
+#: assets/src/components/Tree.jsx:845
 #: assets/src/screens/Plugins.jsx:327
 #: assets/src/screens/ResourceList.jsx:263
 msgid "Clear selection"
 msgstr "選択解除"
 
-#: assets/src/components/Tree.jsx:845
+#: assets/src/components/Tree.jsx:852
 #: assets/src/screens/ResourceList.jsx:251
 msgctxt "bulk action"
 msgid "Publish"
 msgstr "公開"
 
-#: assets/src/components/Tree.jsx:850
+#: assets/src/components/Tree.jsx:857
 #: assets/src/screens/ResourceList.jsx:255
 msgid "Move to draft"
 msgstr "下書きへ"
 
-#: assets/src/components/Tree.jsx:855
+#: assets/src/components/Tree.jsx:862
 #: assets/src/screens/ResourceList.jsx:258
 msgctxt "bulk action"
 msgid "Move to trash"
 msgstr "ゴミ箱へ"
 
-#: assets/src/components/Tree.jsx:862
+#: assets/src/components/Tree.jsx:869
 msgid "This type of content has no parent and child structure, so it cannot be moved."
 msgstr "この種類のコンテンツには親子関係がないため、移動できません。"
 
-#: assets/src/components/Tree.jsx:866
+#: assets/src/components/Tree.jsx:873
 msgid "Move to…"
 msgstr "移動…"
 
-#: assets/src/components/Tree.jsx:874
+#: assets/src/components/Tree.jsx:881
 msgid "Click an item in the tree to select it"
 msgstr "ツリーで項目をクリックして選択してください"
 
-#: assets/src/components/Tree.jsx:876
+#: assets/src/components/Tree.jsx:883
 msgctxt "picking in the tree"
 msgid "Cancel"
 msgstr "取消"
 
-#: assets/src/components/Tree.jsx:882
+#: assets/src/components/Tree.jsx:889
 msgid "Search results"
 msgstr "検索結果"
 
-#: assets/src/components/Tree.jsx:883
+#: assets/src/components/Tree.jsx:890
 msgid "No matches"
 msgstr "該当なし"
 
-#: assets/src/components/Tree.jsx:933
+#: assets/src/components/Tree.jsx:940
 #: assets/src/index.jsx:302
 msgid "Content tree"
 msgstr "コンテンツツリー"
@@ -4183,7 +4179,7 @@ msgstr "公開"
 msgid "Private (logged-in users only)"
 msgstr "非公開（ログインユーザーのみ）"
 
-#: assets/src/components/Tree.jsx:801
+#: assets/src/components/Tree.jsx:808
 #: assets/src/screens/ResourceEdit.jsx:212
 msgid "Trash"
 msgstr "ゴミ箱"
@@ -5650,21 +5646,21 @@ msgid "Cannot duplicate including child pages because there are more than %d chi
 msgid_plural "Cannot duplicate including child pages because there are more than %d child pages. Duplicate a smaller branch instead."
 msgstr[0] "子ページが %d 件より多いため、子ページを含めて複製できません。もっと小さい枝を複製してください。"
 
-#: assets/src/components/TopMenu.jsx:549
+#: assets/src/components/TopMenu.jsx:552
 msgid "My Sites"
 msgstr "参加サイト"
 
-#: assets/src/components/TopMenu.jsx:550
+#: assets/src/components/TopMenu.jsx:553
 msgid "Network Admin"
 msgstr "サイトネットワーク管理"
 
 #. translators: %s: site name
-#: assets/src/components/TopMenu.jsx:552
+#: assets/src/components/TopMenu.jsx:555
 #, js-format
 msgid "%s (current)"
 msgstr "%s（表示中）"
 
-#: assets/src/components/TopMenu.jsx:554
+#: assets/src/components/TopMenu.jsx:557
 msgid "All my sites"
 msgstr "すべての参加サイト"
 
@@ -5726,38 +5722,27 @@ msgstr "ID が一致しました。"
 msgid "No matches."
 msgstr "該当なし。"
 
-#. translators: %d: number of items whose title matches the search
-#: assets/src/components/Tree.jsx:108
-#, js-format
-msgid "%d item has a matching title."
-msgid_plural "%d items have a matching title."
-msgstr[0] "タイトルが一致: %d 件。"
-
-#: assets/src/components/Tree.jsx:110
-msgid "No titles match."
-msgstr "タイトルが一致するものはありません。"
-
 #: assets/src/components/Tree.jsx:115
 msgid "Searching the body text…"
 msgstr "本文を検索しています…"
 
-#: assets/src/components/Tree.jsx:890
+#: assets/src/components/Tree.jsx:897
 msgid "Matches in the body text"
 msgstr "本文に一致"
 
-#: assets/src/components/Tree.jsx:920
+#: assets/src/components/Tree.jsx:927
 msgid "Show more"
 msgstr "さらに表示"
 
 #. translators: %d: number of remaining items whose title matches
-#: assets/src/components/Tree.jsx:922
+#: assets/src/components/Tree.jsx:929
 #, js-format
 msgid "Show more (%d title match remaining)"
 msgid_plural "Show more (%d title matches remaining)"
 msgstr[0] "さらに表示（タイトルの一致 残り %d 件）"
 
 #. translators: %s: content type name (plural)
-#: assets/src/components/Tree.jsx:926
+#: assets/src/components/Tree.jsx:933
 #, js-format
 msgid "Search %s in the list"
 msgstr "一覧で%sを検索"
@@ -5888,11 +5873,11 @@ msgstr[0] "%1$s: %2$d 件"
 msgid "Everything in the trash below will be permanently deleted. This action cannot be undone."
 msgstr "次のゴミ箱の中身をすべて完全に削除します。この操作は元に戻せません。"
 
-#: assets/src/components/Tree.jsx:812
+#: assets/src/components/Tree.jsx:819
 msgid "The trash is empty."
 msgstr "ゴミ箱は空です。"
 
-#: assets/src/components/Tree.jsx:819
+#: assets/src/components/Tree.jsx:826
 msgid "You do not have permission to delete these items."
 msgstr "これらを削除する権限がありません。"
 
@@ -6106,15 +6091,15 @@ msgstr "編集した件数"
 msgid "Last seen"
 msgstr "最後に起きた日時"
 
-#: assets/src/components/Tree.jsx:750
+#: assets/src/components/Tree.jsx:757
 msgid "Auto expand/collapse: on (opening a branch collapses the others)"
 msgstr "自動開閉: オン（枝を開くと、ほかの枝を閉じる）"
 
-#: assets/src/components/Tree.jsx:751
+#: assets/src/components/Tree.jsx:758
 msgid "Auto expand/collapse: off (other branches stay open)"
 msgstr "自動開閉: オフ（ほかの枝を閉じずに開いたままにする）"
 
-#: assets/src/components/Tree.jsx:781
+#: assets/src/components/Tree.jsx:788
 msgid "Auto expand/collapse"
 msgstr "自動開閉"
 
@@ -6438,3 +6423,18 @@ msgstr "WordPress のメニューを絞り込む"
 #: assets/src/components/TopMenu.jsx:227
 msgid "No matching menu items."
 msgstr "当てはまるメニューはありません。"
+
+#. translators: %d: number of items whose title or slug matches the search
+#: assets/src/components/Tree.jsx:108
+#, js-format
+msgid "%d item has a matching title or slug."
+msgid_plural "%d items have a matching title or slug."
+msgstr[0] "タイトル・スラッグが一致: %d 件。"
+
+#: assets/src/components/Tree.jsx:110
+msgid "No titles or slugs match."
+msgstr "タイトル・スラッグが一致するものはありません。"
+
+#: assets/src/components/Tree.jsx:836
+msgid "Search by title, slug, or ID"
+msgstr "タイトル・スラッグ・ID で検索"

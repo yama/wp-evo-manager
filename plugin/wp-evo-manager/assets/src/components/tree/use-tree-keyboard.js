@@ -3,7 +3,7 @@
  *
  * Tab で入れるのは 1 項目だけ（roving tabindex）で、矢印キーで項目を移る。フォーカスは項目（li[role=treeitem]）に置き、
  * 中のボタンは Tab の順路から外す（マウスで押したときは、クリックのあとで項目へ移す）。
- *   ↑↓: 前後の項目 / →: 開く・最初の子へ / ←: 閉じる・親へ / Home・End / 文字: その文字で始まる項目へ /
+ *   ↑↓: 前後の項目（先頭の項目で ↑ は検索欄へ）/ →: 開く・最初の子へ / ←: 閉じる・親へ / Home・End / 文字: その文字で始まる項目へ /
  *   Enter: 開く / Space: 選択の切り替え / Shift+↑↓: 範囲選択 / Shift+F10・メニューキー: 右クリックメニュー / Delete: ゴミ箱へ
  * ここが持つのは「どのキーで何を頼むか」と「フォーカスをどこへ置くか」。開く・選ぶ・メニュー・ゴミ箱の中身は
  * Tree.jsx がコールバックで渡す（選択・右クリックメニュー・値を選ぶモードの中身をここは知らない）。
@@ -50,6 +50,7 @@ const itemOfButton = (el) => (el && el.matches && el.matches('.wpem-node__label,
  * @param {(from: object, to: object) => void} deps.onExtendSelection Shift+↑↓（いまのノードから、移る先のノードまで）
  * @param {(item: object) => void} deps.onDelete Delete・Cmd+Backspace
  * @param {(item: object, li: Element) => void} deps.onMenu Shift+F10・メニューキー（li はその項目の要素。メニューを出す位置に使う）
+ * @param {() => void} deps.onExitTop 先頭の項目で ↑（検索欄へ戻る。検索欄の ↓ で先頭の項目へ移るのと対になる）
  * @returns {{ treeProps: object, itemProps: (key: string) => object }}
  *   treeProps … ツリー・検索結果の ul[role=tree] に付ける（ref と、キー・クリック・フォーカス・contextmenu のイベント）
  *   itemProps … 項目（li[role=treeitem]）に付ける（data-key と tabIndex。Tab で入れるのは 1 つだけ）
@@ -70,6 +71,7 @@ export function useTreeKeyboard({
   onExtendSelection,
   onDelete,
   onMenu,
+  onExitTop,
 }) {
   // Tab で入る項目（枝のキーと同じ「種類:ID」。見出しは ID が 0）
   const [focusKey, setFocusKey] = useState(null);
@@ -166,6 +168,7 @@ export function useTreeKeyboard({
       case 'ArrowUp': {
         e.preventDefault();
         const next = visible[idx + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (!next && e.key === 'ArrowUp' && !e.shiftKey) onExitTop();
         if (!next) return;
         if (e.shiftKey && !picking && item.kind === 'node' && next.kind === 'node' && next.t === t) onExtendSelection(node, next.node);
         focusItem(next.key);
