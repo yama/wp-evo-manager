@@ -1,5 +1,5 @@
 // キーボード操作: ツリー（矢印キー・Home/End・文字の入力・Enter・Space・Shift+矢印・右クリックメニュー・Delete）、
-// 画面全体のショートカット（/・g t・g m・g h・g s・g l・c・?）、上部メニュー、ツリーから選ぶモード、スマホ幅
+// 画面全体のショートカット（/・g t・g m・g h・g s・g l・g n・g w・c・?）、上部メニュー、ツリーから選ぶモード、スマホ幅
 import { test, expect } from '@playwright/test';
 import { MANAGER, openManager, rest, createPage, deletePages, ensurePagesExpanded, unique, treeItem as item, treeRow as row, bulkBar as bar, bulkCount as count, pageStatus as statusOf, toast } from './helpers.mjs';
 
@@ -374,6 +374,30 @@ test.describe('キーボード操作', () => {
     await page.keyboard.press('2');
     await expect(picker).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`#/list/${second}$`));
+  });
+
+  test('g n で上部メニューの最初の見出しへ、g w で「WordPress」メニューを開いて絞り込みの欄へ移る', async ({ page }) => {
+    await openManager(page, 'list/post');
+    const start = page.locator('.wpem-screen-header .wpem-btn').first();
+    await start.focus();
+    await page.keyboard.press('g');
+    await page.keyboard.press('n');
+    await expect(page.locator('.wpem-menu__bar > .wpem-menu__top > button').first()).toBeFocused();
+
+    await start.focus();
+    await page.keyboard.press('g');
+    await page.keyboard.press('w');
+    const filter = page.locator('.wpem-menu__top[data-menu="wp"] .wpem-menu__filter input');
+    await expect(filter).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(filter).toHaveCount(0);
+
+    // スマホ幅では見出しを隠しているので、g n は「メニュー」ボタンへ
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start.focus();
+    await page.keyboard.press('g');
+    await page.keyboard.press('n');
+    await expect(page.locator('.wpem-topbar__menu-toggle')).toBeFocused();
   });
 
   test('「g」のあとは次のキーを待つ間だけ案内を出し、時間がたつか Esc で待つのをやめる', async ({ page }) => {

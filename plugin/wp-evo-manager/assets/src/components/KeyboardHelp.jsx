@@ -77,6 +77,8 @@ export default function KeyboardHelp({ onClose }) {
           [[seq('g', 'h')], __('Go to Home', 'wp-evo-manager')],
           ...(boot.user.caps.manage_options ? [[[seq('g', 's')], __('Go to the settings', 'wp-evo-manager')]] : []),
           [[seq('g', 'l')], __('Go to a list (choose the type with a number key)', 'wp-evo-manager')],
+          [[seq('g', 'n')], __('Move to the top menu', 'wp-evo-manager')],
+          [[seq('g', 'w')], __('Open the WordPress menu and move to its filter box', 'wp-evo-manager')],
           [[['c']], __('Create new content (of the type focused in the tree, otherwise the same as the “+” button)', 'wp-evo-manager')],
         ]),
     [[SAVE], __('Save (on screens that can be saved)', 'wp-evo-manager')],
