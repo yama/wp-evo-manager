@@ -51,6 +51,7 @@ require_once WPEM_DIR . 'includes/class-editor-styles.php';
 require_once WPEM_DIR . 'includes/class-tree-menus.php';
 require_once WPEM_DIR . 'includes/class-network.php';
 require_once WPEM_DIR . 'includes/class-ai-assistant.php';
+require_once WPEM_DIR . 'includes/class-plugin-rows.php';
 require_once WPEM_DIR . 'includes/class-dashboard-plain-text.php';
 require_once WPEM_DIR . 'includes/class-dashboard.php';
 require_once WPEM_DIR . 'includes/class-dashboard-cards.php';
@@ -78,6 +79,7 @@ add_action( 'plugins_loaded', function () {
 	WpEvoManager\Tree_Menus::init();
 	WpEvoManager\Network::init();
 	WpEvoManager\Ai_Assistant::init();
+	WpEvoManager\Plugin_Rows::init();
 	// REST だけを持つクラスも、フック（rest_api_init でのルート登録など）は各クラスの init() で付ける（docs/architecture.md）
 	WpEvoManager\Rest_Tree::init();
 	WpEvoManager\Rest_System::init();

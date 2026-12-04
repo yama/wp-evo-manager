@@ -271,6 +271,30 @@
 .wpem-plugin-name {
   min-width: 180px;
 }
+/* 名前の下のリンク（プラグインが足した「設定」など）と、バージョン・作者・詳細の行。標準の画面と同じく「|」で区切る */
+.wpem-plugin-links,
+.wpem-plugin-meta {
+  margin-top: 2px;
+  font-size: 12px;
+}
+.wpem-plugin-link + .wpem-plugin-link::before {
+  content: '|';
+  margin: 0 6px;
+  color: var(--wpem-muted);
+}
+/* 「詳細を表示」のモーダル（中は標準の画面のプラグインの情報のページ） */
+.wpem-plugin-details__frame {
+  display: block;
+  width: 100%;
+  height: 72vh;
+  border: 0;
+}
+.wpem-modal:has(.wpem-plugin-details__frame) .wpem-modal__body {
+  padding: 0;
+}
+.wpem-plugin-auto-update .wpem-link-btn {
+  white-space: nowrap;
+}
 .wpem-plugin-desc {
   max-width: 520px;
   color: var(--wpem-text);
