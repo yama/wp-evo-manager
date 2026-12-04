@@ -142,6 +142,30 @@ test.describe('操作の流れ', () => {
     await expect.poll(async () => (await getPage(page, a.id)).parent).toBe(0);
   });
 
+  test('一括操作の帯は一覧の後ろに出て画面の下に固定され、選んでも一覧の位置が変わらない', async ({ page }) => {
+    // 一覧が画面に収まらない高さにする（帯が画面の下に固定されることを確かめるため）
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await openManager(page);
+    const tag = unique('Dock');
+    for (const n of ['A', 'B', 'C', 'D', 'E']) created.push((await createPage(page, `${tag} ${n}`)).id);
+    await openManager(page, `list/page?s=${encodeURIComponent(tag)}`);
+    const table = page.locator('.wpem-table');
+    await expect(table.locator('tbody tr')).toHaveCount(5);
+    const before = await table.boundingBox();
+
+    await table.locator('tbody input[type=checkbox]').first().check();
+    const dock = page.getByRole('region', { name: '一括操作' });
+    await expect(dock).toContainText('1 件を選択中');
+    // 一覧は動かない
+    expect((await table.boundingBox()).y).toBe(before.y);
+    // 帯は表示している範囲の下の端（から少し上）にあり、一覧の上の端より下にある
+    const pane = await page.locator('.wpem-main-pane').boundingBox();
+    const box = await dock.boundingBox();
+    expect(box.y).toBeGreaterThan(before.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(pane.y + pane.height);
+    expect(box.y + box.height).toBeGreaterThan(pane.y + pane.height - 40);
+  });
+
   test('一覧の一括ゴミ箱も「元に戻す」で取り消せる', async ({ page }) => {
     await openManager(page);
     const tag = unique('Ctx');

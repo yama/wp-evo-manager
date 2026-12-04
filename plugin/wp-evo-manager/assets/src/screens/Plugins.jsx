@@ -299,36 +299,6 @@ export default function Plugins({ query = {} }) {
         }}
       />
 
-      {selected.length > 0 && (
-        <SelectionDock>
-          <span>{sprintf(/* translators: %d: number of selected plugins */ _n('%d plugin selected', '%d plugins selected', selected.length, 'wp-evo-manager'), selected.length)}</span>
-          <Button icon="yes" onClick={() => bulk('activate')} busy={bulkBusy} disabled={!!busyId}>
-            {__('Activate', 'wp-evo-manager')}
-          </Button>
-          <Button icon="dismiss" onClick={() => bulk('deactivate')} busy={bulkBusy} disabled={!!busyId}>
-            {__('Deactivate', 'wp-evo-manager')}
-          </Button>
-          {rows.autoUpdates && (
-            <>
-              <Button icon="update" onClick={() => bulk('enable-auto-update')} busy={bulkBusy} disabled={!!busyId}>
-                {__('Enable auto-updates', 'wp-evo-manager')}
-              </Button>
-              <Button icon="update" onClick={() => bulk('disable-auto-update')} busy={bulkBusy} disabled={!!busyId}>
-                {__('Disable auto-updates', 'wp-evo-manager')}
-              </Button>
-            </>
-          )}
-          {caps.delete_plugins && (
-            <Button icon="trash" variant="danger" onClick={() => bulk('delete')} busy={bulkBusy} disabled={!!busyId}>
-              {__('Delete', 'wp-evo-manager')}
-            </Button>
-          )}
-          <button type="button" className="wpem-link-btn" onClick={() => setSelected([])}>
-            {__('Clear selection', 'wp-evo-manager')}
-          </button>
-        </SelectionDock>
-      )}
-
       {error && <Notice type="error">{error}</Notice>}
 
       <div className="wpem-panel">
@@ -418,6 +388,37 @@ export default function Plugins({ query = {} }) {
           </table>
         )}
       </div>
+
+      {/* 一括操作の帯は一覧の後ろに置き、画面の下に固定する（選んでも一覧の位置がずれないように） */}
+      {selected.length > 0 && (
+        <SelectionDock>
+          <span>{sprintf(/* translators: %d: number of selected plugins */ _n('%d plugin selected', '%d plugins selected', selected.length, 'wp-evo-manager'), selected.length)}</span>
+          <Button icon="yes" onClick={() => bulk('activate')} busy={bulkBusy} disabled={!!busyId}>
+            {__('Activate', 'wp-evo-manager')}
+          </Button>
+          <Button icon="dismiss" onClick={() => bulk('deactivate')} busy={bulkBusy} disabled={!!busyId}>
+            {__('Deactivate', 'wp-evo-manager')}
+          </Button>
+          {rows.autoUpdates && (
+            <>
+              <Button icon="update" onClick={() => bulk('enable-auto-update')} busy={bulkBusy} disabled={!!busyId}>
+                {__('Enable auto-updates', 'wp-evo-manager')}
+              </Button>
+              <Button icon="update" onClick={() => bulk('disable-auto-update')} busy={bulkBusy} disabled={!!busyId}>
+                {__('Disable auto-updates', 'wp-evo-manager')}
+              </Button>
+            </>
+          )}
+          {caps.delete_plugins && (
+            <Button icon="trash" variant="danger" onClick={() => bulk('delete')} busy={bulkBusy} disabled={!!busyId}>
+              {__('Delete', 'wp-evo-manager')}
+            </Button>
+          )}
+          <button type="button" className="wpem-link-btn" onClick={() => setSelected([])}>
+            {__('Clear selection', 'wp-evo-manager')}
+          </button>
+        </SelectionDock>
+      )}
 
       {details && (
         <Modal title={details.name} width="830px" onClose={closeDetails}>
