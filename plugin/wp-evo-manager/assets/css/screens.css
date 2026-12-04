@@ -190,11 +190,77 @@
 }
 
 /* ===== プラグイン ===== */
-.wpem-plugin-install {
+.wpem-plugin-install .wpem-toolbar {
   flex-wrap: wrap;
 }
 .wpem-plugin-install .wpem-input {
-  width: 260px;
+  width: 320px;
+}
+.wpem-plugin-results {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  /* 狭い画面（スマホ幅）では 1 列にし、画面の幅を超えない */
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  gap: 10px;
+}
+.wpem-plugin-result {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--wpem-border);
+  border-radius: 6px;
+  background: var(--wpem-surface);
+}
+.wpem-plugin-result__icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 4px;
+  background: var(--wpem-bg-subtle);
+}
+.wpem-plugin-result__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.wpem-plugin-result__desc {
+  margin: 6px 0;
+  font-size: 12px;
+}
+.wpem-plugin-result__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+}
+.wpem-plugin-result__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.wpem-plugin-result__body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* 狭い幅では、ボタンを説明の下に回して説明の幅を確保する */
+@media (max-width: 600px) {
+  .wpem-plugin-result {
+    grid-template-columns: 48px 1fr;
+  }
+  .wpem-plugin-result__icon {
+    width: 48px;
+    height: 48px;
+  }
+  .wpem-plugin-result__actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 }
 .wpem-plugins-table tr.is-inactive td {
   background: var(--wpem-bg-subtle);

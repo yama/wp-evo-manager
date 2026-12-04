@@ -297,9 +297,11 @@ test.describe('部品: カスタムフィールドの定義の一覧', () => {
     await openManager(page, 'elements/fields');
     const link = page.locator('.wpem-fields__noacf a.wpem-btn', { hasText: 'ACF をインストール' });
     await expect(link).toHaveAttribute('href', '#/plugins?slug=advanced-custom-fields');
+    // WordPress.org の検索は差し替える（テストから外部へ問い合わせない）
+    await page.route((url) => decodeURIComponent(url.href).includes('/wpem/v1/plugins/search'), (route) => route.fulfill({ json: { plugins: [] } }));
     await link.click();
-    // プラグイン画面のインストール欄にスラッグが入る（外部へは、利用者が「インストール」を押すまで問い合わせない）
-    await expect(page.locator('#wpem-plugin-slug')).toHaveValue('advanced-custom-fields');
+    // プラグイン画面の検索欄にスラッグが入り、その言葉で検索する（インストールは、利用者が結果から選んで押すまでしない）
+    await expect(page.locator('#wpem-plugin-search')).toHaveValue('advanced-custom-fields');
   });
 
   test('ACF の管理メニューは、目的ごとの場所に説明付きで出す', async ({ page }) => {

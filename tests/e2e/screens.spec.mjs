@@ -163,4 +163,89 @@ test.describe('各管理画面', () => {
       await rest(page, { path: `/wp/v2/media/${m.id}?force=true`, method: 'DELETE' });
     }
   });
+
+  test('プラグインは名前を入れると WordPress.org の候補を一覧にし、選んで「インストール」を押すまでインストールしない', async ({ page }) => {
+    // WordPress.org の検索・インストール・削除は差し替える（テストから外部へ問い合わせず、プラグインも増やさない）
+    const SAMPLE = { plugin: 'wpem-e2e-sample/wpem-e2e-sample', name: 'E2E Sample', version: '1.2.3', author: '', description: { raw: '' }, status: 'inactive' };
+    const searches = [];
+    await page.route((url) => decodeURIComponent(url.href).includes('/wpem/v1/plugins/search'), (route) => {
+      searches.push(new URL(route.request().url()).searchParams.get('search'));
+      return route.fulfill({
+        json: {
+          plugins: [
+            { slug: 'wpem-e2e-sample', name: 'E2E Sample', version: '1.2.3', author: 'E2E Author', short_description: 'サンプルの説明', icon: '', rating: 90, num_ratings: 10, active_installs: 5000, last_updated: '2026-11-01 1:00am GMT', requires: '7.0', tested: '7.1', requires_php: '8.3' },
+            { slug: 'akismet', name: 'Akismet', version: '5.0', author: 'Automattic', short_description: '', icon: '', rating: 0, num_ratings: 0, active_installs: 0, last_updated: '', requires: '', tested: '', requires_php: '' },
+          ],
+        },
+      });
+    });
+    // インストールしたことにしている間は、入っているプラグインの一覧にも足して返す
+    let sampleInstalled = false;
+    const installs = [];
+    await page.route((url) => /\/wp\/v2\/plugins(\?|&|$)/.test(decodeURIComponent(url.href)), async (route) => {
+      if (route.request().method() === 'POST') {
+        installs.push(route.request().postDataJSON());
+        sampleInstalled = true;
+        return route.fulfill({ json: SAMPLE });
+      }
+      if (!sampleInstalled) return route.fallback();
+      const res = await route.fetch();
+      return route.fulfill({ response: res, json: [...(await res.json()), SAMPLE] });
+    });
+    await page.route((url) => decodeURIComponent(url.href).includes('/wp/v2/plugins/wpem-e2e-sample/'), (route) => {
+      sampleInstalled = false;
+      return route.fulfill({ json: { deleted: true, previous: SAMPLE } });
+    });
+
+    await openManager(page, 'plugins');
+    await page.locator('#wpem-plugin-search').pressSequentially('e2e sample');
+    const sample = page.locator('.wpem-plugin-result[data-slug="wpem-e2e-sample"]');
+    await expect(sample).toContainText('E2E Sample');
+    await expect(sample).toContainText('作者: E2E Author');
+    await expect(sample).toContainText('評価 4.5 / 5（10 件）');
+    await expect(sample).toContainText('PHP 8.3 以上');
+    await expect(sample.locator('a', { hasText: '詳細' })).toHaveAttribute('href', 'https://wordpress.org/plugins/wpem-e2e-sample/');
+    // 入力が止まってから 1 回だけ検索し、まだインストールしない
+    expect(searches).toEqual(['e2e sample']);
+    expect(installs).toEqual([]);
+    // 入っているもの（下の一覧にあるもの）は「インストール済み」で押せない
+    await expect(page.locator('.wpem-plugin-result[data-slug="akismet"] .wpem-btn', { hasText: 'インストール済み' })).toBeDisabled();
+
+    await sample.locator('.wpem-btn', { hasText: 'インストール' }).click();
+    await expect(toast(page, '「E2E Sample」をインストールしました', 'success')).toBeVisible();
+    expect(installs).toEqual([{ slug: 'wpem-e2e-sample', status: 'inactive' }]);
+    await expect(sample.locator('.wpem-btn', { hasText: 'インストール済み' })).toBeDisabled();
+
+    // 下の一覧から削除すると、検索結果もまたインストールできる状態に戻る
+    await page.locator('.wpem-plugins-table tr', { hasText: 'E2E Sample' }).locator('.wpem-btn--danger').click();
+    await page.locator('.wpem-modal .wpem-btn--danger').click();
+    await expect(sample.locator('.wpem-btn--primary', { hasText: 'インストール' })).toBeEnabled();
+  });
+
+  test('直下の hello.php の Hello Dolly は「インストール済み」と出し、検索に失敗したら前の言葉の候補を消す', async ({ page }) => {
+    // 入っているプラグインの一覧に、直下のファイルの Hello Dolly（REST の識別子は "hello"）を足す
+    const HELLO = { plugin: 'hello', name: 'Hello Dolly', version: '1.7.2', author: '', description: { raw: '' }, status: 'inactive' };
+    await page.route((url) => /\/wp\/v2\/plugins(\?|&|$)/.test(decodeURIComponent(url.href)), async (route) => {
+      const res = await route.fetch();
+      return route.fulfill({ response: res, json: [...(await res.json()).filter((p) => p.plugin !== 'hello'), HELLO] });
+    });
+    await page.route((url) => decodeURIComponent(url.href).includes('/wpem/v1/plugins/search'), (route) => {
+      const search = new URL(route.request().url()).searchParams.get('search');
+      if (search !== 'hello') return route.fulfill({ status: 500, json: { code: 'wpem_plugin_search_failed', message: '検索できませんでした。' } });
+      return route.fulfill({
+        json: { plugins: [{ slug: 'hello-dolly', name: 'Hello Dolly', version: '1.7.2', author: 'Matt Mullenweg', short_description: '', icon: '', rating: 0, num_ratings: 0, active_installs: 0, last_updated: '', requires: '', tested: '', requires_php: '' }] },
+      });
+    });
+
+    await openManager(page, 'plugins');
+    const input = page.locator('#wpem-plugin-search');
+    await input.pressSequentially('hello');
+    const hello = page.locator('.wpem-plugin-result[data-slug="hello-dolly"]');
+    await expect(hello.locator('.wpem-btn', { hasText: 'インストール済み' })).toBeDisabled();
+
+    // 次の言葉の検索に失敗したら、エラーだけを出し、前の言葉（hello）の候補は出さない
+    await input.fill('broken');
+    await expect(page.locator('.wpem-plugin-install .wpem-notice', { hasText: '検索できませんでした。' })).toBeVisible();
+    await expect(hello).toHaveCount(0);
+  });
 });

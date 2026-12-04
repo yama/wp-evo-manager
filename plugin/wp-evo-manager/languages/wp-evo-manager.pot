@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T07:56:43+00:00\n"
+"POT-Creation-Date: 2026-12-04T08:52:39+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -381,7 +381,7 @@ msgstr ""
 #: includes/class-dashboard.php:923
 #: includes/class-dashboard.php:964
 #: includes/class-dashboard.php:977
-#: includes/class-rest-system.php:242
+#: includes/class-rest-system.php:247
 msgid "Invalid value."
 msgstr ""
 
@@ -800,36 +800,36 @@ msgstr ""
 msgid "Could not restore the revision."
 msgstr ""
 
-#: includes/class-rest-system.php:98
+#: includes/class-rest-system.php:103
 msgid "Invalid email address."
 msgstr ""
 
-#: includes/class-rest-system.php:110
+#: includes/class-rest-system.php:115
 msgid "Invalid default role for new users."
 msgstr ""
 
-#: includes/class-rest-system.php:136
+#: includes/class-rest-system.php:141
 msgid "Invalid timezone."
 msgstr ""
 
-#: includes/class-rest-system.php:161
+#: includes/class-rest-system.php:166
 msgid "Invalid language."
 msgstr ""
 
-#: includes/class-rest-system.php:173
 #: includes/class-rest-system.php:178
+#: includes/class-rest-system.php:183
 msgid "Please specify a page."
 msgstr ""
 
-#: includes/class-rest-system.php:289
+#: includes/class-rest-system.php:294
 msgid "Please choose a published page without a password (the posts page cannot be used)."
 msgstr ""
 
-#: includes/class-rest-system.php:653
+#: includes/class-rest-system.php:670
 msgid "Could not write to .htaccess. Please update .htaccess manually with the rules shown on the standard Permalink Settings screen."
 msgstr ""
 
-#: includes/class-rest-system.php:676
+#: includes/class-rest-system.php:693
 msgid "Theme not found."
 msgstr ""
 
@@ -1463,8 +1463,8 @@ msgstr ""
 #: assets/src/screens/FieldGroupEdit.jsx:258
 #: assets/src/screens/FieldGroupEdit.jsx:587
 #: assets/src/screens/Media.jsx:196
-#: assets/src/screens/Plugins.jsx:86
-#: assets/src/screens/Plugins.jsx:221
+#: assets/src/screens/Plugins.jsx:94
+#: assets/src/screens/Plugins.jsx:229
 #: assets/src/screens/ResourceEdit.jsx:302
 #: assets/src/screens/ResourceList.jsx:155
 #: assets/src/screens/Terms.jsx:147
@@ -2288,8 +2288,8 @@ msgstr ""
 
 #: assets/src/components/TopMenu.jsx:100
 #: assets/src/screens/Dashboard.jsx:277
-#: assets/src/screens/Plugins.jsx:122
-#: assets/src/screens/Plugins.jsx:133
+#: assets/src/screens/Plugins.jsx:127
+#: assets/src/screens/Plugins.jsx:138
 msgid "Plugins"
 msgstr ""
 
@@ -3636,7 +3636,7 @@ msgstr ""
 #: assets/src/screens/ElementsFields.jsx:382
 #: assets/src/screens/FieldGroupEdit.jsx:743
 #: assets/src/screens/Media.jsx:180
-#: assets/src/screens/Plugins.jsx:178
+#: assets/src/screens/Plugins.jsx:186
 #: assets/src/screens/Terms.jsx:204
 #: assets/src/screens/Terms.jsx:235
 msgid "Description"
@@ -3683,6 +3683,7 @@ msgid "These are similar to MODX “template variables”. This is a list of the
 msgstr ""
 
 #: assets/src/screens/Elements.jsx:149
+#: assets/src/screens/Plugins.jsx:156
 msgid "Searching…"
 msgstr ""
 
@@ -3974,13 +3975,13 @@ msgid "Duplicated as “%s”."
 msgstr ""
 
 #: assets/src/screens/ElementsFields.jsx:250
-#: assets/src/screens/Plugins.jsx:159
+#: assets/src/screens/Plugins.jsx:167
 #: assets/src/screens/Themes.jsx:94
 msgid "Active"
 msgstr ""
 
 #: assets/src/screens/ElementsFields.jsx:250
-#: assets/src/screens/Plugins.jsx:160
+#: assets/src/screens/Plugins.jsx:168
 msgid "Inactive"
 msgstr ""
 
@@ -4665,121 +4666,186 @@ msgstr ""
 msgid "No media found."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:56
+#: assets/src/screens/Plugins.jsx:64
 msgid "Deactivate plugin"
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:58
+#: assets/src/screens/Plugins.jsx:66
 #, js-format
 msgid "“%s” will be deactivated. Its features will also stop working on the public site (its settings are kept)."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:59
+#: assets/src/screens/Plugins.jsx:67
 msgctxt "confirm button"
 msgid "Deactivate"
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:70
+#: assets/src/screens/Plugins.jsx:78
 #, js-format
 msgid "“%s” was activated."
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:71
+#: assets/src/screens/Plugins.jsx:79
 #, js-format
 msgid "“%s” was deactivated."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:83
+#: assets/src/screens/Plugins.jsx:91
 msgid "Delete plugin"
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:85
+#: assets/src/screens/Plugins.jsx:93
 #, js-format
 msgid "The files of “%s” will be deleted from the server. Depending on the plugin, its settings and data may also be deleted. This action cannot be undone."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:93
+#: assets/src/screens/Plugins.jsx:101
 msgid "Plugin deleted."
 msgstr ""
 
 #. translators: %s: plugin name
-#: assets/src/screens/Plugins.jsx:109
+#: assets/src/screens/Plugins.jsx:115
 #, js-format
 msgid "“%s” was installed (it is currently inactive)."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:123
+#: assets/src/screens/Plugins.jsx:128
 msgid "You do not have permission to manage plugins."
 msgstr ""
 
 #. translators: %d: number of active plugins
-#: assets/src/screens/Plugins.jsx:129
+#: assets/src/screens/Plugins.jsx:134
 #, js-format
 msgid "%d active"
 msgid_plural "%d active"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/src/screens/Plugins.jsx:139
+#: assets/src/screens/Plugins.jsx:145
 msgid "Install from WordPress.org"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:145
-msgid "Slug (e.g. classic-editor)"
-msgstr ""
-
 #: assets/src/screens/Plugins.jsx:151
-msgid "Install"
+msgid "Search plugins (e.g. classic editor)"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:158
+#: assets/src/screens/Plugins.jsx:166
 #: assets/src/screens/ResourceList.jsx:16
 msgid "All"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:172
+#: assets/src/screens/Plugins.jsx:180
 msgid "No plugins found."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:177
+#: assets/src/screens/Plugins.jsx:185
 msgid "Plugin"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:179
+#: assets/src/screens/Plugins.jsx:187
 #: assets/src/screens/ResourceList.jsx:290
 msgid "Status"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:180
+#: assets/src/screens/Plugins.jsx:188
 msgid "Actions"
 msgstr ""
 
 #. translators: %s: plugin version
-#: assets/src/screens/Plugins.jsx:193
+#: assets/src/screens/Plugins.jsx:201
+#: assets/src/screens/Plugins.jsx:269
 #, js-format
 msgid "Version %s"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:204
+#: assets/src/screens/Plugins.jsx:212
 msgid "To stop using this plugin, go to <a>Evo Manager settings</a>."
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:207
+#: assets/src/screens/Plugins.jsx:215
 msgid "Network active"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:212
+#: assets/src/screens/Plugins.jsx:220
 msgid "Deactivate"
 msgstr ""
 
-#: assets/src/screens/Plugins.jsx:216
+#: assets/src/screens/Plugins.jsx:224
 #: assets/src/screens/Themes.jsx:38
 #: assets/src/screens/Themes.jsx:131
 msgid "Activate"
+msgstr ""
+
+#. translators: %s: number of millions
+#: assets/src/screens/Plugins.jsx:250
+#, js-format
+msgid "%s+ million active installations"
+msgstr ""
+
+#. translators: %s: number of active installations
+#: assets/src/screens/Plugins.jsx:253
+#, js-format
+msgid "%s+ active installations"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:259
+msgid "No plugins matched your search."
+msgstr ""
+
+#. translators: %s: plugin author
+#: assets/src/screens/Plugins.jsx:271
+#, js-format
+msgid "By %s"
+msgstr ""
+
+#. translators: 1: rating out of 5, 2: number of ratings
+#: assets/src/screens/Plugins.jsx:275
+#, js-format
+msgid "Rating %1$s / 5 (%2$s)"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:277
+msgid "No ratings yet"
+msgstr ""
+
+#. translators: %s: date
+#: assets/src/screens/Plugins.jsx:280
+#, js-format
+msgid "Last updated: %s"
+msgstr ""
+
+#. translators: %s: WordPress version
+#: assets/src/screens/Plugins.jsx:281
+#, js-format
+msgid "Requires WordPress %s"
+msgstr ""
+
+#. translators: %s: WordPress version
+#: assets/src/screens/Plugins.jsx:282
+#, js-format
+msgid "Tested up to %s"
+msgstr ""
+
+#. translators: %s: PHP version
+#: assets/src/screens/Plugins.jsx:283
+#, js-format
+msgid "Requires PHP %s"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:289
+msgid "Installed"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:293
+msgid "Install"
+msgstr ""
+
+#: assets/src/screens/Plugins.jsx:297
+msgid "More details"
 msgstr ""
 
 #: assets/src/screens/resource-edit/use-resource-load.js:70
