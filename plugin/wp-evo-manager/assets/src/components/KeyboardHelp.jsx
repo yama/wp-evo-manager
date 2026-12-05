@@ -104,9 +104,9 @@ export default function KeyboardHelp({ onClose }) {
     [[['Esc']], __('Close the menu and return to where you were', 'wp-evo-manager')],
   ];
   const vimRows = [
-    [[['j'], ['k']], __('Move to the next or previous item (in the tree) or row (in a list)', 'wp-evo-manager')],
-    [[['h'], ['l']], __('Collapse or expand the item (in the tree)', 'wp-evo-manager')],
-    [[seq('g', 'g'), ['G']], __('Move to the first or last item or row', 'wp-evo-manager')],
+    [[['j'], ['k']], __('Move to the next or previous item (in the tree) or row (in a list). Elsewhere, the same as ↓ ↑ (scrolls the main pane)', 'wp-evo-manager')],
+    [[['h'], ['l']], __('Collapse or expand the item (in the tree). Elsewhere, the same as ← →', 'wp-evo-manager')],
+    [[seq('g', 'g'), ['G']], __('Move to the first or last item or row. Elsewhere, the same as Home End', 'wp-evo-manager')],
     [[['o']], __('Open the item or row', 'wp-evo-manager')],
     [[['x']], __('Select or deselect the item or row', 'wp-evo-manager')],
   ];
@@ -129,7 +129,7 @@ export default function KeyboardHelp({ onClose }) {
         {!isQuick && (
           <section className="wpem-keys__section">
             <h3>{__('Vim-style keys', 'wp-evo-manager')}</h3>
-            <Checkbox checked={vim} onChange={setVimMode} label={__('Use vim-style keys in the tree and lists (saved in this browser)', 'wp-evo-manager')} />
+            <Checkbox checked={vim} onChange={setVimMode} label={__('Use vim-style keys (saved in this browser)', 'wp-evo-manager')} />
             {vim && (
               <>
                 <KeyTable rows={vimRows} />

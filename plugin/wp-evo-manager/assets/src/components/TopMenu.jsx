@@ -9,7 +9,7 @@ import { useApp, href, classicHref } from '../lib/app-context';
 import { boot } from '../lib/api';
 import { Icon } from './ui';
 import { isNarrow } from '../lib/viewport';
-import { useEscapeLayer, runShortcut, isShortcutKey, useShortcut } from '../lib/keys';
+import { useEscapeLayer, runShortcut, completesShortcut, useShortcut } from '../lib/keys';
 import { splitAcfMenu } from '../lib/acf-menu';
 import { filterMenuItems } from '../lib/menu-filter';
 
@@ -346,7 +346,7 @@ export default function TopMenu({ onToggleTree, treeShown, siteOffline }) {
     // メニューを開いたまま画面全体のショートカット（? など）を押したら、先にメニューを閉じてフォーカスを見出しへ戻す。
     // 開いたままだと、キーボード操作の一覧がメニューの項目を戻し先として覚え、その項目はメニューと一緒に消えるため、
     // 一覧を閉じたときにフォーカスの行き場がなくなる（ショートカットは、このあと document で受ける。lib/keys.js）
-    if ((open || mobileOpen) && isShortcutKey(e)) {
+    if ((open || mobileOpen) && completesShortcut(e)) {
       closeAll();
       return;
     }

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T23:26:03+00:00\n"
+"POT-Creation-Date: 2026-12-05T00:02:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-evo-manager\n"
@@ -2018,15 +2018,15 @@ msgid "Close the menu and return to where you were"
 msgstr ""
 
 #: assets/src/components/KeyboardHelp.jsx:107
-msgid "Move to the next or previous item (in the tree) or row (in a list)"
+msgid "Move to the next or previous item (in the tree) or row (in a list). Elsewhere, the same as ↓ ↑ (scrolls the main pane)"
 msgstr ""
 
 #: assets/src/components/KeyboardHelp.jsx:108
-msgid "Collapse or expand the item (in the tree)"
+msgid "Collapse or expand the item (in the tree). Elsewhere, the same as ← →"
 msgstr ""
 
 #: assets/src/components/KeyboardHelp.jsx:109
-msgid "Move to the first or last item or row"
+msgid "Move to the first or last item or row. Elsewhere, the same as Home End"
 msgstr ""
 
 #: assets/src/components/KeyboardHelp.jsx:110
@@ -2059,7 +2059,7 @@ msgid "Vim-style keys"
 msgstr ""
 
 #: assets/src/components/KeyboardHelp.jsx:132
-msgid "Use vim-style keys in the tree and lists (saved in this browser)"
+msgid "Use vim-style keys (saved in this browser)"
 msgstr ""
 
 #: assets/src/components/KeyboardHelp.jsx:136
@@ -2461,12 +2461,12 @@ msgid "Switch"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:503
-#: assets/src/index.jsx:331
+#: assets/src/index.jsx:332
 msgid "Hide tree"
 msgstr ""
 
 #: assets/src/components/TopMenu.jsx:503
-#: assets/src/index.jsx:331
+#: assets/src/index.jsx:332
 msgid "Show tree"
 msgstr ""
 
@@ -3060,7 +3060,7 @@ msgid "Search %s in the list"
 msgstr ""
 
 #: assets/src/components/Tree.jsx:953
-#: assets/src/index.jsx:313
+#: assets/src/index.jsx:314
 msgid "Content tree"
 msgstr ""
 
@@ -3120,7 +3120,7 @@ msgstr ""
 msgid "You have unsaved changes. Discard them and leave?"
 msgstr ""
 
-#: assets/src/index.jsx:324
+#: assets/src/index.jsx:325
 msgid "Drag to resize, double-click to restore the width, click to collapse"
 msgstr ""
 

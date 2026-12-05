@@ -425,7 +425,7 @@ test.describe('キーボード操作', () => {
   test('vim 風のキーは既定でオフで、「?」の一覧でオンにすると、ツリーで j・k・h・l・x・G・g g・o が効き、次に開いたときも続く', async ({ page }) => {
     const { p, kids } = await setup(page);
     const dialog = page.locator('.wpem-modal[aria-label="キーボード操作"]');
-    const vimToggle = dialog.getByLabel('ツリーと一覧で vim 風のキーを使う（このブラウザに保存）');
+    const vimToggle = dialog.getByLabel('vim 風のキーを使う（このブラウザに保存）');
     await item(page, p.id).focus();
     await page.keyboard.press('?');
     await expect(vimToggle).not.toBeChecked();
@@ -500,6 +500,60 @@ test.describe('キーボード操作', () => {
     await rows.first().locator('a.wpem-title-link').evaluate((a) => window.getSelection().selectAllChildren(a));
     await page.keyboard.press('o');
     await expect.poll(() => new URL(page.url()).hash).toBe(href);
+  });
+
+  test('vim 風のキーがオンなら、一覧のない画面では j・k で右ペインをスクロールし、メニューでは h・j・k・l が矢印キーとして動く', async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem('wpem.keys.vim', '1'));
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await openManager(page, 'settings/general');
+    const main = page.locator('#wpem-main');
+    await expect(page.locator('.wpem-screen-title')).toBeVisible();
+    await page.locator('.wpem-screen-title').click();
+    const scrollTop = () => main.evaluate((el) => el.scrollTop);
+    const SCROLL_A_LITTLE = 40; // j 1 回分。G はそれより下まで動く
+    // どの部品も受けなければ、右ペインをスクロールする
+    await page.keyboard.press('j');
+    await expect.poll(scrollTop).toBeGreaterThan(0);
+    await page.keyboard.press('k');
+    await expect.poll(scrollTop).toBe(0);
+    // G・g g: いちばん下・上へ
+    await page.keyboard.press('G');
+    await expect.poll(scrollTop).toBeGreaterThan(SCROLL_A_LITTLE);
+    await page.keyboard.press('g');
+    await page.keyboard.press('g');
+    await expect.poll(scrollTop).toBe(0);
+
+    // 上部メニュー: j で開いて項目を移り、k で戻り、l で隣のメニューへ（メニューは閉じない）
+    const top = (text) => page.locator('.wpem-menu__bar > .wpem-menu__top', { has: page.locator('> button', { hasText: text }) });
+    await top('サイト').locator('> button').focus();
+    await page.keyboard.press('j');
+    await expect(top('サイト').locator('.wpem-menu__drop a').first()).toBeFocused();
+    await page.keyboard.press('j');
+    await expect(top('サイト').locator('.wpem-menu__drop a').nth(1)).toBeFocused();
+    await page.keyboard.press('k');
+    await expect(top('サイト').locator('.wpem-menu__drop a').first()).toBeFocused();
+    // G・g g: 最後・最初の項目（「g」でメニューは閉じない）
+    await page.keyboard.press('G');
+    await expect(top('サイト').locator('.wpem-menu__drop a').last()).toBeFocused();
+    await page.keyboard.press('g');
+    await page.keyboard.press('g');
+    await expect(top('サイト').locator('.wpem-menu__drop a').first()).toBeFocused();
+    await expect(page.locator('.wpem-shortcut-hint')).toHaveCount(0);
+    await page.keyboard.press('l');
+    await expect(top('コンテンツ').locator('.wpem-menu__drop')).toBeVisible();
+    await page.keyboard.press('h');
+    await expect(top('サイト').locator('.wpem-menu__drop')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.wpem-menu__drop')).toHaveCount(0);
+
+    // モーダルの中では、モーダルの本文をスクロールし、後ろの右ペインは動かさない
+    await page.locator('.wpem-screen-title').click();
+    await page.keyboard.press('?');
+    const body = page.locator('.wpem-modal[aria-label="キーボード操作"] .wpem-modal__body');
+    await expect(body).toBeVisible();
+    await page.keyboard.press('j');
+    await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await scrollTop()).toBe(0);
   });
 
   test('「?」でキーボード操作の一覧を開き、Esc で閉じると元の場所へ戻る', async ({ page }) => {

@@ -14,7 +14,7 @@ import Router from './screens/Router';
 import { isQuick, notifyParent, onParentMessage } from './lib/quick';
 import { useIsNarrow } from './lib/viewport';
 import { requestSave, onUnhandledEscape, useShortcut, useVimMode } from './lib/keys';
-import { useListVimKeys } from './components/use-list-vim-keys';
+import { useVimKeys } from './components/use-vim-keys';
 import KeyboardHelp from './components/KeyboardHelp';
 import ShortcutHint from './components/ShortcutHint';
 import ListPicker from './components/ListPicker';
@@ -298,8 +298,9 @@ function App() {
   useShortcut('home', () => app.navigate(href('')), !isQuick);
   useShortcut('settings', () => app.navigate(href('settings/general')), !isQuick && !!boot.user.caps.manage_options);
   useShortcut('list', () => setListPickerOpen(true), !isQuick && postTypes.length > 0);
-  // vim 風のキー（設定でオンのとき）: 一覧の行を j・k などで操作する。ツリーの中は Tree.jsx の側で受ける
-  useListVimKeys(useVimMode() && !isQuick);
+  // vim 風のキー（設定でオンのとき）: 一覧の行を j・k などで操作し、ほかの画面・メニューでは h・j・k・l を矢印キーとして渡す。
+  // ツリーの中は Tree.jsx の側で受ける
+  useVimKeys(useVimMode() && !isQuick);
 
   const shellClass = ['wpem-shell', isQuick && 'is-quick', !isQuick && treeHidden && 'is-tree-hidden', !isQuick && drawerOpen && 'is-drawer-open'].filter(Boolean).join(' ');
 
