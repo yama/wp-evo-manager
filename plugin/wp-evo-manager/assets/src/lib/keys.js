@@ -70,6 +70,11 @@ export function useVimMode() {
   return on;
 }
 
+/** 続きを待つのをやめる（vim 風のキーの g g を、ツリー・一覧の外で受けたとき） */
+export function cancelPendingKeys() {
+  setPending([]);
+}
+
 /** 続きを待っているキーがあるか（ツリーが、g のあとのキーを vim 風のキーとして受けないため） */
 export function hasPendingKeys() {
   return pendingKeys.length > 0;
@@ -117,13 +122,22 @@ function stepShortcut(e) {
 }
 
 /**
- * 画面全体のショートカットのキーか（続きを待つ「g」も含む）。メニューなどが、ショートカットが動く前に後始末をするため、
- * ツリーがそのキーを「文字で始まる項目へ移る」に使わないため。
+ * 画面全体のショートカットのキーか（続きを待つ「g」も含む）。ツリーがそのキーを「文字で始まる項目へ移る」に使わないため。
  */
 export function isShortcutKey(e) {
   const step = stepShortcut(e);
   return !!(step && (step.match || step.pending.length));
 }
+
+/**
+ * このキーでショートカットが決まるか（続きを待つ「g」は含まない）。メニューが、ショートカットが動く前に閉じるため
+ * （「g」だけで閉じると、メニューの中で g g などを使えない）。
+ */
+export function completesShortcut(e) {
+  const step = stepShortcut(e);
+  return !!(step && step.match);
+}
+
 
 function install() {
   if (installed) return;

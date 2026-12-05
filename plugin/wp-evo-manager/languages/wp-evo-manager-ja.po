@@ -6464,10 +6464,6 @@ msgstr "右ペイン"
 msgid "Lists"
 msgstr "一覧"
 
-#: assets/src/components/KeyboardHelp.jsx:109
-msgid "Move to the first or last item or row"
-msgstr "最初・最後の項目や行へ移る"
-
 #: assets/src/components/KeyboardHelp.jsx:110
 msgid "Open the item or row"
 msgstr "項目や行を開く"
@@ -6515,3 +6511,7 @@ msgstr "項目を閉じる・開く（ツリー）。ほかの画面では ← �
 #: assets/src/components/KeyboardHelp.jsx:132
 msgid "Use vim-style keys (saved in this browser)"
 msgstr "vim 風のキーを使う（このブラウザに保存）"
+
+#: assets/src/components/KeyboardHelp.jsx:109
+msgid "Move to the first or last item or row. Elsewhere, the same as Home End"
+msgstr "最初・最後の項目や行へ移る。ほかの画面では Home End と同じ"

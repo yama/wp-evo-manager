@@ -510,10 +510,17 @@ test.describe('キーボード操作', () => {
     await expect(page.locator('.wpem-screen-title')).toBeVisible();
     await page.locator('.wpem-screen-title').click();
     const scrollTop = () => main.evaluate((el) => el.scrollTop);
+    const SCROLL_A_LITTLE = 40; // j 1 回分。G はそれより下まで動く
     // どの部品も受けなければ、右ペインをスクロールする
     await page.keyboard.press('j');
     await expect.poll(scrollTop).toBeGreaterThan(0);
     await page.keyboard.press('k');
+    await expect.poll(scrollTop).toBe(0);
+    // G・g g: いちばん下・上へ
+    await page.keyboard.press('G');
+    await expect.poll(scrollTop).toBeGreaterThan(SCROLL_A_LITTLE);
+    await page.keyboard.press('g');
+    await page.keyboard.press('g');
     await expect.poll(scrollTop).toBe(0);
 
     // 上部メニュー: j で開いて項目を移り、k で戻り、l で隣のメニューへ（メニューは閉じない）
@@ -525,6 +532,13 @@ test.describe('キーボード操作', () => {
     await expect(top('サイト').locator('.wpem-menu__drop a').nth(1)).toBeFocused();
     await page.keyboard.press('k');
     await expect(top('サイト').locator('.wpem-menu__drop a').first()).toBeFocused();
+    // G・g g: 最後・最初の項目（「g」でメニューは閉じない）
+    await page.keyboard.press('G');
+    await expect(top('サイト').locator('.wpem-menu__drop a').last()).toBeFocused();
+    await page.keyboard.press('g');
+    await page.keyboard.press('g');
+    await expect(top('サイト').locator('.wpem-menu__drop a').first()).toBeFocused();
+    await expect(page.locator('.wpem-shortcut-hint')).toHaveCount(0);
     await page.keyboard.press('l');
     await expect(top('コンテンツ').locator('.wpem-menu__drop')).toBeVisible();
     await page.keyboard.press('h');

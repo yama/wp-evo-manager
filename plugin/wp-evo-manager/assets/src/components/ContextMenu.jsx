@@ -6,7 +6,7 @@
  * 画面全体のショートカット（? など）を押したら、先に閉じて開く前の場所へフォーカスを戻してから、ショートカットを動かす。
  */
 import { Icon } from './ui';
-import { useEscapeLayer, isShortcutKey } from '../lib/keys';
+import { useEscapeLayer, completesShortcut } from '../lib/keys';
 
 const { useEffect, useRef, useState, useLayoutEffect } = window.wp.element;
 
@@ -52,7 +52,7 @@ export default function ContextMenu({ x, y, items, onSelect, onClose }) {
   // メニューの項目にフォーカスがあるままだと、キーボード操作の一覧がその項目を戻し先として覚え、
   // 項目はメニューと一緒に消えるため、一覧を閉じたときにフォーカスの行き場がなくなる
   const onKeyDown = (e) => {
-    if (!isShortcutKey(e)) return;
+    if (!completesShortcut(e)) return;
     restoreFocus();
     onClose();
   };
